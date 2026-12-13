@@ -89,15 +89,15 @@ ledger records execution state and immutable run links; it may not weaken them.
 | UX-006 | P1 | IN_REVIEW | /root | /root/design_review | Development candidate only. See design handoff, full matrix pending. |
 | PERF-001 | P1 | TODO | — | — | Early performance baseline/instrumentation. |
 | LOOP-001 | P0 | PASS | /root | /root/fnd005_final_independent_review | [Producer](../artifacts/acceptance/LOOP-001/9b04ba9fefd63ca9117e9b737de2975b50c2ea81e36e3218a33d6f241196ea29/producer-20260804t113209000z/manifest.json) (`0c1c6951…`) + [current independent recertification](../artifacts/acceptance/LOOP-001/e72a19b8f3b66987e0d30b91791f4eb80f6ebe521c13a68fef70e17584806b27/independent-review-recert-20260804t121110z/manifest.json) (`5cc493a0…`). Bounded diagnosis PASS only; P0-GAME-START, completion/finalization, LOOP-002–005, and the Instant result-stack overlap remain open. |
-| LOOP-002 | P0 | PASS | /root | /root/loop002_independent_review | Exact selected-game launch is independently certified on one frozen package: Home/Schedule entry, Instant/Watch/Live Coach Start, precise disabled reasons, stale-selection rejection, zero duplicate starts, and clean diagnostics/process teardown. Completion and finalization remain open in LOOP-003 through LOOP-005. |
-| LOOP-003 | P0 | INTERRUPTED | — | pending | Instant passed its individual preflight including rapid repeat. See design handoff. Combined proof remains open. |
-| LOOP-004 | P0 | INTERRUPTED | — | pending | Watch passed its individual preflight including relaunch. See design handoff. Combined proof remains open. |
-| LOOP-005 | P0 | INTERRUPTED | — | pending | Live Coach passed locally but omits the combined completion contract. See design handoff. Combined proof remains open. |
+| LOOP-002 | P0 | REVERIFY | /root | pending | Recheck the integrated shell and session lifecycle. Historical launch evidence on one frozen package: Home/Schedule entry, Instant/Watch/Live Coach Start, precise disabled reasons, stale-selection rejection, zero duplicate starts, and clean diagnostics/process teardown. Completion and finalization remain open in LOOP-003 through LOOP-005. |
+| LOOP-003 | P0 | IN_PROGRESS | /root | pending | Verify Instant final, repeat input and downstream relaunch. |
+| LOOP-004 | P0 | IN_PROGRESS | /root | pending | Verify Watch, checkpoints and downstream relaunch. |
+| LOOP-005 | P0 | IN_PROGRESS | /root | pending | Verify Live Coach and the shared three-mode completion report. |
 | LOOP-006 | P0 | TODO | — | — | Exact-once finalization. |
 | LOOP-007 | P0 | TODO | — | — | Resume/reload/idempotency. |
 | LOOP-008 | P0 | TODO | — | — | Canonical game navigation. |
-| LOOP-009A | P0 | TODO | — | — | Regular-season calendar orchestration. |
-| LOOP-009 | P0 | TODO | — | — | Final season integration epic. |
+| LOOP-009A | P0 | IN_PROGRESS | /root | pending | Verify pause, resume and calendar stops across seasons. |
+| LOOP-009 | P0 | IN_PROGRESS | /root | pending | Verify season review, rollover and archived results after restart. |
 | SYS-ROT | P1 | TODO | — | — | — |
 | SYS-STRAT | P1 | TODO | — | — | — |
 | SYS-PRACT | P1 | TODO | — | — | — |
@@ -124,7 +124,7 @@ ledger records execution state and immutable run links; it may not weaken them.
 | RET-003 | P1 | TODO | — | — | Draft. |
 | RET-004 | P1 | TODO | — | — | Cross-domain reconciliation. |
 | SYS-POST | P1 | TODO | — | — | Integration epic; child evidence required. |
-| POST-001 | P1 | TODO | — | — | Controlled postseason stops. |
+| POST-001 | P1 | IN_PROGRESS | /root | pending | Verify controlled postseason stops through elimination or the title. |
 | POST-002 | P1 | TODO | — | — | Tournaments/awards/history. |
 | POST-003 | P1 | TODO | — | — | Durable offseason checkpoint. |
 | POST-004 | P1 | TODO | — | — | Offseason decision integration. |
@@ -5413,3 +5413,44 @@ Append one entry per orchestration session. Do not overwrite prior entries.
   passed for Dashboard and Schedule. Reviewed both 1680×909 fixture images.
   No renderer or assertion changes. Local capture processes exited. The
   packaged gameplay and visual acceptance gaps above remain open.
+
+### 2026-12-12 — Season simulation integration
+
+- Resumed LOOP-003–005 after auditing the interrupted combined run. Live Coach
+  omitted its completion observations. The combined check now requires all
+  three reports and compares saved results after relaunch.
+- LOOP-002 needs fresh launch evidence. The prior package predates the new
+  shell and session changes. LOOP-009A, LOOP-009 and POST-001 are development
+  work under the season request. Certification still follows dependency order.
+- Integrated the redesigned Home, Season tools, League statistics and 3D
+  pregame option from main. Earlier development builds and local saves are
+  excluded. The evidence below is disposable preflight only.
+- LOOP-004/005 independent static review by /root/integration_review, base
+  bd70d75 plus integrated changes before packaging. No edits, runtime, ports
+  or evidence runs. Reading App.tsx found that opening a previous box while
+  coaching could replace the active session. Reproduce and protect the live
+  session before testing navigation and relaunch.
+- Review correction from /root/integration_review on the same source. A
+  shared database lease permits the recap itself. Check return to the
+  in-process Watch session against the existing registry key. No edits or
+  runtime in this clarification.
+- Local queue diagnostic from /root/integration_review during 4717c051
+  preflight. An admitted launcher still appears as waiting and blocks its
+  child. No repository changes, package failure or acceptance run. End the
+  affected owned waiters and retry through the queue when clear.
+- /root/integration_review canceled both queued 4717c051 launchers before
+  startup. No game process, port, edits or run ID. Root ended the blocked
+  combined preflight (20261213t030453127z). Retry on the revised package.
+- LOOP-004 reproduced by /root/integration_review, Node Watch probe on
+  4717c051, disposable run Qd1osz. Silver Harbor day 165 vs Stone Falls,
+  reveal one segment, Home, open Timber Junction 65–45, Home. Resume game
+  changed to Sim season. No source edits. Follow-up probe found two preview
+  labels. Preserve session and revealed plays across recaps and retest.
+- Independent Watch retry ISRFBA on 4717c051 hit a checkpoint conflict on
+  Start Watch for Stone Falls after losing Resume. No edits. Retest the
+  same session after integrating the new Division I schedule.
+- Independent fresh probe by /root/integration_review on 4717c051. Fern
+  Falls seed 8675309 started using a disposable harness that recognizes
+  Create a dynasty in addition to Home on first launch. Reviewed the day
+  zero Home and confirmation at 1440×868. No source edits or acceptance ID.
+  Finish the fresh save and repeat active-game navigation after integration.

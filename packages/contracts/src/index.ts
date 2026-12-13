@@ -1036,6 +1036,33 @@ export const scheduledGameViewSchema = z
     }
   });
 
+export const offseasonDomainRefSchema = z
+  .object({
+    revision: z.number().int().nonnegative(),
+    digest: digestSchema
+  })
+  .strict();
+
+export const offseasonReviewSchema = z
+  .object({
+    seasonId: boundaryIdSchema.max(64),
+    seasonYear: z.number().int().min(2020).max(9_999),
+    nationalChampionProgramId: boundaryIdSchema.max(64),
+    secondaryChampionProgramId: boundaryIdSchema.max(64),
+    postseasonGamesSimulated: z.number().int().positive().max(1_024),
+    domainRefs: z
+      .object({
+        recruiting: offseasonDomainRefSchema.nullable(),
+        economy: offseasonDomainRefSchema.nullable(),
+        development: offseasonDomainRefSchema.nullable(),
+        careers: offseasonDomainRefSchema.nullable(),
+        programs: offseasonDomainRefSchema
+      })
+      .strict(),
+    readyToCommit: z.literal(true)
+  })
+  .strict();
+
 export const weekDashboardSchema = z
   .object({
     summary: dynastySummarySchema,
@@ -1046,6 +1073,16 @@ export const weekDashboardSchema = z
     conferenceLosses: z.number().int().nonnegative().max(100),
     rank: z.number().int().min(1).max(512).optional(),
     nextGame: scheduledGameViewSchema.optional(),
+    offseasonReview: offseasonReviewSchema.optional(),
+    resumableGame: z
+      .object({
+        gameId: boundaryIdSchema,
+        sessionId: boundaryIdSchema,
+        mode: z.enum(["watch", "liveCoach"]),
+        snapshotDigest: digestSchema
+      })
+      .strict()
+      .optional(),
     recentGames: z.array(scheduledGameViewSchema).max(64),
     upcomingGames: z.array(scheduledGameViewSchema).max(40),
     advanceBlockedByGameId: boundaryIdSchema.optional()
@@ -1894,33 +1931,6 @@ export const pendingPostseasonGameSchema = z
       });
     }
   });
-
-export const offseasonDomainRefSchema = z
-  .object({
-    revision: z.number().int().nonnegative(),
-    digest: digestSchema
-  })
-  .strict();
-
-export const offseasonReviewSchema = z
-  .object({
-    seasonId: boundaryIdSchema.max(64),
-    seasonYear: z.number().int().min(2020).max(9_999),
-    nationalChampionProgramId: boundaryIdSchema.max(64),
-    secondaryChampionProgramId: boundaryIdSchema.max(64),
-    postseasonGamesSimulated: z.number().int().positive().max(1_024),
-    domainRefs: z
-      .object({
-        recruiting: offseasonDomainRefSchema.nullable(),
-        economy: offseasonDomainRefSchema.nullable(),
-        development: offseasonDomainRefSchema.nullable(),
-        careers: offseasonDomainRefSchema.nullable(),
-        programs: offseasonDomainRefSchema
-      })
-      .strict(),
-    readyToCommit: z.literal(true)
-  })
-  .strict();
 
 export const advanceCalendarResultSchema = z
   .object({

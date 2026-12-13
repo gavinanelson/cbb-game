@@ -14,6 +14,7 @@ import { describe, expect, it, vi } from "vitest";
 import {
   App,
   advanceAuthorityGeneration,
+  routeNeedsEconomy,
   applyProgramsOperationsCommand,
   assertStartedLiveGameIdentity,
   authoritativeWeekDashboardRouteCopy,
@@ -688,6 +689,45 @@ describe("M1/M2 renderer surfaces", () => {
     expect(markup).toContain("Final · Open box score");
   });
 
+  it("shows the pending bracket game without the archive cursor on Home", () => {
+    const nextGame = {
+      day: 300,
+      gameId: "game-bracket",
+      opponentName: "Oak Ridge",
+      opponentProgramId: demoLeaguePrograms[1]!.id,
+      status: "scheduled",
+      venue: "neutral"
+    } as const;
+    const dashboard: WeekDashboard = {
+      summary: {
+        ...demoLeagueSnapshot.summary,
+        day: 364,
+        phase: "seasonArchive"
+      },
+      program: demoLeaguePrograms[0]!,
+      wins: 14,
+      losses: 17,
+      conferenceWins: 7,
+      conferenceLosses: 11,
+      recentGames: [],
+      upcomingGames: [nextGame],
+      nextGame
+    };
+    const markup = renderToStaticMarkup(
+      <WeekDashboardView
+        dashboard={dashboard}
+        dispatch={vi.fn()}
+        onChooseGame={vi.fn()}
+        state={createInitialPreviewState()}
+      />
+    );
+    expect(markup).toContain("Postseason");
+    expect(markup).toContain(
+      'aria-label="Open Day 300 Oak Ridge game preview"'
+    );
+    expect(markup).not.toMatch(/day 364|season archive/i);
+  });
+
   it("makes every scheduled Home timeline game an exact preview action", () => {
     const dashboard: WeekDashboard = {
       summary: demoLeagueSnapshot.summary,
@@ -1105,4 +1145,17 @@ describe("M1/M2 renderer surfaces", () => {
     expect(markup).toContain("Position coverage");
     expect(markup).toContain("Save rotation");
   });
+});
+
+it("only requests an optional financial ledger for consumers of the shared economy view", () => {
+  for (const route of [
+    "week-dashboard",
+    "schedule",
+    "live-game",
+    "history",
+    "statistics"
+  ] as const)
+    expect(routeNeedsEconomy(route)).toBe(false);
+  for (const route of ["staff", "facilities", "program-overview"] as const)
+    expect(routeNeedsEconomy(route)).toBe(true);
 });

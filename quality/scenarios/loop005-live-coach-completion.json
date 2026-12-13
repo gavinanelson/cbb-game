@@ -50,7 +50,7 @@
       "expectedGameState": "ready",
       "expectedEnabled": ["Next checkpoint", "Sim to final", "Cancel session"],
       "expectedDisabled": ["Change coverage", "Change tempo", "Substitute"],
-      "reasonRule": "The adjacent playback state names Awaiting playback and the enabled Next checkpoint is the satisfiable path to coaching decisions."
+      "reasonRule": "The adjacent playback state names Ready for tipoff and the enabled Next checkpoint is the satisfiable path to coaching decisions."
     },
     "matchedCheckpoint": {
       "expectedGameState": "awaitingCommand",
@@ -71,6 +71,10 @@
     "requestWitness": "The clicked tactic button must expose data-session-id and data-expected-snapshot-digest exactly equal to the authoritative live-game root immediately before each click.",
     "resultWitness": "After the persisted command returns, the authoritative root retains the same session ID, exposes a different snapshot digest, increments data-command-count by one per click, preserves data-revealed-event-count, preserves the visible revealed-prefix digest, visibly changes Pace from Deliberate through Balanced to Fast without altering Offense or Coverage, and reports that the choice was applied.",
     "effectWitness": "After both branches visibly select Next checkpoint from the matched state, hash visible non-command play rows only. The tactical branch must reveal non-command play and its digest must differ from the baseline branch; a command-log row alone cannot satisfy this criterion."
+  },
+  "rapidActivation": {
+    "profile": "rapid",
+    "rule": "Use a third isolated copy of the same source, separate from both single-click branches. Double-click Start Live Coach, Next checkpoint, the first Change tempo, and Sim to final. Require one accepted action each, no late error, the identical tactical checkpoint and subsequent play, the same single final, and an unchanged closed save after relaunch."
   },
   "completionContract": {
     "visibleAction": "Sim to final",
@@ -130,6 +134,7 @@
       "schedule-final": "Exact completed Schedule row and box-score action.",
       "relaunch-recap": "Exact persisted recap reopened after full process relaunch."
     },
+    "scrolledControls": "At every 200% checkpoint capture, scroll Change tempo into view, confirm its center receives pointer input, and record a second hashed screenshot.",
     "additionalStates": ["keyboard-focus", "reduced-motion"],
     "reviewRule": "Every required state/viewpoint/zoom capture records full-page completion, overflow measurements, exact route/game identity, SHA-256, capture time, reduced-motion/input state, and independent review status. A producer capture remains pending; only a different reviewer may approve V."
   },

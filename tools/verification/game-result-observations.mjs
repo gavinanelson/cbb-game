@@ -10,7 +10,7 @@ function parseRecord(text) {
   return { games: wins + losses, wins, losses };
 }
 
-export async function readProgramRecord(page) {
+async function readProgramRecord(page) {
   const label = page.locator(".sidebar-program__record span").first();
   await label.waitFor({ state: "visible" });
   return parseRecord(await label.innerText());
@@ -19,6 +19,30 @@ export async function readProgramRecord(page) {
 async function visit(page, name) {
   const nav = page.getByRole("navigation", { name: "Primary" });
   await nav.getByRole("button", { name, exact: true }).click();
+}
+
+async function observeStandings(page, record, points, against) {
+  await visit(page, "League");
+  await page.getByRole("tab", { name: "Standings", exact: true }).click();
+  const standing = page.locator("tr.is-active-program");
+  await standing.waitFor({ state: "visible" });
+  const cells = await standing.locator("td,th").allTextContents();
+  const standings = parseRecord(cells[5]);
+  assert.deepEqual(standings, record);
+  if (record.games === 0) {
+    assert.deepEqual(cells.slice(6, 8), ["—", "—"]);
+  } else {
+    assert.equal(Number(cells[6]), points);
+    assert.equal(Number(cells[7]), against);
+  }
+  return standings;
+}
+
+export async function observePregameSeason(page) {
+  const record = await readProgramRecord(page);
+  const standings = await observeStandings(page, record, 0, 0);
+  await visit(page, "Home");
+  return { record, standings };
 }
 
 async function scoreboard(page, gameId) {
@@ -101,24 +125,21 @@ export async function observeSeasonResult(page, gameId) {
   );
   const count = ids.filter((id) => id === gameId).length;
   assert.equal(count, 1);
-  const row = scheduleRows.nth(ids.indexOf(gameId));
+  const scheduleRow = scheduleRows.nth(ids.indexOf(gameId));
   assert.equal(
-    (await row.locator(".season-game-score").innerText()).trim(),
+    (await scheduleRow.locator(".season-game-score").innerText()).trim(),
     outcome
   );
-  const label = await row
+  const label = await scheduleRow
     .getByRole("button", { name: /box score$/i })
     .getAttribute("aria-label");
   const schedule = { ...surface, status: "final", rowsForGame: count, label };
-  await visit(page, "League");
-  await page.getByRole("tab", { name: "Standings", exact: true }).click();
-  const standing = page.locator("tr.is-active-program");
-  await standing.waitFor({ state: "visible" });
-  const cells = await standing.locator("td,th").allTextContents();
-  const standings = parseRecord(cells[5]);
-  assert.deepEqual(standings, record);
-  assert.equal(Number(cells[6]), controlled.total);
-  assert.equal(Number(cells[7]), opponent.total);
+  const standings = await observeStandings(
+    page,
+    record,
+    controlled.total,
+    opponent.total
+  );
   await page.getByRole("tab", { name: "Statistics", exact: true }).click();
   const qualifier = page.getByRole("checkbox", {
     name: /Qualified leaders only/i
@@ -170,6 +191,9 @@ export async function observeSeasonResult(page, gameId) {
   });
   assert.deepEqual(parseRecord(stats[3]), record);
   await visit(page, "History");
+  // After rollover the history page opens on the most recent archive.
+  // Explicitly choose this season before comparing the opener.
+  await page.getByRole("tab", { name: /^\d{4} Current season$/i }).click();
   const link = page.getByRole("button", {
     name: label.replace(/box score$/i, "game recap"),
     exact: true
@@ -204,7 +228,8 @@ export async function observeSeasonResult(page, gameId) {
 }
 
 export function combineSeasonResults(before, after, relaunch) {
-  assert.deepEqual(before, { games: 0, wins: 0, losses: 0 });
+  assert.deepEqual(before.record, { games: 0, wins: 0, losses: 0 });
+  assert.deepEqual(before.standings, before.record);
   assert.deepEqual(relaunch, after, "Season observations changed on relaunch");
   const { recap, boxScore, schedule, history } = after;
   const shared = {
@@ -219,16 +244,24 @@ export function combineSeasonResults(before, after, relaunch) {
     schedule,
     history,
     navigationUsedVisibleControls: true,
-    record: { before, after: after.record, relaunch: relaunch.record },
-    standings: { before, after: after.standings, relaunch: relaunch.standings },
+    record: {
+      before: before.record,
+      after: after.record,
+      relaunch: relaunch.record
+    },
+    standings: {
+      before: before.standings,
+      after: after.standings,
+      relaunch: relaunch.standings
+    },
     teamStatistics: {
       ...shared,
-      gamesDelta: after.team.games - before.games,
+      gamesDelta: after.team.games - before.record.games,
       totals: after.team
     },
     playerStatistics: {
       ...shared,
-      gamesDelta: after.record.games - before.games,
+      gamesDelta: after.record.games - before.record.games,
       participantCount: after.participantCount,
       players: after.players
     },

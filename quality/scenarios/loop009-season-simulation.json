@@ -1,0 +1,74 @@
+{
+  "stage": "development",
+  "taskIds": ["LOOP-009A", "POST-001", "LOOP-009"],
+  "runner": "tools/verification/season-simulation-preflight.mjs",
+  "goldenMember": "reported-play-failure/primary.sqlite.gz",
+  "program": "Silver Harbor",
+  "programId": "prg_00000001",
+  "seasonYear": 2026,
+  "expectedChampion": "Granite Vale",
+  "controlInventory": [
+    {
+      "actionId": "season.sim.open",
+      "routes": ["week-dashboard", "schedule"],
+      "label": "Sim season",
+      "when": "A program is loaded and there is no active game or pending review. Wait for any calendar or game transaction to finish.",
+      "expected": "Confirm the team and season before the first write."
+    },
+    {
+      "actionId": "season.sim.cancel",
+      "label": "Cancel",
+      "when": "Confirmation dialog",
+      "expected": "Close without changing the schedule or record. Escape has the same effect."
+    },
+    {
+      "actionId": "season.sim.confirm",
+      "label": "Start simulation",
+      "when": "Confirmation dialog",
+      "expected": "Advance only the selected season. Save remaining controlled games by season ID and game ID using Instant, including every tournament stop."
+    },
+    {
+      "actionId": "season.sim.pause",
+      "label": "Pause simulation",
+      "when": "Simulation running",
+      "expected": "Pause after the current transaction. While pausing, disable repeated requests and show the pending step. Escape also requests a pause."
+    },
+    {
+      "actionId": "season.sim.return",
+      "label": "Back to Home",
+      "when": "Pause or error dialog",
+      "expected": "Show the latest saved dashboard and allow resuming with Sim season."
+    },
+    {
+      "actionId": "season.game.resume",
+      "routes": ["week-dashboard", "schedule", "live-game"],
+      "label": "Resume game",
+      "when": "A saved Watch or Live Coach session is still in progress",
+      "expected": "Resume the same session ID, game ID and snapshot digest. Complete it before starting another simulation."
+    },
+    {
+      "actionId": "season.latest.box",
+      "label": "Latest box score",
+      "when": "No next game and a final is available",
+      "expected": "Open the most recent saved game by season ID and game ID."
+    },
+    {
+      "actionId": "season.results.open",
+      "label": "View all results",
+      "when": "No next game and a final is available",
+      "expected": "Display the full program schedule with one row per result."
+    },
+    {
+      "actionId": "season.postseason.advance",
+      "label": "Continue postseason",
+      "when": "Regular play ended with no immediate game or review",
+      "expected": "Stop at the next controlled tournament game or at the review."
+    },
+    {
+      "actionId": "season.review.commit",
+      "label": "Start {nextSeasonYear}",
+      "when": "Review ready. Show Starting while committing and prevent repeat clicks.",
+      "expected": "Archive once, roll into the following year, and retain exact archived game recaps after relaunch."
+    }
+  ]
+}

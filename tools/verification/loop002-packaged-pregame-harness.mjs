@@ -847,8 +847,7 @@ async function selectMode(page, contract) {
 
 async function blockedControlObservation(page, requiredText) {
   const control = page.getByRole("button", {
-    name: "Advance calendar to play",
-    exact: true
+    name: /^Start (Instant|Watch|Live coach)$/i
   });
   assert.equal(
     await control.count(),
@@ -1789,3 +1788,15 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     process.exitCode = 1;
   });
 }
+
+// Shared with the isolated future-to-tipoff regression. That journey continues
+// past the zero-start boundary of the launch-only acceptance cases.
+export {
+  blockedControlObservation,
+  createProfileDatabase,
+  diagnosticsEvaluation,
+  launchPackagedApp,
+  openSelectedGame,
+  runStartFlow,
+  stopPackagedApp
+};

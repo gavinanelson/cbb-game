@@ -1039,12 +1039,25 @@ fn resume_session(database_path: &Path, request: ResumeRequest) -> Result<Value,
     };
     let snapshot = record.session.snapshot()?;
     let session_view = build_session_view(&record, &snapshot)?;
+    // Restoration deterministically reconstructs the entire game. Rebuild
+    // only the already visible window, matching the renderer's event limit.
+    let end =
+        usize::try_from(snapshot.revealed_event_count).map_err(|_| BoundaryError::Validation)?;
+    let events = record
+        .session
+        .result()
+        .events
+        .get(end.saturating_sub(512)..end)
+        .ok_or(BoundaryError::Validation)?
+        .iter()
+        .map(|event| build_event_view(event, &record.players))
+        .collect::<Vec<_>>();
     sessions.insert(key, record);
     Ok(json!({
         "contractVersion": CONTRACT_VERSION,
         "requestId": request.request_id,
         "session": session_view,
-        "events": []
+        "events": events
     }))
 }
 
@@ -1479,13 +1492,70 @@ fn get_analytics(database_path: &Path, request: AnalyticsRequest) -> Result<Valu
                 .ok_or(BoundaryError::NotFound)?,
         )
     };
-    let scheduled = season
+    let scheduled = if let Some(game) = season
         .schedule
         .games
         .iter()
         .find(|game| game.id.as_str() == request.game_id)
-        .cloned()
-        .ok_or(BoundaryError::NotFound)?;
+    {
+        game.clone()
+    } else if store
+        .load_season_snapshot()?
+        .is_some_and(|current| current.season_id != season.season_id)
+    {
+        let history =
+            crate::dynasty::load_history_store(&store).map_err(|_| BoundaryError::Validation)?;
+        let archive = history
+            .archives
+            .iter()
+            .find(|a| a.season_id == season.season_id)
+            .ok_or(BoundaryError::NotFound)?;
+        let result = archive
+            .game_results
+            .iter()
+            .find(|g| {
+                g.game_id == record.input.game_id
+                    && g.home_program_id == record.input.home.program_id
+                    && g.away_program_id == record.input.away.program_id
+            })
+            .ok_or(BoundaryError::NotFound)?;
+        let national_or_secondary = archive
+            .national_bracket
+            .games
+            .iter()
+            .chain(&archive.secondary_bracket.games)
+            .any(|g| {
+                g.result
+                    .as_ref()
+                    .is_some_and(|r| r.source_game_id == result.game_id)
+            });
+        let conference = if national_or_secondary {
+            None
+        } else {
+            Some(
+                save.world
+                    .universe
+                    .programs
+                    .iter()
+                    .find(|p| p.id == result.home_program_id)
+                    .ok_or(BoundaryError::NotFound)?
+                    .conference_id
+                    .clone(),
+            )
+        };
+        crate::postseason_progress::tournament_final(&save, result, conference)?
+    } else {
+        let progress_record = store
+            .load_postseason_progress()?
+            .ok_or(BoundaryError::NotFound)?;
+        let progress = progress_from_record(&progress_record, &save, &season)?;
+        crate::postseason_progress::controlled_postseason_games(&progress, &save)?
+            .into_iter()
+            .find(|game| {
+                game.id == record.input.game_id && game.status == sim_models::GameStatus::Final
+            })
+            .ok_or(BoundaryError::NotFound)?
+    };
     let context = build_game_context(&save, &season, &scheduled, &record.input.home.program_id)?;
     let analytics_view = build_analytics_view_from_parts(
         &context.game,
@@ -3692,6 +3762,8 @@ mod tests {
         )
         .expect("resume watch");
         assert_eq!(resumed["session"], advanced["session"]);
+        assert!(!advanced["events"].as_array().unwrap().is_empty());
+        assert_eq!(resumed["events"], advanced["events"]);
 
         let mut current = resumed;
         while current["session"]["status"] != "complete" {
