@@ -1,8 +1,12 @@
 # CBB Dynasty orchestrator status
 
-Last updated: 2026-12-12
+Last updated: 2026-12-13
 
 Overall status: **IN PROGRESS — DO NOT CLAIM PLAYABLE OR POLISHED**
+
+**SYS-REC, REC-001 through REC-004, PAGE-004 — IN_REVIEW.** See the
+[Android 0.12.0 decision flow](#android-recruiting-decision-flow).
+Physical phone checks and formal certification remain open.
 
 Canonical registry size: **87 task IDs**
 
@@ -111,11 +115,11 @@ ledger records execution state and immutable run links; it may not weaken them.
 | DEV-001 | P1 | TODO | — | — | Planning/allocation. |
 | DEV-002 | P1 | TODO | — | — | Resolution/outcomes. |
 | DEV-003 | P1 | TODO | — | — | Gameplay/rollover projection. |
-| SYS-REC | P1 | TODO | — | — | Integration epic; child evidence required. |
-| REC-001 | P1 | TODO | — | — | Discovery/dossier. |
-| REC-002 | P1 | TODO | — | — | Board/scouting. |
-| REC-003 | P1 | TODO | — | — | Offers/visits/resources. |
-| REC-004 | P1 | TODO | — | — | Resolution/signing/reload. |
+| SYS-REC | P1 | IN_REVIEW | recruiting 2c26 | 67dd7c8b Android preflight below | Integration epic; child evidence required. |
+| REC-001 | P1 | IN_REVIEW | recruiting 2c26 | 67dd7c8b Android preflight below | Discovery/dossier. |
+| REC-002 | P1 | IN_REVIEW | recruiting 2c26 | 67dd7c8b Android preflight below | Board/scouting. |
+| REC-003 | P1 | IN_REVIEW | recruiting 2c26 | 67dd7c8b Android preflight below | Offers/visits/resources. |
+| REC-004 | P1 | IN_REVIEW | recruiting 2c26 | 67dd7c8b Android preflight below | Resolution/signing/reload. |
 | SYS-INBOX | P1 | TODO | — | — | — |
 | SYS-STAFF | P1 | TODO | — | — | Integration epic; child evidence required. |
 | STAFF-001 | P1 | TODO | — | — | Projection/responsibilities. |
@@ -142,7 +146,7 @@ ledger records execution state and immutable run links; it may not weaken them.
 | PAGE-003A | P1 | IN_REVIEW | /root | pending | Phone rotation editor and group controls in preflight. Full visual review pending. |
 | PAGE-003B | P1 | TODO | — | — | Strategy/Game Plan/Schemes. |
 | PAGE-003C | P1 | TODO | — | — | Practice/Development. |
-| PAGE-004 | P1 | TODO | — | — | Recruiting. |
+| PAGE-004 | P1 | IN_REVIEW | recruiting 2c26 | 67dd7c8b Android preflight below | Recruiting. |
 | PAGE-005 | P1 | TODO | — | — | Program-page integration epic. |
 | PAGE-005A | P1 | TODO | — | — | Overview/Staff/Career. |
 | PAGE-005B | P1 | TODO | — | — | Facilities/Finance. |
@@ -6011,6 +6015,264 @@ Separate work is bounded to the simulator and Rotation editor.
   Next run PR checks on the integrated head. Physical device, independent
   review of the last table styling, and full packaged acceptance including
   the reported P0 on a real user save remain open.
+
+### Recruiting workflow development · base bcb6774 · 2c26
+
+- REC-003 offer handoff. sim-economy engine, production and rollover test,
+  sim-world recruiting_ai, sim-bindings recruiting offer and sign commands.
+  Pending funds, release and competing settlement implemented. Scoped rustfmt
+  and git diff --check succeeded. First unverified step is the integrated Rust
+  run including production_rollover, then an isolated offer and withdrawal.
+- REC-004 calendar handoff. sim-world persistence, sim-bindings dynasty and
+  recruiting weekly callback. Funded calendar decisions and manual clock
+  synchronization implemented. Scoped rustfmt and git diff --check succeeded.
+  First unverified step is the integrated calendar and manual replay tests.
+- Both handoffs are development only, with no package, run ID, open port,
+  remaining child process or independent runtime evidence. Shared Cargo
+  queue pending. No acceptance claim.
+- REC-001–003 pitch and fit handoff on bcb6774. sim-recruiting
+  src/{ai,engine,fixtures,lib,models,production,fit}.rs and tests/coaching.rs.
+  New basketball cycles use calendar-based dates, saved legacy cycles retain
+  their existing decision weeks. Scoped rustfmt and git diff --check
+  succeeded. First unverified step is tests/coaching and integrated
+  courtship resolution. No process, port, package, run ID or manifest.
+- REC-001–004 independent source review on bcb6774 with working edits.
+  No files changed or processes, ports, test runs or manifests. First
+  defect found was lost intermediate decisions on multi-week calendar
+  advances. Also flagged existing ledger initialization, year-eight funding,
+  competing role promises, recommendations for closed recruits and missing
+  legacy vacancy records. Correct these and reproduce signing after relaunch.
+- REC-003 budget follow-up on bcb6774. sim-economy production rollover
+  and tests/production_rollover.rs now extend the budget through the
+  incoming class, including legacy horizon exhaustion. No separate test,
+  process, port or run ID. Verify the 13-rollover test in the build slot.
+- REC-001–004 and PAGE-004 producer preflight on bcb6774 with working
+  changes. The first packaged run used app.asar SHA-256
+  `08ff1450f7ec2e2d6a155c257929462c5e6e50b6a9b93189aae3fda9e7076974`.
+  The scratch Coach locator failed on the first attempt and was changed to
+  the accessible combobox. In `output/recruiting/check-OKyfRw`, Auburn added
+  and scouted Rashad Grant, pitched, booked, canceled and completed a visit,
+  withdrew and reissued a $98,000 offer, signed in week 5 and enrolled in
+  week 6. The 2027 contract, player ID, role, 30–36 minutes, recruiting
+  revision 20 and economy revision 9 matched on restart. Both launches
+  closed with no open ports or diagnostics. The week-one selection could
+  be offscreen. Adjust list scrolling, editor visibility, labels and
+  laptop rating visibility, then repeat on the refreshed package.
+- Build checks on this revision passed for 62 sim-recruiting and sim-economy
+  tests, 10 sim-bindings and sim-world recruiting tests, rustfmt, strict
+  Clippy and device previews at 1024×768, 1280×800 and 1680×909. The
+  release-only two-season soak was ignored. These are development results,
+  with no immutable acceptance run or product certification.
+- Independent REC-001–004 preflight on the same 08ff1450 package used
+  `output/recruiting/reviewer-08ff/{resumed-report.json,continued-log.txt,reopened-enrolled.png}`
+  at 1440×900. No tracked edits. The first script stopped at a Coach label
+  locator. The corrected continued.mjs exited 0 using the same Auburn
+  profile (seed 10180438473488310001). Scouting survived a restart. The
+  reviewer pitched playing time, completed a week 2 visit, checked that
+  $999,999,999 was blocked and reserved $101,000 for Malik Lawson
+  (ply_r60ad47f1226721d7). The 2027 starter agreement for 28–37 minutes
+  and one visit survived enrollment and relaunch, with unchanged digests
+  at revisions 16/7. All three launches exited 0, ports 53346, 53593 and
+  53725 closed, no diagnostics. The mixed fill in the selected prospect
+  row was corrected in the renderer. Recheck the updated package separately.
+- Independent follow-up for 08ff1450 also flagged the reversible offer
+  confirmation's irreversible label. Recruiting now identifies offer review
+  explicitly. The week advance retains the shared irreversible warning.
+  Exact saved terms are in the same run's exact-seed-and-deal.json.
+- SYS-REC, REC-001–004 and PAGE-004 moved to IN_REVIEW. Refreshed macOS
+  arm64 app.asar SHA-256
+  `c96c865d81eb760446824430c153f7957f1e34aa4ee6211a7ceedd99f6fa7e6d`.
+  The full desktop run initially flagged theme ordering and obsolete
+  structural selectors. Restored theme ordering and updated layout tests.
+  Typecheck, 529 Vitest cases, 123 verification and native staging tests,
+  desktop build and packaging passed. TypeScript lint reported six
+  pre-existing warnings outside the changes. The three fixture previews
+  passed again. No native changes since the 72 focused Rust cases.
+- Producer preflight `output/recruiting/check-adziJl` repeated the entire
+  Grant journey on the refreshed package, verified the selected row stayed
+  visible all six weeks and confirmed one active guarantee, identical
+  recruiting and economy digests and identical dossier after app restart.
+  Screens reviewed at 1280×720, 1280×800, 1440×900, 1680×1050 and 1920×1080.
+  In `output/recruiting/calendar-vePJ7y`, the visible calendar Advance
+  moved a copy of this isolated save from day 42 to day 120. The week
+  6–17 recap retained decisions and the 2027 class retained Grant through
+  another relaunch. All four processes exited 0 and ports closed. No
+  console messages, page errors, network failures or crashes.
+- No immutable acceptance manifest. Next for recruiting is the frozen-build
+  acceptance flow including the outstanding zoom and state matrix, an
+  in-season high school signing through rollover and independent reproduction.
+  The shared game-loop backlog remains separate.
+- Independent REC-001–004 and PAGE-004 preflight repeated on c96c865d
+  using mac-queue game and the reviewer-c96c run.mjs. First queue timeout
+  cleared before retry. No tracked edits. In the fresh Auburn save (seed
+  10180438473488310001), Malik Lawson signed in week 5 and enrolled in
+  week 6 with one $101,000 contract. Recruiting and finance digests matched
+  after restart. Selection and Review offer were rechecked. Both launches
+  exited cleanly, ports 54917 and 55001 closed, no runtime errors. See
+  `output/recruiting/reviewer-c96c/{report.json,selected.png,terms.png,reopened-enrolled.png}`.
+  This confirms the preflight fixes. Formal acceptance remains outstanding.
+
+### Android recruiting update
+
+- First attempt. Independent read-only review on the merged candidate
+  32a9a30f (0.10.0) inspected recruiting-view, phone-recruiting, the
+  dossier, native-methods, Android bridge, JNI, signing windows, calendar
+  cutoff, offer handling and test coverage. No reviewer edits, commands
+  executing the app, evidence runs, processes or ports. Reproduced on
+  the producer's isolated code-10 Auburn save at day 178. First failure
+  after installing with adb install -r was the missing active $93,900
+  guarantee in Offers. All targets displayed expired windows despite
+  2,018 open races and a scheduled W26 visit. Preflight screenshots
+  in output/mobile/{prior-offer,first-profile,old-empty2}.png.
+  Closed emulator-5588. Next preserve the liability, resume unresolved
+  old cycles and verify a pitch, visit and restart on the updated APK.
+- Independent phone preflight on e80e054f (Android 0.11.0 code 12).
+  No tracked edits or builds. Ran mac-queue game -- bash
+  output/mobile/check2/emu.sh on offline emulator-5594. Upgraded 0.9.0,
+  retained Auburn 3–3 on day 178, the Rutgers result and Warren's
+  $93,900 2026 guarantee, 10 points and W26 visit. First failure was
+  low-contrast Pitch text at both 390 and 340 wide. Scouted Darius
+  Price and pitched playing time with the head coach. Paid 15 attention
+  points and moved from #8 to #4. Changed $97,000 to $87,000 and sent
+  a starter offer for 24–34 minutes. Relaunch showed $87,000 reserved.
+  Withdrawal restored $3,908,750 available. Second restart showed only
+  Warren. No fatal, console, ANR or panic matches. Emulator exited 0,
+  ports 5594/5595 closed. Local preflight evidence under
+  output/mobile/check2/{upgradedWarren,alternate,scout,pitch,pitched,
+  custom,review,narrowOffers,withdrawn,restart2,narrowWarren}.png and
+  diagnostics.txt. No acceptance manifest.
+- Producer ran the same upgrade offline on emulator-5588. Warren's
+  10-point pitch, day 178 to 183, W26 visit completion, export and restart
+  succeeded. Verified SQLite integrity and foreign keys, one unchanged
+  guarantee, saved pitch and completed visit in output/mobile/upgrade-check.txt.
+  Logcat included WebView first-paint timing diagnostics. No app crash.
+  Closed the emulator. First Review showed zero movement because prior
+  standings were absent. Next verify contrast and capture the opening
+  standings before the first action on the old phone save.
+- IN_REVIEW. SYS-REC, REC-001–004 and PAGE-004 Android 0.11.0 code 12,
+  SHA-256 6bb590b7ca709a59c3cd9071d4d21cb5f7f12a4a242c22e756450245cfb5aa8b.
+  Source 64a9c7e, identical tree c9c35b5 including the Android squash on
+  main. Five coaching tests passed, including the old JUCO race, restored
+  visit, opening score and fixed deadline. Rustfmt, TypeScript checks and
+  signed ARM64 packaging passed. On Android 15 offline at 390×812, used
+  mac-queue game -- bash output/mobile/emu-final.sh on a fresh isolated
+  copy of code 10. Installed with adb install -r. Sent the ten-point
+  assistant pitch to Warren, advanced to day 183, searched Review with
+  the software keyboard, dismissed it with Back and confirmed the visit.
+  Review gained 81 points, matching the exported 5,436 → 5,517 scores.
+  SQLite integrity and foreign keys passed. One unchanged $93,900
+  guarantee, saved pitch, and one completed visit survived. Relaunch
+  showed Visited. Found #1090 outside the first page, added him and
+  revealed three priorities for five points. Pitch text was readable.
+  See output/mobile/Phone-{Trey,Visit,Completed,Return,Scout}.png,
+  final-check.txt and errors.log. WebView logged missing cache directories
+  during startup. No application exception. Emulator-5588 exited 0.
+- Independent review used the same signed package offline at 340×812
+  with mac-queue game -- bash output/mobile/check3/emu.sh. No tracked edits
+  or first failing step. Upgraded code 10 in place and scouted Darius Price.
+  Head coach pitch improved standing from #8 to #4. Sent the edited
+  $87,000 starter offer for 24–34 minutes and relaunched. Confirmed #2,
+  $3,821,750 available, Warren's separate guarantee and a readable Pitch
+  action. Advanced to day 183, returned to Review and verified 100 points
+  available, +1,044 for Price, standing #3 and an actionable Warren visit.
+  See output/mobile/check3/{pitched,confirm,restartOffers,reviewPrice,
+  warren26}.png and diagnostics.txt. No fatal, console, ANR or panic
+  matches. Exited 0, ports 5594–5595 closed. No acceptance run IDs or
+  manifests for development preflight. Next run physical-device and
+  full visual checks, then certify signing through rollover independently
+  on a frozen build. The separate game-loop blockers remain open.
+
+### Android recruiting decision flow
+
+SYS-REC, REC-001 through REC-004, PAGE-004. Development preflight on
+Android 15, offline ARM64, 0.12.0 (13), SHA-256
+`59e27cddbbbea2469518f456150f0a1c3f96a4cdbd00b925463e91962be35bd5`.
+The phone recruiting view, decision editors, shared dossier, styles and
+tests changed. The Android version advanced from 0.11.0 (12).
+
+- Producer ran `mac-queue game -- bash output/mobile/design/emu.sh` at
+  390 CSS pixels over 0.11.0. Auburn day 183 retained 95 points. Price's
+  recommendation progressed from Scout to Pitch, Make offer and Schedule
+  visit. The slider reached $109,100. Cancel kept the draft. Sent $87,000
+  for 25–33 minutes using touch controls and verified the reservation.
+  See output/mobile/Recruiting-{Player,Touch}.png. Closed emulator 5588.
+- Independent review ran `mac-queue game -- bash output/mobile/check4/emu.sh`
+  at 340 CSS pixels. All six labels appeared without underlines. Scouted
+  Darius Price, used −10k and the minute controls, cancelled review and
+  left the editor without sending. Sent the $87,000 starter offer for
+  25–33 minutes and verified it and Warren's $93,900 guarantee on restart.
+  Keyboard stayed hidden. No fatal or console errors. See output/mobile/check4/
+  {profile,scouted,cancelled,confirm,restartPlayer}-small.png, keyboard.txt
+  and diagnostics.txt. No tracked edits or builds. Exited with 5594–5595
+  closed. No acceptance manifests for either preflight.
+- First visual issues were a dim Reset, a 22 px shift on Review and
+  curved separators. Hid Reset until a change, moved the Review hint
+  below navigation and flattened the action rows. Next rerun the signed
+  phone checks on this revision.
+
+- Independent rerun on 0.12.0 (13), SHA-256
+  `ec1ab7f23013e56151827b44fb8b06460b950ab091a127fd6be60f939b6ab56e`.
+  `mac-queue game -- bash output/mobile/check5/emu.sh` upgraded Android
+  code 10 at 340×812, Auburn day 178. Selected six lists, no underlines,
+  identical tab bounds in Review. Price's scout cost 5 and confidence
+  rose to 87%. Reset appeared on change, restored $97,000, kept minutes
+  and disappeared. Sent $87,000 starter 25–33. Verified #3, $3,821,750
+  left, reservation and Warren guarantee on restart. No keyboard or
+  filtered errors. No failed steps, tracked edits or acceptance run IDs.
+  See output/mobile/check5/{targets,review,profile,scouted,editor,adjusted,
+  confirm,sent,restartOffers,restartPlayer}-small.png plus diagnostics.txt,
+  keyboard.txt and tabs.txt. Exited 0, ports 5594–5595 closed.
+- Producer on that hash ran `mac-queue game -- bash output/mobile/design/last-emu.sh`
+  at 390×812. Tabs held position, the starter conflict correctly blocked
+  Review offer and Back returned to Ellis. First failure was an orange
+  focus outline retained after changing Role, visible in
+  output/mobile/Final-OfferRole.png. Closed 5588. Next verify the scoped
+  selector focus change in phone.css on the new signed build.
+
+#### Android 0.12.0 (13) touch controls
+
+IN_REVIEW, signed ARM64 SHA-256
+`67dd7c8b2a0e7900111c6c5bb28e8835957d74458087cd6a04aba57a5067ed54`.
+
+- Producer ran `mac-queue game -- bash output/mobile/design/last-emu.sh`
+  on the saved Auburn day 183 dynasty, 390×812. Compared Targets and
+  Review, opened Ellis, changed Starter to Rotation and lowered his minimum
+  to the 16 minutes remaining. No orange focus box or software keyboard.
+  Back from confirmation preserved the offer. Sent $87,000, 16–24 minutes.
+  Forced a stop, reopened Offers, checked both $87,000 reservations and
+  Warren's $93,900 guarantee, then opened Ellis to verify role and minutes.
+  No app errors in the AndroidRuntime and Chromium error filter. Exited 0,
+  emulator 5588 closed. See output/mobile/Android-{Targets,Review,Profile,
+  Picker,Offer,Confirm,Cancel,Sent,Restart,Ellis}.png and Android-Keyboard.txt.
+- Build queue preflight across the change passed 547 Vitest, 123 staging
+  and verification checks, 63 recruiting and economy tests, 10 binding and
+  world recruiting tests, Clippy and formatting. The release-only two-season
+  soak was skipped. Repaired the old guarantee test to create the original
+  liability via the economy plan. Repeated type checking, 24 focused tests,
+  phone renderer build and signed Android packaging after the focus change.
+  No immutable certification manifests were produced.
+- Independent final preflight on 67dd7c8b ran
+  `mac-queue game -- bash output/mobile/check6/emu.sh` at 340×812.
+  Upgraded the prior day 178 save. Price's reservation and Warren's
+  guarantee survived. Changed Lawson's role. The orange outline was gone,
+  with gray focus until the next tap. Adjusted −$10,000 without keyboard
+  and left through Android Back without sending or changing the budget.
+  No first failure, matching errors, builds, tracked changes or acceptance
+  runs. See output/mobile/check6/{roleChangedAgain,adjusted,unchanged}-small.png,
+  diagnostics.txt and keyboard.txt. Emulator closed, ports 5594–5595 free.
+  Next run on a physical phone, review the visual matrix and certify
+  signing through roster rollover with independent reproduction.
+
+- Main integration at 46c9d9b, SYS-REC, REC-001–004 and PAGE-004 still
+  IN_REVIEW. Combined the recruiting dossier and sorting imports with
+  the rotation plan tests and retained both development histories.
+  The shared build queue ran 468 desktop tests including the phone and
+  rotation suites, 59 contracts tests, type checking and Cargo check for
+  sim-bindings with tests enabled. All passed, as did formatting and
+  whitespace checks. No new Android build or acceptance run for this
+  conflict resolution. The 67dd7c8b evidence predates the rotation merge.
+  Next check integrated CI and repeat phone verification on the combined
+  build before certification.
 
 ### 2026-12-12 · Phone rotation and Auto-set (SYS-ROT, PAGE-003A)
 

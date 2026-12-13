@@ -104,6 +104,50 @@ fn production_rollover_fails_closed_on_wrong_year_context_or_missing_budget() {
 }
 
 #[test]
+fn rollover_keeps_the_incoming_class_funded_beyond_the_original_schedule() {
+    let mut state = production_state();
+    let team = "prg_rollover";
+    let ledger = state.programs[team].ledger.clone();
+    let budgets = &mut state.programs.get_mut(team).unwrap().budgets;
+    let mut last = budgets[&2029].clone();
+    last.collective_allocation = dollars(9_000_000);
+    budgets.insert(2029, last.clone());
+    for year in 2027..=2039 {
+        let id = SeasonId::new(format!("ssn_{year:08}")).unwrap();
+        state = rollover_production_economy(&state, &id, year).unwrap();
+        let (available, reserved) = state.recruiting_budget(team).unwrap();
+        assert_eq!(reserved, 0);
+        if year >= 2028 {
+            last.season = year + 1;
+            assert_eq!(state.programs[team].budgets[&(year + 1)], last);
+            assert_eq!(
+                available,
+                last.collective_allocation - last.retention_reserve
+            );
+        }
+        assert_eq!(state.programs[team].ledger, ledger);
+    }
+}
+
+#[test]
+fn rollover_can_resume_a_legacy_save_on_its_last_budgeted_season() {
+    let mut state = production_state();
+    let team = "prg_rollover";
+    let year = SeasonId::new("ssn_00002027").unwrap();
+    state = rollover_production_economy(&state, &year, 2027).unwrap();
+    state
+        .programs
+        .get_mut(team)
+        .unwrap()
+        .budgets
+        .retain(|year, _| *year <= 2027);
+    let next = rollover_production_economy(&state, &SeasonId::new("ssn_00002028").unwrap(), 2028)
+        .expect("resume legacy save");
+    assert!(next.recruiting_budget(team).unwrap().0 > 0);
+    assert_eq!(next.programs[team].ledger, state.programs[team].ledger);
+}
+
+#[test]
 fn production_rollover_does_not_post_or_settle_money_implicitly() {
     let current = production_state();
     let next = rollover_production_economy(
@@ -125,4 +169,91 @@ fn production_rollover_does_not_post_or_settle_money_implicitly() {
             .account_balance("cash:collective")
             .expect("collective cash")
     );
+}
+
+#[test]
+fn recruiting_reserves_future_funds_without_a_liability_until_signed_or_withdrawn() {
+    use sim_economy::{AgreementStatus, EconomyPlan, ResourceSource};
+    let mut state = production_state();
+    let team = "prg_rollover";
+    let available = state.recruiting_budget(team).expect("incoming budget").0;
+    let original_program = state.programs[team].clone();
+    let agreement = canonical_agreement(
+        "agr_prospect",
+        "ply_prospect",
+        team,
+        2027,
+        vec![dollars(100_000), dollars(150_000)],
+        vec![available, dollars(80_000)],
+        BuyoutClause::None,
+        CoachChangeClause::None,
+    );
+    let reserve = EconomyAction::ReserveRecruitingOffer {
+        agreement: agreement.clone(),
+    };
+    state.apply_action(reserve.clone()).expect("hold funds");
+    assert_eq!(state.recruiting_budget(team).unwrap(), (0, available));
+    assert_eq!(state.programs[team], original_program);
+    assert_eq!(
+        state.agreements[&agreement.id].status,
+        AgreementStatus::Offered
+    );
+    assert_eq!(
+        state
+            .affordability(
+                team,
+                2028,
+                ResourceSource::Collective,
+                BudgetPurpose::Acquisition,
+                0
+            )
+            .unwrap()
+            .charged,
+        dollars(80_000)
+    );
+    let mut extra = agreement.clone();
+    extra.id = "agr_extra".into();
+    extra.player_id = "ply_extra".into();
+    extra.terms.collective_annual[0] = 1;
+    let previous = state.clone();
+    assert!(
+        state
+            .apply_action(EconomyAction::ReserveRecruitingOffer { agreement: extra })
+            .is_err()
+    );
+    assert_eq!(state, previous);
+    let rolled =
+        rollover_production_economy(&state, &SeasonId::new("ssn_00002027").unwrap(), 2027).unwrap();
+    assert!(!rolled.agreements.contains_key(&agreement.id));
+    let withdraw = EconomyAction::WithdrawRecruitingOffer {
+        program_id: team.to_owned(),
+        player_id: agreement.player_id.clone(),
+    };
+    state.apply_action(withdraw.clone()).expect("release funds");
+    assert_eq!(state.recruiting_budget(team).unwrap(), (available, 0));
+    assert!(!state.agreements.contains_key(&agreement.id));
+    assert_eq!(state.programs[team], original_program);
+    state.apply_action(reserve).expect("re-offer");
+    state
+        .apply_plan(&EconomyPlan {
+            schema_version: sim_economy::ECONOMY_SCHEMA_VERSION,
+            actions: vec![
+                withdraw.clone(),
+                EconomyAction::SignAgreement {
+                    agreement: agreement.clone(),
+                    purpose: BudgetPurpose::Acquisition,
+                },
+            ],
+        })
+        .expect("sign original terms once");
+    assert_eq!(
+        state.agreements[&agreement.id].status,
+        AgreementStatus::Active
+    );
+    assert_eq!(state.recruiting_budget(team).unwrap(), (0, 0));
+    assert_eq!(
+        state.programs[team].ledger.entries.len(),
+        original_program.ledger.entries.len() + 1
+    );
+    assert!(state.apply_action(withdraw).is_err());
 }

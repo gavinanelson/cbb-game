@@ -232,10 +232,6 @@ fn evaluate_target(
             ..
         } if committed == program_id => (600, false),
         CommitmentState::FirmVerbal { .. } => (50, false),
-        CommitmentState::Signed {
-            program_id: committed,
-            ..
-        } if committed == program_id => (300, false),
         CommitmentState::Signed { .. } | CommitmentState::Enrolled { .. } => (-1_000, true),
     };
     let board_priority = match priority {
@@ -263,7 +259,10 @@ fn evaluate_target(
         Some(_) => (300, false),
         None => (0, false),
     };
-    let eligible = !signed_elsewhere && !over_ceiling;
+    let eligible = !signed_elsewhere
+        && !over_ceiling
+        && (state.production_context.is_none()
+            || state.week < state.signing_week(recruitment.prospect.pool));
     let total = roster_need
         .saturating_add(scouted_value)
         .saturating_add(current_interest)

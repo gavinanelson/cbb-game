@@ -193,6 +193,21 @@ struct LoadBoardRequest {
     cursor: Option<String>,
     #[serde(default = "default_page_limit")]
     limit: u16,
+    #[serde(default)]
+    query: BoardQuery,
+}
+
+#[derive(Default, Debug, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct BoardQuery {
+    search: Option<String>,
+    position: Option<String>,
+    pool: Option<RecruitingPool>,
+    desk: Option<String>,
+    sort: Option<String>,
+    #[serde(default)]
+    reverse: bool,
+    focus: Option<String>,
 }
 
 const fn default_page_limit() -> u16 {
@@ -253,6 +268,8 @@ struct OfferRequest {
     player_id: String,
     #[serde(default)]
     offer: Option<OfferTermsInput>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    withdraw: Option<bool>,
     #[serde(default)]
     expected_economy_revision: Option<u64>,
     #[serde(default)]
@@ -365,6 +382,15 @@ struct AttentionRequest {
     base: MutationBase,
     player_id: String,
     points: u16,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pitch: Option<PitchRequest>,
+}
+
+#[derive(Debug, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct PitchRequest {
+    coach: sim_recruiting::PitchCoach,
+    theme: InterestDimension,
 }
 
 #[derive(Debug, Deserialize, Serialize)]
@@ -385,6 +411,8 @@ struct CompleteVisitRequest {
     base: MutationBase,
     player_id: String,
     visit_id: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    cancel: Option<bool>,
 }
 
 #[derive(Debug, Serialize)]
@@ -511,6 +539,7 @@ fn execute(
                     economy.as_ref(),
                     request.cursor.as_deref(),
                     request.limit,
+                    &request.query,
                 )?),
                 blocker: economy.is_none().then(economy_blocker).flatten(),
             })
@@ -609,10 +638,19 @@ fn execute(
                 0,
                 move |state, program_id| {
                     state
-                        .apply_action(RecruitingAction::AllocateAttention {
-                            program_id: program_id.to_owned(),
-                            prospect_id: player_id,
-                            points,
+                        .apply_action(match request.pitch {
+                            Some(pitch) => RecruitingAction::Pitch {
+                                program_id: program_id.to_owned(),
+                                prospect_id: player_id,
+                                points,
+                                coach: pitch.coach,
+                                theme: pitch.theme,
+                            },
+                            None => RecruitingAction::AllocateAttention {
+                                program_id: program_id.to_owned(),
+                                prospect_id: player_id,
+                                points,
+                            },
                         })
                         .map(|_| ())
                         .map_err(|error| error.to_string())
@@ -665,12 +703,20 @@ fn execute(
                 0,
                 move |state, program_id| {
                     state
-                        .apply_action(RecruitingAction::CompleteScheduledVisit {
-                            program_id: program_id.to_owned(),
-                            prospect_id: player_id,
-                            visit_id,
-                            presentation_quality: 84,
-                            coach_involvement: 88,
+                        .apply_action(if request.cancel == Some(true) {
+                            RecruitingAction::CancelVisit {
+                                program_id: program_id.to_owned(),
+                                prospect_id: player_id,
+                                visit_id,
+                            }
+                        } else {
+                            RecruitingAction::CompleteScheduledVisit {
+                                program_id: program_id.to_owned(),
+                                prospect_id: player_id,
+                                visit_id,
+                                presentation_quality: 84,
+                                coach_involvement: 88,
+                            }
                         })
                         .map(|_| ())
                         .map_err(|error| error.to_string())
@@ -684,7 +730,7 @@ fn execute(
         RecruitingCommand::RequestOffer {
             contract_version,
             request,
-        } => blocked_offer(contract_version, request, database_path),
+        } => mutate_offer(contract_version, request, database_path, false),
         RecruitingCommand::CommitProspect {
             contract_version,
             request,
@@ -714,14 +760,18 @@ fn execute(
         RecruitingCommand::SignProspect {
             contract_version,
             request,
-        } => mutate_prospect(
+        } => mutate_offer(
             contract_version,
-            request,
-            database_path,
-            "sign-prospect",
-            |_program_id, player_id| RecruitingAction::Sign {
-                prospect_id: player_id,
+            OfferRequest {
+                base: request.base,
+                player_id: request.player_id,
+                offer: None,
+                withdraw: None,
+                expected_economy_revision: None,
+                expected_economy_digest: None,
             },
+            database_path,
+            true,
         ),
         RecruitingCommand::EnrollProspect {
             contract_version,
@@ -801,6 +851,11 @@ fn initialize(
     let request_id = request.request_id.clone();
     let cancelled = matches!(request.checkpoint_action, CheckpointAction::Cancel);
     let programs = store.load_programs_index()?;
+    let careers = store.load_careers_index()?;
+    let development = store
+        .load_development_authority_bundle()?
+        .map(|bundle| bundle.index);
+    let existing_economy = store.load_economy_state()?;
     let persisted = store.initialize_recruiting_with_orchestration(
         &request.request_id,
         &request_hash,
@@ -816,6 +871,18 @@ fn initialize(
                 Some(previous.checkpoint_digest.clone()),
             )
             .map_err(|error| error.to_string())?;
+            if let Some(economy) = &existing_economy {
+                attach_persisted_economy_boundary(&mut boundary, economy)
+                    .map_err(|error| error.to_string())?;
+            }
+            if let Some(careers) = &careers {
+                sim_orchestrator::refresh_persisted_careers_boundary(&mut boundary, careers)
+                    .map_err(|error| error.to_string())?;
+            }
+            if let Some(development) = &development {
+                sim_orchestrator::attach_persisted_development_boundary(&mut boundary, development)
+                    .map_err(|error| error.to_string())?;
+            }
             if let Some(programs) = &programs {
                 attach_persisted_programs_boundary(&mut boundary, programs)
                     .map_err(|error| error.to_string())?;
@@ -839,7 +906,12 @@ fn initialize(
         });
     }
     let persisted = persisted?;
-    encode_persisted_result(request.request_id, persisted, &world, None)
+    encode_persisted_result(
+        request.request_id,
+        persisted,
+        &world,
+        existing_economy.as_ref(),
+    )
 }
 
 fn mutate_prospect(
@@ -893,6 +965,10 @@ fn mutate(
         .to_string();
     let economy = store.load_economy_state()?;
     let programs = store.load_programs_index()?;
+    let careers = store.load_careers_index()?;
+    let development = store
+        .load_development_authority_bundle()?
+        .map(|bundle| bundle.index);
     let cancelled = matches!(base.checkpoint_action, CheckpointAction::Cancel);
     let persisted = if economy.is_some() {
         let request_id = base.request_id.clone();
@@ -916,6 +992,17 @@ fn mutate(
                     Some(previous.checkpoint_digest.clone()),
                 )
                 .map_err(|error| error.to_string())?;
+                if let Some(careers) = &careers {
+                    sim_orchestrator::refresh_persisted_careers_boundary(&mut boundary, careers)
+                        .map_err(|error| error.to_string())?;
+                }
+                if let Some(development) = &development {
+                    sim_orchestrator::attach_persisted_development_boundary(
+                        &mut boundary,
+                        development,
+                    )
+                    .map_err(|error| error.to_string())?;
+                }
                 if let Some(programs) = &programs {
                     attach_persisted_programs_boundary(&mut boundary, programs)
                         .map_err(|error| error.to_string())?;
@@ -944,6 +1031,17 @@ fn mutate(
                     Some(previous.checkpoint_digest.clone()),
                 )
                 .map_err(|error| error.to_string())?;
+                if let Some(careers) = &careers {
+                    sim_orchestrator::refresh_persisted_careers_boundary(&mut boundary, careers)
+                        .map_err(|error| error.to_string())?;
+                }
+                if let Some(development) = &development {
+                    sim_orchestrator::attach_persisted_development_boundary(
+                        &mut boundary,
+                        development,
+                    )
+                    .map_err(|error| error.to_string())?;
+                }
                 if let Some(programs) = &programs {
                     attach_persisted_programs_boundary(&mut boundary, programs)
                         .map_err(|error| error.to_string())?;
@@ -1014,7 +1112,9 @@ fn advance_week(
     let request_hash = request_hash(&request)?;
     let request_id = request.base.request_id.clone();
     let cancelled = matches!(request.base.checkpoint_action, CheckpointAction::Cancel);
-    let programs = store.load_programs_index()?;
+    let development = store
+        .load_development_authority_bundle()?
+        .map(|bundle| bundle.index);
     let persisted = store.advance_recruiting_week_with_economy_orchestration(
         &request.base.request_id,
         &request_hash,
@@ -1031,7 +1131,7 @@ fn advance_week(
             .map(|_| ())
             .map_err(|error| error.to_string())
         },
-        |world, season, recruiting, economy, previous| {
+        |world, season, recruiting, economy, programs, careers, previous| {
             let mut boundary = create_persisted_season_boundary_with_recruiting_and_economy(
                 world,
                 season,
@@ -1041,8 +1141,16 @@ fn advance_week(
                 Some(previous.checkpoint_digest.clone()),
             )
             .map_err(|error| error.to_string())?;
-            if let Some(programs) = &programs {
-                attach_persisted_programs_boundary(&mut boundary, programs)
+            if let Some(programs) = programs {
+                sim_orchestrator::refresh_persisted_programs_boundary(&mut boundary, programs)
+                    .map_err(|error| error.to_string())?;
+            }
+            if let Some(careers) = careers {
+                sim_orchestrator::refresh_persisted_careers_boundary(&mut boundary, careers)
+                    .map_err(|error| error.to_string())?;
+            }
+            if let Some(development) = development.as_ref() {
+                sim_orchestrator::attach_persisted_development_boundary(&mut boundary, development)
                     .map_err(|error| error.to_string())?;
             }
             orchestration_record(&request_id, &boundary).map_err(|error| format!("{error:?}"))
@@ -1102,10 +1210,11 @@ fn advance_week(
     })
 }
 
-fn blocked_offer(
+fn mutate_offer(
     contract_version: u16,
     request: OfferRequest,
     database_path: &Path,
+    signing: bool,
 ) -> Result<serde_json::Value, RecruitingBoundaryError> {
     validate_request(
         contract_version,
@@ -1143,29 +1252,25 @@ fn blocked_offer(
     if !state.prospects.contains_key(&request.player_id) {
         return Err(RecruitingBoundaryError::Conflict);
     }
-    let offer = request
-        .offer
-        .clone()
-        .ok_or(RecruitingBoundaryError::Validation)?;
-    let expected_economy_revision = request
-        .expected_economy_revision
-        .ok_or(RecruitingBoundaryError::Validation)?;
-    let expected_economy_digest = request
-        .expected_economy_digest
-        .clone()
-        .filter(|value| valid_digest(value))
-        .ok_or(RecruitingBoundaryError::Validation)?;
-    if offer.institutional_annual.is_empty()
-        || offer.institutional_annual.len() != offer.collective_annual.len()
-        || offer.institutional_annual.len() > usize::from(u8::MAX)
-        || offer
-            .institutional_annual
-            .iter()
-            .chain(&offer.collective_annual)
-            .any(|amount| *amount < 0)
-    {
-        return Err(RecruitingBoundaryError::Validation);
-    }
+    let (expected_economy_revision, expected_economy_digest) = if signing {
+        (
+            economy.revision,
+            economy
+                .authoritative_digest()
+                .map_err(|_| RecruitingBoundaryError::Validation)?,
+        )
+    } else {
+        (
+            request
+                .expected_economy_revision
+                .ok_or(RecruitingBoundaryError::Validation)?,
+            request
+                .expected_economy_digest
+                .clone()
+                .filter(|value| valid_digest(value))
+                .ok_or(RecruitingBoundaryError::Validation)?,
+        )
+    };
     let context = state
         .production_context
         .as_ref()
@@ -1180,63 +1285,30 @@ fn blocked_offer(
         return Err(RecruitingBoundaryError::Validation);
     }
     let program_id = context.user_program_id.to_string();
-    let term_years = u8::try_from(offer.institutional_annual.len())
-        .map_err(|_| RecruitingBoundaryError::Validation)?;
-    let institutional_guarantee_annual = u64::try_from(offer.institutional_annual[0])
-        .map_err(|_| RecruitingBoundaryError::Validation)?;
-    let collective_guarantee_annual = u64::try_from(offer.collective_annual[0])
-        .map_err(|_| RecruitingBoundaryError::Validation)?;
-    let purpose = offer.purpose;
-    let economy_buyout = offer.buyout.economy_clause();
-    let economy_coach_clause = offer.coach_change_clause.economy_clause();
-    let recruiting_offer = RecruitingOffer {
-        schema_version: sim_recruiting::RECRUITING_SCHEMA_VERSION,
-        program_id: program_id.clone(),
-        roster_place: true,
-        funded_roster: true,
-        expected_role: offer.expected_role,
-        playing_time_low: offer.playing_time_low,
-        playing_time_high: offer.playing_time_high,
-        compensation: CompensationOfferTerms {
-            institutional_guarantee_annual,
-            collective_guarantee_annual,
-            estimated_independent_endorsement: offer.estimated_independent_endorsement,
-            term_years,
-            buyout: offer.buyout.recruiting_term()?,
-            coach_change_protection: !matches!(
-                offer.coach_change_clause,
-                OfferCoachChangeInput::None
-            ),
-        },
-        promises: Vec::new(),
-    };
-    let agreement = PlayerCompensationAgreement {
-        schema_version: sim_economy::ECONOMY_SCHEMA_VERSION,
-        id: offer.agreement_id,
-        player_id: request.player_id.clone(),
-        program_id: program_id.clone(),
-        start_season: economy.current_season,
-        terms: AgreementTerms {
-            institutional_annual: offer.institutional_annual,
-            collective_annual: offer.collective_annual,
-        },
-        guaranteed: offer.guaranteed,
-        buyout: economy_buyout,
-        coach_change_clause: economy_coach_clause,
-        status: AgreementStatus::Offered,
-        paid_year_indices: std::collections::BTreeSet::new(),
-        liability_suspended_on_transfer: 0,
-        history: Vec::new(),
-    };
+    let capacity = usize::from(
+        context
+            .projected_vacancies
+            .get(&program_id)
+            .copied()
+            .unwrap_or(0),
+    );
     let previous = load_recruiting_economy_boundary(&store, &state, &economy)?.1;
     let request_hash = request_hash(&request)?;
     let request_id = request.base.request_id.clone();
     let player_id = request.player_id.clone();
     let cancelled = matches!(request.base.checkpoint_action, CheckpointAction::Cancel);
     let programs = store.load_programs_index()?;
+    let careers = store.load_careers_index()?;
+    let development = store
+        .load_development_authority_bundle()?
+        .map(|bundle| bundle.index);
     let persisted = store.mutate_recruiting_and_economy_with_orchestration(
         &request.base.request_id,
-        "request-offer",
+        if signing {
+            "sign-prospect"
+        } else {
+            "request-offer"
+        },
         &request_hash,
         request.base.expected_revision,
         &request.base.expected_digest,
@@ -1245,14 +1317,131 @@ fn blocked_offer(
         &request.base.expected_checkpoint_digest,
         cancelled,
         move |recruiting, economy| {
+            let (action, actions) = if signing {
+                if recruiting.prospects[&player_id]
+                    .commitment
+                    .committed_program()
+                    != Some(program_id.as_str())
+                {
+                    return Err("only a commitment to this school can be signed".to_owned());
+                }
+                let agreement = economy
+                    .agreements
+                    .values()
+                    .find(|item| {
+                        item.player_id == player_id
+                            && item.program_id == program_id
+                            && matches!(
+                                item.status,
+                                AgreementStatus::Offered | AgreementStatus::Active
+                            )
+                    })
+                    .ok_or_else(|| "missing funded offer".to_owned())?;
+                let actions = if agreement.status == AgreementStatus::Offered {
+                    vec![
+                        EconomyAction::WithdrawRecruitingOffer {
+                            program_id,
+                            player_id: player_id.clone(),
+                        },
+                        EconomyAction::SignAgreement {
+                            agreement: agreement.clone(),
+                            purpose: BudgetPurpose::Acquisition,
+                        },
+                    ]
+                } else {
+                    // Legacy dynasties already recorded a liability when making the offer.
+                    Vec::new()
+                };
+                (
+                    RecruitingAction::Sign {
+                        prospect_id: player_id,
+                    },
+                    actions,
+                )
+            } else if request.withdraw.unwrap_or(false) && request.offer.is_none() {
+                (
+                    RecruitingAction::WithdrawOffer {
+                        program_id: program_id.clone(),
+                        prospect_id: player_id.clone(),
+                    },
+                    vec![EconomyAction::WithdrawRecruitingOffer {
+                        program_id,
+                        player_id,
+                    }],
+                )
+            } else {
+                let committed = recruiting
+                    .prospects
+                    .values()
+                    .filter(|candidate| {
+                        candidate.commitment.committed_program() == Some(program_id.as_str())
+                    })
+                    .count();
+                if committed >= capacity {
+                    return Err("all projected roster places are already committed".to_owned());
+                }
+                let offer = request
+                    .offer
+                    .filter(|_| !request.withdraw.unwrap_or(false))
+                    .ok_or_else(|| "offer terms are required".to_owned())?;
+                let position = &recruiting.prospects[&player_id].prospect.position;
+                let mut minutes = offer.playing_time_low;
+                for race in recruiting.prospects.values().filter(|race| {
+                    &race.prospect.position == position && race.prospect.id != player_id
+                }) {
+                    if race.commitment.committed_program() != Some(program_id.as_str())
+                        && (recruiting.week >= recruiting.signing_week(race.prospect.pool)
+                            || matches!(
+                                race.commitment,
+                                CommitmentState::Signed { .. } | CommitmentState::Enrolled { .. }
+                            ))
+                    {
+                        continue;
+                    }
+                    let Some(existing) = race
+                        .courtships
+                        .get(&program_id)
+                        .and_then(|c| c.offer.as_ref())
+                    else {
+                        continue;
+                    };
+                    minutes = minutes.saturating_add(existing.playing_time_low);
+                    if minutes > 40
+                        || (matches!(
+                            offer.expected_role,
+                            ExpectedRole::Starter | ExpectedRole::FeaturedStarter
+                        ) && matches!(
+                            existing.expected_role,
+                            ExpectedRole::Starter | ExpectedRole::FeaturedStarter
+                        ))
+                    {
+                        return Err("conflicting playing time or starting promise".to_owned());
+                    }
+                }
+                let (offer, agreement) = funded_offer_terms(
+                    offer,
+                    program_id,
+                    &player_id,
+                    &recruiting.prospects[&player_id].prospect.position,
+                    economy.current_season.saturating_add(1),
+                )
+                .map_err(|_| "invalid offer terms".to_owned())?;
+                (
+                    RecruitingAction::SubmitOffer {
+                        prospect_id: player_id,
+                        offer,
+                    },
+                    vec![EconomyAction::ReserveRecruitingOffer { agreement }],
+                )
+            };
             recruiting
-                .apply_action(RecruitingAction::SubmitOffer {
-                    prospect_id: player_id,
-                    offer: recruiting_offer,
-                })
+                .apply_action(action)
                 .map_err(|error| error.to_string())?;
             economy
-                .apply_action(EconomyAction::SignAgreement { agreement, purpose })
+                .apply_plan(&sim_economy::EconomyPlan {
+                    schema_version: sim_economy::ECONOMY_SCHEMA_VERSION,
+                    actions,
+                })
                 .map_err(|error| error.to_string())?;
             Ok(())
         },
@@ -1266,6 +1455,14 @@ fn blocked_offer(
                 Some(previous.checkpoint_digest.clone()),
             )
             .map_err(|error| error.to_string())?;
+            if let Some(careers) = &careers {
+                sim_orchestrator::refresh_persisted_careers_boundary(&mut boundary, careers)
+                    .map_err(|error| error.to_string())?;
+            }
+            if let Some(development) = &development {
+                sim_orchestrator::attach_persisted_development_boundary(&mut boundary, development)
+                    .map_err(|error| error.to_string())?;
+            }
             if let Some(programs) = &programs {
                 attach_persisted_programs_boundary(&mut boundary, programs)
                     .map_err(|error| error.to_string())?;
@@ -1316,6 +1513,100 @@ fn blocked_offer(
         )?),
         blocker: None,
     })
+}
+
+fn funded_offer_terms(
+    offer: OfferTermsInput,
+    program_id: String,
+    player_id: &str,
+    position: &str,
+    start_season: u16,
+) -> Result<(RecruitingOffer, PlayerCompensationAgreement), RecruitingBoundaryError> {
+    use sim_recruiting::{PromiseImportance, PromiseKind, PromiseStatus, RecruitingPromise};
+    if offer.purpose != BudgetPurpose::Acquisition
+        || offer.institutional_annual.is_empty()
+        || offer.institutional_annual.len() != offer.collective_annual.len()
+        || offer.institutional_annual.len() > usize::from(u8::MAX)
+        || offer
+            .institutional_annual
+            .iter()
+            .chain(&offer.collective_annual)
+            .any(|amount| *amount < 0)
+    {
+        return Err(RecruitingBoundaryError::Validation);
+    }
+    let mut promises = Vec::new();
+    if offer.playing_time_low > 0 {
+        promises.push(RecruitingPromise {
+            id: format!("{}-minutes", offer.agreement_id),
+            importance: PromiseImportance::Important,
+            kind: PromiseKind::PlayingTime {
+                minimum_minutes: offer.playing_time_low,
+            },
+            status: PromiseStatus::Active,
+        });
+    }
+    if matches!(
+        offer.expected_role,
+        ExpectedRole::Starter | ExpectedRole::FeaturedStarter
+    ) {
+        promises.push(RecruitingPromise {
+            id: format!("{}-starter", offer.agreement_id),
+            importance: PromiseImportance::Central,
+            kind: PromiseKind::StartingRole {
+                position: position.to_owned(),
+            },
+            status: PromiseStatus::Active,
+        });
+    }
+    let term_years = u8::try_from(offer.institutional_annual.len())
+        .map_err(|_| RecruitingBoundaryError::Validation)?;
+    let institutional_guarantee_annual = u64::try_from(offer.institutional_annual[0])
+        .map_err(|_| RecruitingBoundaryError::Validation)?;
+    let collective_guarantee_annual = u64::try_from(offer.collective_annual[0])
+        .map_err(|_| RecruitingBoundaryError::Validation)?;
+    let economy_buyout = offer.buyout.economy_clause();
+    let economy_coach_clause = offer.coach_change_clause.economy_clause();
+    let recruiting_offer = RecruitingOffer {
+        schema_version: sim_recruiting::RECRUITING_SCHEMA_VERSION,
+        program_id: program_id.clone(),
+        roster_place: true,
+        funded_roster: true,
+        expected_role: offer.expected_role,
+        playing_time_low: offer.playing_time_low,
+        playing_time_high: offer.playing_time_high,
+        compensation: CompensationOfferTerms {
+            institutional_guarantee_annual,
+            collective_guarantee_annual,
+            estimated_independent_endorsement: offer.estimated_independent_endorsement,
+            term_years,
+            buyout: offer.buyout.recruiting_term()?,
+            coach_change_protection: !matches!(
+                offer.coach_change_clause,
+                OfferCoachChangeInput::None
+            ),
+        },
+        promises,
+    };
+    let agreement = PlayerCompensationAgreement {
+        schema_version: sim_economy::ECONOMY_SCHEMA_VERSION,
+        id: offer.agreement_id,
+        player_id: player_id.to_owned(),
+        program_id: program_id.clone(),
+        start_season,
+        terms: AgreementTerms {
+            institutional_annual: offer.institutional_annual,
+            collective_annual: offer.collective_annual,
+        },
+        guaranteed: offer.guaranteed,
+        buyout: economy_buyout,
+        coach_change_clause: economy_coach_clause,
+        status: AgreementStatus::Offered,
+        paid_year_indices: std::collections::BTreeSet::new(),
+        liability_suspended_on_transfer: 0,
+        history: Vec::new(),
+    };
+    Ok((recruiting_offer, agreement))
 }
 
 fn ensure_orchestration(
@@ -1599,10 +1890,31 @@ struct RecruitingBoardView {
     attention_remaining: u16,
     visits_remaining: u16,
     total_prospect_count: u32,
+    recap_from_week: u16,
+    offset: usize,
+    matching_count: usize,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    vacancies: Option<u8>,
+    available_cents: i64,
+    reserved_cents: i64,
+    class_plan: Vec<ClassPosition>,
+    day: u16,
+    can_advance_week: bool,
     page_limit: u16,
     #[serde(skip_serializing_if = "Option::is_none")]
     next_cursor: Option<String>,
     prospects: Vec<RecruitingProspectView>,
+}
+
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+struct ClassPosition {
+    position: &'static str,
+    promised_minutes: u16,
+    starter_promised: bool,
+    targets: usize,
+    commitments: usize,
+    offers: usize,
 }
 
 #[derive(Debug, Serialize)]
@@ -1646,6 +1958,17 @@ struct RecruitingProspectView {
     top_schools: Vec<TopSchoolView>,
     top_priorities: Vec<&'static str>,
     commitment_status: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    committed_to: Option<RecruitingProgramView>,
+    signing_week: u16,
+    scouted: bool,
+    priority_fits: Vec<i32>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    offer: Option<OfferView>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pitch: Option<PitchView>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    change: Option<ChangeView>,
     has_offer: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
     committed_program_id: Option<String>,
@@ -1655,7 +1978,43 @@ struct RecruitingProspectView {
 
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
+struct ChangeView {
+    week: u16,
+    previous_standing: u16,
+    standing: u16,
+    previous_score: i32,
+    score: i32,
+    before: String,
+    after: String,
+    previously_ours: bool,
+}
+
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+struct PitchView {
+    week: u16,
+    coach: sim_recruiting::PitchCoach,
+    theme: InterestDimension,
+    points: u16,
+    impact: i32,
+}
+
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+struct OfferView {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    guaranteed_season: Option<u16>,
+    pending: bool,
+    annual_cents: u64,
+    role: ExpectedRole,
+    low: u16,
+    high: u16,
+}
+
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
 struct TopSchoolView {
+    offered: bool,
     program_id: String,
     program_name: String,
     score: i32,
@@ -1667,6 +2026,7 @@ struct VisitView {
     visit_id: String,
     week: u16,
     status: &'static str,
+    themes: Vec<InterestDimension>,
 }
 
 fn build_board(
@@ -1682,6 +2042,7 @@ fn build_board(
         economy,
         None,
         default_page_limit(),
+        &BoardQuery::default(),
     )
 }
 
@@ -1692,6 +2053,7 @@ fn build_board_page(
     economy: Option<&EconomyState>,
     cursor: Option<&str>,
     limit: u16,
+    query: &BoardQuery,
 ) -> Result<RecruitingBoardView, RecruitingBoundaryError> {
     if limit == 0 || limit > 100 {
         return Err(RecruitingBoundaryError::Validation);
@@ -1715,7 +2077,130 @@ fn build_board_page(
         .values()
         .map(|entry| entry.attention_this_week)
         .fold(0_u16, u16::saturating_add);
-    let mut ordered = state.prospects.values().collect::<Vec<_>>();
+    let user = context.user_program_id.as_str();
+    let (available_cents, reserved_cents) = economy
+        .map(|ledger| ledger.recruiting_budget(user))
+        .transpose()
+        .map_err(|_| RecruitingBoundaryError::Validation)?
+        .unwrap_or_default();
+    // The old phone client posted a current-season guarantee when sending
+    // an offer. Show it separately from withdrawable incoming reservations.
+    let guarantees = economy
+        .into_iter()
+        .flat_map(|ledger| ledger.agreements.values())
+        .filter(|a| {
+            a.program_id == user
+                && a.status == AgreementStatus::Active
+                && a.start_season <= context.season_year
+        })
+        .map(|a| (a.player_id.as_str(), a.start_season))
+        .collect::<std::collections::BTreeMap<_, _>>();
+    let pending = economy
+        .into_iter()
+        .flat_map(|ledger| ledger.agreements.values())
+        .filter(|a| a.program_id == user && a.status == AgreementStatus::Offered)
+        .map(|a| a.player_id.as_str())
+        .collect::<std::collections::BTreeSet<_>>();
+    let mut class_plan = ["PG", "SG", "SF", "PF", "C"].map(|position| ClassPosition {
+        position,
+        promised_minutes: 0,
+        starter_promised: false,
+        targets: 0,
+        commitments: 0,
+        offers: 0,
+    });
+    let search = query
+        .search
+        .as_deref()
+        .unwrap_or_default()
+        .trim()
+        .to_lowercase();
+    let mut ordered = Vec::new();
+    for recruitment in state.prospects.values() {
+        let prospect = &recruitment.prospect;
+        let identity = prospect
+            .identity
+            .as_ref()
+            .ok_or(RecruitingBoundaryError::Validation)?;
+        let courtship = recruitment
+            .courtships
+            .get(user)
+            .ok_or(RecruitingBoundaryError::Validation)?;
+        let active = board
+            .entries
+            .get(&prospect.id)
+            .ok_or(RecruitingBoundaryError::Validation)?
+            .active;
+        let owner = recruitment.commitment.committed_program();
+        let ours = owner == Some(user);
+        let signed = matches!(
+            recruitment.commitment,
+            CommitmentState::Signed { .. } | CommitmentState::Enrolled { .. }
+        );
+        let offered = (pending.contains(prospect.id.as_str())
+            || (guarantees.contains_key(prospect.id.as_str()) && courtship.offer.is_some()))
+            && !signed
+            && !ours;
+        let pos = class_plan
+            .iter_mut()
+            .find(|p| p.position == prospect.position)
+            .ok_or(RecruitingBoundaryError::Validation)?;
+        pos.targets += usize::from(active);
+        pos.commitments += usize::from(ours);
+        pos.offers += usize::from(offered);
+        if (offered || ours)
+            && let Some(offer) = &courtship.offer
+        {
+            pos.promised_minutes = pos.promised_minutes.saturating_add(offer.playing_time_low);
+            pos.starter_promised |= matches!(
+                offer.expected_role,
+                ExpectedRole::Starter | ExpectedRole::FeaturedStarter
+            );
+        }
+        let in_desk = match query.desk.as_deref() {
+            None | Some("board") => true,
+            Some("targets") => active,
+            Some("offers") => offered,
+            Some("visits") => {
+                !courtship.scheduled_visits.is_empty() || !courtship.visits.is_empty()
+            }
+            Some("commitments") => ours,
+            Some("recap") => {
+                (active
+                    || offered
+                    || ours
+                    || courtship.last_pitch.is_some()
+                    || !courtship.visits.is_empty()
+                    || !courtship.scheduled_visits.is_empty())
+                    && state.week > 0
+                    && courtship
+                        .last_week
+                        .as_ref()
+                        .is_some_and(|r| r.week == state.week)
+            }
+            _ => return Err(RecruitingBoundaryError::Validation),
+        };
+        if in_desk
+            && query.pool.is_none_or(|pool| pool == prospect.pool)
+            && query
+                .position
+                .as_ref()
+                .is_none_or(|pos| pos == &prospect.position)
+            && (search.is_empty()
+                || format!(
+                    "{} {} {} {} {}",
+                    identity.first_name,
+                    identity.last_name,
+                    prospect.origin_region,
+                    identity.archetype,
+                    prospect.public_composite.national_rank
+                )
+                .to_lowercase()
+                .contains(&search))
+        {
+            ordered.push(recruitment);
+        }
+    }
     ordered.sort_by(|left, right| {
         left.prospect
             .public_composite
@@ -1723,8 +2208,83 @@ fn build_board_page(
             .cmp(&right.prospect.public_composite.national_rank)
             .then_with(|| left.prospect.id.cmp(&right.prospect.id))
     });
+    match query.sort.as_deref() {
+        None | Some("rank") => {}
+        Some("overall") => ordered.sort_by_cached_key(|r| {
+            Reverse(
+                r.scouting_reports
+                    .get(user)
+                    .map_or(r.prospect.public_composite.public_grade, |report| {
+                        scouting_summary(report).2
+                    }),
+            )
+        }),
+        Some("points") => {
+            ordered.sort_by_key(|r| Reverse(board.entries[&r.prospect.id].attention_this_week))
+        }
+        Some("standing") => ordered.sort_by_cached_key(|r| {
+            let score = |id: &str| {
+                state
+                    .evaluate_interest(&r.prospect.id, id)
+                    .map(|s| s.total)
+                    .unwrap_or_default()
+            };
+            let own = score(user);
+            // The school list breaks score ties in courtship key order.
+            r.courtships
+                .keys()
+                .filter(|id| {
+                    let other = score(id);
+                    other > own || (other == own && id.as_str() < user)
+                })
+                .count()
+        }),
+        Some("interest") => ordered.sort_by_cached_key(|r| {
+            let scores = r
+                .courtships
+                .keys()
+                .map(|id| {
+                    state
+                        .evaluate_interest(&r.prospect.id, id)
+                        .map(|s| s.total)
+                        .unwrap_or_default()
+                })
+                .collect::<Vec<_>>();
+            let own = state
+                .evaluate_interest(&r.prospect.id, user)
+                .map(|s| s.total)
+                .unwrap_or_default();
+            (
+                state.week >= state.signing_week(r.prospect.pool)
+                    || matches!(
+                        r.commitment,
+                        CommitmentState::Signed { .. } | CommitmentState::Enrolled { .. }
+                    ),
+                r.commitment.committed_program().is_some(),
+                scores.iter().filter(|s| **s > own).count(),
+                scores.iter().max().copied().unwrap_or(own) - own,
+                Reverse(own),
+            )
+        }),
+        Some("priority") => ordered.sort_by_key(|r| match board.entries[&r.prospect.id].priority {
+            BoardPriority::MustHave => 0,
+            BoardPriority::Priority => 1,
+            BoardPriority::Backup => 2,
+            BoardPriority::Watch => 3,
+        }),
+        Some("deadline") => ordered.sort_by_key(|r| state.signing_week(r.prospect.pool)),
+        _ => return Err(RecruitingBoundaryError::Validation),
+    }
+    if query.reverse {
+        ordered.reverse();
+    }
+    // A successful mutation may change the rank. Keep that player on the returned page.
     let start = match cursor {
-        None => 0,
+        None => query
+            .focus
+            .as_ref()
+            .and_then(|id| ordered.iter().position(|r| r.prospect.id == *id))
+            .map_or(0, |index| index / usize::from(limit) * usize::from(limit)),
         Some(cursor) => ordered
             .iter()
             .position(|recruitment| recruitment.prospect.id == cursor)
@@ -1784,6 +2344,7 @@ fn build_board_page(
                         .find(|program| program.id.as_str() == program_id)
                         .ok_or(RecruitingBoundaryError::Validation)?;
                     Ok(TopSchoolView {
+                        offered: recruitment.courtships[program_id].offer.is_some(),
                         program_id: program_id.clone(),
                         program_name: identity.short_name.clone(),
                         score: evaluation.total,
@@ -1805,7 +2366,50 @@ fn build_board_page(
                 .courtships
                 .get(context.user_program_id.as_str())
                 .ok_or(RecruitingBoundaryError::Validation)?;
+            let mut preferences = InterestDimension::ALL;
+            preferences.sort_by_key(|dimension| Reverse(prospect.priorities.get(*dimension)));
+            let priorities = &preferences[..if report.is_some() { 3 } else { 1 }];
+            let committed_to = recruitment
+                .commitment
+                .committed_program()
+                .and_then(|id| world.universe.programs.iter().find(|p| p.id.as_str() == id))
+                .map(|p| RecruitingProgramView {
+                    id: p.id.to_string(),
+                    name: p.display_name.clone(),
+                    short_name: p.short_name.clone(),
+                    primary_color: p.primary_color.clone(),
+                    secondary_color: p.secondary_color.clone(),
+                });
             Ok(RecruitingProspectView {
+                committed_to,
+                signing_week: state.signing_week(prospect.pool),
+                scouted: report.is_some(),
+                priority_fits: priorities.iter().map(|d| courtship.fit.get(*d)).collect(),
+                offer: courtship.offer.as_ref().map(|offer| OfferView {
+                    guaranteed_season: guarantees.get(prospect.id.as_str()).copied(),
+                    pending: pending.contains(prospect.id.as_str()),
+                    annual_cents: offer.compensation.guaranteed_annual(),
+                    role: offer.expected_role,
+                    low: offer.playing_time_low,
+                    high: offer.playing_time_high,
+                }),
+                pitch: courtship.last_pitch.as_ref().map(|pitch| PitchView {
+                    week: pitch.week,
+                    points: pitch.points,
+                    coach: pitch.coach,
+                    theme: pitch.theme,
+                    impact: pitch.impact,
+                }),
+                change: courtship.last_week.as_ref().map(|change| ChangeView {
+                    week: change.week,
+                    previous_standing: change.previous_standing,
+                    standing: change.standing,
+                    previous_score: change.previous_score,
+                    score: change.score,
+                    before: commitment_label(&change.previous_commitment),
+                    after: commitment_label(&change.commitment),
+                    previously_ours: change.previous_commitment.committed_program() == Some(user),
+                }),
                 player_id: prospect.id.clone(),
                 first_name: identity.first_name.clone(),
                 last_name: identity.last_name.clone(),
@@ -1832,9 +2436,16 @@ fn build_board_page(
                 interest_score,
                 standing,
                 top_schools: schools.into_iter().take(5).collect(),
-                top_priorities: top_priorities(&prospect.priorities),
+                top_priorities: priorities.iter().map(|d| interest_label(*d)).collect(),
                 commitment_status: commitment_label(&recruitment.commitment),
-                has_offer: courtship.offer.is_some(),
+                has_offer: courtship.offer.is_some()
+                    && (pending.contains(prospect.id.as_str())
+                        || guarantees.contains_key(prospect.id.as_str()))
+                    && !matches!(
+                        recruitment.commitment,
+                        CommitmentState::Signed { .. } | CommitmentState::Enrolled { .. }
+                    )
+                    && recruitment.commitment.committed_program() != Some(user),
                 committed_program_id: recruitment
                     .commitment
                     .committed_program()
@@ -1846,6 +2457,7 @@ fn build_board_page(
                         visit_id: visit.visit_id.clone(),
                         week: visit.scheduled_week,
                         status: "scheduled",
+                        themes: visit.themes.clone(),
                     })
                     .collect(),
                 completed_visits: courtship
@@ -1855,6 +2467,7 @@ fn build_board_page(
                         visit_id: visit.visit_id.clone(),
                         week: visit.week,
                         status: "completed",
+                        themes: visit.themes.clone(),
                     })
                     .collect(),
             })
@@ -1888,7 +2501,27 @@ fn build_board_page(
         attention_used,
         attention_remaining: board.weekly_attention_budget.saturating_sub(attention_used),
         visits_remaining: board.visits_remaining,
-        total_prospect_count: u32::try_from(ordered.len()).unwrap_or(u32::MAX),
+        total_prospect_count: u32::try_from(state.prospects.len()).unwrap_or(u32::MAX),
+        recap_from_week: state
+            .audit
+            .iter()
+            .rev()
+            .find(|event| event.week == state.week && event.event == "calendar-recruiting-recap")
+            .and_then(|event| event.explanations.first())
+            .and_then(|value| u16::try_from(value.contribution).ok())
+            .unwrap_or_else(|| state.week.saturating_sub(1)),
+        offset: start,
+        matching_count: ordered.len(),
+        vacancies: context.projected_vacancies.get(user).copied(),
+        available_cents: available_cents.max(0),
+        reserved_cents,
+        class_plan: Vec::from(class_plan),
+        day: world.calendar.day_of_season,
+        can_advance_week: world.calendar.phase == SeasonPhase::Offseason
+            && world.ruleset.scheduling.phase_starts.iter().all(|p| {
+                p.phase == SeasonPhase::Offseason
+                    || p.start_day > world.calendar.day_of_season.saturating_add(7)
+            }),
         page_limit: limit,
         next_cursor,
         prospects,
@@ -1914,15 +2547,6 @@ fn scouting_summary(report: &sim_recruiting::ScoutingReport) -> (u16, u16, u16, 
         average(|value| value.estimate) as u16,
         report.explanation.resulting_confidence,
     )
-}
-
-fn top_priorities(priorities: &sim_recruiting::PriorityVector) -> Vec<&'static str> {
-    let mut values = InterestDimension::ALL
-        .into_iter()
-        .map(|dimension| (priorities.get(dimension), interest_label(dimension)))
-        .collect::<Vec<_>>();
-    values.sort_by_key(|(score, _)| Reverse(*score));
-    values.into_iter().take(3).map(|(_, label)| label).collect()
 }
 
 const fn interest_label(dimension: InterestDimension) -> &'static str {
@@ -2254,6 +2878,48 @@ mod tests {
             assert!(resume.state_reference.is_some());
             assert!(resume.blocker.is_none());
         }
+        drop(reopened);
+        crate::economy::execute_for_test(
+            "initialize-economy",
+            json!({
+                "contractVersion": 1,
+                "requestId": "programs-recruiting-budget",
+                "programId": program_id,
+                "expectedCheckpointDigest": checkpoint.checkpoint_digest,
+                "checkpointAction": "continue",
+            }),
+            &path,
+        )
+        .expect("fund recruiting on a controlled program");
+        let funded = run(
+            &path,
+            "load-recruiting-board",
+            json!({
+                "contractVersion": 1,
+                "requestId": "programs-recruiting-load",
+            }),
+        );
+        let request = advance_request(board(&funded), "programs-recruiting-week", "continue");
+        let advanced = run(&path, "advance-recruiting-week", request.clone());
+        assert_eq!(board(&advanced)["week"], json!(1));
+        let replay = run(&path, "advance-recruiting-week", request);
+        assert_eq!(replay["idempotentReplay"], json!(true));
+        let reopened = SaveStore::open(&path).expect("reopen after manual week");
+        let programs = reopened
+            .load_programs_projection()
+            .expect("Programs after manual week")
+            .expect("Programs");
+        assert_eq!(programs.index.day, 7);
+        assert_eq!(programs.index.revision, 1);
+        let loaded = run(
+            &path,
+            "load-recruiting-board",
+            json!({
+                "contractVersion": 1,
+                "requestId": "programs-recruiting-reload",
+            }),
+        );
+        assert_eq!(board(&advanced), board(&loaded));
     }
 
     #[test]
@@ -2291,6 +2957,76 @@ mod tests {
         let second_board = board(&second);
         let third_board = board(&third);
 
+        // Scope and order the complete class before slicing the page.
+        let transfer_centers = run(
+            &first_path,
+            "load-recruiting-board",
+            json!({
+                "contractVersion":1,"requestId":"query-transfer-centers","limit":3,
+                "query":{"pool":"transfer-portal","position":"C","sort":"interest"}
+            }),
+        );
+        let matched = board(&transfer_centers);
+        let found = matched["prospects"].as_array().unwrap();
+        assert_eq!(found.len(), 3);
+        assert!(found.iter().all(|p| p["pool"] == "transfer-portal"
+            && p["position"] == "C"
+            && p["signingWeek"] == 5
+            && p["topPriorities"].as_array().unwrap().len() == 1));
+        assert!(
+            found
+                .iter()
+                .any(|p| p["nationalRank"].as_u64().unwrap() > 20)
+        );
+        assert_eq!(
+            matched["totalProspectCount"],
+            first_board["totalProspectCount"]
+        );
+        assert!(matched["matchingCount"].as_u64().unwrap() > 3);
+        assert_eq!(matched["classPlan"], first_board["classPlan"]);
+        let rank = found[2]["nationalRank"].to_string();
+        let by_rank = run(
+            &first_path,
+            "load-recruiting-board",
+            json!({"contractVersion":1,"requestId":"find-by-rank","query":{"search":rank}}),
+        );
+        assert!(
+            board(&by_rank)["prospects"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .any(|r| r["playerId"] == found[2]["playerId"])
+        );
+        for sort in ["points", "standing"] {
+            let sorted = run(
+                &first_path,
+                "load-recruiting-board",
+                json!({"contractVersion":1,"requestId":format!("reverse-{sort}"),"query":{"sort":sort,"reverse":true}}),
+            );
+            assert!(
+                board(&sorted)["prospects"]
+                    .as_array()
+                    .unwrap()
+                    .windows(2)
+                    .all(|pair| {
+                        if sort == "standing" {
+                            pair[0]["standing"].as_u64() >= pair[1]["standing"].as_u64()
+                        } else {
+                            pair[0]["attentionThisWeek"].as_u64()
+                                <= pair[1]["attentionThisWeek"].as_u64()
+                        }
+                    })
+            );
+        }
+        for desk in ["commitments", "offers", "recap"] {
+            let result = run(
+                &first_path,
+                "load-recruiting-board",
+                json!({"contractVersion":1,"requestId":format!("query-{desk}"),"query":{"desk":desk}}),
+            );
+            assert_eq!(board(&result)["matchingCount"], 0);
+            assert_eq!(board(&result)["prospects"], json!([]));
+        }
         assert_eq!(first_board["digest"], second_board["digest"]);
         assert_eq!(first_board["prospects"], second_board["prospects"]);
         assert_ne!(
@@ -2654,7 +3390,7 @@ mod tests {
         );
         assert_eq!(
             board(&removed)["attentionUsed"],
-            json!(5),
+            json!(10),
             "removing a target must not hide or refund attention already spent this week"
         );
         let attention = run(&path, "allocate-attention", {
@@ -2666,9 +3402,20 @@ mod tests {
                 .as_object_mut()
                 .expect("request object")
                 .insert("points".to_owned(), json!(5));
+            request["pitch"] = json!({"coach":"assistant","theme":"development"});
             request
         });
-        assert_eq!(board(&attention)["attentionUsed"], json!(10));
+        assert_eq!(board(&attention)["attentionUsed"], json!(15));
+        let target = board(&attention)["prospects"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|p| p["playerId"] == active_id)
+            .unwrap();
+        assert_eq!(target["pitch"]["theme"], "development");
+        assert_eq!(target["pitch"]["coach"], "assistant");
+        assert!(target["pitch"]["impact"].as_i64().unwrap() > 0);
+        assert_eq!(target["topPriorities"].as_array().unwrap().len(), 3);
 
         let scheduled_week = board(&attention)["week"].as_u64().expect("recruiting week") + 1;
         let _scheduled = run(&path, "schedule-visit", {
@@ -2934,6 +3681,11 @@ mod tests {
             json!(loaded_board["revision"].as_u64().expect("revision") + 1)
         );
 
+        assert_eq!(board(&applied)["reservedCents"], 2_500_000);
+        assert_eq!(
+            board(&applied)["availableCents"].as_i64().unwrap(),
+            loaded_board["availableCents"].as_i64().unwrap() - 2_500_000
+        );
         let prospect = |result: &Value| {
             board(result)["prospects"]
                 .as_array()
@@ -2974,7 +3726,61 @@ mod tests {
                 .offer
                 .is_some()
         );
-        assert!(economy.agreements.contains_key("agreement-atomic-1"));
+        let pending = &economy.agreements["agreement-atomic-1"];
+        assert_eq!(pending.status, sim_economy::AgreementStatus::Offered);
+        assert_eq!(pending.start_season, 2027);
+        // Android code 10 recorded the guarantee as active in the current
+        // season, before the prospect had accepted. It still belongs in
+        // Offers but cannot be withdrawn or charged to the incoming budget.
+        let mut legacy = economy.clone();
+        let mut guarantee = pending.clone();
+        guarantee.start_season = 2026;
+        legacy
+            .apply_plan(&sim_economy::EconomyPlan {
+                schema_version: sim_economy::ECONOMY_SCHEMA_VERSION,
+                actions: vec![
+                    sim_economy::EconomyAction::WithdrawRecruitingOffer {
+                        program_id: guarantee.program_id.clone(),
+                        player_id: guarantee.player_id.clone(),
+                    },
+                    sim_economy::EconomyAction::SignAgreement {
+                        agreement: guarantee,
+                        purpose: sim_economy::BudgetPurpose::Acquisition,
+                    },
+                ],
+            })
+            .expect("record the funded guarantee and its liability");
+        let world = store.load_world_snapshot().unwrap().unwrap();
+        let view = super::build_board_page(
+            &recruiting,
+            &world,
+            &checkpoint,
+            Some(&legacy),
+            None,
+            20,
+            &super::BoardQuery {
+                desk: Some("offers".into()),
+                ..Default::default()
+            },
+        )
+        .unwrap();
+        assert_eq!(view.matching_count, 1);
+        assert_eq!(view.reserved_cents, 0);
+        let row = &view.prospects[0];
+        assert!(row.has_offer);
+        assert_eq!(row.player_id, active_ids[0]);
+        let terms = row.offer.as_ref().unwrap();
+        assert!(!terms.pending);
+        assert_eq!(terms.guaranteed_season, Some(2026));
+        assert_eq!(terms.annual_cents, 7_500_000);
+
+        assert_eq!(economy.recruiting_budget(&program_id).unwrap().1, 2_500_000);
+        assert_eq!(
+            recruiting.prospects[&active_ids[0]].courtships[&program_id]
+                .promises
+                .len(),
+            2
+        );
         let recruiting_digest = recruiting
             .authoritative_digest()
             .expect("recruiting digest");
@@ -3048,8 +3854,40 @@ mod tests {
         assert_eq!(after_checkpoint, checkpoint);
         drop(reopened);
 
+        let mut withdraw = with_player(
+            mutation_request(board(&applied), "atomic-offer-withdraw", "continue"),
+            &active_ids[0],
+        );
+        withdraw["withdraw"] = json!(true);
+        withdraw["expectedEconomyRevision"] = json!(economy_revision);
+        withdraw["expectedEconomyDigest"] = json!(economy_digest);
+        let withdrawn = run(&path, "request-offer", withdraw.clone());
+        let replay = run(&path, "request-offer", withdraw);
+        assert_eq!(replay["idempotentReplay"], json!(true));
+        assert_eq!(board(&withdrawn), board(&replay));
+        let store = SaveStore::open(&path).expect("withdrawal reopen");
+        let released = store.load_economy_state().unwrap().unwrap();
+        assert!(!released.agreements.contains_key("agreement-atomic-1"));
+        assert_eq!(released.recruiting_budget(&program_id).unwrap().1, 0);
+        let board_state = store.load_recruiting_state().unwrap().unwrap();
+        let courtship = &board_state.prospects[&active_ids[0]].courtships[&program_id];
+        assert!(courtship.offer.is_none() && courtship.promises.is_empty());
+        drop(store);
+        let reoffer = build_offer(
+            mutation_request(board(&withdrawn), "atomic-reoffer", "continue"),
+            &active_ids[0],
+            "agreement-atomic-1",
+            released.revision,
+            &released.authoritative_digest().unwrap(),
+            5_000_000,
+        );
+        let reapplied = run(&path, "request-offer", reoffer);
         let mut commit_request = with_player(
-            mutation_request(board(&applied), "atomic-offer-commit-prospect", "continue"),
+            mutation_request(
+                board(&reapplied),
+                "atomic-offer-commit-prospect",
+                "continue",
+            ),
             &active_ids[0],
         );
         commit_request
@@ -3080,6 +3918,14 @@ mod tests {
         let enrolled = run(&path, "enroll-prospect", enroll_request);
         assert_eq!(enrolled["status"], json!("applied"));
         let lifecycle_store = SaveStore::open(&path).expect("reopen after lifecycle");
+        let signed_economy = lifecycle_store.load_economy_state().unwrap().unwrap();
+        let signed_agreement = &signed_economy.agreements["agreement-atomic-1"];
+        assert_eq!(
+            signed_agreement.status,
+            sim_economy::AgreementStatus::Active
+        );
+        assert_eq!(signed_agreement.terms, pending.terms);
+        assert_eq!(signed_economy.recruiting_budget(&program_id).unwrap().1, 0);
         let lifecycle_state = lifecycle_store
             .load_recruiting_state()
             .expect("load lifecycle recruiting")

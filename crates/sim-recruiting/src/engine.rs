@@ -8,11 +8,11 @@ use crate::models::{
     BoardEntry, BoardPriority, BuyoutTerm, ChallengeOutcome, ChallengeTrigger,
     CommitmentHistoryEntry, CommitmentLevel, CommitmentReasonVector, CommitmentState,
     ConsiderationStage, ExpectedRole, FlipDecision, InterestContribution, InterestDimension,
-    InterestEvaluation, InterestVector, NamedContribution, ProgramCourtship, PromiseImportance,
-    PromiseKind, PromiseStatus, Prospect, ProspectRecruitment, RecruitingAuditEvent,
-    RecruitingBoard, RecruitingOffer, RecruitingPromise, RecruitingState, ScheduledVisit, Score,
-    ScoutedTalentProfile, ScoutedValue, ScoutingEvidence, ScoutingExplanation, ScoutingReport,
-    SigningException, TalentProfile, VisitOutcome,
+    InterestEvaluation, InterestVector, NamedContribution, PitchCoach, ProgramCourtship,
+    PromiseImportance, PromiseKind, PromiseStatus, Prospect, ProspectRecruitment,
+    RecruitingAuditEvent, RecruitingBoard, RecruitingOffer, RecruitingPitch, RecruitingPromise,
+    RecruitingState, ScheduledVisit, Score, ScoutedTalentProfile, ScoutedValue, ScoutingEvidence,
+    ScoutingExplanation, ScoutingReport, SigningException, TalentProfile, VisitOutcome,
 };
 
 const MAX_SCORE: Score = 1_000;
@@ -115,6 +115,22 @@ pub enum RecruitingAction {
         program_id: String,
         prospect_id: String,
         points: u16,
+    },
+    Pitch {
+        program_id: String,
+        prospect_id: String,
+        points: u16,
+        coach: PitchCoach,
+        theme: InterestDimension,
+    },
+    WithdrawOffer {
+        program_id: String,
+        prospect_id: String,
+    },
+    CancelVisit {
+        program_id: String,
+        prospect_id: String,
+        visit_id: String,
     },
     AdvanceWeek,
     ScheduleVisit {
@@ -292,6 +308,30 @@ impl RecruitingState {
                     )));
                 }
                 validate_courtship(courtship)?;
+                if let Some(pitch) = &courtship.last_pitch
+                    && (pitch.week > self.week
+                        || pitch.points == 0
+                        || !(0..=2 * MAX_SCORE).contains(&pitch.impact))
+                {
+                    return Err(RecruitingError::InvalidModel(
+                        "Invalid recruiting pitch.".to_owned(),
+                    ));
+                }
+                if let Some(snapshot) = &courtship.last_week {
+                    if snapshot.week > self.week
+                        || [snapshot.standing, snapshot.previous_standing]
+                            .iter()
+                            .any(|rank| {
+                                *rank == 0 || usize::from(*rank) > recruitment.courtships.len()
+                            })
+                    {
+                        return Err(RecruitingError::InvalidModel(
+                            "Invalid weekly standings.".to_owned(),
+                        ));
+                    }
+                    validate_commitment(&snapshot.previous_commitment, &recruitment.courtships)?;
+                    validate_commitment(&snapshot.commitment, &recruitment.courtships)?;
+                }
             }
             for (program_id, report) in &recruitment.scouting_reports {
                 if !self.boards.contains_key(program_id) || report.prospect_id != *prospect_id {
@@ -469,6 +509,7 @@ impl RecruitingState {
         &mut self,
         action: RecruitingAction,
     ) -> Result<ActionResult, RecruitingError> {
+        self.resume_legacy_cycle()?;
         match action {
             RecruitingAction::AddProspect { prospect } => {
                 self.add_prospect(prospect)?;
@@ -518,8 +559,32 @@ impl RecruitingState {
                 prospect_id,
                 points,
             } => self
-                .allocate_attention(&program_id, &prospect_id, points)
+                .allocate_attention(&program_id, &prospect_id, points, None)
                 .map(ActionResult::Attention),
+            RecruitingAction::Pitch {
+                program_id,
+                prospect_id,
+                points,
+                coach,
+                theme,
+            } => self
+                .allocate_attention(&program_id, &prospect_id, points, Some((coach, theme)))
+                .map(ActionResult::Attention),
+            RecruitingAction::WithdrawOffer {
+                program_id,
+                prospect_id,
+            } => {
+                self.withdraw_offer(&program_id, &prospect_id)?;
+                Ok(ActionResult::Applied)
+            }
+            RecruitingAction::CancelVisit {
+                program_id,
+                prospect_id,
+                visit_id,
+            } => {
+                self.cancel_visit(&program_id, &prospect_id, &visit_id)?;
+                Ok(ActionResult::Applied)
+            }
             RecruitingAction::AdvanceWeek => {
                 self.advance_week();
                 Ok(ActionResult::Applied)
@@ -747,6 +812,16 @@ impl RecruitingState {
         program_id: &str,
         prospect_id: &str,
     ) -> Result<(), RecruitingError> {
+        if self.production_context.is_some()
+            && let Some(recruitment) = self.prospects.get(prospect_id)
+            && let Some(courtship) = recruitment.courtships.get(program_id)
+            && self.week < self.signing_week(recruitment.prospect.pool)
+            && (courtship.offer.is_some() || !courtship.scheduled_visits.is_empty())
+        {
+            return Err(RecruitingError::InvalidTransition(
+                "Withdraw the pending offer and cancel scheduled visits before removing this target.".to_owned(),
+            ));
+        }
         let board = self
             .boards
             .get_mut(program_id)
@@ -821,13 +896,19 @@ impl RecruitingState {
         Ok(())
     }
 
-    fn allocate_attention(
+    fn spend_attention(
         &mut self,
         program_id: &str,
         prospect_id: &str,
         points: u16,
-    ) -> Result<AttentionOutcome, RecruitingError> {
+    ) -> Result<Score, RecruitingError> {
         require_courtship(self, program_id, prospect_id)?;
+        self.require_open_recruitment(program_id, prospect_id)?;
+        if points == 0 {
+            return Err(RecruitingError::InvalidModel(
+                "Attention must be positive".to_owned(),
+            ));
+        }
         let board = self
             .boards
             .get_mut(program_id)
@@ -859,6 +940,17 @@ impl RecruitingState {
         entry.attention_this_week = after;
         entry.total_attention = entry.total_attention.saturating_add(u32::from(points));
 
+        Ok(marginal_impact)
+    }
+
+    fn allocate_attention(
+        &mut self,
+        program_id: &str,
+        prospect_id: &str,
+        points: u16,
+        pitch: Option<(PitchCoach, InterestDimension)>,
+    ) -> Result<AttentionOutcome, RecruitingError> {
+        let raw = self.spend_attention(program_id, prospect_id, points)?;
         let recruitment = self
             .prospects
             .get_mut(prospect_id)
@@ -869,15 +961,31 @@ impl RecruitingState {
                 prospect_id: prospect_id.to_owned(),
             }
         })?;
+        // A credible pitch on a personal priority beats a generic call. A poor
+        // match earns less, even with the right coach. Use the same finite budget.
+        let marginal_impact = if let Some((coach, theme)) = pitch {
+            let weight = Score::from(recruitment.prospect.priorities.get(theme));
+            let fit = courtship.fit.get(theme);
+            let specialty = if coach.specializes_in(theme) { 20 } else { 0 };
+            raw * (40 + weight / 2 + fit / 20 + specialty) / 100
+        } else {
+            raw
+        };
+        let before = courtship.momentum + courtship.relationship;
         courtship.momentum = clamp_score(courtship.momentum.saturating_add(marginal_impact));
         courtship.relationship =
             clamp_score(courtship.relationship.saturating_add(marginal_impact / 3));
 
-        let marginal_rate = if points == 0 {
-            0
-        } else {
-            marginal_impact / Score::from(points)
-        };
+        let marginal_rate = marginal_impact / Score::from(points);
+        if let Some((coach, theme)) = pitch {
+            courtship.last_pitch = Some(RecruitingPitch {
+                week: self.week,
+                points,
+                coach,
+                theme,
+                impact: courtship.momentum + courtship.relationship - before,
+            });
+        }
         let explanations = vec![
             named(
                 "attention",
@@ -890,13 +998,21 @@ impl RecruitingState {
                 "Marginal impact per point falls after sustained weekly attention.",
             ),
         ];
-        self.audit.push(RecruitingAuditEvent {
-            week: self.week,
-            event: "attention-allocated".to_owned(),
-            prospect_id: Some(prospect_id.to_owned()),
-            program_id: Some(program_id.to_owned()),
-            explanations: explanations.clone(),
-        });
+        // AI allocations are returned in the week result. Duplicating every
+        // call in the persistent audit multiplies the cost of each later save.
+        if self
+            .production_context
+            .as_ref()
+            .is_none_or(|context| context.user_program_id.as_str() == program_id)
+        {
+            self.audit.push(RecruitingAuditEvent {
+                week: self.week,
+                event: "attention-allocated".to_owned(),
+                prospect_id: Some(prospect_id.to_owned()),
+                program_id: Some(program_id.to_owned()),
+                explanations: explanations.clone(),
+            });
+        }
         Ok(AttentionOutcome {
             program_id: program_id.to_owned(),
             prospect_id: prospect_id.to_owned(),
@@ -931,7 +1047,23 @@ impl RecruitingState {
         themes: Vec<InterestDimension>,
     ) -> Result<(), RecruitingError> {
         require_courtship(self, program_id, prospect_id)?;
-        if visit_id.is_empty() || scheduled_week <= self.week || themes.is_empty() {
+        self.require_open_recruitment(program_id, prospect_id)?;
+        if self.production_context.is_some()
+            && scheduled_week >= self.signing_week(self.prospects[prospect_id].prospect.pool)
+        {
+            return Err(RecruitingError::InvalidTransition(
+                "Visits must occur before signing week.".to_owned(),
+            ));
+        }
+        if visit_id.is_empty()
+            || scheduled_week <= self.week
+            || themes.is_empty()
+            || themes
+                .iter()
+                .collect::<std::collections::BTreeSet<_>>()
+                .len()
+                != themes.len()
+        {
             return Err(RecruitingError::InvalidModel(
                 "scheduled visit requires an ID, a future week, and at least one theme".to_owned(),
             ));
@@ -976,6 +1108,36 @@ impl RecruitingState {
         courtship
             .scheduled_visits
             .sort_by(|left, right| left.visit_id.cmp(&right.visit_id));
+        Ok(())
+    }
+
+    fn cancel_visit(
+        &mut self,
+        program_id: &str,
+        prospect_id: &str,
+        visit_id: &str,
+    ) -> Result<(), RecruitingError> {
+        let visits = &mut self
+            .prospects
+            .get_mut(prospect_id)
+            .and_then(|recruitment| recruitment.courtships.get_mut(program_id))
+            .ok_or_else(|| RecruitingError::CourtshipMissing {
+                program_id: program_id.to_owned(),
+                prospect_id: prospect_id.to_owned(),
+            })?
+            .scheduled_visits;
+        let index = visits
+            .iter()
+            .position(|visit| visit.visit_id == visit_id)
+            .ok_or_else(|| {
+                RecruitingError::InvalidTransition("This visit is not scheduled.".to_owned())
+            })?;
+        visits.remove(index);
+        let board = self
+            .boards
+            .get_mut(program_id)
+            .ok_or_else(|| RecruitingError::ProgramNotFound(program_id.to_owned()))?;
+        board.visits_remaining = board.visits_remaining.saturating_add(1);
         Ok(())
     }
 
@@ -1064,6 +1226,17 @@ impl RecruitingState {
         consume_budget: bool,
     ) -> Result<VisitOutcome, RecruitingError> {
         require_courtship(self, program_id, prospect_id)?;
+        self.require_open_recruitment(program_id, prospect_id)?;
+        if themes
+            .iter()
+            .collect::<std::collections::BTreeSet<_>>()
+            .len()
+            != themes.len()
+        {
+            return Err(RecruitingError::InvalidModel(
+                "Visit topics cannot repeat.".to_owned(),
+            ));
+        }
         validate_percent("presentation_quality", presentation_quality)?;
         validate_percent("coach_involvement", coach_involvement)?;
         if themes.is_empty() {
@@ -1107,10 +1280,22 @@ impl RecruitingState {
             .iter()
             .filter(|dimension| courtship.fit.get(**dimension) < 250)
             .count() as Score;
+        let base = if self.production_context.is_some() {
+            let weights = themes
+                .iter()
+                .map(|topic| Score::from(recruitment.prospect.priorities.get(*topic)))
+                .sum::<Score>();
+            base * (50 + weights / themes.len() as Score / 2) / 100
+        } else {
+            base
+        };
         let impact = base
             .saturating_sub(severe_mismatch.saturating_mul(120))
             .clamp(0, 800);
         for theme in &themes {
+            if let Some(fit) = &mut courtship.pre_offer_fit {
+                fit.set(*theme, clamp_score(fit.get(*theme) + impact / 12));
+            }
             let current = courtship.fit.get(*theme);
             courtship
                 .fit
@@ -1143,6 +1328,67 @@ impl RecruitingState {
         Ok(outcome)
     }
 
+    fn require_open_recruitment(
+        &self,
+        program_id: &str,
+        prospect_id: &str,
+    ) -> Result<(), RecruitingError> {
+        let recruitment = self
+            .prospects
+            .get(prospect_id)
+            .ok_or_else(|| RecruitingError::ProspectNotFound(prospect_id.to_owned()))?;
+        // AI plans are prepared before advancing and applied on the new week.
+        // The human's final actions must precede that same advance.
+        if matches!(
+            recruitment.commitment,
+            CommitmentState::Signed { .. } | CommitmentState::Enrolled { .. }
+        ) || self.production_context.as_ref().is_some_and(|context| {
+            let deadline = self.signing_week(recruitment.prospect.pool);
+            self.week > deadline
+                || (self.week == deadline && context.user_program_id.as_str() == program_id)
+        }) {
+            return Err(RecruitingError::InvalidTransition(
+                "Recruitment has closed.".to_owned(),
+            ));
+        }
+        Ok(())
+    }
+
+    fn withdraw_offer(
+        &mut self,
+        program_id: &str,
+        prospect_id: &str,
+    ) -> Result<(), RecruitingError> {
+        self.require_open_recruitment(program_id, prospect_id)?;
+        let recruitment = self
+            .prospects
+            .get_mut(prospect_id)
+            .ok_or_else(|| RecruitingError::ProspectNotFound(prospect_id.to_owned()))?;
+        if recruitment.commitment.committed_program() == Some(program_id) {
+            return Err(RecruitingError::InvalidTransition(
+                "This prospect has accepted your offer.".to_owned(),
+            ));
+        }
+        let courtship = recruitment.courtships.get_mut(program_id).ok_or_else(|| {
+            RecruitingError::CourtshipMissing {
+                program_id: program_id.to_owned(),
+                prospect_id: prospect_id.to_owned(),
+            }
+        })?;
+        let previous =
+            courtship
+                .pre_offer_fit
+                .take()
+                .ok_or_else(|| RecruitingError::OfferMissing {
+                    program_id: program_id.to_owned(),
+                    prospect_id: prospect_id.to_owned(),
+                })?;
+        courtship.offer = None;
+        courtship.promises.clear();
+        courtship.fit = *previous;
+        Ok(())
+    }
+
     fn submit_offer(
         &mut self,
         prospect_id: &str,
@@ -1159,6 +1405,17 @@ impl RecruitingState {
             ));
         }
         require_courtship(self, &offer.program_id, prospect_id)?;
+        if self.production_context.is_some() {
+            self.require_open_recruitment(&offer.program_id, prospect_id)?;
+            let target = &self.prospects[prospect_id];
+            if target.commitment.committed_program() == Some(offer.program_id.as_str())
+                || target.courtships[&offer.program_id].offer.is_some()
+            {
+                return Err(RecruitingError::InvalidTransition(
+                    "A current offer already exists.".to_owned(),
+                ));
+            }
+        }
         let recruitment = self
             .prospects
             .get_mut(prospect_id)
@@ -1171,8 +1428,23 @@ impl RecruitingState {
                 prospect_id: prospect_id.to_owned(),
             })?;
 
-        let guaranteed = offer.compensation.guaranteed_annual() / 1_000;
-        let independent_estimate = offer.compensation.estimated_independent_endorsement / 5_000;
+        // Production amounts are cents. $100,000 corresponds to full compensation fit.
+        let scale = if self.production_context.is_some() {
+            10_000
+        } else {
+            1_000
+        };
+        if courtship.pre_offer_fit.is_none()
+            && self
+                .production_context
+                .as_ref()
+                .is_none_or(|context| context.user_program_id.as_str() == offer.program_id)
+        {
+            courtship.pre_offer_fit = Some(Box::new(courtship.fit.clone()));
+        }
+        let guaranteed = offer.compensation.guaranteed_annual() / scale;
+        let independent_estimate =
+            offer.compensation.estimated_independent_endorsement / (5 * scale);
         courtship.fit.compensation = i32::try_from(
             guaranteed
                 .saturating_add(independent_estimate)
@@ -1790,6 +2062,16 @@ impl RecruitingState {
         ] {
             validate_percent(name, value)?;
         }
+        if self
+            .prospects
+            .get(prospect_id)
+            .is_some_and(|recruitment| recruitment.scouting_reports.contains_key(program_id))
+        {
+            return Err(RecruitingError::InvalidTransition(
+                "This prospect has already been scouted.".to_owned(),
+            ));
+        }
+        self.spend_attention(program_id, prospect_id, 5)?;
         if evidence.is_empty() {
             evidence.push(ScoutingEvidence::Public);
         }
@@ -1813,7 +2095,9 @@ impl RecruitingState {
             .saturating_add(pool_information))
             / 5;
         let confidence = confidence.saturating_add(evidence_bonus).min(100);
-        let range_width = 20_u16.saturating_add((100 - confidence).saturating_mul(4));
+        let range_width = 20_u16
+            .saturating_add((100 - confidence).saturating_mul(4))
+            .min(110_u16.saturating_sub(pool_information));
         let evidence_type = evidence[0];
         let scouting_context = ScoutingValueContext {
             seed: self.seed,
@@ -1980,6 +2264,14 @@ fn validate_commitment(
 
 fn validate_courtship(courtship: &ProgramCourtship) -> Result<(), RecruitingError> {
     validate_interest_vector(&courtship.fit)?;
+    if let Some(baseline) = &courtship.pre_offer_fit {
+        validate_interest_vector(baseline)?;
+        if courtship.offer.is_none() {
+            return Err(RecruitingError::InvalidModel(
+                "Offer baseline requires offer terms.".to_owned(),
+            ));
+        }
+    }
     for (name, value, minimum) in [
         ("relationship", courtship.relationship, 0),
         ("visit_impact", courtship.visit_impact, 0),

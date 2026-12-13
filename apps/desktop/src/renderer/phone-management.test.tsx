@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { RecruitingProspectView } from "@cbb/contracts";
+
 import { renderToStaticMarkup } from "react-dom/server";
 import { roster } from "./preview-model.js";
 import {
@@ -8,8 +8,8 @@ import {
   rosterNumbers,
   rosterGroup
 } from "./phone-roster.js";
-import { recruitingTerms } from "./recruiting-view.js";
-import { phoneProspects } from "./phone-recruiting.js";
+import { recruitingTerms } from "./recruiting-dossier.js";
+import { phoneSort } from "./phone-recruiting.js";
 import { exchangeRotation, type Plan } from "./rotation-plan.js";
 import type { PlayerSeasonStatisticsRow } from "./player-season-statistics-view.js";
 
@@ -104,73 +104,23 @@ describe("Phone team management", () => {
       playingTimeHigh: 34
     });
   });
-  it("finds prospects outside the initial page and sorts school standing separately from national rank", () => {
-    const rows = Array.from(
-      { length: 110 },
-      (_, i) =>
-        ({
-          playerId: "recruit-" + i,
-          originRegion: "texas",
-          heightInches: 77,
-          weightPounds: 192,
-          classLabel: "Transfer",
-          archetype: "Shooter",
-          positionRank: i + 1,
-          stars: 4,
-          publicGrade: 840,
-          overallLow: 760,
-          overallHigh: 920,
-          overallEstimate: 840,
-          scoutingConfidence: 35,
-          scoutingUncertainty: 160,
-          priority: "priority",
-          attentionThisWeek: 0,
-          totalAttention: 0,
-          interestScore: 0,
-          topSchools: [],
-          topPriorities: ["Prestige", "Development", "Playing time"],
-          firstName: "Andre",
-          lastName: "Wing " + i,
-          nationalRank: i + 1,
-          standing: 110 - i,
-          position: i % 2 ? "SG" : "C",
-          pool: "transfer-portal",
-          onBoard: i < 36,
-          hasOffer: i === 90,
-          committedProgramId: i === 25 ? "opponent" : undefined,
-          scheduledVisits:
-            i === 89
-              ? [{ visitId: "visit-89", week: 4, status: "scheduled" }]
-              : [],
-          completedVisits: [],
-          commitmentStatus: i === 25 ? "Signed" : "Open"
-        }) satisfies RecruitingProspectView
-    );
-    expect(
-      phoneProspects(
-        rows,
-        "Class",
-        "wing 109",
-        "SG",
-        "transfer-portal",
-        "Rank",
-        true
-      )
-    ).toEqual([rows[109]]);
-    expect(phoneProspects(rows, "Targets", "", "", "", "School", true)[0]).toBe(
-      rows[35]
-    );
-    expect(phoneProspects(rows, "Visits", "", "", "", "Rank", true)).toEqual([
-      rows[89]
-    ]);
-    expect(phoneProspects(rows, "Offers", "", "", "", "Rank", true)).toEqual([
-      rows[90]
-    ]);
-    expect(
-      phoneProspects(rows, "Commits", "", "", "", "Rank", true, "our-team")
-    ).toEqual([]);
-    expect(phoneProspects(rows, "Commits", "", "", "", "Rank", true)).toEqual([
-      rows[25]
-    ]);
+  it("requests class-wide phone sorting without dropping filters", () => {
+    const query = {
+      desk: "targets",
+      pool: "transfer-portal",
+      search: "Wing 109",
+      position: "SG"
+    } as const;
+    const first = phoneSort(query, "School");
+    expect(first).toEqual({ ...query, sort: "standing", reverse: false });
+    const reversed = phoneSort(first, "School");
+    expect(reversed).toEqual({ ...query, sort: "standing", reverse: true });
+    expect(phoneSort(reversed, "Pts")).toEqual({
+      ...query,
+      sort: "points",
+      reverse: false
+    });
+    expect(phoneSort(reversed, "Rank").sort).toBe("rank");
+    expect(phoneSort(reversed, "OVR").sort).toBe("overall");
   });
 });

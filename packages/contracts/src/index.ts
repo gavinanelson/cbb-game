@@ -636,10 +636,37 @@ export const initializeRecruitingRequestSchema = z
     checkpointAction: recruitingCheckpointActionSchema
   })
   .strict();
+export const recruitingBoardQuerySchema = z
+  .object({
+    search: z.string().max(100).optional(),
+    pool: recruitingPoolSchema.optional(),
+    position: z.enum(["PG", "SG", "SF", "PF", "C"]).optional(),
+    desk: z
+      .enum(["board", "targets", "visits", "commitments", "offers", "recap"])
+      .optional(),
+    sort: z
+      .enum([
+        "rank",
+        "interest",
+        "overall",
+        "priority",
+        "deadline",
+        "standing",
+        "points"
+      ])
+      .optional(),
+    reverse: z.boolean().optional(),
+    focus: boundaryIdSchema.max(64).optional()
+  })
+  .strict();
+export type RecruitingBoardQuery = z.infer<typeof recruitingBoardQuerySchema>;
+export type RecruitingTheme = z.infer<typeof recruitingInterestDimensionSchema>;
+const recruitingCoachSchema = z.enum(["head-coach", "assistant"]);
 export const loadRecruitingBoardRequestSchema = z
   .object({
     contractVersion: z.literal(CONTRACT_VERSION),
     requestId: boundaryIdSchema,
+    query: recruitingBoardQuerySchema.optional(),
     cursor: boundaryIdSchema.max(64).optional(),
     limit: z.number().int().min(1).max(100).optional()
   })
@@ -689,7 +716,14 @@ export const recruitingPriorityRequestSchema =
 export const recruitingAttentionRequestSchema =
   recruitingMutationBaseSchema.extend({
     playerId: boundaryIdSchema.max(64),
-    points: z.number().int().min(1).max(100)
+    points: z.number().int().min(1).max(100),
+    pitch: z
+      .object({
+        coach: recruitingCoachSchema,
+        theme: recruitingInterestDimensionSchema
+      })
+      .strict()
+      .optional()
   });
 export const recruitingScheduleVisitRequestSchema =
   recruitingMutationBaseSchema.extend({
@@ -701,7 +735,8 @@ export const recruitingScheduleVisitRequestSchema =
 export const recruitingCompleteVisitRequestSchema =
   recruitingMutationBaseSchema.extend({
     playerId: boundaryIdSchema.max(64),
-    visitId: boundaryIdSchema.max(64)
+    visitId: boundaryIdSchema.max(64),
+    cancel: z.boolean().optional()
   });
 export const economyBudgetPurposeSchema = z.enum([
   "acquisition",
@@ -789,6 +824,7 @@ export const recruitingOfferRequestSchema = recruitingMutationBaseSchema.extend(
   {
     playerId: boundaryIdSchema.max(64),
     offer: recruitingOfferTermsInputSchema.optional(),
+    withdraw: z.literal(true).optional(),
     expectedEconomyRevision: z
       .number()
       .int()
@@ -2188,13 +2224,15 @@ export const recruitingTopSchoolViewSchema = z
   .object({
     programId: boundaryIdSchema.max(64),
     programName: z.string().min(1).max(24),
-    score: z.number().int().min(-20_000).max(20_000)
+    score: z.number().int().min(-20_000).max(20_000),
+    offered: z.boolean().optional()
   })
   .strict();
 export const recruitingVisitViewSchema = z
   .object({
     visitId: boundaryIdSchema.max(64),
     week: z.number().int().nonnegative().max(52),
+    themes: z.array(recruitingInterestDimensionSchema).max(5).optional(),
     status: z.enum(["scheduled", "completed"])
   })
   .strict();
@@ -2226,7 +2264,49 @@ export const recruitingProspectViewSchema = z
     interestScore: z.number().int().min(-20_000).max(20_000),
     standing: z.number().int().positive().max(512),
     topSchools: z.array(recruitingTopSchoolViewSchema).min(1).max(5),
-    topPriorities: z.array(z.string().min(1).max(32)).length(3),
+    topPriorities: z.array(z.string().min(1).max(32)).min(1).max(3),
+    priorityFits: z
+      .array(z.number().int().min(0).max(1000))
+      .min(1)
+      .max(3)
+      .optional(),
+    scouted: z.boolean().optional(),
+    signingWeek: z.number().int().nonnegative().max(60).optional(),
+    committedTo: recruitingProgramViewSchema.optional(),
+    offer: z
+      .object({
+        annualCents: z.number().int().nonnegative(),
+        role: recruitingOfferTermsInputSchema.shape.expectedRole,
+        low: z.number().int().min(0).max(40),
+        high: z.number().int().min(0).max(40),
+        guaranteedSeason: z.number().int().positive().optional(),
+        pending: z.boolean()
+      })
+      .strict()
+      .optional(),
+    pitch: z
+      .object({
+        week: z.number().int().nonnegative(),
+        coach: recruitingCoachSchema,
+        theme: recruitingInterestDimensionSchema,
+        points: z.number().int().positive(),
+        impact: z.number().int()
+      })
+      .strict()
+      .optional(),
+    change: z
+      .object({
+        week: z.number().int().nonnegative(),
+        previousStanding: z.number().int().nonnegative(),
+        standing: z.number().int().nonnegative(),
+        previousScore: z.number().int(),
+        score: z.number().int(),
+        before: z.string().max(32),
+        after: z.string().max(32),
+        previouslyOurs: z.boolean()
+      })
+      .strict()
+      .optional(),
     hasOffer: z.boolean().optional(),
     committedProgramId: boundaryIdSchema.max(64).optional(),
     commitmentStatus: z.enum([
@@ -2263,6 +2343,29 @@ export const recruitingBoardViewSchema = z
     seasonYear: z.number().int().min(2020).max(9_999),
     phase: seasonPhaseSchema,
     program: recruitingProgramViewSchema,
+    day: z.number().int().nonnegative().optional(),
+    canAdvanceWeek: z.boolean().optional(),
+    vacancies: z.number().int().nonnegative().optional(),
+    availableCents: z.number().int().nonnegative().optional(),
+    reservedCents: z.number().int().nonnegative().optional(),
+    recapFromWeek: z.number().int().nonnegative().optional(),
+    offset: z.number().int().nonnegative().optional(),
+    matchingCount: z.number().int().nonnegative().max(10000).optional(),
+    classPlan: z
+      .array(
+        z
+          .object({
+            position: z.enum(["PG", "SG", "SF", "PF", "C"]),
+            starterPromised: z.boolean(),
+            promisedMinutes: z.number().int().nonnegative(),
+            targets: z.number().int().nonnegative(),
+            offers: z.number().int().nonnegative(),
+            commitments: z.number().int().nonnegative()
+          })
+          .strict()
+      )
+      .length(5)
+      .optional(),
     weeklyAttentionBudget: z.number().int().positive().max(1_000),
     attentionUsed: z.number().int().nonnegative().max(1_000),
     attentionRemaining: z.number().int().nonnegative().max(1_000),
@@ -2270,7 +2373,7 @@ export const recruitingBoardViewSchema = z
     totalProspectCount: z.number().int().positive().max(10_000),
     pageLimit: z.number().int().min(1).max(100),
     nextCursor: boundaryIdSchema.max(64).optional(),
-    prospects: z.array(recruitingProspectViewSchema).min(1).max(100)
+    prospects: z.array(recruitingProspectViewSchema).max(100)
   })
   .strict()
   .refine(

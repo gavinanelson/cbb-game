@@ -42,14 +42,33 @@ Use **Undo** to reverse a change or **Save → Commit rotation** to keep it.
 The game adjusts substitutions for fouls, fatigue and the score. Targets and
 group instructions are preferences, so actual minutes can vary.
 
-**Recruiting** opens your targets. Open **Class** to find another recruit
-by name, region, rank or playing style. Narrow the list by position or pool.
-The board loads in batches. **You** ranks your school for that prospect and
-**Pts** shows attention spent this week. Tap a name to see the scouting range,
-competing schools and priorities. Add a target to scout, spend attention or
-arrange a visit. Set up a budget before reviewing an offer. **Offers** shows sent offers.
-**Commits** lists players who committed to your school. During the
-season, the calendar controls the recruiting week.
+**Recruiting** opens **Targets**. Check projected openings, position needs
+and the available NIL budget. Use **Class** to search by name, region, rank
+or playing style across all four pools. Tap **You** to sort by your school's
+standing or **Pts** to sort by attention spent this week. Tap again to reverse.
+
+1. Open a recruit and tap **Add to targets**. Check the signing week.
+   **Next step** suggests a move, with a short reason. Tap it or choose
+   another action from the list below it.
+2. Spend five attention points on **Scout** to see all three priorities and
+   how your program fits them.
+3. Tap **Pitch** to choose a focus, a coach and an amount of attention.
+   Points are shared across your targets and reset each week.
+4. Schedule a **Visit** before signing. Return to **Visits** to complete
+   it when due, or cancel to free up the slot.
+5. Set up the budget if prompted. Tap **Make offer**. Adjust annual NIL
+   with the 1k and 10k controls, or drag the slider. **Reset** restores
+   the opening amount. Choose a role and tap minus or plus for minutes.
+   Tap **Review offer** to check the terms before sending. Track offers
+   in **Offers** and commitments in **Commits**.
+6. During the season, advance the calendar. In the offseason use **Advance
+   recruiting week** when available. Open **Review** to see changes to your
+   standing and each recruit's decision. Reassign attention for the next week.
+
+If an older save advanced past signing without processing decisions, those
+open races can continue through the regular season. Offers already charged
+by the older app show the guarantee year. They cannot be withdrawn or
+charged a second time against next year's budget.
 
 The top-right menu opens the other screens.
 Android Back closes a player profile or the menu first, then returns to
