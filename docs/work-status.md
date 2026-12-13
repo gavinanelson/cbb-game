@@ -20,6 +20,125 @@ stable scope and acceptance criteria. Only the root orchestrator updates task
 states after reviewing evidence. At session start, any existing `IN_PROGRESS`
 or `INTERRUPTED` task must be audited and resumed before unrelated work begins.
 
+### Notched rotation progress bars
+
+SYS-ROT and PAGE-003A remain IN_REVIEW after integrating 96fbc7a at
+2e7fe3a. Both status histories retained. The shared theme changed the
+tabs. The gesture and minute rules are unchanged. Preflight only.
+
+- Android 15 ARM64, signed 0.13.0 APK SHA-256
+  0b4dff6c8f4c5fb81d24b2ebbd30fc2e8f50b5a342299bc9f18c161282204480.
+  Updated the saved Alabama A&M Day 0 dynasty. At 390×812 the orange
+  Minutes tab and rounded bars shared the screen. Dragged Sami Pissis
+  from 23 to 28, scrolled to Bilal Abdur-Rahman at 12, then used Undo.
+  At 340×812 dragged to 19, tapped for exact entry, saved and confirmed
+  the 200-minute receipt. See output/slide/sync21-{rotation,slide,bench,
+  narrow,left,editor,confirm,saved}-sm.png. Android services reported
+  ANRs and Chromium logged a seed error. No game ANR or fatal exception.
+  Typecheck, lint (warnings) and 72 focused tests passed. Logs in
+  output/sync21/{build,types,lint,diagnostics}.log.
+- Independent cold start at 340×812 on the same 2e7fe3a APK, Alabama
+  A&M. Confirmed 19/21 and 200 total. Dragging to 26, Undo and scrolling
+  all worked. Verified orange selection and five-minute marks. See
+  output/slide/sync21review{Home,Start,Drag,Undo,Bench}-sm.png and
+  sync21review.log. Debugger, Chromium seed and EGL errors, no interaction
+  failure. No source edits or acceptance run. Reviewer stopped the app.
+- Root closed emulator 5588. Electron pr:screenshots passed at 1024 and
+  1680. Reviewed the five desktop sizes at four effective zoom widths.
+  The sticky toolbar still overlaps a scrolled heading at 200% on 1280.
+  See output/sync21/{fixture.log,matrix.log,sheet0.png,sheet1.png}.
+  No remaining test processes or ports. Next verify on physical hardware
+  and complete independent packaged acceptance.
+
+SYS-ROT and PAGE-003A phone row revision IN_REVIEW. Preflight only.
+The user requested all player details inside one rounded progress bar.
+The prior visuals are historical. Updated the Rotation control inventory.
+
+- Android 15 ARM64 emulator, signed APK 0.13.0 on d85df54, SHA-256
+  9ec1cb9abd1ccf6a38db721290ae582e050bde999606bbc89d1c9f6b55a75c78.
+  Home → Rotation on Alabama A&M Day 0 showed Sami Pissis at 30.
+  Held the name and slid left to 23. The fill ended between the fourth
+  and fifth notches. Auto-balance gave Bilal Abdur-Rahman seven more
+  minutes for 17. Scrolled over the bars to check bench and reserves.
+  Switched from 390×812 to 340×812, tapped for exact entry and swaps,
+  closed the editor and confirmed Save → Commit rotation. The receipt
+  showed 200 and all positions covered.
+- See output/slide/rounded-{rotation,sliding,draft,bench,narrow,expanded,
+  save,receipt}-sm.png and output/notches/{diagnostics.log,rounded-build.log}.
+  Emulator boot reported three Android service ANRs and a Chromium
+  variations seed error. No app ANR or fatal exception. The first
+  capture at 23cabf6 exposed a legacy 2px radius override. Removed both
+  legacy radius overrides and verified visible 12px corners in d85df54.
+  Typecheck, lint (warnings) and 49 focused tests passed. The minimum
+  rating contrast over the filled section is 4.60:1 (contrast.log).
+- Independent Android 15 check on the same d85df54 APK, 340×812.
+  Reopened Alabama A&M Day 0 with 23/17 and 200 total. Sliding right
+  on Sami’s name set 27 between notches. Undo restored 23/17. Vertical
+  scroll left the plan unchanged. Confirmed rounding and all details
+  together. See output/slide/notchReview{Home,Start,Right,Undo,Bench}-sm.png
+  and notchReview.log. WebView cache, seed, EGL and debugger errors, no
+  game crash or interaction failure. No source edits or acceptance run.
+  Reviewer stopped the app and root closed emulator 5588.
+- Electron fixture preview timed out starting Vite under contention
+  (output/notches/fixture-first.log). Retried pr:screenshots successfully
+  at 1024 and 1680. Reviewed five desktop sizes at four effective CSS
+  zoom widths. At 200% on 1280 the scrolled heading can sit behind the
+  sticky toolbar. Name bar and slider remain visible. See output/notches/
+  {fixture.log,matrix.log,sheet0.png,sheet1.png}. No test ports or
+  processes remain. Next verify on a physical phone and run the
+  independent packaged acceptance matrix. No acceptance manifest.
+
+### Phone rotation minute bars
+
+SYS-ROT and PAGE-003A phone editing subset IN_REVIEW. Root preflight
+on t3/mobile-rotation-minute-sliders from 2f6c545. No acceptance run.
+The control inventory is under Team · Rotation in page-purpose-ia.md.
+
+- Independent source review on aa54bf8 against 2f6c545, no edits, tests,
+  runtime sessions, ports or evidence runs. The new fill reduced contrast
+  under David Meriwether’s 52 OVR in rotation-management-workspace.css.
+  Moved metadata below the fill in fe1a312. Lowest rating contrast is
+  5.46:1 on neutral ink. See output/slide/contrast.txt.
+- Android 15 ARM64 preflight, isolated Alabama A&M Day 0. On an earlier
+  build (e230cb0d), dragging Sami Pissis from 40 to 35 assigned Bilal
+  Abdur-Rahman 5. Undo restored 40 and 0. Vertical scroll and tap worked.
+  Updated signed APK built on fe1a312, SHA-256
+  1d4f5008cd4cf138eb014c55dfd5ebacfc2f9e8bef5ca111d730cc61634f33ed.
+  All 43 focused cases, typechecks, formatting and lint (warnings) passed.
+
+- On that APK at 390×812, held a name and dragged left, previewed 30
+  and released at 29. Dragging right from the first name added five.
+  At 340×812, Undo restored 29, then a four-minute slide gave Sami 33
+  and Bilal 7. Tapping opened exact entry and swaps. Scrolling over
+  players preserved the draft. Force-stop during “Committing…” reopened
+  the previous 40/0. Retried, waited for “Rotation saved”, force-stopped
+  and relaunched to the correct 33/7 and 200 total. See output/slide/
+  {sliding,draft,increase,narrow-undo,narrow-slide,narrow-tap,bench,
+  saved,reopened,committed,cold-rotation,cold-bench}-sm.png. An early
+  UI dump found no root at launch. android-diagnostics.log shows Chromium
+  seed errors and two Android service ANRs, no game ANR or fatal exception.
+- Integrated recruiting base e09061a at a61faac after the APK build.
+  Typecheck and 48 focused Vitest cases passed. Queued pr:screenshots
+  passed Rotation at 1024 and 1680. Reviewed Electron fixture captures
+  across all five desktop sizes using equivalent CSS viewports for
+  100/125/150/200% zoom. No page overflow. Some scrolled headings sit
+  behind the sticky toolbar. Electron logged the dev CSP warning.
+  See output/slide/{fixture.log,matrix.log,sheet0.png,sheet1.png}.
+  Electron closed. This fixture does not exercise desktop persistence.
+
+- Independent touch preflight on the same fe1a312 APK, Alabama A&M Day 0,
+  340×812. From Home → Rotation, slid Sami 33 → 30 → 35. Undo restored
+  30. Tap opened the editor. Scroll preserved the draft. Saved, waited
+  for the receipt and cold-started to 30 for Sami, 10 for Bilal and 200
+  total. Ratings readable. No source edits, runtime failure or acceptance
+  run. See output/slide/review{Start,Left,Right,Undo,Tap,Scroll,Committed,
+  Reopen,ReopenBench}-sm.png and review{Before,After}.log. Chromium seed,
+  EGL and debugger errors, no game crash or ANR. Reviewer stopped the
+  app. Root closed emulator 5588. No test processes or ports remain.
+- Next check touch on physical hardware with the integrated build and
+  complete the independent packaged acceptance matrix. SYS-ROT and
+  PAGE-003A remain IN_REVIEW.
+
 ### Shared phone and desktop interface
 
 UX-002 through UX-006 and PAGE-003A, shared interface subset IN_REVIEW.

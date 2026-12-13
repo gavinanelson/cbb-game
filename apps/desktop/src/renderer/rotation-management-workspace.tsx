@@ -4,7 +4,15 @@ import type {
   RotationCoaching,
   RotationGroup
 } from "@cbb/contracts";
-import { useMemo, useState, useRef, useEffect, type Dispatch } from "react";
+import {
+  useMemo,
+  useState,
+  useRef,
+  useEffect,
+  type Dispatch,
+  type PointerEvent,
+  type ReactNode
+} from "react";
 import {
   roster as previewPlayers,
   initialRotationMinutes,
@@ -37,6 +45,7 @@ import {
   projectedRows,
   groupMatches
 } from "./rotation-plan.js";
+import { minuteDrag } from "./rotation-minute-drag.js";
 import { usePhone } from "./phone-navigation.js";
 import { autoRotation, tryExchangeRotation } from "./rotation-auto.js";
 import { RotationResults } from "./rotation-results.js";
@@ -298,6 +307,136 @@ function Priority({
         </option>
       ))}
     </select>
+  );
+}
+
+function PhoneMinuteBar({
+  name,
+  value,
+  max,
+  delta,
+  open,
+  toggle,
+  change,
+  children
+}: {
+  name: string;
+  value: number;
+  max: number;
+  delta: number;
+  open: boolean;
+  toggle: () => void;
+  change: (minutes: number) => void;
+  children: ReactNode;
+}) {
+  const start = useRef<{
+    id: number;
+    x: number;
+    y: number;
+    width: number;
+    minutes: number;
+    dragging: boolean;
+  } | null>(null);
+  const suppressClick = useRef(false);
+  const [preview, setPreview] = useState<number>();
+  function cancel(event: PointerEvent<HTMLButtonElement>) {
+    if (start.current?.id !== event.pointerId) return;
+    start.current = null;
+    setPreview(undefined);
+  }
+  function move(event: PointerEvent<HTMLButtonElement>, release = false) {
+    const press = start.current;
+    if (press?.id !== event.pointerId) return;
+    const next = minuteDrag(press, event, max, press.dragging);
+    if (next !== "tap") suppressClick.current = true;
+    if (release || next === "scroll") cancel(event);
+    if (typeof next !== "number") return;
+    press.dragging = true;
+    if (release) change(next);
+    else setPreview(next);
+  }
+  const target = preview ?? value;
+  return (
+    <button
+      type="button"
+      className="rp-identity rp-minute-bar"
+      data-dragging={preview !== undefined || undefined}
+      aria-expanded={open}
+      aria-label={`${name}, ${value} minutes, edit target`}
+      onPointerDown={(event) => {
+        if (!event.isPrimary || event.button !== 0) return;
+        suppressClick.current = false;
+        start.current = {
+          id: event.pointerId,
+          x: event.clientX,
+          y: event.clientY,
+          width: event.currentTarget.getBoundingClientRect().width,
+          minutes: value,
+          dragging: false
+        };
+        event.currentTarget.setPointerCapture(event.pointerId);
+      }}
+      onPointerMove={(event) => move(event)}
+      onPointerUp={(event) => move(event, true)}
+      onPointerCancel={cancel}
+      onLostPointerCapture={cancel}
+      onContextMenu={(event) => event.preventDefault()}
+      onClick={(event) => {
+        // A completed pointer drag can still synthesize a click. Keyboard and
+        // assistive activations have no click count and always open the editor.
+        if (!suppressClick.current || !event.detail) toggle();
+      }}
+    >
+      <span className="rp-minute-face">
+        <span className="rp-minute-meter" aria-hidden="true">
+          <span
+            className="rp-minute-fill"
+            style={{ width: `${(target / (max || 1)) * 100}%` }}
+          />
+          {Array.from(
+            { length: Math.max(0, Math.ceil(max / 5) - 1) },
+            (_, index) => {
+              const minute = (index + 1) * 5;
+              return (
+                <span
+                  key={minute}
+                  className="rp-minute-notch"
+                  style={{ left: `${(minute / max) * 100}%` }}
+                />
+              );
+            }
+          )}
+        </span>
+        <span>
+          {name}
+          {children}
+        </span>
+        <span className="rp-readout">
+          {!open && delta !== 0 && preview === undefined && (
+            <small>
+              {delta > 0 ? "+" : ""}
+              {delta}
+            </small>
+          )}
+          {(!open || preview !== undefined) && <strong>{target}</strong>}
+          <svg
+            aria-hidden="true"
+            width="16"
+            height="16"
+            viewBox="0 0 16 16"
+            fill="none"
+          >
+            <path
+              d="m4 6 4 4 4-4"
+              stroke="currentColor"
+              strokeWidth="1.6"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </svg>
+        </span>
+      </span>
+    </button>
   );
 }
 
@@ -707,73 +846,62 @@ function RotationPlanEditor({
           return next ? [{ other, next }] : [];
         })
       : [];
+    function toggle() {
+      choose(p.id);
+      setExpanded(open ? undefined : p.id);
+    }
+    const metadata = (
+      <>
+        {phone && (
+          <small className="rp-meta">
+            {positionLabel[positions[starter] ?? p.primaryPosition]} · #
+            {p.jerseyNumber} · <RatingBadge value={p.overall} />
+          </small>
+        )}
+        {p.availability === "limited" && (
+          <small> · Limited to {limit(p)}m</small>
+        )}
+      </>
+    );
     return (
       <li
         key={p.id}
         className={(phone ? open : p.id === selected.id) ? "is-selected" : ""}
       >
-        <button
-          type="button"
-          className="rp-identity"
-          aria-pressed={phone ? undefined : p.id === selected.id}
-          aria-expanded={phone ? open : undefined}
-          aria-label={
-            phone && available(p)
-              ? `${playerName(p)}, ${value} minutes, edit target`
-              : undefined
-          }
-          onClick={() => {
-            choose(p.id);
-            setExpanded(open ? undefined : p.id);
-          }}
-        >
-          {!phone && (
-            <>
-              <Jersey number={p.jerseyNumber} starter={starter >= 0} />
-              <small>
-                {positionLabel[positions[starter] ?? p.primaryPosition]}
-              </small>
-            </>
-          )}
-          <span>
-            {playerName(p)}
-            {phone && (
-              <small className="rp-meta">
-                {positionLabel[positions[starter] ?? p.primaryPosition]} · #
-                {p.jerseyNumber} · <RatingBadge value={p.overall} />
-              </small>
-            )}
-            {p.availability === "limited" && (
-              <small> · Limited to {limit(p)}m</small>
-            )}
-          </span>
-          {phone && available(p) && (
-            <span className="rp-readout">
-              {!open && delta !== 0 && (
+        {phone && available(p) ? (
+          <PhoneMinuteBar
+            name={playerName(p)}
+            value={value}
+            max={limit(p)}
+            delta={delta}
+            open={open}
+            toggle={toggle}
+            change={(n) => setMinutes(p, n)}
+          >
+            {metadata}
+          </PhoneMinuteBar>
+        ) : (
+          <button
+            type="button"
+            className="rp-identity"
+            aria-pressed={phone ? undefined : p.id === selected.id}
+            aria-expanded={phone ? open : undefined}
+            onClick={toggle}
+          >
+            {!phone && (
+              <>
+                <Jersey number={p.jerseyNumber} starter={starter >= 0} />
                 <small>
-                  {delta > 0 ? "+" : ""}
-                  {delta}
+                  {positionLabel[positions[starter] ?? p.primaryPosition]}
                 </small>
-              )}
-              {!open && <strong>{value}</strong>}
-              <svg
-                aria-hidden="true"
-                width="16"
-                height="16"
-                viewBox="0 0 16 16"
-                fill="none"
-              >
-                <path
-                  d="m4 6 4 4 4-4"
-                  stroke="currentColor"
-                  strokeWidth="1.6"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-              </svg>
+              </>
+            )}
+            <span>
+              {playerName(p)}
+              {metadata}
             </span>
-          )}
-        </button>
+          </button>
+        )}
         {available(p) ? (
           <>
             {!phone && (
@@ -1052,7 +1180,7 @@ function RotationPlanEditor({
               {auto && (
                 <p className="rp-hint">
                   {phone
-                    ? "Tap a player to set minutes or swap roles."
+                    ? "Slide a name to set minutes. Tap for more options."
                     : "Drag a bar or enter an exact minute target."}
                 </p>
               )}
