@@ -107,6 +107,14 @@ describe("v1 simulation contracts", () => {
     const pitch = { coach: "assistant", theme: "development" };
     for (const [kind, request] of [
       ["load-recruiting-board", { ...read, query, limit: 20 }],
+      [
+        "load-recruiting-board",
+        { ...read, query: { ...query, race: "workedOn" } }
+      ],
+      [
+        "load-recruiting-board",
+        { ...read, query: { ...query, race: "spentThisWeek" } }
+      ],
       ["allocate-attention", { ...change, points: 10, pitch }],
       ["complete-visit", { ...change, visitId: "visit-001", cancel: true }],
       [

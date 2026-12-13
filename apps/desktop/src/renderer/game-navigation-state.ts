@@ -38,6 +38,7 @@ export interface StoredGameDestination {
   gameId: string;
   seasonId: string;
   returnRoute: RouteId;
+  programId?: string;
 }
 
 function isSafeId(value: unknown): value is string {
@@ -68,7 +69,13 @@ export function parseStoredGameDestination(
       view: parsed.view,
       gameId: parsed.gameId,
       seasonId: parsed.seasonId,
-      returnRoute: parsed.returnRoute
+      returnRoute:
+        parsed.returnRoute === "program-detail" && !isSafeId(parsed.programId)
+          ? "programs"
+          : parsed.returnRoute,
+      ...(parsed.returnRoute === "program-detail" && isSafeId(parsed.programId)
+        ? { programId: parsed.programId }
+        : {})
     };
   } catch {
     return undefined;

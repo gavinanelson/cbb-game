@@ -478,8 +478,6 @@
   justify-content: space-between;
   gap: var(--space-5);
   padding: var(--space-4);
-  border-top: 2px solid
-    color-mix(in srgb, var(--program-accent) 52%, var(--border-subtle));
   box-shadow: none;
 }
 

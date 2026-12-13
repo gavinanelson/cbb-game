@@ -1,3 +1,4 @@
+import { PlusMinus } from "./data-grammar.js";
 import { GameStory } from "./game-story.js";
 import { useWatchPlayback } from "./watch-playback.js";
 import { PhoneGameStats } from "./phone-game-stats.js";
@@ -128,10 +129,6 @@ function formatRatingMilli(value: number, signed = false): string {
   return `${signed && rating > 0 ? "+" : ""}${rating.toFixed(1)}`;
 }
 
-function formatPlusMinus(value: number): string {
-  return value > 0 ? `+${value}` : String(value);
-}
-
 function formatCoachStyle(value: string): string {
   const [pace, offense, defense] = value.split(":");
   if (pace === undefined || offense === undefined || defense === undefined) {
@@ -194,7 +191,7 @@ const eventTermLabels: Readonly<Record<string, string>> = {
   Rim: "rim"
 };
 
-function formatGameEventDescription(
+export function formatGameEventDescription(
   description: string,
   game: GameAnalyticsView["game"] | undefined,
   playerNames: ReadonlyMap<string, string>
@@ -645,7 +642,9 @@ function TeamBoxScore({
                 <td>{player.assists}</td>
                 <td>{player.turnovers}</td>
                 <td>{player.personalFouls}</td>
-                <td>{formatPlusMinus(player.plusMinus)}</td>
+                <td>
+                  <PlusMinus value={player.plusMinus} />
+                </td>
               </tr>
             ))}
           </tbody>

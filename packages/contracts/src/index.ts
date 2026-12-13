@@ -401,6 +401,7 @@ export const listProgramsRequestSchema = loadDynastySummaryRequestSchema;
 export const getProgramRosterRequestSchema = z
   .object({
     includeLineups: z.boolean().optional(),
+    includeScouting: z.boolean().optional(),
     contractVersion: z.literal(CONTRACT_VERSION),
     requestId: boundaryIdSchema,
     programId: boundaryIdSchema.max(64)
@@ -641,7 +642,16 @@ export const recruitingBoardQuerySchema = z
     search: z.string().max(100).optional(),
     pool: recruitingPoolSchema.optional(),
     minStars: z.number().int().min(1).max(5).optional(),
-    race: z.enum(["recommended", "open", "leading", "untargeted"]).optional(),
+    race: z
+      .enum([
+        "recommended",
+        "open",
+        "leading",
+        "untargeted",
+        "workedOn",
+        "spentThisWeek"
+      ])
+      .optional(),
     affordable: z.enum(["minimum", "market"]).optional(),
     maxMarketCents: z.number().int().positive().optional(),
     position: z.enum(["PG", "SG", "SF", "PF", "C"]).optional(),
@@ -1273,9 +1283,10 @@ const winLoss = z.tuple([
   z.number().int().nonnegative(),
   z.number().int().nonnegative()
 ]);
+const quadrantRecords = z.tuple([winLoss, winLoss, winLoss, winLoss]);
 const sheetEvidence = z
   .object({
-    quadrants: z.tuple([winLoss, winLoss, winLoss, winLoss]),
+    quadrants: quadrantRecords,
     awayNeutral: winLoss,
     powerRank: z.number().int().positive(),
     scheduleRank: z.number().int().positive(),
@@ -1579,6 +1590,7 @@ export const loadLeagueMemoryPageResultSchema = z
 
 export const rosterPlayerViewSchema = z
   .object({
+    skills: z.lazy(() => developmentAttributesSchema).optional(),
     id: boundaryIdSchema.max(64),
     firstName: z.string().min(1).max(80),
     lastName: z.string().min(1).max(80),
@@ -1617,8 +1629,67 @@ export const rotationAssignmentViewSchema = z
   })
   .strict();
 
+const scoutingRating = z.number().int().min(25).max(99);
+const programScoutingSchema = z
+  .object({
+    boxScoreIds: z.array(boundaryIdSchema).max(32768),
+    quadrants: quadrantRecords.nullish(),
+    coach: z
+      .object({
+        id: boundaryIdSchema,
+        name: z.string().min(1).max(161),
+        offense: z.string().min(1).max(64),
+        defense: z.string().min(1).max(64),
+        pace: z.string().min(1).max(64),
+        ratings: z
+          .object({
+            offense: scoutingRating,
+            defense: scoutingRating,
+            development: scoutingRating,
+            recruiting: scoutingRating,
+            evaluation: scoutingRating,
+            gameManagement: scoutingRating
+          })
+          .strict()
+      })
+      .strict()
+      .nullable(),
+    school: z
+      .object({
+        prestige: z.number().int().min(0).max(1000),
+        facilities: z
+          .array(
+            z
+              .object({
+                category: z.lazy(() => programsFacilityCategorySchema),
+                level: z.number().int().min(0).max(10)
+              })
+              .strict()
+          )
+          .max(8)
+      })
+      .strict()
+      .nullable(),
+    seasons: z
+      .array(
+        z
+          .object({
+            year: z.number().int().min(2020).max(9999),
+            wins: z.number().int().nonnegative(),
+            losses: z.number().int().nonnegative(),
+            nationalBid: z.boolean(),
+            champion: z.boolean(),
+            secondaryChampion: z.boolean()
+          })
+          .strict()
+      )
+      .max(500)
+  })
+  .strict();
+
 export const programRosterViewSchema = z
   .object({
+    scouting: programScoutingSchema.optional(),
     summary: dynastySummarySchema,
     program: programViewSchema,
     basketballRevision: z

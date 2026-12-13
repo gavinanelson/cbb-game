@@ -11,7 +11,7 @@ import {
   type WeekDashboard
 } from "@cbb/contracts";
 import { useEffect, useRef, useState } from "react";
-import { RatingBadge } from "./data-grammar.js";
+import { PlusMinus, RatingBadge } from "./data-grammar.js";
 import { PlayerGameDetail, StatLine } from "./phone-game-stats.js";
 import type {
   PlayerSeasonStatisticsRow,
@@ -114,7 +114,12 @@ export function PhonePlayerProfile({
       boundary: NonNullable<typeof api>
     ) {
       const schedule = board.recentGames
-        .filter((g) => g.status === "final")
+        .filter(
+          (g) =>
+            g.status === "final" &&
+            (!roster?.scouting ||
+              roster.scouting.boxScoreIds.includes(g.gameId))
+        )
         .toSorted((a, b) => b.day - a.day)
         .slice(0, 5);
       setLoading(true);
@@ -160,7 +165,7 @@ export function PhonePlayerProfile({
     return () => {
       stopped = true;
     };
-  }, [dashboard, playerId, season, team.programId]);
+  }, [dashboard, playerId, season, team.programId, roster?.scouting]);
   function back() {
     if (selected) {
       setSelected(undefined);
@@ -255,6 +260,11 @@ export function PhonePlayerProfile({
         </>
       ) : (
         <>
+          {roster?.scouting && (
+            <p className="profile-note">
+              Player averages include games with saved box scores only.
+            </p>
+          )}
           {row && (
             <div className="player-performance">
               <StatLine
@@ -337,10 +347,7 @@ export function PhonePlayerProfile({
                         <span>{p.points}</span>
                         <span>{p.offensiveRebounds + p.defensiveRebounds}</span>
                         <span>{p.assists}</span>
-                        <span>
-                          {p.plusMinus > 0 ? "+" : ""}
-                          {p.plusMinus}
-                        </span>
+                        <PlusMinus value={p.plusMinus} />
                       </>
                     ) : (
                       <span className="profile-dnp">Did not play</span>

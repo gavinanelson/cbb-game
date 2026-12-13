@@ -874,7 +874,6 @@
 }
 
 .program-path__record > div + div,
-.history-season-ledger > div + div,
 .season-receipt__ledger > div + div {
   border-left: 1px solid var(--arena-border);
 }
@@ -1060,7 +1059,6 @@
 
 .bracket-round {
   min-width: 0;
-  border-top: 2px solid var(--interactive);
 }
 
 .bracket-round > header {
@@ -2078,14 +2076,6 @@
   min-height: 52px;
   padding: 9px 10px;
   border-bottom: 1px solid var(--border-subtle);
-}
-
-.ia-shell .history-season-ledger > div:nth-child(odd) {
-  border-left: 0;
-}
-
-.ia-shell .history-season-ledger > div:nth-child(even) {
-  border-left: 1px solid var(--border-subtle);
 }
 
 .ia-shell .history-program-actions {

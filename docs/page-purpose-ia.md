@@ -191,13 +191,14 @@ cancel the group when its editor is visible.
 Close and Android Back dismiss the menu and keep the current page. Season
 contains Home, Schedule and Inbox. Team contains Roster, Rotation, Game plan,
 Practice, Playbook and Recruiting. Program contains Program and Finances.
-League contains League, Standings, Rankings, Tournament, Scores and History.
-Settings and the device's save actions follow. On Android, What’s new
-opens the installed version and bundled notes offline. Close, Escape,
-Android Back or a quarter-screen right swipe dismisses the notes and
-keeps the current page. Each destination closes the menu and opens
-its named route. The current route carries a check and an accessible current
-state. On desktop, Player, OVR and Minutes sort the roster and reverse on
+League contains League, Programs, Standings, Rankings, Tournament, Scores
+and History. Settings appears below the League group. On Android, What’s new
+sits between Settings and the save actions. It shows the installed version
+and release notes offline. Tap Close, press Escape or Android Back, or swipe
+right a quarter of the screen to dismiss the notes and keep the current page.
+Each destination closes the menu and opens its named route. The current
+route carries a check and an accessible current state. On desktop, Player,
+OVR and Minutes sort the roster and reverse on
 repeat. Show lineup restores the saved groups without clearing the filter.
 
 ### Desktop navigation
@@ -240,7 +241,7 @@ SETTINGS                      /settings
 - **Game recap:** `/games/:gameId/{summary,box-score,play-by-play,impact}`.
 - **Player:** `/players/:playerId/{overview,stats,game-log,ratings,history}`.
 - **Prospect:** `/prospects/:prospectId/{overview,scouting,recruitment,visits}`.
-- **Program:** `/programs/:programId/{overview,schedule,roster,staff,history}`.
+- **Program:** `/programs/:programId/{feed,schedule,plays,players,school,coaches,history}`.
 - **Coach:** `/coaches/:coachId/{overview,skills,contract,career}`.
 - **New Dynasty:** onboarding only; it yields into Home after creation and
   control selection.
@@ -443,7 +444,7 @@ dates and game links usable. Neither action changes dynasty data.
 - **Purpose:** decide which prospects deserve scarce scouting, attention,
   visits, offers, and contingency slots.
 - **Primary information:** class needs pinned above a sortable prospect ledger;
-  selected prospect in a fixed inspector; weekly budget/attention always
+  inline race on phones and a selected prospect inspector on desktop; weekly budget/attention always
   visible.
 - **Primary action:** commit the selected recruiting action (`Scout`, `Add to
   board`, `Allocate`, `Schedule visit`, `Offer`) and receive a saved receipt.
@@ -455,6 +456,17 @@ dates and game links usable. Neither action changes dynasty data.
   confidence/revision, fit, interests, contenders, offer/visit/commit status,
   economy revision and command receipts.
 - **Location:** standalone Recruiting workspace / Board.
+
+#### Phone recruiting controls
+
+| Control | Result |
+| --- | --- |
+| Prospect row | Expand one race at a time. Show leading schools, offers and interest scores, including the controlled program at its actual rank. Tap again or go Back to collapse. |
+| Add to targets | Save the selected off-board recruit. Open, off board keeps the adjacent player in view. |
+| Scout player | Spend five points once. Show saved scouting and weekly points on the same row. |
+| Pitch, Schedule visit, Make offer | Open the selected recruit’s editor. Keep costs, eligibility, confirmation and cancellation behavior from the full profile. |
+| Complete visit | Resolve the selected visit when due. |
+| Full profile | Open the same prospect’s report, priority controls, offer details and visit management. Back returns to the expanded row. |
 
 #### Class discovery and opening targets
 
@@ -469,6 +481,11 @@ dates and game links usable. Neither action changes dynasty data.
   $1M) make the list after the other filters. We lead requires
   first place. Open, off board excludes active targets. The + Target
   action uses the same saved mutation as the dossier.
+- On Targets and Class, the status filter includes Worked on (saved
+  points, scouting, last pitch, offer or visit) and Spent this week
+  (positive weekly points). Both apply before pagination. A suggestion
+  or priority alone counts as neither. Show this week's spend separately
+  from the last pitch, offer amount, visit state and upcoming decisions.
 - New boards seed one priority target up to $1M and one backup up to
   $250k per position when available, preferring top-three standing.
   The first three national prospects are on Watch while their pools are
@@ -817,6 +834,26 @@ The staff chooses substitutions during play. Live Coach allows manual changes.
 - **Data:** program identities, league standings/rankings, prestige/attributes,
   controlled marker, coach and roster/talent summary.
 - **Location:** League / Programs.
+
+#### Public scouting controls
+
+| Control | Result |
+| --- | --- |
+| Home opponent, League team name or mark, Programs school | Open that school’s Feed. Read-only scouting never switches control. |
+| Search programs, Conference, Sort by | Match school, location, conference or arena. Combine with conference and sort by school, media rank or wins. Clear filters or Show all programs resets search and conference. |
+| Roster in the directory, Full roster on Feed | Open that team's roster with the projected five first. |
+| Feed, Schedule, Plays, Players | Stay with the same program. Read the selected school’s Quad 1, 2 and 3 records from its current regular-season team sheet. See recent margins, starters and games. Open play logs from detailed games and browse the roster. |
+| View bio, School, Coaches, History, Team feed | Review the arena and facilities, head coach and archived records or return to the feed. The season shortcut opens History. |
+| Compare, comparison school, Close comparison | Compare season scoring and record to another program. |
+| Splits, Hide splits | Show home, away and neutral records and average margins. |
+| Play log game, Earlier plays, Later plays | Open a saved log or move through it by 100 plays.  |
+| All, Guards, Wings, Bigs | Filter primary positions. Shooting guards appear with guards and wings. |
+| OVR, PPG, RPG, APG, MPG | Sort descending, then reverse. Missing statistics stay last. Show lineup restores the rotation order. |
+| Player name or portrait | Open the exact profile with skills, position ratings and any recorded production. Close returns to the same roster and sort. No development or rotation changes. |
+| Head coach | Open the school’s Coaches page with the coach's preferred systems and abilities. |
+| Schedule opponent, final | Open that opponent’s Feed or the exact recorded box score. Simulated scores without detailed game data are labeled Score only. They contribute to the team record and do not contribute to player averages. |
+| Back, Android Back | Close the player, retrace opponent schedules, then return to the source. The directory, standings and rankings retain filters and scroll within the session. |
+| Retry | Request the selected school’s data again after a failed read. |
 
 ### History · My Program
 

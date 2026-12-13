@@ -270,6 +270,10 @@ describe("connected postseason and history routes", () => {
     );
 
     expect(markup).toContain("Current season · 2026");
+    expect(markup).toContain(
+      'role="status" data-command-state="neutral" aria-atomic="true"'
+    );
+    expect(markup).toContain("My Program · Seasons · 2026 Current season");
     expect(markup).toContain("Day 91");
     expect(markup).toContain("Finish a season to see its champions");
     expect(markup).toMatch(/class="history-season-picker" hidden/);

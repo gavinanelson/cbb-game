@@ -91,7 +91,6 @@
     .game-controls-preview,
     .league-feature-card,
     .connected-feed,
-    .program-directory-card,
     .recovery-command-grid,
     .editor-pack-authority,
     .programs-decision-strip,
@@ -110,23 +109,14 @@
   box-shadow: none !important;
 }
 
-/* Navigation and controls. Pills are reserved for compact status tokens. */
-.ia-shell :where(.page-tabs, .settings-tabs, .connected-season-tabs) {
-  border-radius: var(--interface-radius-panel) !important;
+/* A divider is a straight line between rows. Round only standalone
+   controls and complete surfaces. Buttons also serve as rows and tabs. */
+.ia-shell :where(.page-tabs, [role="tablist"], [role="tab"]) {
+  border-radius: 0;
 }
 
 .ia-shell
-  :where(
-    button,
-    .button,
-    .text-button,
-    .icon-button,
-    .header-action,
-    .sidebar-link,
-    .page-tabs button,
-    .settings-tabs button,
-    .connected-season-tabs button
-  ) {
+  :where(.button, .text-button, .icon-button, .header-action, .sidebar-link) {
   border-radius: var(--interface-radius-control) !important;
 }
 
@@ -324,6 +314,7 @@
   color: var(--dynasty-on-action) !important;
   background: var(--dynasty-game-plan) !important;
   border-color: transparent !important;
+  border-radius: var(--interface-radius-control) !important;
   box-shadow: none !important;
 }
 .ia-shell
@@ -511,7 +502,8 @@
   line-height: 1.35;
   min-height: 36px;
   padding: 8px 12px;
-  border: none;
+  border: none !important;
+  border-radius: 0;
   box-shadow: none !important;
   background: transparent !important;
   color: var(--dynasty-chalk-muted);

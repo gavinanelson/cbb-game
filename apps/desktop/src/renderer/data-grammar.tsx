@@ -173,6 +173,12 @@ export function RatingBar({
   );
 }
 
+export function PlusMinus({ value }: { value: number }) {
+  if (value > 0) return <span className="plus-minus-positive">+{value}</span>;
+  if (value < 0) return <span className="plus-minus-negative">{value}</span>;
+  return <span>0</span>;
+}
+
 export function StatValue({
   context,
   label,

@@ -484,8 +484,9 @@ test("visual capture fixture verifies result recap discovery and interaction", a
   assert.match(discoveryVerifier, /minimumHeight < 28/);
   assert.match(discoveryVerifier, /recapIconCount/);
   assert.match(discoveryVerifier, /label\.startsWith\("Open "\)/);
-  assert.match(interactionVerifier, /data-game-state='complete'/);
-  assert.match(interactionVerifier, /data-tooltip="Game Day"/);
+  assert.match(interactionVerifier, /data-game-state='persisted'/);
+  assert.match(interactionVerifier, /data-game-id='game-visual-1'/);
+  assert.match(interactionVerifier, /aria-label\^="Home"/);
   assert.match(source, /await verifyRecapDiscovery\(window, route\.route\)/);
   assert.match(source, /await verifyRecapInteraction\(window, route\.route\)/);
   assert.match(source, /premium-scores-recaps-1680\.png/);

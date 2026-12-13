@@ -147,6 +147,7 @@ const menuGroups = {
   ],
   League: [
     ["league-overview", "League"],
+    ["programs", "Programs"],
     ["standings", "Standings"],
     ["rankings", "Rankings"],
     ["national-tournament", "Tournament"],

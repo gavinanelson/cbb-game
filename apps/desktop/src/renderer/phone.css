@@ -593,14 +593,13 @@
     min-height: 48px;
     text-align: left;
     border: 0;
-    border-block: 1px solid var(--dynasty-rule);
     border-radius: 0;
     background: transparent;
     color: var(--phone-action);
     font: 500 16px/1.4 system-ui, sans-serif;
   }
   .ia-shell .workboard .today .phone-reminders button + button {
-    border-top: 0;
+    border-top: 1px solid var(--dynasty-rule-soft);
   }
   .ia-shell .workboard .phone-reminders small {
     display: block;
@@ -2937,7 +2936,7 @@
 }
 
 @media (max-width: 700px), (pointer: coarse) and (max-width: 1100px) {
-  .ia-shell .workboard :is(.program-overview__hero, .program-overview__ratings, .league-overview__boards, .league-overview__board-header, .strategy-scope-selector, .player-statistics__controls, .program-directory__filters, .team-statistics__table-card > header, .team-statistics__table-tools, .team-statistics__search-row) {
+  .ia-shell .workboard :is(.program-overview__hero, .program-overview__ratings, .league-overview__boards, .league-overview__board-header, .strategy-scope-selector, .player-statistics__controls, .team-statistics__table-card > header, .team-statistics__table-tools, .team-statistics__search-row) {
     grid-template-columns: minmax(0, 1fr) !important;
     gap: 8px !important;
   }
