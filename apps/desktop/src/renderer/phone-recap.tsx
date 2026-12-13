@@ -9,7 +9,7 @@ import {
   sides,
   type Side
 } from "./recap-scoring.js";
-import { slateDate } from "./selection-watch.js";
+import { slateDate } from "./season-date.js";
 import type { PhoneShot } from "./phone-game-stats.js";
 
 type Program = GameAnalyticsView["game"]["home"];
@@ -63,7 +63,8 @@ export function FinalScore({
   return (
     <div className="recap-header" data-compact={section !== "Game"}>
       <div className="recap-matchup">
-        {code(game.away)} @ {code(game.home)}
+        {code(game.away)} {game.arenaName === game.home.arenaName ? "@" : "vs"}{" "}
+        {code(game.home)}
       </div>
       <div className="recap-final">
         {score("away")}

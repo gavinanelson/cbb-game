@@ -15,7 +15,8 @@ import {
   leagueInboxEventOpenLabel,
   leagueMemoryEventCopy,
   leagueScoreResetPlacement,
-  mergeLeagueMemoryPageEvents
+  mergeLeagueMemoryPageEvents,
+  scoreRecapAvailable
 } from "./league-memory-view.js";
 
 function program(id: string, displayName: string): ProgramView {
@@ -90,6 +91,13 @@ const authority: LeagueMemoryAuthority = {
 };
 
 describe("league memory projections", () => {
+  it("offers a box score only for a controlled program's game", () => {
+    expect(scoreRecapAvailable(finalEvent, "prg_00000001", true)).toBe(true);
+    expect(scoreRecapAvailable(finalEvent, "prg_00000002", true)).toBe(true);
+    expect(scoreRecapAvailable(finalEvent, "prg_00000003", true)).toBe(false);
+    expect(scoreRecapAvailable(finalEvent, undefined, true)).toBe(false);
+    expect(scoreRecapAvailable(finalEvent, "prg_00000001", false)).toBe(false);
+  });
   it("derives score copy only from typed final facts and exposes archives", () => {
     expect(leagueMemoryEventCopy(finalEvent, programs)).toEqual({
       kicker: "Final",
@@ -134,7 +142,7 @@ describe("league memory projections", () => {
           conferenceId: "con_00000001",
           matchup: "conference",
           programId: "prg_00000001",
-          weekStart: 36
+          weekStart: 42
         }
       ).map((event) => event.eventId)
     ).toEqual([finalId]);
@@ -147,7 +155,7 @@ describe("league memory projections", () => {
           conferenceId: "all",
           matchup: "nonConference",
           programId: "all",
-          weekStart: 36
+          weekStart: 42
         }
       ).map((event) => event.eventId)
     ).toEqual(["lm-non-conference"]);

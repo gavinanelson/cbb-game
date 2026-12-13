@@ -569,18 +569,20 @@
   display: flex;
   justify-content: space-between;
   gap: var(--space-3);
-  padding: var(--space-2);
-  color: var(--text-secondary);
-  background: var(--signal-gold-soft);
-  border: 1px solid
-    color-mix(in srgb, var(--signal-warning) 34%, var(--arena-border));
-  border-radius: 4px;
+  padding-block: var(--space-2);
+  color: var(--text-primary);
 }
-
+.development-decision-list li + li {
+  border-top: 1px solid var(--dynasty-rule-soft);
+}
+.development-decision-list small {
+  display: block;
+  margin-top: 4px;
+  color: var(--text-secondary);
+}
 .development-decision-list strong {
-  color: var(--signal-warning);
-  font-size: 0.75rem;
   white-space: nowrap;
+  color: var(--text-primary);
 }
 
 .development-latest {
@@ -770,4 +772,28 @@
     outline: 2px solid Highlight;
     outline-offset: 2px;
   }
+}
+
+/* Keep the player and plan as the focus of practice, without nested cards. */
+.development-workspace .arena-card {
+  background: var(--surface-elevated);
+  box-shadow: none;
+}
+
+.development-workspace .development-plan,
+.development-workspace .development-chemistry,
+.development-workspace .development-attribute-read,
+.development-workspace .development-latest {
+  padding-inline: 0;
+  background: transparent;
+  border-radius: 0;
+}
+
+.development-workspace .development-pulse {
+  background: transparent;
+  border-left: 0;
+}
+
+.development-workspace .development-attribute-row i b {
+  background: var(--program-accent);
 }

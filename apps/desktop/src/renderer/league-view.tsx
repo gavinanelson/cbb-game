@@ -22,11 +22,13 @@ interface LeagueViewProps {
 function LeagueProgramLink({
   detail,
   displayName,
+  phoneName,
   onSelectProgram,
   programId
 }: {
   detail: string;
   displayName: string;
+  phoneName?: string | undefined;
   onSelectProgram?: ((programId: string) => void) | undefined;
   programId: string;
 }): React.JSX.Element {
@@ -34,8 +36,13 @@ function LeagueProgramLink({
     <>
       <ProgramMark decorative displayName={displayName} programId={programId} />
       <span>
-        <strong>{displayName}</strong>
-        <small>{detail}</small>
+        <strong>
+          <span className="league-program__full">{displayName}</span>
+          {phoneName && (
+            <span className="league-program__phone">{phoneName}</span>
+          )}
+        </strong>
+        {detail && <small>{detail}</small>}
       </span>
     </>
   );
@@ -443,7 +450,9 @@ export function LeagueView({
     <div className="league-view">
       <SeasonContext label="League data status">
         <span>Current season · {resolvedLeague.summary.seasonYear}</span>
-        <span>Day {resolvedLeague.asOfDay}</span>
+        <span>
+          {slateDate(resolvedLeague.asOfDay, resolvedLeague.summary.seasonYear)}
+        </span>
         <span>
           {variant === "standings"
             ? `${resolvedLeague.conferences.length} conference${resolvedLeague.conferences.length === 1 ? "" : "s"}`
@@ -501,14 +510,14 @@ export function LeagueView({
                   </label>
                 </header>
                 <div className="table-scroll">
-                  <table className="league-table">
+                  <table className="league-table league-table--standings">
                     <caption className="sr-only">
                       {selectedConference.conferenceName} standings
                     </caption>
                     <thead>
                       <tr>
-                        <th scope="col">Seed</th>
                         <th scope="col">Program</th>
+                        <th scope="col">Seed</th>
                         <th scope="col">Conf</th>
                         <th scope="col">Pct</th>
                         <th scope="col">GB</th>
@@ -537,28 +546,27 @@ export function LeagueView({
                             }
                             key={entry.programId}
                           >
-                            <td>
-                              <span className="league-seed">{entry.seed}</span>
-                            </td>
                             <th scope="row">
                               <LeagueProgramLink
-                                detail={`${displayProgramDetail(
-                                  program,
-                                  entry.programId,
-                                  program?.shortName ?? ""
-                                )}${
-                                  entry.programId === activeProgramId
-                                    ? " · Your team"
-                                    : ""
-                                }`}
+                                detail={
+                                  !program
+                                    ? "Details unavailable"
+                                    : entry.programId === activeProgramId
+                                      ? "Your team"
+                                      : ""
+                                }
                                 displayName={displayProgramName(
                                   programById,
                                   entry.programId
                                 )}
                                 onSelectProgram={onSelectProgram}
+                                phoneName={program?.shortName}
                                 programId={entry.programId}
                               />
                             </th>
+                            <td>
+                              <span className="league-seed">{entry.seed}</span>
+                            </td>
                             <td>
                               <strong>
                                 {record(

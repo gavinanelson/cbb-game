@@ -134,7 +134,7 @@ export function developmentErrorMessage(error: unknown): string {
     case "utility-exited":
       return "Development became temporarily unavailable. The previous player plan is unchanged; try again.";
     case "validation-failed":
-      return "Development was not changed because that action is no longer available.";
+      return "Development could not save that action. No changes were saved; try again.";
     default:
       return "Development could not complete the action safely. The previous player plan is unchanged.";
   }
@@ -342,6 +342,7 @@ export function DevelopmentReadyView({
   busy = false,
   commandState = busy ? "pending" : "neutral",
   message,
+  lastAction,
   onRecordSharedFloor,
   onRunCheckpoint,
   onRunPeopleCheckpoint,
@@ -358,6 +359,7 @@ export function DevelopmentReadyView({
   busy?: boolean;
   commandState?: CommandStatusState;
   message: string;
+  lastAction?: string | undefined;
   onRecordSharedFloor: (partnerId: string) => void;
   onRunCheckpoint: () => void;
   onRunPeopleCheckpoint: () => void;
@@ -390,6 +392,12 @@ export function DevelopmentReadyView({
   const [partnerId, setPartnerId] = useState(
     view.players.find((player) => player.playerId !== selected.playerId)
       ?.playerId ?? ""
+  );
+  const partner = view.players.find((p) => p.playerId === partnerId);
+  const pair = view.team.sharedFloor?.find(
+    (row) =>
+      (row.first === selected.playerId && row.second === partnerId) ||
+      (row.second === selected.playerId && row.first === partnerId)
   );
   const [pendingDecision, setPendingDecision] =
     useState<PendingDevelopmentDecision>();
@@ -636,7 +644,7 @@ export function DevelopmentReadyView({
               <small>{view.team.trackedPairCount} tracked pairs</small>
             </div>
             <div>
-              <dt>Decisions</dt>
+              <dt>Staff alerts</dt>
               <dd
                 className={totalInbox > 0 ? "development-value--warning" : ""}
               >
@@ -847,6 +855,13 @@ export function DevelopmentReadyView({
                     >
                       Save training plan
                     </button>
+                    {lastAction === "Training plan" && (
+                      <CommandStatus
+                        label="Training plan"
+                        message={message}
+                        state={commandState}
+                      />
+                    )}
                     <button
                       aria-describedby="development-checkpoint-order"
                       className={
@@ -868,6 +883,13 @@ export function DevelopmentReadyView({
                     >
                       Run weekly checkpoint
                     </button>
+                    {lastAction === "Weekly development checkpoint" && (
+                      <CommandStatus
+                        label="Weekly development checkpoint"
+                        message={message}
+                        state={commandState}
+                      />
+                    )}
                   </div>
                   <p
                     className="development-checkpoint-order"
@@ -885,7 +907,6 @@ export function DevelopmentReadyView({
                 className="development-chemistry"
               >
                 <header>
-                  <span className="section-kicker">People & relationships</span>
                   <h3 id="chemistry-actions-title">Chemistry review</h3>
                 </header>
                 <div className="development-chemistry__read">
@@ -899,12 +920,10 @@ export function DevelopmentReadyView({
                   </div>
                   <div>
                     <span>Portal risk</span>
-                    <strong className={metricTone(selected.portalRisk, true)}>
-                      {score(selected.portalRisk)}%
-                    </strong>
+                    <strong>{score(selected.portalRisk)}%</strong>
                   </div>
                   <div>
-                    <span>Decisions</span>
+                    <span>Staff alerts</span>
                     <strong>{selected.inbox.length}</strong>
                   </div>
                 </div>
@@ -926,6 +945,13 @@ export function DevelopmentReadyView({
                       ))}
                   </select>
                 </label>
+                {partner && view.team.sharedFloor && (
+                  <p className="shared-floor-totals" aria-live="polite">
+                    {pair
+                      ? `${pair.possessions.toLocaleString("en-US")} shared possession${pair.possessions === 1 ? "" : "s"} · ${pair.practices} practice${pair.practices === 1 ? "" : "s"} together`
+                      : "No shared work recorded for this pair."}
+                  </p>
+                )}
                 <div className="development-actions development-actions--stacked">
                   <button
                     className="button button--secondary"
@@ -933,7 +959,7 @@ export function DevelopmentReadyView({
                     onClick={(event) =>
                       stageDecision(event.currentTarget, {
                         confirmLabel: "Record shared-floor work",
-                        description: `The selected partner will receive 100 shared possessions and two shared practices with ${selected.firstName} ${selected.lastName}. The saved relationship record will update with the result.`,
+                        description: `Add 100 shared possessions and two practices for ${selected.firstName} ${selected.lastName} and ${partner?.firstName} ${partner?.lastName}.`,
                         kind: "shared-floor",
                         subject: `${selected.firstName} ${selected.lastName} · shared-floor work`,
                         title: "Record this shared-floor work?"
@@ -943,6 +969,13 @@ export function DevelopmentReadyView({
                   >
                     Record shared-floor work
                   </button>
+                  {lastAction === "Shared-floor work" && (
+                    <CommandStatus
+                      label="Shared-floor work"
+                      message={message}
+                      state={commandState}
+                    />
+                  )}
                   <button
                     className="button button--primary"
                     disabled={busy}
@@ -959,6 +992,13 @@ export function DevelopmentReadyView({
                   >
                     Run people checkpoint
                   </button>
+                  {lastAction === "People checkpoint" && (
+                    <CommandStatus
+                      label="People checkpoint"
+                      message={message}
+                      state={commandState}
+                    />
+                  )}
                   <button
                     className="button button--secondary"
                     disabled={busy}
@@ -975,12 +1015,27 @@ export function DevelopmentReadyView({
                   >
                     Run recovery & eligibility
                   </button>
+                  {lastAction === "Recovery and eligibility checkpoint" && (
+                    <CommandStatus
+                      label="Recovery and eligibility checkpoint"
+                      message={message}
+                      state={commandState}
+                    />
+                  )}
                 </div>
                 {selected.inbox.length > 0 && (
                   <ul className="development-decision-list">
                     {selected.inbox.map((decision) => (
                       <li key={decision.decisionId}>
-                        <span>{friendly(decision.kind)}</span>
+                        <span>
+                          {friendly(decision.kind)}
+                          {decision.availableActions.length > 0 && (
+                            <small>
+                              Staff suggestions ·{" "}
+                              {decision.availableActions.join(" or ")}
+                            </small>
+                          )}
+                        </span>
                         <strong>Urgency {score(decision.urgency)}</strong>
                       </li>
                     ))}
@@ -1058,12 +1113,14 @@ export function DevelopmentReadyView({
           </aside>
         </div>
 
-        <CommandStatus
-          className="development-live-region"
-          label={busy ? "Saving development plan" : "Development status"}
-          message={message}
-          state={commandState}
-        />
+        {lastAction === undefined && (
+          <CommandStatus
+            className="development-live-region"
+            label={busy ? "Saving development plan" : "Development status"}
+            message={message}
+            state={commandState}
+          />
+        )}
       </div>
       {pendingDecision !== undefined && (
         <CommandConfirmationDialog
@@ -1117,6 +1174,7 @@ export function DevelopmentViewRoute({
   const selectedPlayerIdRef = useRef(selectedPlayerId);
   const [section, setSection] = useState<DevelopmentSection>("training");
   const [message, setMessage] = useState("Loading the saved development plan…");
+  const [lastAction, setLastAction] = useState<string>();
   const [retryGeneration, setRetryGeneration] = useState(0);
   const coordinatorRef = useRef(new DevelopmentRequestCoordinator());
 
@@ -1147,6 +1205,7 @@ export function DevelopmentViewRoute({
   }, [selectedPlayerId, view]);
 
   function selectPlayer(playerId: string): void {
+    setLastAction(undefined);
     setSelectedId(playerId);
     onSelectedPlayerChange?.(playerId);
   }
@@ -1181,7 +1240,15 @@ export function DevelopmentViewRoute({
       })
       .then((result) => {
         if (!coordinatorRef.current.isCurrent(ticket)) return;
-        accept(result);
+        const loaded = accept(result);
+        if (
+          loaded.players.some(
+            (player) =>
+              player.playerId === selectedPlayerIdRef.current &&
+              player.inbox.length
+          )
+        )
+          setSection("chemistry");
         setStatus("ready");
         setMessage("Player development loaded.");
       })
@@ -1329,7 +1396,8 @@ export function DevelopmentViewRoute({
       api: NonNullable<Window["cbb"]>,
       current: DevelopmentView,
       player: DevelopmentPlayerView
-    ) => Promise<DevelopmentCommandResult>
+    ) => Promise<DevelopmentCommandResult>,
+    partnerId?: string
   ): Promise<void> {
     const api = developmentApi();
     const current = view;
@@ -1346,6 +1414,8 @@ export function DevelopmentViewRoute({
       );
       return;
     }
+    const partner = current.players.find((p) => p.playerId === partnerId);
+    setLastAction(label);
     setStatus("busy");
     setMessage(`${label}…`);
     try {
@@ -1358,7 +1428,9 @@ export function DevelopmentViewRoute({
           ? `${label} was canceled. No changes were saved.`
           : result.idempotentReplay
             ? `${label} replayed without another state change.`
-            : `${label} committed.`
+            : partner
+              ? `Saved 100 shared possessions and two practices for ${player.lastName} and ${partner.lastName}.`
+              : `${label} saved.`
       );
     } catch (error) {
       if (!coordinatorRef.current.isCurrent(ticket)) return;
@@ -1457,16 +1529,20 @@ export function DevelopmentViewRoute({
           ? "Practice preview. Controls are disabled and no save is changed."
           : message
       }
+      lastAction={lastAction}
       onRecordSharedFloor={(partnerId) =>
-        void mutate("Shared-floor work", (api, current, player) =>
-          api.recordDevelopmentSharedFloor({
-            base: base(current),
-            firstPlayerId: player.playerId,
-            secondPlayerId: partnerId,
-            sharedPossessions: 100,
-            sharedPractices: 2,
-            sharedSeasons: 0
-          })
+        void mutate(
+          "Shared-floor work",
+          (api, current, player) =>
+            api.recordDevelopmentSharedFloor({
+              base: base(current),
+              firstPlayerId: player.playerId,
+              secondPlayerId: partnerId,
+              sharedPossessions: 100,
+              sharedPractices: 2,
+              sharedSeasons: 0
+            }),
+          partnerId
         )
       }
       onRunCheckpoint={() =>

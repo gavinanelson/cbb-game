@@ -1769,6 +1769,7 @@
 }
 
 .play-by-play-preview__clock small {
+  white-space: nowrap;
   color: var(--text-tertiary);
   font: 650 0.6875rem/1 var(--font-interface);
 }
@@ -2247,7 +2248,14 @@
   align-items: start;
 }
 
-.ia-shell .live-game-skeleton > :is(.game-scoreboard, .game-panel, .game-controls-preview, .game-box-score) {
+.ia-shell
+  .live-game-skeleton
+  > :is(
+    .game-scoreboard,
+    .game-panel,
+    .game-controls-preview,
+    .game-box-score
+  ) {
   min-width: 0;
   border-radius: var(--game-radius);
   box-shadow: none;
@@ -2350,15 +2358,33 @@
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .ia-shell .live-game-skeleton > :is(.gamecast-preview, .game-controls-preview, .play-by-play-preview, .game-context-preview, .game-box-score) {
+  .ia-shell
+    .live-game-skeleton
+    > :is(
+      .gamecast-preview,
+      .game-controls-preview,
+      .play-by-play-preview,
+      .game-context-preview,
+      .game-box-score
+    ) {
     grid-column: 1 / -1;
   }
 
-  .ia-shell .live-game-skeleton > .game-controls-preview { grid-row: 2; }
-  .ia-shell .live-game-skeleton > .gamecast-preview { grid-row: 3; }
-  .ia-shell .live-game-skeleton > .play-by-play-preview { grid-row: 4; }
-  .ia-shell .live-game-skeleton > .game-context-preview { grid-row: 5; }
-  .ia-shell .live-game-skeleton > .game-box-score { grid-row: 6; }
+  .ia-shell .live-game-skeleton > .game-controls-preview {
+    grid-row: 2;
+  }
+  .ia-shell .live-game-skeleton > .gamecast-preview {
+    grid-row: 3;
+  }
+  .ia-shell .live-game-skeleton > .play-by-play-preview {
+    grid-row: 4;
+  }
+  .ia-shell .live-game-skeleton > .game-context-preview {
+    grid-row: 5;
+  }
+  .ia-shell .live-game-skeleton > .game-box-score {
+    grid-row: 6;
+  }
 }
 
 @media (max-width: 840px) {
@@ -2389,24 +2415,34 @@
   }
 }
 
-.ia-shell .live-game-skeleton > .game-controls-preview[data-game-complete="true"] {
+.ia-shell
+  .live-game-skeleton
+  > .game-controls-preview[data-game-complete="true"] {
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
 }
 
-.ia-shell .game-controls-preview[data-game-complete="true"] .game-controls-preview__actions {
+.ia-shell
+  .game-controls-preview[data-game-complete="true"]
+  .game-controls-preview__actions {
   flex: 1 1 210px;
 }
 
-.ia-shell .live-game-skeleton .game-controls-preview .live-game-control-primary:not(:disabled) {
+.ia-shell
+  .live-game-skeleton
+  .game-controls-preview
+  .live-game-control-primary:not(:disabled) {
   color: #18120b;
   background: var(--scoreboard-amber) !important;
   border-color: var(--scoreboard-amber);
 }
 
-.ia-shell .live-game-skeleton .game-controls-preview .live-game-control-primary:hover:not(:disabled),
+.ia-shell
+  .live-game-skeleton
+  .game-controls-preview
+  .live-game-control-primary:hover:not(:disabled),
 .ia-shell .live-game-skeleton .game-controls-preview__actions a:hover {
   background: #ffca63 !important;
   border-color: #ffca63;
@@ -2465,4 +2501,50 @@
   border: 1px solid var(--dynasty-rule);
   border-radius: var(--dynasty-radius-control);
   padding: 8px;
+}
+
+.live-tactic-choice,
+.play-period-filter {
+  display: grid;
+  gap: 4px;
+  color: var(--text-secondary);
+  font-size: 0.8125rem;
+}
+.live-tactic-choice select,
+.play-period-filter select {
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid var(--arena-border-strong);
+  border-radius: 8px;
+  background: var(--arena-surface, #202126);
+  color: var(--text-primary);
+}
+.play-period-filter {
+  margin-block: 8px;
+}
+
+.play-log-filters {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+.play-log-filters:empty {
+  display: none;
+}
+.play-period-filter select {
+  width: 100%;
+  min-width: 0;
+}
+.possession-events {
+  grid-column: 2;
+}
+.possession-events summary {
+  cursor: pointer;
+  color: var(--dynasty-info);
+  line-height: 44px;
+}
+.possession-events p {
+  padding-block: 6px;
+  color: var(--dynasty-chalk-muted);
 }

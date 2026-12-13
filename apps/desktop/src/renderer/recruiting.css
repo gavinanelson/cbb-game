@@ -565,9 +565,24 @@
   & .rc-result-line button {
     font-size: 14px;
   }
+  & .rc-filter-disclosure > summary {
+    cursor: pointer;
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+    color: var(--phone-action);
+    border-block: 1px solid var(--dynasty-rule);
+  }
+  & .rc-filter-disclosure > summary::after {
+    content: "+";
+    margin-left: auto;
+  }
+  & .rc-filter-disclosure[open] > summary::after {
+    content: "−";
+  }
   & .rc-player {
     border-top: 1px solid var(--dynasty-rule-soft);
-    padding: 12px 0;
+    padding: 8px 0;
     overflow-wrap: anywhere;
     container: target / inline-size;
   }

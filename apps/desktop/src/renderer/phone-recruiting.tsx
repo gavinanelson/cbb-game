@@ -49,6 +49,8 @@ const name = (p: Prospect) => p.firstName + " " + p.lastName;
 const rating = (p: Prospect) =>
   grade(p.overallLow) + "–" + grade(p.overallHigh);
 type Props = {
+  initialProspectId?: string | undefined;
+  onReturnToFinances?: (() => void) | undefined;
   findAlternatives: () => void;
   deadline: number;
   act: (action: RecruitAction) => void;
@@ -167,20 +169,15 @@ function ProspectSummary({
         </span>
         {discovery ? (
           <span>
-            {r.archetype} · {pools[r.pool]}
+            {r.archetype} · {pools[r.pool]} · {regionName(r.originRegion)}
           </span>
-        ) : (
-          <ActionSlots p={r} board={b} />
-        )}
+        ) : null}
         <span className="rc-player-line rc-competition">
           <span>
             You <b>#{r.standing}</b> · {leadText(r)}
             {rival && <> vs {rival.programName}</>}
           </span>
           {stage && <b>{stage}</b>}
-          <span>
-            {height(r.heightInches)} · {regionName(r.originRegion)}
-          </span>
         </span>
         {status && <span>{status}</span>}
         {reminder && reminder !== status && reminder !== "Visit due" && (
@@ -216,8 +213,13 @@ export function PhoneRecruiting(props: Props) {
   const total = b.matchingCount ?? b.totalProspectCount;
   const { switchTab } = props;
   const [editor, setEditor] = useState<Editor>();
-  const [profile, setProfile] = useState(false);
-  useLayoutEffect(() => setProfile(false), [p?.playerId]);
+  const [profile, setProfile] = useState(
+    () => !!p && p.playerId === props.initialProspectId
+  );
+  useLayoutEffect(
+    () => setProfile(!!p && p.playerId === props.initialProspectId),
+    [p?.playerId, props.initialProspectId]
+  );
   const root = useRef<HTMLElement>(null);
   useLayoutEffect(() => setEditor(undefined), [p?.playerId, b.revision]);
 
@@ -247,6 +249,10 @@ export function PhoneRecruiting(props: Props) {
     else props.act(action);
   }
   const selectedId = p?.playerId;
+  const returnToFinances =
+    selectedId && selectedId === props.initialProspectId
+      ? props.onReturnToFinances
+      : undefined;
   const inDetail = !!p && (profile || !!editor);
   const updatingList = !inDetail && busy;
   function rememberExpanded() {
@@ -326,9 +332,9 @@ export function PhoneRecruiting(props: Props) {
               type="button"
               data-prospect-back
               disabled={busy}
-              onClick={() => setProfile(false)}
+              onClick={returnToFinances ?? (() => setProfile(false))}
             >
-              ‹ {tab}
+              ‹ {returnToFinances ? "Finances" : tab}
             </button>
             <span>
               #{p.nationalRank} national · #{p.positionRank} {p.position}
@@ -482,15 +488,21 @@ export function PhoneRecruiting(props: Props) {
             ))}
           </nav>
           {!p && feedback}
-          <RecruitingFilters
-            phone
-            query={q}
-            search={query}
-            setSearch={setSearch}
-            filter={filter}
-            busy={busy}
-            budgetReady={budgetReady}
-          />
+          <details className="rc-filter-disclosure">
+            <summary>
+              Search, filter &amp; sort
+              {hasFilters(q) || query ? " · active" : ""}
+            </summary>
+            <RecruitingFilters
+              phone
+              query={q}
+              search={query}
+              setSearch={setSearch}
+              filter={filter}
+              busy={busy}
+              budgetReady={budgetReady}
+            />
+          </details>
           <div className="rc-result-line">
             <small aria-live="polite">
               {total.toLocaleString("en-US")}{" "}
@@ -565,6 +577,7 @@ export function PhoneRecruiting(props: Props) {
                 )}
                 {expanded && (
                   <div className="rc-expanded" id={panelId}>
+                    <ActionSlots p={r} board={b} />
                     <div className="rc-player-line">
                       <span>
                         {r.position} #{r.positionRank} · {pools[r.pool]} ·{" "}

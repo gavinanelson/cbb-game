@@ -105,3 +105,74 @@
   margin-top: 0;
   color: var(--dynasty-chalk-muted);
 }
+
+/* Keep the season outcome and next action ahead of optional league detail. */
+.ia-shell .workboard .season-flow-panel--offseason-review {
+  grid-template-columns: minmax(0, 1fr) minmax(200px, 0.45fr);
+  gap: 16px 24px;
+  align-items: start;
+  background: transparent;
+}
+.ia-shell .workboard .season-review-lead {
+  min-width: 0;
+}
+.season-review-lead h2 {
+  margin: 6px 0;
+  color: var(--text-primary);
+  font: 700 1.25rem/1.2 var(--font-interface);
+}
+.season-review-lead p {
+  margin: 4px 0;
+  color: var(--text-secondary);
+  line-height: 1.4;
+}
+.ia-shell
+  .workboard
+  .season-flow-panel--offseason-review
+  .season-flow-panel__action {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  min-width: 0;
+}
+.ia-shell
+  .workboard
+  .season-flow-panel--offseason-review
+  .offseason-review-seal {
+  grid-column: 1 / -1;
+  min-width: 0;
+}
+.offseason-review-seal > summary {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+  color: var(--interactive);
+  font-weight: 650;
+}
+.offseason-review-seal > summary::after {
+  content: "+";
+  margin-left: auto;
+}
+.offseason-review-seal[open] > summary::after {
+  content: "−";
+}
+
+@media (max-width: 700px) {
+  .ia-shell .workboard .season-flow-panel--offseason-review {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+  .ia-shell .workboard .season-flow-panel__action {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+    min-width: 0;
+  }
+  .ia-shell .workboard .season-flow-feedback,
+  .ia-shell .workboard .season-flow-feedback .command-status__copy {
+    min-width: 0;
+    width: 100%;
+    overflow-wrap: anywhere;
+  }
+}

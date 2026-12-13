@@ -3,7 +3,7 @@ import { CONTRACT_VERSION } from "@cbb/contracts";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { createRendererRequestId } from "../request-id.js";
-import { ProgramMark } from "../program-mark.js";
+import { divisionOneSchool, ProgramMark } from "../program-mark.js";
 import { Game, idle, lineup } from "./game.js";
 import {
   courtControls,
@@ -534,7 +534,10 @@ function Court({
                 displayName={t.displayName}
                 decorative
               />
-              <span>{t.shortName}</span>
+              <span title={t.displayName}>
+                {divisionOneSchool(t.id, t.displayName)?.abbreviation ??
+                  t.shortName}
+              </span>
               <strong>{i === 0 ? hud.a : hud.b}</strong>
             </div>
           ))}

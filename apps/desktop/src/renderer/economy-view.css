@@ -198,6 +198,18 @@
   border-right: 1px solid var(--arena-border);
 }
 
+.economy-obligation-list > li > header > button {
+  justify-self: start;
+  min-height: 44px;
+  padding: 8px 0;
+  color: var(--interactive);
+  background: transparent;
+  border: 0;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
 .economy-obligation-list > li > header > span {
   color: var(--text-tertiary);
   font: 500 0.69rem/1.2 var(--font-data);

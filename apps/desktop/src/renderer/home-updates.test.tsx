@@ -153,7 +153,15 @@ describe("Home updates", () => {
       dispatch: vi.fn(),
       onOpenResult: vi.fn(),
       state: createInitialPreviewState(),
-      recruitingStatus: "40 points left · Nov 16"
+      decisions: [
+        {
+          title: "Recruiting",
+          route: "recruiting" as const,
+          state: "Weekly",
+          attention: false,
+          detail: "40 points left · Nov 16"
+        }
+      ]
     };
     const phone = renderToStaticMarkup(
       <WeekDashboardView

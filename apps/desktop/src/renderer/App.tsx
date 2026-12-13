@@ -1,3 +1,9 @@
+import {
+  advanceDestination,
+  coachingWeek,
+  type WeekDecision
+} from "./coaching-week.js";
+import { seasonWeekStart, slateDate } from "./season-date.js";
 import { pollReminder, useHomeUpdates } from "./home-updates.js";
 import {
   compareLineup,
@@ -12,6 +18,7 @@ import {
   type CloseLiveGameSessionRequest,
   type CloseLiveGameSessionResult,
   CONTRACT_VERSION,
+  type DevelopmentView,
   type DynastySummary,
   type EconomyView,
   type FinishLiveGameSessionRequest,
@@ -85,7 +92,6 @@ import {
 import {
   checkBeforeAdvance,
   checkRecruiting,
-  recruitingBrief,
   weekWarning,
   type RecruitingCheck
 } from "./recruiting-week.js";
@@ -258,14 +264,29 @@ export interface LiveGameLaunchResolution {
   blockReason: string | undefined;
 }
 
+function readPreferredGameMode(): GameExperienceMode {
+  try {
+    const mode = window.localStorage.getItem("cbb:game-mode:v1");
+    if (mode === "watch" || mode === "instant") return mode;
+  } catch {
+    /* Storage is optional. */
+  }
+  return "liveCoach";
+}
+
 export function routeNeedsEconomy(route: RouteId): boolean {
   return (
-    route === "program-overview" || route === "staff" || route === "facilities"
+    route === "week-dashboard" ||
+    route === "inbox-news" ||
+    route === "program-overview" ||
+    route === "staff" ||
+    route === "facilities"
   );
 }
 
 export function routeNeedsRoster(route: RouteId): boolean {
   return (
+    route === "week-dashboard" ||
     route === "my-team" ||
     route === "roster" ||
     route === "rotation" ||
@@ -592,32 +613,49 @@ export interface PersistLiveGameResult {
   session: FinishLiveGameSessionResult["session"];
 }
 
-async function latestGameLog(
+// Keep IPC pages bounded. Only the renderer joins them, and only for the
+// same immutable game package. Never treat a failed read as another final.
+export async function completeGameLog(
   boundary: Pick<PersistLiveGameBoundary, "getGameAnalytics">,
   initial: GetGameAnalyticsResult["analytics"],
-  requestId: (scope: string) => string
+  requestId: (scope: string) => string,
+  isCurrent: () => boolean = () => true
 ): Promise<GetGameAnalyticsResult["analytics"]> {
-  const offset = Math.max(0, initial.playByPlayTotal - 100);
-  if (offset === 0 || initial.playByPlayOffset === offset) return initial;
   const { gameId, seasonId } = initial.game;
-  const { analytics } = await boundary.getGameAnalytics({
-    contractVersion: CONTRACT_VERSION,
-    requestId: requestId("live-analytics-tail"),
-    gameId,
-    seasonId,
-    playByPlayOffset: offset,
-    playByPlayLimit: 100
-  });
-  if (
-    analytics.game.gameId !== gameId ||
-    analytics.game.seasonId !== seasonId ||
-    analytics.playByPlayOffset !== offset ||
-    analytics.playByPlayTotal !== initial.playByPlayTotal ||
-    analytics.packageDigest !== initial.packageDigest
-  ) {
-    throw new TypeError("live-game-log-identity-mismatch");
+  const total = initial.playByPlayTotal;
+  if (initial.playByPlayOffset === 0 && initial.playByPlay.length === total)
+    return initial;
+  const plays: typeof initial.playByPlay = [];
+  while (plays.length < total) {
+    if (!isCurrent()) return initial;
+    const offset = plays.length;
+    const page =
+      offset === initial.playByPlayOffset && initial.playByPlay.length
+        ? initial
+        : (
+            await boundary.getGameAnalytics({
+              contractVersion: CONTRACT_VERSION,
+              requestId: requestId("live-analytics-page"),
+              gameId,
+              seasonId,
+              playByPlayOffset: offset,
+              playByPlayLimit: 100
+            })
+          ).analytics;
+    if (
+      page.game.gameId !== gameId ||
+      page.game.seasonId !== seasonId ||
+      page.playByPlayOffset !== offset ||
+      page.playByPlayTotal !== total ||
+      page.packageDigest !== initial.packageDigest ||
+      !page.playByPlay.length ||
+      offset + page.playByPlay.length > total
+    ) {
+      throw new TypeError("live-game-log-identity-mismatch");
+    }
+    plays.push(...page.playByPlay);
   }
-  return analytics;
+  return { ...initial, playByPlayOffset: 0, playByPlay: plays };
 }
 
 export async function finishPersistedLiveGame({
@@ -642,7 +680,7 @@ export async function finishPersistedLiveGame({
     throw new TypeError("live-game-finish-identity-mismatch");
   }
   // A failed log read cannot undo an already committed final.
-  const analytics = await latestGameLog(
+  const analytics = await completeGameLog(
     boundary,
     result.analytics,
     requestId
@@ -925,7 +963,7 @@ export function authoritativeWeekDashboardRouteCopy(
 ): { description: string; kicker: string; title: string } {
   const shared = {
     kicker: `${season.seasonYear} season · ${programShortName}`,
-    title: `Day ${season.day} · ${seasonPhaseLabel(season.phase)}`
+    title: `${slateDate(season.day, season.seasonYear)} · ${seasonPhaseLabel(season.phase)}`
   };
   if (season.phase === "seasonArchive") {
     return {
@@ -1309,7 +1347,11 @@ function StandardPageHeader({
       </h1>
     );
   }
-  if (phone && copyOverride === undefined && route !== "week-dashboard") {
+  if (
+    phone &&
+    (copyOverride === undefined || route === "live-game") &&
+    route !== "week-dashboard"
+  ) {
     const title =
       route === "finances-boosters"
         ? "Finances"
@@ -1320,7 +1362,7 @@ function StandardPageHeader({
             : route === "schedule"
               ? "Schedule"
               : route === "live-game"
-                ? "Game day"
+                ? (copyOverride?.title ?? "Game day")
                 : route === "league-overview"
                   ? "League"
                   : route === "program-overview"
@@ -1334,6 +1376,7 @@ function StandardPageHeader({
         "my-team",
         "roster",
         "rotation",
+        "live-game",
         "schedule",
         "inbox-news",
         "finances-boosters",
@@ -1496,6 +1539,14 @@ function StandardPageHeader({
   );
 }
 
+function openWeekDecision(
+  dispatch: Dispatch<PreviewAction>,
+  row: WeekDecision
+) {
+  if (row.playerId) dispatch({ type: "select-player", playerId: row.playerId });
+  dispatch({ type: "navigate", route: row.route });
+}
+
 export function WeekDashboardView({
   dashboard,
   dispatch,
@@ -1504,14 +1555,14 @@ export function WeekDashboardView({
   onChooseGame,
   phoneAdvance,
   updates,
-  recruitingStatus,
+  decisions,
   onOpenResult
 }: ViewProps & {
   dashboard?: WeekDashboard;
   league?: LeagueSnapshotView | undefined;
   availablePrograms?: ProgramView[] | undefined;
   updates?: ReturnType<typeof useHomeUpdates>;
-  recruitingStatus?: string | undefined;
+  decisions?: WeekDecision[] | undefined;
   phoneAdvance?:
     | {
         label: string;
@@ -1600,110 +1651,201 @@ export function WeekDashboardView({
   const resultLabel = (game: WeekDashboard["recentGames"][number]) =>
     `Open ${formatDashboardResult(game)} ${game.venue === "away" ? "at" : "versus"} ${game.opponentName} box score`;
   const poll = pollReminder(dashboard, updates);
-  const reminders = [
-    [
-      "recruiting",
-      phoneAdvance ? "Recruiting" : "Recruiting board",
-      recruitingStatus ??
-        (phoneAdvance
-          ? "Check weekly points and visits"
-          : "Review prospects, attention and visits")
-    ],
-    ...(poll ? [["rankings", poll.title, poll.detail] as const] : [])
-  ] as const;
   const newFinalId = updates?.newFinal ? updates.finalId : undefined;
-  const preparation = [
-    ...reminders,
-    [
-      "my-team",
-      "Roster",
-      `${program.rosterCount} players · Check availability and roles`
-    ],
-    ["rotation", "Rotation", "Allocate 200 minutes across your lineup"],
-    [
-      "game-plan",
-      "Game plan",
-      "Set tempo, shot selection and defensive coverage"
-    ],
-    [
-      "practice-development",
-      "Practice & development",
-      "Review training and recovery"
-    ]
-  ] as const;
+  const actions =
+    decisions ?? coachingWeek(dashboard, !!phoneAdvance, "unknown");
+  const attention = actions.filter((item) => item.attention);
+  const routine = actions.filter((item) => !item.attention);
+  const dueGame =
+    dashboard.resumableGame?.gameId === nextGame?.gameId && !!nextGame;
+  const gameAction = dueGame
+    ? "Resume game"
+    : phoneAdvance || due
+      ? "Choose how to play"
+      : "Open game preview";
+  const startOfWeek = seasonWeekStart(
+    dashboard.calendarDay ?? dashboard.summary.day
+  );
+  const weekRow = (row: WeekDecision) => (
+    <button
+      key={row.playerId ?? row.route}
+      type="button"
+      className="week-action"
+      onClick={() => openWeekDecision(dispatch, row)}
+    >
+      <span>
+        <strong>{row.title}</strong>
+        <small>{row.detail}</small>
+      </span>
+      <span aria-hidden="true">›</span>
+    </button>
+  );
   return (
     <div className="today">
-      <div className="today-main">
-        <section aria-label="Next game" className="next-game-panel">
-          {nextGame ? (
-            <>
-              <header>
-                <h2>{postseason ?? (due ? "Game day" : "Next game")}</h2>
-                <span>
-                  {nextGame.dateLabel ?? `Day ${nextGame.day}`} ·{" "}
-                  {nextGame.venue === "home"
-                    ? "Home"
-                    : nextGame.venue === "away"
-                      ? "Away"
-                      : "Neutral"}
-                  {arena && nextGame.venue !== "neutral" ? ` · ${arena}` : ""}
-                </span>
-              </header>
-              <div className="fixture-pair">
-                <div>
-                  <ProgramMark
-                    decorative
-                    displayName={program.locationName}
-                    programId={program.id}
-                  />
-                  <strong>
-                    {dashboard.rank ? `#${dashboard.rank} ` : ""}
-                    {program.shortName}
-                  </strong>
+      {!dashboard.offseasonReview && (
+        <div className="today-main">
+          <section aria-label="Next game" className="next-game-panel">
+            {nextGame ? (
+              <>
+                <header>
+                  <h2>{postseason ?? (due ? "Game day" : "Next game")}</h2>
                   <span>
-                    {dashboard.wins}–{dashboard.losses} ·{" "}
-                    {dashboard.conferenceWins}–{dashboard.conferenceLosses}{" "}
-                    conf.
+                    {nextGame.dateLabel ?? `Day ${nextGame.day}`} ·{" "}
+                    {nextGame.venue === "home"
+                      ? "Home"
+                      : nextGame.venue === "away"
+                        ? "Away"
+                        : "Neutral"}
+                    {arena && nextGame.venue !== "neutral" ? ` · ${arena}` : ""}
                   </span>
+                </header>
+                <div className="fixture-pair">
+                  <div>
+                    <ProgramMark
+                      decorative
+                      displayName={program.locationName}
+                      programId={program.id}
+                    />
+                    <strong>
+                      {dashboard.rank ? `#${dashboard.rank} ` : ""}
+                      {program.shortName}
+                    </strong>
+                    <span>
+                      {dashboard.wins}–{dashboard.losses} ·{" "}
+                      {dashboard.conferenceWins}–{dashboard.conferenceLosses}{" "}
+                      conf.
+                    </span>
+                  </div>
+                  <span>{nextGame.venue === "away" ? "at" : "vs"}</span>
+                  <div>
+                    <ProgramMark
+                      decorative
+                      displayName={
+                        opponent?.locationName ?? nextGame.opponentName
+                      }
+                      programId={nextGame.opponentProgramId}
+                    />
+                    <strong>
+                      {opponent ? (
+                        <button
+                          className="home-scout"
+                          type="button"
+                          aria-label={"Scout " + nextGame.opponentName}
+                          onClick={() =>
+                            dispatch({
+                              type: "open-program-detail",
+                              programId: opponent.id,
+                              returnRoute: "week-dashboard"
+                            })
+                          }
+                        >
+                          {nextGame.opponentName}
+                        </button>
+                      ) : (
+                        nextGame.opponentName
+                      )}
+                    </strong>
+                    <span>
+                      {theirRecord
+                        ? `${theirRecord.wins}–${theirRecord.losses} · ${theirRecord.conferenceWins}–${theirRecord.conferenceLosses} conf.`
+                        : opponent?.conferenceName}
+                    </span>
+                  </div>
                 </div>
-                <span>{nextGame.venue === "away" ? "at" : "vs"}</span>
-                <div>
-                  <ProgramMark
-                    decorative
-                    displayName={
-                      opponent?.locationName ?? nextGame.opponentName
+                {attention.length > 0 && (
+                  <section
+                    aria-label="Needs attention"
+                    className="week-attention"
+                  >
+                    <h3>
+                      {due || dueGame ? "Needs attention" : "Before advancing"}
+                    </h3>
+                    {attention.map(weekRow)}
+                  </section>
+                )}
+                <div className="next-game-panel__actions">
+                  {phoneAdvance && !due && !dueGame ? (
+                    <button
+                      type="button"
+                      className="button button--primary"
+                      disabled={phoneAdvance.busy}
+                      onClick={phoneAdvance.advance}
+                    >
+                      {phoneAdvance.label}
+                    </button>
+                  ) : (
+                    <button
+                      aria-label={`${gameAction} · ${nextGame.opponentName} · ${nextGame.dateLabel ?? "Day " + nextGame.day}`}
+                      className="button button--primary"
+                      disabled={!onChooseGame}
+                      onClick={() => onChooseGame?.(nextGame.gameId)}
+                      type="button"
+                    >
+                      <NavigationIcon name="live-game" />
+                      {gameAction}
+                    </button>
+                  )}
+                  <button
+                    className="button button--secondary"
+                    onClick={() => go("game-plan")}
+                    type="button"
+                  >
+                    Review game plan
+                  </button>
+                </div>
+              </>
+            ) : latestFinal ? (
+              <>
+                <header>
+                  <h2>Latest final</h2>
+                  <span>
+                    {latestFinal.dateLabel ?? `Day ${latestFinal.day}`}
+                  </span>
+                </header>
+                <h3>
+                  {formatDashboardResult(latestFinal)}{" "}
+                  {latestFinal.venue === "away" ? "at" : "vs"}{" "}
+                  {latestFinal.opponentName}
+                </h3>
+                <p>Advance to the next tournament matchup or season review.</p>
+                {attention.map(weekRow)}
+                <div className="next-game-panel__actions">
+                  {phoneAdvance && (
+                    <button
+                      type="button"
+                      className="button button--primary"
+                      disabled={phoneAdvance.busy}
+                      onClick={phoneAdvance.advance}
+                    >
+                      {phoneAdvance.busy
+                        ? phoneAdvance.label
+                        : "Continue postseason"}
+                    </button>
+                  )}
+                  <button
+                    className={
+                      phoneAdvance ? "week-box-link" : "button button--primary"
                     }
-                    programId={nextGame.opponentProgramId}
-                  />
-                  <strong>
-                    {opponent ? (
-                      <button
-                        className="home-scout"
-                        type="button"
-                        aria-label={"Scout " + nextGame.opponentName}
-                        onClick={() =>
-                          dispatch({
-                            type: "open-program-detail",
-                            programId: opponent.id,
-                            returnRoute: "week-dashboard"
-                          })
-                        }
-                      >
-                        {nextGame.opponentName}
-                      </button>
-                    ) : (
-                      nextGame.opponentName
-                    )}
-                  </strong>
-                  <span>
-                    {theirRecord
-                      ? `${theirRecord.wins}–${theirRecord.losses} · ${theirRecord.conferenceWins}–${theirRecord.conferenceLosses} conf.`
-                      : opponent?.conferenceName}
-                  </span>
+                    disabled={!onOpenResult || !!openingRecapId}
+                    onClick={() => void openResult(latestFinal.gameId)}
+                    type="button"
+                  >
+                    Latest box score
+                  </button>
+                  <button
+                    className="button button--secondary"
+                    onClick={() => go("schedule")}
+                    type="button"
+                  >
+                    View all results
+                  </button>
                 </div>
-              </div>
-              <div className="next-game-panel__actions">
-                {phoneAdvance && !due ? (
+              </>
+            ) : (
+              <>
+                <h2>No scheduled game</h2>
+                <p>Review the season schedule or continue with your team.</p>
+                {phoneAdvance && (
                   <button
                     type="button"
                     className="button button--primary"
@@ -1712,124 +1854,79 @@ export function WeekDashboardView({
                   >
                     {phoneAdvance.label}
                   </button>
-                ) : (
-                  <button
-                    aria-label={`Open Day ${nextGame.day} ${nextGame.opponentName} game preview`}
-                    className="button button--primary"
-                    disabled={!onChooseGame}
-                    onClick={() => onChooseGame?.(nextGame.gameId)}
-                    type="button"
-                  >
-                    <NavigationIcon name="live-game" />
-                    {phoneAdvance ? "Choose how to play" : "Open game preview"}
-                  </button>
                 )}
-                <button
-                  className="button button--secondary"
-                  onClick={() => go("game-plan")}
-                  type="button"
-                >
-                  Review game plan
-                </button>
-              </div>
-            </>
-          ) : latestFinal ? (
-            <>
-              <header>
-                <h2>Latest final</h2>
-                <span>{latestFinal.dateLabel ?? `Day ${latestFinal.day}`}</span>
-              </header>
-              <h3>
-                {formatDashboardResult(latestFinal)} vs{" "}
-                {latestFinal.opponentName}
-              </h3>
-              <p>
-                {dashboard.offseasonReview
-                  ? "Your full schedule and box scores are saved."
-                  : "Advance to the next tournament matchup or season review."}
-              </p>
-              <div className="next-game-panel__actions">
-                <button
-                  className="button button--primary"
-                  disabled={!onOpenResult || !!openingRecapId}
-                  onClick={() => void openResult(latestFinal.gameId)}
-                  type="button"
-                >
-                  Latest box score
-                </button>
-                <button
-                  className="button button--secondary"
-                  onClick={() => go("schedule")}
-                  type="button"
-                >
-                  View all results
-                </button>
-              </div>
-            </>
-          ) : (
-            <>
-              <h2>No scheduled game</h2>
-              <p>Review the season schedule or continue with your team.</p>
-              {phoneAdvance && (
-                <button
-                  type="button"
-                  className="button button--primary"
-                  disabled={phoneAdvance.busy}
-                  onClick={phoneAdvance.advance}
-                >
-                  {phoneAdvance.label}
-                </button>
-              )}
-            </>
-          )}
-          {phoneAdvance?.error && <p role="alert">{phoneAdvance.error}</p>}
-        </section>
-        {phoneAdvance ? (
-          <>
-            <div className="phone-reminders">
-              {reminders.map(([route, title, detail]) => (
-                <button key={route} type="button" onClick={() => go(route)}>
-                  <span>
-                    <strong>{title}</strong>
-                    <small>{detail}</small>
-                  </span>
-                  <span aria-hidden="true">›</span>
-                </button>
-              ))}
-            </div>
-            <nav aria-label="Team" className="phone-shortcuts">
-              <button type="button" onClick={() => go("my-team")}>
-                Roster
+              </>
+            )}
+            {phoneAdvance?.error && <p role="alert">{phoneAdvance.error}</p>}
+          </section>
+          <section
+            className="coaching-week"
+            aria-labelledby="weekly-checklist-title"
+          >
+            <header>
+              <h2 id="weekly-checklist-title">
+                This week{" "}
+                <small>
+                  {slateDate(startOfWeek, dashboard.summary.seasonYear)} –{" "}
+                  {slateDate(startOfWeek + 6, dashboard.summary.seasonYear)}
+                </small>
+              </h2>
+              <button type="button" onClick={() => go("inbox-news")}>
+                Inbox →
               </button>
-              <button type="button" onClick={() => go("rotation")}>
-                Rotation
-              </button>
-              <button type="button" onClick={() => go("game-plan")}>
-                Game plan
-              </button>
-            </nav>
-          </>
-        ) : (
-          <section aria-labelledby="weekly-checklist-title">
-            <h2 id="weekly-checklist-title">Weekly checklist</h2>
-            {preparation.map(([route, title, detail]) => (
+            </header>
+            {!nextGame && !latestFinal && attention.map(weekRow)}
+            {routine.map(weekRow)}
+            {updates?.newFinal && latestFinal && nextGame && onOpenResult && (
               <button
+                className="week-action"
                 type="button"
-                className="prep-row"
-                key={route}
-                onClick={() => go(route)}
+                disabled={!!openingRecapId}
+                onClick={() => void openResult(latestFinal.gameId)}
               >
-                <NavigationIcon name={route} />
                 <span>
-                  <strong>{title}</strong>
-                  <small>{detail}</small>
+                  <strong>
+                    New final · {formatDashboardResult(latestFinal)}
+                  </strong>
+                  <small>{latestFinal.opponentName} · Open box score</small>
                 </span>
                 <span aria-hidden="true">›</span>
               </button>
-            ))}
+            )}
+            {poll &&
+              weekRow({
+                route: "rankings",
+                title: poll.title,
+                detail: poll.detail,
+                attention: false,
+                state: ""
+              })}
+            <nav className="week-shortcuts" aria-label="Team">
+              <button type="button" onClick={() => go("my-team")}>
+                Roster
+              </button>
+              {!actions.some((row) => row.route === "rotation") && (
+                <button type="button" onClick={() => go("rotation")}>
+                  Rotation
+                </button>
+              )}
+              {!actions.some((row) => row.route === "practice-development") && (
+                <button
+                  type="button"
+                  onClick={() => go("practice-development")}
+                >
+                  Practice
+                </button>
+              )}
+              {phoneAdvance && nextGame && (
+                <button type="button" onClick={() => go("game-plan")}>
+                  Game plan
+                </button>
+              )}
+            </nav>
           </section>
-        )}
-      </div>
+        </div>
+      )}
       <div className="today-side">
         <section aria-labelledby="results-schedule-title">
           <header>
@@ -2891,6 +2988,7 @@ export function PreviewPlaceholderView({
 }
 
 export function InboxNewsView({
+  decisions,
   dashboard,
   dispatch,
   league,
@@ -2899,6 +2997,7 @@ export function InboxNewsView({
   roster: programRoster,
   updates
 }: {
+  decisions?: WeekDecision[] | undefined;
   updates?: ReturnType<typeof useHomeUpdates>;
   dashboard?: WeekDashboard | undefined;
   dispatch: Dispatch<PreviewAction>;
@@ -2915,6 +3014,7 @@ export function InboxNewsView({
     nextGame !== undefined &&
     dashboard?.advanceBlockedByGameId === nextGame.gameId;
   const feed: Array<{
+    playerId?: string | undefined;
     detail: string;
     priority: "due" | "new" | "routine";
     kicker: string;
@@ -2931,11 +3031,13 @@ export function InboxNewsView({
         nextGame === undefined
           ? "No upcoming game"
           : `${nextGame.venue === "home" ? "Host" : nextGame.venue === "neutral" ? "Meet" : "Visit"} ${nextGame.opponentName} on ${nextGame.dateLabel ?? `day ${nextGame.day}`}.`,
-      detail: gameDue
-        ? "Choose how to play before advancing."
-        : nextGame
-          ? "Preview the matchup"
-          : "View schedule",
+      detail: dashboard?.resumableGame
+        ? "Resume your game."
+        : gameDue
+          ? "Choose how to play before advancing."
+          : nextGame
+            ? "Preview the matchup"
+            : "View schedule",
       onActivate:
         nextGame && onOpenUpcomingGame
           ? () => onOpenUpcomingGame(nextGame.gameId)
@@ -2977,7 +3079,7 @@ export function InboxNewsView({
         poll?.title ??
         (league === undefined
           ? "Rankings preview is available."
-          : `League standings are current through day ${league.asOfDay}.`),
+          : `League standings through ${slateDate(league.asOfDay, league.summary.seasonYear)}.`),
       detail:
         poll?.detail ??
         (dashboard?.rank === undefined
@@ -2986,12 +3088,49 @@ export function InboxNewsView({
       route: "rankings" as const
     }
   ];
+  if (decisions) {
+    const rotation = feed.findIndex((item) => item.route === "rotation");
+    if (rotation >= 0) feed.splice(rotation, 1);
+    for (const row of decisions) {
+      feed.push({
+        priority: row.attention ? "due" : "routine",
+        kicker: row.title,
+        playerId: row.playerId,
+        state: row.state,
+        title: row.detail,
+        onActivate: () => openWeekDecision(dispatch, row),
+        route: row.route,
+        detail:
+          row.route === "recruiting"
+            ? "Open recruiting board"
+            : row.route === "rotation"
+              ? "Edit minutes"
+              : row.route === "finances-boosters"
+                ? "Review payments"
+                : !row.playerId
+                  ? "Open Practice"
+                  : row.attention
+                    ? "Open Chemistry & people"
+                    : "Review training"
+      });
+    }
+  }
+  if (dashboard?.offseasonReview) {
+    feed[0] = {
+      priority: "due",
+      kicker: "Season review",
+      state: "Next step",
+      title: `${dashboard.program.shortName} finished ${dashboard.wins}–${dashboard.losses}`,
+      detail: `Review the year before starting ${dashboard.offseasonReview.seasonYear + 1}`,
+      route: "week-dashboard"
+    };
+  }
   if (recentGame && onOpenResult) {
     feed.push({
       priority: updates?.newFinal ? "new" : "routine",
       kicker: "Latest final",
       state: updates?.newFinal ? "New" : "Final",
-      title: `${formatDashboardResult(recentGame)} vs ${recentGame.opponentName}.`,
+      title: `${formatDashboardResult(recentGame)} ${recentGame.venue === "away" ? "at" : "vs"} ${recentGame.opponentName}.`,
       detail: `${recentGame.dateLabel ?? "Day " + recentGame.day} · Open box score`,
       onActivate: () => onOpenResult(recentGame.gameId),
       route: "scores"
@@ -3000,6 +3139,7 @@ export function InboxNewsView({
 
   const priority = { due: 0, new: 1, routine: 2 };
   feed.sort((a, b) => priority[a.priority] - priority[b.priority]);
+  const dueCount = feed.filter((item) => item.priority === "due").length;
   return (
     <div className="connected-overview connected-overview--inbox">
       <section
@@ -3009,11 +3149,15 @@ export function InboxNewsView({
       >
         <header className="inbox-heading">
           <h2 id="operations-feed-title">Current updates</h2>
-          <span>{feed.length} current items</span>
+          <span>
+            {dueCount
+              ? `${dueCount} ${dueCount === 1 ? "needs" : "need"} attention`
+              : `${feed.length} current items`}
+          </span>
         </header>
         <ol className="connected-feed">
           {feed.map((item) => (
-            <li key={item.kicker}>
+            <li key={item.playerId ?? item.kicker}>
               <button
                 data-dispatch-state={item.state}
                 onClick={() => {
@@ -4952,7 +5096,7 @@ export function App({
   const [liveGameRuntime, setLiveGameRuntime] = useState<LiveGameRuntimeState>(
     () => ({
       status: desktopApi() === undefined ? "demo" : "idle",
-      mode: "liveCoach",
+      mode: readPreferredGameMode(),
       events: [],
       message:
         desktopApi() === undefined
@@ -4991,18 +5135,47 @@ export function App({
       ? liveGameRuntime.analytics?.game.gameId
       : undefined
   );
-  const [recruitingStatus, setRecruitingStatus] = useState<string>();
+  const [financeProspect, setFinanceProspect] = useState<string>();
+  useEffect(() => {
+    if (state.route !== "recruiting") setFinanceProspect(undefined);
+  }, [state.route]);
+  const [recruitingCheck, setRecruitingCheck] = useState<RecruitingCheck>();
+  const [weekDevelopment, setWeekDevelopment] = useState<
+    DevelopmentView | "unknown"
+  >();
+  // Both routes show the same saved week. Switching between them must not
+  // erase completed checks or enqueue new reads behind a recovery scan.
+  const onWeekFeed =
+    state.route === "week-dashboard" || state.route === "inbox-news";
+  const weekDecisions = dynastyRuntime.dashboard
+    ? coachingWeek(
+        dynastyRuntime.dashboard,
+        isPhone,
+        recruitingCheck ??
+          (onWeekFeed &&
+          dynastyRuntime.status === "ready" &&
+          calendarAction.status !== "busy"
+            ? "checking"
+            : undefined),
+        dynastyRuntime.roster,
+        dynastyRuntime.economy,
+        weekDevelopment
+      )
+    : [];
+  const [checkingAdvance, setCheckingAdvance] = useState(false);
   const [recruitingWarning, setRecruitingWarning] = useState<string>();
   const homeCheck = useRef<Promise<RecruitingCheck> | undefined>(undefined);
   const calendarScope = useRef(0);
   useLayoutEffect(() => {
     const scope = ++calendarScope.current;
-    setRecruitingStatus(undefined);
+    setRecruitingCheck(undefined);
+    setWeekDevelopment(undefined);
     setRecruitingWarning(undefined);
     const dashboard = dynastyRuntime.dashboard;
     if (
-      state.route !== "week-dashboard" ||
+      !onWeekFeed ||
       !dashboard ||
+      dashboard.offseasonReview ||
       calendarAction.status === "busy" ||
       dynastyRuntime.status !== "ready"
     )
@@ -5010,14 +5183,31 @@ export function App({
     const pending = checkRecruiting(dashboard);
     homeCheck.current = pending;
     void pending.then((check) => {
-      if (calendarScope.current === scope)
-        setRecruitingStatus(recruitingBrief(check));
+      if (calendarScope.current === scope) setRecruitingCheck(check);
     });
+    const api = desktopApi();
+    if (api?.loadDevelopment) {
+      void api
+        .loadDevelopment({
+          contractVersion: CONTRACT_VERSION,
+          requestId: nextRequestId("week-development")
+        })
+        .then(({ development }) => {
+          if (calendarScope.current === scope) setWeekDevelopment(development);
+        })
+        .catch((error: unknown) => {
+          if (
+            calendarScope.current === scope &&
+            (error as { code?: string } | null)?.code !== "not-found"
+          )
+            setWeekDevelopment("unknown");
+        });
+    }
     return () => {
       homeCheck.current = undefined;
     };
   }, [
-    state.route,
+    onWeekFeed,
     dynastyRuntime.dashboard,
     dynastyRuntime.status,
     calendarAction.status
@@ -5882,6 +6072,7 @@ export function App({
     const host = desktopApi();
     const programId = dynastyRuntime.dashboard?.program.id;
     const target = dynastyRuntime.dashboard?.nextGame?.gameId;
+    let lastSavedDay: number | undefined;
     const api =
       isPhone && host && programId && target && !offseasonAction
         ? {
@@ -5897,6 +6088,7 @@ export function App({
                 !latest.dashboard.advanceBlockedByGameId
               ) {
                 const { dashboard } = latest;
+                lastSavedDay = latest.toDay;
                 setDynastyRuntime((current) => ({
                   ...current,
                   summary: dashboard.summary,
@@ -5929,16 +6121,13 @@ export function App({
       !dashboard.advanceBlockedByGameId
     ) {
       const today = dashboard.calendarDay ?? dashboard.summary.day;
-      // Phone Advance continues through phase markers until the next fixture.
-      const destination =
-        (isPhone ? dashboard.nextGame?.day : undefined) ??
-        dashboard.nextAdvanceDay ??
-        dashboard.nextGame?.day ??
-        today;
+      const destination = advanceDestination(dashboard, isPhone);
       if (destination > today) {
         const scope = calendarScope.current;
         calendarInFlight.current = true;
+        setCheckingAdvance(true);
         const check = await checkBeforeAdvance(dashboard, homeCheck.current);
+        setCheckingAdvance(false);
         calendarInFlight.current = false;
         if (scope !== calendarScope.current) return;
         const warning = weekWarning(check, destination, today);
@@ -6063,15 +6252,19 @@ export function App({
         dispatch({ type: "navigate", route: "week-dashboard" });
       }
     } catch (error) {
+      if (lastSavedDay !== undefined) await hydrateDynasty(true);
       setCalendarAction({
         status: "error",
         ...(offseasonAction === "commit" && offseasonReview
           ? { offseasonReview }
           : {}),
-        message: boundaryErrorMessage(
-          error,
-          "The calendar could not advance. Check your saved schedule."
-        )
+        message:
+          lastSavedDay !== undefined && dashboard
+            ? `Saved through ${slateDate(lastSavedDay, dashboard.summary.seasonYear)}. The next advance failed. Check your schedule before retrying.`
+            : boundaryErrorMessage(
+                error,
+                "The calendar could not advance. Check your saved schedule."
+              )
       });
     } finally {
       calendarInFlight.current = false;
@@ -6139,6 +6332,11 @@ export function App({
   }
 
   function setLiveGameMode(mode: GameExperienceMode): void {
+    try {
+      window.localStorage.setItem("cbb:game-mode:v1", mode);
+    } catch {
+      /* Keep the session preference when storage is unavailable. */
+    }
     setLiveGameRuntime((current) => ({
       ...current,
       mode,
@@ -6164,9 +6362,12 @@ export function App({
     }
     gameAnalyticsRequestToken.current++;
 
-    const game = dashboard?.upcomingGames.find(
-      (candidate) => candidate.gameId === gameId
-    );
+    const game =
+      dashboard?.nextGame?.gameId === gameId
+        ? dashboard.nextGame
+        : dashboard?.upcomingGames.find(
+            (candidate) => candidate.gameId === gameId
+          );
     if (game === undefined) return;
     suspendCurrentGame();
     const seasonId = dashboard?.summary.seasonId;
@@ -6410,42 +6611,18 @@ export function App({
     );
   }
 
-  async function changeAuthoritativeCoverage(): Promise<void> {
-    const session = liveGameRuntime.session;
-    const controlledTeam =
-      session?.home.programId === session?.controlledProgramId
-        ? session?.home
-        : session?.away;
-    if (controlledTeam === undefined) {
-      return;
-    }
-    const defense =
-      controlledTeam.strategy.defense === "standardMan"
-        ? "dropCoverage"
-        : controlledTeam.strategy.defense === "dropCoverage"
-          ? "twoThreeZone"
-          : "standardMan";
+  async function changeAuthoritativeCoverage(
+    defense: "standardMan" | "dropCoverage" | "twoThreeZone"
+  ): Promise<void> {
     await applyAuthoritativeTactic(
       { kind: "setDefensiveCoverage", defense },
       `Coverage: ${defense === "dropCoverage" ? "Drop" : defense === "twoThreeZone" ? "2–3 zone" : "Man-to-man"}`
     );
   }
 
-  async function changeAuthoritativeTempo(): Promise<void> {
-    const session = liveGameRuntime.session;
-    const controlledTeam =
-      session?.home.programId === session?.controlledProgramId
-        ? session?.home
-        : session?.away;
-    if (controlledTeam === undefined) {
-      return;
-    }
-    const pace =
-      controlledTeam.strategy.pace === "deliberate"
-        ? "balanced"
-        : controlledTeam.strategy.pace === "balanced"
-          ? "fast"
-          : "deliberate";
+  async function changeAuthoritativeTempo(
+    pace: "deliberate" | "balanced" | "fast"
+  ): Promise<void> {
     await applyAuthoritativeTactic(
       { kind: "setTempo", pace },
       `${pace.charAt(0).toUpperCase()}${pace.slice(1)} tempo`
@@ -6667,11 +6844,12 @@ export function App({
       ) {
         throw new TypeError("live-game-recap-identity-mismatch");
       }
-      const analytics = await latestGameLog(
+      const analytics = await completeGameLog(
         api,
         result.analytics,
-        nextRequestId
-      );
+        nextRequestId,
+        () => gameAnalyticsRequestToken.current === requestToken
+      ).catch(() => result.analytics);
       if (gameAnalyticsRequestToken.current !== requestToken) return;
       liveGameIdentityWitness.current.analyticsGameId = analytics.game.gameId;
       setLiveGameRuntime((current) => ({
@@ -7502,7 +7680,12 @@ export function App({
           program={activeProgram?.shortName ?? "CBB Dynasty"}
           season={
             seasonSummary
-              ? `${seasonSummary.seasonYear} · Day ${seasonSummary.day}`
+              ? (postseasonContext(dynastyRuntime.dashboard) ??
+                slateDate(
+                  dynastyRuntime.dashboard?.calendarDay ?? seasonSummary.day,
+                  seasonSummary.seasonYear,
+                  true
+                ))
               : "Schedule"
           }
           onNavigate={(route) => dispatch({ type: "navigate", route })}
@@ -7677,7 +7860,7 @@ export function App({
                     {state.route === "week-dashboard"
                       ? activeProgram?.displayName
                       : (postseasonContext(dynastyRuntime.dashboard) ??
-                        `Day ${seasonSummary.day} · ${seasonPhaseLabel(seasonSummary.phase)}`)}
+                        `${slateDate(seasonSummary.day, seasonSummary.seasonYear)} · ${seasonPhaseLabel(seasonSummary.phase)}`)}
                   </span>
                 </>
               )}
@@ -7762,7 +7945,11 @@ export function App({
               ) && (
                 <button
                   className="season-advance"
-                  disabled={!runtimeIsReady || calendarAction.status === "busy"}
+                  disabled={
+                    !runtimeIsReady ||
+                    checkingAdvance ||
+                    calendarAction.status === "busy"
+                  }
                   onClick={() => {
                     if (offseasonReview !== undefined) {
                       void advanceAuthoritativeCalendar("commit");
@@ -7774,17 +7961,19 @@ export function App({
                   }}
                   type="button"
                 >
-                  {calendarAction.status === "busy"
-                    ? offseasonReview === undefined
-                      ? "Advancing calendar…"
-                      : "Committing offseason…"
-                    : offseasonReview !== undefined
-                      ? `Start ${offseasonReview.seasonYear + 1}`
-                      : seasonIsArchived
-                        ? "Continue postseason"
-                        : dueLiveGameId === undefined
-                          ? "Advance"
-                          : "Choose how to play"}
+                  {checkingAdvance
+                    ? "Checking recruiting…"
+                    : calendarAction.status === "busy"
+                      ? offseasonReview === undefined
+                        ? "Advancing calendar…"
+                        : "Committing offseason…"
+                      : offseasonReview !== undefined
+                        ? `Start ${offseasonReview.seasonYear + 1}`
+                        : seasonIsArchived
+                          ? "Continue postseason"
+                          : dueLiveGameId === undefined
+                            ? "Advance"
+                            : "Choose how to play"}
                   <span aria-hidden="true">→</span>
                 </button>
               )}
@@ -7899,7 +8088,11 @@ export function App({
                   <span role="alert">{calendarAction.message}</span>
                 )}
                 {calendarAction.status === "busy" && (
-                  <span role="status">Advancing the calendar…</span>
+                  <span role="status">
+                    {isPhone && dynastyRuntime.dashboard?.nextGame
+                      ? `Advancing to ${dynastyRuntime.dashboard.nextGame.dateLabel ?? "day " + dynastyRuntime.dashboard.nextGame.day} · ${dynastyRuntime.dashboard.nextGame.opponentName}`
+                      : "Advancing to the next event…"}
+                  </span>
                 )}
                 {calendarAction.seasonTransition && (
                   <span role="status">
@@ -7944,6 +8137,7 @@ export function App({
                 state.route === "live-game" &&
                 liveGameRuntime.session === undefined &&
                 liveGameRuntime.analytics === undefined &&
+                liveGameRuntime.analyticsRequest === undefined &&
                 activeProgram !== undefined &&
                 dynastyRuntime.dashboard !== undefined &&
                 previewGame !== undefined && (
@@ -7987,17 +8181,22 @@ export function App({
                     availablePrograms={dynastyRuntime.programs}
                     league={dynastyRuntime.league}
                     updates={updates}
-                    recruitingStatus={recruitingStatus}
+                    decisions={weekDecisions}
                     phoneAdvance={
                       isPhone
                         ? {
-                            label:
-                              calendarAction.status === "busy"
+                            label: checkingAdvance
+                              ? "Checking recruiting…"
+                              : calendarAction.status === "busy"
                                 ? "Advancing…"
-                                : offseasonReview || seasonIsArchived
+                                : offseasonReview
                                   ? `Start ${(seasonSummary?.seasonYear ?? 0) + 1}`
-                                  : "Advance to next game",
-                            busy: calendarAction.status === "busy",
+                                  : seasonIsArchived
+                                    ? "Continue postseason"
+                                    : "Advance to next game",
+                            busy:
+                              checkingAdvance ||
+                              calendarAction.status === "busy",
                             error:
                               calendarAction.status === "error"
                                 ? calendarAction.message
@@ -8022,6 +8221,7 @@ export function App({
                 ))}
               {state.route === "inbox-news" && (
                 <InboxNewsView
+                  decisions={weekDecisions}
                   onOpenUpcomingGame={openUpcomingGame}
                   updates={updates}
                   dashboard={dynastyRuntime.dashboard}
@@ -8192,6 +8392,10 @@ export function App({
               {state.route === "recruiting" &&
                 (runtimeIsDemo || runtimeIsReady ? (
                   <RecruitingView
+                    initialProspectId={financeProspect}
+                    onReturnToFinances={() =>
+                      dispatch({ type: "navigate", route: "finances-boosters" })
+                    }
                     onAdvance={() => void hydrateDynasty(true)}
                     calendarDay={dynastyRuntime.dashboard?.summary.day}
                     programId={activeProgram?.id}
@@ -8307,6 +8511,10 @@ export function App({
                     }
                     playerLedger={
                       <EconomyViewRoute
+                        onOpenProspect={(id) => {
+                          setFinanceProspect(id);
+                          dispatch({ type: "navigate", route: "recruiting" });
+                        }}
                         {...(dynastyRuntime.programOperations
                           ?.controlledCoach === null ||
                         dynastyRuntime.programOperations?.controlledCoach ===

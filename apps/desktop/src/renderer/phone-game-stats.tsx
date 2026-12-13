@@ -943,6 +943,7 @@ export function PhoneGameStats({
           {nav}
         </>
       )}
+      {analytics && section === "Game" && <GameStory analytics={analytics} />}
       {analytics && section === "Game" && (
         <GameOverview
           analytics={analytics}
@@ -976,9 +977,6 @@ export function PhoneGameStats({
             </button>
           ))}
         </div>
-      )}
-      {analytics && section === "Box score" && (
-        <GameStory analytics={analytics} />
       )}
       {analytics && team && (
         <Box
