@@ -181,7 +181,12 @@ ledger records execution state and immutable run links; it may not weaken them.
   passed toolchain validation and failed Prettier on both workflow files.
   A checkout with core.autocrlf=true reproduced both failures. After pinning
   detected text to LF, both passed and all 1,014 checkout files matched their
-  Git blobs. Recheck all hosted jobs before merging.
+  Git blobs. [Windows on 8244fcb](https://github.com/gavinanelson/cbb-game/actions/runs/49054542757/job/150891377982)
+  passed the formatting gate and exposed three Unix-only native loader path
+  assertions. The test fixtures now use absolute paths for the host platform.
+  All four resolution tests passed locally under both Node path implementations.
+  The local suite passed 472 TypeScript and four staging tests. Hosted Windows
+  verification remains pending. No production loader behavior changed.
 
 ### 2026-12-12 — GitHub and T3 setup
 

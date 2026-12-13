@@ -1,3 +1,4 @@
+import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import {
@@ -7,47 +8,52 @@ import {
 } from "./native-resource.js";
 
 describe("native resource resolution", () => {
+  const resourcesPath = resolve("install/CBB Dynasty/resources");
+  const packagedLoader = resolve(
+    "install/CBB Dynasty/resources/native/index.cjs"
+  );
+  const bundleDirectory = resolve("workspace/apps/desktop/dist-electron");
+
   it("resolves production only through Electron resources/native", () => {
-    expect(packagedNativeLoaderPath("/opt/CBB Dynasty/resources")).toBe(
-      "/opt/CBB Dynasty/resources/native/index.cjs"
-    );
+    expect(packagedNativeLoaderPath(resourcesPath)).toBe(packagedLoader);
     expect(
       nativeLoaderCandidates({
-        bundleDirectory: "/workspace/apps/desktop/dist-electron",
-        configuredDevelopmentPath: "/tmp/untrusted.node",
+        bundleDirectory,
+        configuredDevelopmentPath: resolve("tmp/untrusted.node"),
         isPackaged: true,
         mode: "production",
-        resourcesPath: "/opt/CBB Dynasty/resources"
+        resourcesPath
       })
-    ).toEqual(["/opt/CBB Dynasty/resources/native/index.cjs"]);
+    ).toEqual([packagedLoader]);
   });
 
   it("adds explicit development overrides after the packaged location", () => {
+    const configuredDevelopmentPath = resolve("workspace/native/custom.cjs");
     expect(
       nativeLoaderCandidates({
-        bundleDirectory: "/workspace/apps/desktop/dist-electron",
-        configuredDevelopmentPath: "/workspace/native/custom.cjs",
+        bundleDirectory,
+        configuredDevelopmentPath,
         isPackaged: false,
         mode: "test",
-        resourcesPath: "/workspace/apps/desktop"
+        resourcesPath: resolve("workspace/apps/desktop")
       })
     ).toEqual([
-      "/workspace/apps/desktop/native/index.cjs",
-      "/workspace/native/custom.cjs",
-      "/workspace/target/debug/index.cjs"
+      resolve("workspace/apps/desktop/native/index.cjs"),
+      configuredDevelopmentPath,
+      resolve("workspace/target/debug/index.cjs")
     ]);
   });
 
   it("ignores development addon overrides in a packaged runtime even when its environment says development", () => {
     expect(
       nativeLoaderCandidates({
-        bundleDirectory: "/workspace/apps/desktop/dist-electron",
-        configuredDevelopmentPath: "/tmp/untrusted.cjs",
+        bundleDirectory,
+        configuredDevelopmentPath: resolve("tmp/untrusted.cjs"),
         isPackaged: true,
         mode: "development",
-        resourcesPath: "/opt/CBB Dynasty/resources"
+        resourcesPath
       })
-    ).toEqual(["/opt/CBB Dynasty/resources/native/index.cjs"]);
+    ).toEqual([packagedLoader]);
   });
 
   it("sanitizes inherited Node injection controls and developer overrides for a packaged utility", () => {
