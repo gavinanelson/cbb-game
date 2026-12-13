@@ -424,6 +424,25 @@ output/pursuit/final, separate from combined phone delivery and certification.
   3,819 lead, Wing stopper, 24–34 minutes and return to the same race.
   No page, console or request errors on successful runs. Reviewer exited,
   no ports. Next independently check the combined Android build.
+- Integrated e24d74e, keeping rival, stage, signing context, alternatives
+  and race tests alongside quick decisions and the activity query. Final
+  renderer a0a537e, 8b3eefdc, main 5e7d0d9e and native e743f25b under
+  final/final-hashes.log. With the saved Akron dynasty, queued Electron
+  combined.cjs at 340 and 390 showed all four marks, the same expanded
+  player on Back and the filtered PG class via Find other. See final.log
+  and desk-9ngg63. Checked desktop 1280×720, 1280×800, 1440×900,
+  1680×1050 and 1920×1080 and 100–200% zoom. Fixed stale height on
+  crossing phone width. At 200% tapped the responsive row. No page,
+  console or request errors in the final run. Earlier desk runs retained
+  for appointment locator, zoom and viewport retries.
+- Queued phone navigation regression passed (gesture3). 48 renderer tests
+  including the race, 27 contract tests, format, lint with warnings and
+  typecheck passed (integration3, contracts2, format4, lint4, types5).
+  Initial fixture timed out in the queue, then expected the retired Top
+  schools label. Updated visual-capture-fixture.ts to assert all three
+  fixture schools and our row. Queued pr:screenshots for recruiting passed
+  (fixture4). No active processes or ports for this work. Next review
+  the PR and check the integrated rival and alternatives flow on Android.
 - Combined phone update checklist: in Targets expand a row, compare rank
   and score, scout and pitch. Review a visit and NIL offer. Open Full
   profile and go Back twice. Reopen after quitting and compare both
