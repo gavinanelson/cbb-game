@@ -6,6 +6,15 @@ import {
 } from "@cbb/contracts";
 import { createRendererRequestId } from "./request-id.js";
 
+export const recruitingLists = {
+  targets: "Targets",
+  board: "Class",
+  visits: "Visits",
+  offers: "Offers",
+  commitments: "Commits",
+  recap: "Review"
+} as const;
+
 export const signed = (p: RecruitingProspectView) =>
   ["Signed", "Enrolled"].includes(p.commitmentStatus);
 

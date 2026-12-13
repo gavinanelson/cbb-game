@@ -16,7 +16,8 @@ import {
   developmentHydrationKey,
   developmentRosterNextIndex,
   developmentTabNextSection,
-  resolveDevelopmentSelectedId
+  resolveDevelopmentSelectedId,
+  trainingPlanChanges
 } from "./development-view.js";
 
 function player(
@@ -230,7 +231,12 @@ describe("Development renderer safety and identity", () => {
     expect(markup).toContain("Save training plan");
     expect(markup).toContain("Run weekly checkpoint");
     expect(markup).toContain("Staff potential range");
-    expect(markup).toContain("One player · complete development picture");
+    expect(markup.match(/player-identity--profile/g)).toHaveLength(1);
+    expect(markup.indexOf("Save training plan")).toBeLessThan(
+      markup.indexOf("Staff potential range")
+    );
+    expect(markup).toContain("Ratings, eligibility and workload");
+    expect(markup).not.toContain("development-plan-impact");
     expect(markup).toContain("Game-night status");
     expect(markup).toContain("No active injury");
     expect(markup).toContain("Eligible · 8% risk");
@@ -238,6 +244,25 @@ describe("Development renderer safety and identity", () => {
     expect(markup).toContain("Checkpoint ready");
     expect(markup).not.toContain("trueCeiling");
     expect(markup).not.toContain("personalityDimensions");
+  });
+
+  it("compares just the edited practice settings, including conditioning and tendency", () => {
+    const saved = readyView().players[0]!.trainingPlan;
+    expect(trainingPlanChanges(saved, saved)).toEqual([]);
+    expect(
+      trainingPlanChanges(saved, {
+        ...saved,
+        conditioningEmphasis: 680,
+        tendencyFocus: null
+      })
+    ).toEqual([
+      {
+        label: "Tendency focus",
+        before: "More Passing",
+        after: "No tendency intervention"
+      },
+      { label: "Conditioning", before: 61, after: 68 }
+    ]);
   });
 
   it("keeps a preferred roster identity when development hydrates", () => {

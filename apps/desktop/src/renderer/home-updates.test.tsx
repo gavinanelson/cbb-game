@@ -1,7 +1,11 @@
 import { weekDashboardSchema, type WeekDashboard } from "@cbb/contracts";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
-import { InboxNewsView, WeekDashboardView } from "./App.js";
+import {
+  InboxNewsView,
+  ProgramOverviewView,
+  WeekDashboardView
+} from "./App.js";
 import { homeUpdates, pollReminder } from "./home-updates.js";
 import { demoLeaguePrograms, demoLeagueSnapshot } from "./league-view.js";
 import { createInitialPreviewState } from "./preview-model.js";
@@ -49,6 +53,41 @@ describe("Home updates", () => {
     );
     expect(inbox).not.toContain("Awaiting final");
     expect(inbox).toContain("3 current items");
+  });
+  it("puts a due game before a new poll, with its opponent ahead of program health", () => {
+    const dashboard: WeekDashboard = {
+      ...monday,
+      advanceBlockedByGameId: "game-next",
+      nextGame: {
+        day: monday.calendarDay ?? 168,
+        gameId: "game-next",
+        opponentName: "Stone Falls",
+        opponentProgramId: demoLeaguePrograms[1]!.id,
+        status: "scheduled",
+        venue: "away"
+      }
+    };
+    const updates = homeUpdates(dashboard, homeUpdates(opening));
+    const inbox = renderToStaticMarkup(
+      <InboxNewsView
+        dashboard={dashboard}
+        updates={updates}
+        dispatch={vi.fn()}
+      />
+    );
+    expect(inbox).toMatch(
+      /Stone Falls.*Decision due.*New Media Top 25.*Rotation/
+    );
+    const overview = renderToStaticMarkup(
+      <ProgramOverviewView
+        dashboard={dashboard}
+        program={dashboard.program}
+        dispatch={vi.fn()}
+      />
+    );
+    expect(overview).toMatch(
+      /Next game · Stone Falls.*View schedule.*Program health/
+    );
   });
   it("keeps a new edition until viewed and never republishes it on a daily advance", () => {
     expect(homeUpdates(monday).newPoll).toBe(false);
@@ -124,6 +163,13 @@ describe("Home updates", () => {
     );
     const desktop = renderToStaticMarkup(<WeekDashboardView {...props} />);
     const inbox = renderToStaticMarkup(<InboxNewsView {...props} />);
+    expect(inbox.indexOf("New Media Top 25")).toBeLessThan(
+      inbox.indexOf("No upcoming game")
+    );
+    expect(inbox).toContain("Stone Falls");
+    expect(inbox.indexOf("Stone Falls")).toBeLessThan(
+      inbox.indexOf("No upcoming game")
+    );
     for (const html of [phone, desktop, inbox]) {
       expect(html).toContain("New Media Top 25 · Nov 9");
       expect(html).toContain("#12 (up 3) · Next poll Nov 16");

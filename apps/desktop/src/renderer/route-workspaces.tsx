@@ -12,7 +12,6 @@ import {
   useState
 } from "react";
 
-import { NavigationIcon } from "./identity-system.js";
 import {
   CapitalPlanningLoop,
   type CapitalPlanningSummary
@@ -33,7 +32,6 @@ type WorkspaceArrowKey = "ArrowLeft" | "ArrowRight" | "End" | "Home";
 interface WorkspaceSection<SectionId extends string> {
   content: ReactNode;
   description: string;
-  icon: string;
   id: SectionId;
   label: string;
 }
@@ -41,7 +39,6 @@ interface WorkspaceSection<SectionId extends string> {
 interface RouteWorkspaceProps<SectionId extends string> {
   activeId: SectionId;
   ariaLabel: string;
-  eyebrow: string;
   onSelect: (id: SectionId) => void;
   sections: readonly WorkspaceSection<SectionId>[];
   title: string;
@@ -69,7 +66,6 @@ export function nextWorkspaceTabIndex(
 function RouteWorkspace<SectionId extends string>({
   activeId,
   ariaLabel,
-  eyebrow,
   onSelect,
   sections,
   title,
@@ -77,11 +73,6 @@ function RouteWorkspace<SectionId extends string>({
 }: RouteWorkspaceProps<SectionId>): React.JSX.Element {
   const idPrefix = useId();
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
-  const activeIndex = Math.max(
-    0,
-    sections.findIndex((section) => section.id === activeId)
-  );
-
   function handleKeyDown(
     event: KeyboardEvent<HTMLButtonElement>,
     currentIndex: number
@@ -109,10 +100,7 @@ function RouteWorkspace<SectionId extends string>({
   return (
     <div className="route-workspace" data-route-workspace={workspace}>
       <header className="route-workspace__switcher">
-        <div className="route-workspace__heading">
-          <span>{eyebrow}</span>
-          <strong>{title}</strong>
-        </div>
+        <h2 className="sr-only">{title}</h2>
         <div
           aria-label={ariaLabel}
           className="route-workspace__tabs"
@@ -135,20 +123,14 @@ function RouteWorkspace<SectionId extends string>({
                 tabIndex={selected ? 0 : -1}
                 type="button"
               >
-                <NavigationIcon name={section.icon} />
                 <span>
                   <strong>{section.label}</strong>
-                  <small>{section.description}</small>
+                  <small className="sr-only">{section.description}</small>
                 </span>
               </button>
             );
           })}
         </div>
-        <span className="route-workspace__count">
-          {String(activeIndex + 1).padStart(2, "0")}
-          <i aria-hidden="true">/</i>
-          {String(sections.length).padStart(2, "0")}
-        </span>
       </header>
 
       <div className="route-workspace__panels">
@@ -269,7 +251,6 @@ export function StatisticsWorkspace({
         </>
       ),
       description: "Individual leaders",
-      icon: "statistics",
       id: "players",
       label: "Players"
     },
@@ -283,7 +264,6 @@ export function StatisticsWorkspace({
         />
       ),
       description: "Program aggregates",
-      icon: "standings",
       id: "teams",
       label: "Teams"
     }
@@ -296,9 +276,6 @@ export function StatisticsWorkspace({
         variant === "leaderboards"
           ? "Leaderboard record books"
           : "Statistics views"
-      }
-      eyebrow={
-        variant === "leaderboards" ? "Record book index" : "Current season"
       }
       onSelect={(section) =>
         setSelectedSections((current) => ({
@@ -349,14 +326,12 @@ export function FinanceWorkspace({
     {
       content: playerLedger,
       description: "Agreements & market",
-      icon: "nil-retention",
       id: "player-ledger",
       label: phone ? "Players" : "Player ledger"
     },
     {
       content: boosterOperations,
       description: "Institutional support",
-      icon: "finances-boosters",
       id: "booster-operations",
       label: phone ? "Boosters" : "Booster operations"
     }
@@ -375,7 +350,6 @@ export function FinanceWorkspace({
       <RouteWorkspace
         activeId={activeSection}
         ariaLabel="Finance views"
-        eyebrow="Program finance desk"
         onSelect={setActiveSection}
         sections={sections}
         title="Commitments and institutional leverage"

@@ -1,8 +1,8 @@
+import { SeasonContext } from "./season-context.js";
 import type { LeagueSnapshotView, ProgramView } from "@cbb/contracts";
 import { useMemo, useState } from "react";
 
 import { RouteState } from "./command-state.js";
-import { NavigationIcon } from "./identity-system.js";
 import { ProgramMark } from "./program-mark.js";
 
 export type TeamStatisticsVariant = "statistics" | "leaderboards";
@@ -139,29 +139,39 @@ export function TeamStatisticsView({
       ),
     [league, programById]
   );
-  const offenseLeader = [...aggregates].sort(
+  const played = aggregates.filter((team) => team.games > 0);
+  const offenseLeader = [...played].sort(
     (left, right) =>
       right.offense - left.offense ||
       left.program.id.localeCompare(right.program.id)
   )[0];
-  const defenseLeader = [...aggregates].sort(
+  const defenseLeader = [...played].sort(
     (left, right) =>
       left.defense - right.defense ||
       left.program.id.localeCompare(right.program.id)
   )[0];
-  const marginLeader = [...aggregates].sort(
+  const marginLeader = [...played].sort(
     (left, right) =>
       right.margin - left.margin ||
       left.program.id.localeCompare(right.program.id)
   )[0];
   const rankedAggregates = [...aggregates]
     .sort((left, right) => {
+      if (!left.games || !right.games) {
+        return (
+          right.games - left.games ||
+          left.program.displayName.localeCompare(right.program.displayName)
+        );
+      }
       const difference = metricCopy[metric].lowerIsBetter
         ? metricValue(left, metric) - metricValue(right, metric)
         : metricValue(right, metric) - metricValue(left, metric);
       return difference || left.program.id.localeCompare(right.program.id);
     })
-    .map((aggregate, index) => ({ aggregate, nationalRank: index + 1 }));
+    .map((aggregate, index) => ({
+      aggregate,
+      nationalRank: aggregate.games ? index + 1 : "—"
+    }));
   const normalizedQuery = query.trim().toLocaleLowerCase();
   const visibleAggregates = rankedAggregates.filter(({ aggregate }) =>
     [
@@ -185,83 +195,66 @@ export function TeamStatisticsView({
 
   return (
     <div className="team-statistics" data-team-statistics-variant={variant}>
-      <section
-        aria-label="Team statistics data status"
-        className="team-statistics__status"
-      >
-        <span aria-hidden="true" className="team-statistics__status-icon">
-          <NavigationIcon name={variant} />
+      <SeasonContext label="Team statistics data status">
+        {variant === "leaderboards" && <span>Current-season leaderboard</span>}
+        <span>
+          {league.summary.seasonYear} · Day {league.asOfDay}
         </span>
-        <div>
-          <span className="section-kicker">Scorer's book · current save</span>
-          <strong>
-            {league.summary.seasonYear} national ledger · Day {league.asOfDay}
-          </strong>
-          <p>
-            Ranks, records, and per-game rates for {aggregates.length} programs
-            through the current day.
-          </p>
-        </div>
-        <div className="team-statistics__revision">
-          <span>Published through</span>
-          <b>Day {league.asOfDay}</b>
-        </div>
-      </section>
+        <span>{aggregates.length} programs</span>
+      </SeasonContext>
 
-      <section
-        aria-label="National team leaders"
-        className="team-statistics__leaders"
-      >
-        <header>
-          <span className="section-kicker">Scorer's tape</span>
-          <strong>National pace setters</strong>
-        </header>
-        <ol>
-          {[
-            {
-              aggregate: offenseLeader,
-              label: "Best offense",
-              value:
-                offenseLeader === undefined
-                  ? "—"
-                  : `${decimal(offenseLeader.offense)} PPG`
-            },
-            {
-              aggregate: defenseLeader,
-              label: "Best defense",
-              value:
-                defenseLeader === undefined
-                  ? "—"
-                  : `${decimal(defenseLeader.defense)} allowed`
-            },
-            {
-              aggregate: marginLeader,
-              label: "Best margin",
-              value:
-                marginLeader === undefined
-                  ? "—"
-                  : signedDecimal(marginLeader.margin)
-            }
-          ].map(({ aggregate, label, value }) => (
-            <li key={label}>
-              {aggregate !== undefined && (
-                <ProgramMark
-                  decorative
-                  displayName={aggregate.program.displayName}
-                  programId={aggregate.program.id}
-                />
-              )}
-              <div>
-                <span>{label}</span>
-                <strong>
-                  {aggregate?.program.shortName ?? "No games yet"}
-                </strong>
-                <small>{value}</small>
-              </div>
-            </li>
-          ))}
-        </ol>
-      </section>
+      <details className="team-statistics__leaders coaching-detail">
+        <summary>National team leaders</summary>
+        {!played.length ? (
+          <p>Leaders appear after the first final.</p>
+        ) : (
+          <ol>
+            {[
+              {
+                aggregate: offenseLeader,
+                label: "Best offense",
+                value:
+                  offenseLeader === undefined
+                    ? "—"
+                    : `${decimal(offenseLeader.offense)} PPG`
+              },
+              {
+                aggregate: defenseLeader,
+                label: "Best defense",
+                value:
+                  defenseLeader === undefined
+                    ? "—"
+                    : `${decimal(defenseLeader.defense)} allowed`
+              },
+              {
+                aggregate: marginLeader,
+                label: "Best margin",
+                value:
+                  marginLeader === undefined
+                    ? "—"
+                    : signedDecimal(marginLeader.margin)
+              }
+            ].map(({ aggregate, label, value }) => (
+              <li key={label}>
+                {aggregate !== undefined && (
+                  <ProgramMark
+                    decorative
+                    displayName={aggregate.program.displayName}
+                    programId={aggregate.program.id}
+                  />
+                )}
+                <div>
+                  <span>{label}</span>
+                  <strong>
+                    {aggregate?.program.shortName ?? "No games yet"}
+                  </strong>
+                  <small>{value}</small>
+                </div>
+              </li>
+            ))}
+          </ol>
+        )}
+      </details>
 
       <section
         aria-labelledby="team-statistics-title"
@@ -269,20 +262,11 @@ export function TeamStatisticsView({
       >
         <header>
           <div>
-            <span className="section-kicker">
-              {variant === "statistics"
-                ? "National team report"
-                : "Current-season leaderboard"}
-            </span>
             <h2 id="team-statistics-title">
               {variant === "statistics"
-                ? "Every possession, aggregated"
+                ? "Team averages"
                 : metricCopy[metric].label}
             </h2>
-            <p>
-              Current-season totals. Choose a metric or search by program or
-              conference.
-            </p>
           </div>
           <div className="team-statistics__table-tools">
             {variant === "leaderboards" && (
@@ -308,10 +292,10 @@ export function TeamStatisticsView({
             )}
             <div className="team-statistics__search-row">
               <label>
-                <span>Find program or conference</span>
+                <span className="sr-only">Find program or conference</span>
                 <input
                   onChange={(event) => setQuery(event.currentTarget.value)}
-                  placeholder="Search the national ledger"
+                  placeholder="Search teams or conferences"
                   type="search"
                   value={query}
                 />
@@ -389,8 +373,12 @@ export function TeamStatisticsView({
                   </td>
                   {variant === "statistics" ? (
                     <>
-                      <td data-stat-cell>{decimal(aggregate.offense)}</td>
-                      <td data-stat-cell>{decimal(aggregate.defense)}</td>
+                      <td data-stat-cell>
+                        {aggregate.games ? decimal(aggregate.offense) : "—"}
+                      </td>
+                      <td data-stat-cell>
+                        {aggregate.games ? decimal(aggregate.defense) : "—"}
+                      </td>
                       <td
                         data-stat-cell
                         className={
@@ -401,7 +389,9 @@ export function TeamStatisticsView({
                               : undefined
                         }
                       >
-                        {signedDecimal(aggregate.margin)}
+                        {aggregate.games
+                          ? signedDecimal(aggregate.margin)
+                          : "—"}
                       </td>
                     </>
                   ) : (
@@ -409,7 +399,7 @@ export function TeamStatisticsView({
                       className="team-statistics__metric-value"
                       data-stat-cell
                     >
-                      {metricDisplay(aggregate, metric)}
+                      {aggregate.games ? metricDisplay(aggregate, metric) : "—"}
                     </td>
                   )}
                 </tr>

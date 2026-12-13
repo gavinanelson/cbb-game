@@ -800,7 +800,10 @@ async function inspectRecruiting(page, evidencePrefix = "") {
   }
   await board.waitFor();
   const bodyText = await page.locator("main").innerText();
-  assert.match(bodyText, /Recruiting board|Board status|class construction/i);
+  await board
+    .getByRole("button", { name: /^Targets/, pressed: true })
+    .waitFor();
+  assert.match(bodyText, /Weekly points left/i);
   return {
     screenshot: await screenshot(page, `${evidencePrefix}recruiting`),
     visibleText: bodyText.slice(0, 1_500)

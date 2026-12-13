@@ -1712,12 +1712,13 @@ function StaffOperations({
       />
       <header className="programs-section-heading">
         <div>
-          <span className="section-kicker">Basketball leadership</span>
           <h3>Staff &amp; career</h3>
-          <p>
-            Judge the staff, understand the contract, and resolve any career or
-            hiring decision that needs your attention.
-          </p>
+          {openJobOfferCount > 0 && (
+            <p>
+              {openJobOfferCount} open job offer
+              {openJobOfferCount === 1 ? "" : "s"}
+            </p>
+          )}
         </div>
         <ProgramIdentity
           program={program}
@@ -2693,7 +2694,6 @@ function BoosterRequestHistory({
     >
       <header className="programs-section-heading">
         <div>
-          <span className="section-kicker">Institutional support ledger</span>
           <h3 id="programs-booster-history-title">Booster requests</h3>
         </div>
         <strong>{requests.readable.length}</strong>
@@ -3411,13 +3411,7 @@ export function ProgramsOperationsView({
       {sectionOnly ? null : (
         <header className="programs-operations__hero">
           <div>
-            <span className="section-kicker">Program operations</span>
-            <h2 id="programs-operations-title">
-              Build the long-term future of {programName}.
-            </h2>
-            <p>
-              Staff, facilities, and booster decisions share one program plan.
-            </p>
+            <h2 id="programs-operations-title">{programName}</h2>
           </div>
           <ProgramIdentity
             program={program}

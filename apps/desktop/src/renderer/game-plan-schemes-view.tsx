@@ -1125,9 +1125,14 @@ export function StrategyView({
     >
       <StrategyMatchup gamePlan={gamePlan} source={source} />
       <section aria-label="Game plan scope" className="strategy-scope-selector">
-        <span>
-          <small>Plan for</small>
-          <strong>Choose where these settings apply</strong>
+        <span aria-live="polite">
+          {saveState.kind === "dirty"
+            ? "Save or reset changes before switching plans."
+            : source.opponent === undefined
+              ? "Matchup plans unlock when an opponent is scheduled."
+              : scope === "matchup"
+                ? `Only for this game against ${source.opponent.shortName}.`
+                : "Applies to games without a matchup plan."}
         </span>
         <div>
           <button

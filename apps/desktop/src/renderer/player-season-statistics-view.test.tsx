@@ -245,7 +245,8 @@ describe("PlayerSeasonStatistics", () => {
 
     expect(markup).toContain("2024 player statistics");
     expect(markup).toContain("Season archive");
-    expect(markup).toContain(">Archive<");
+    expect(markup).toContain("2024 · Archive");
+    expect(markup).not.toContain("Season totals from the current save");
   });
 
   it("renders loading, error, retry, and empty dataset states", () => {

@@ -1,8 +1,8 @@
+import { SeasonContext } from "./season-context.js";
 import type { LeagueSnapshotView, ProgramView } from "@cbb/contracts";
 import { useMemo, useState } from "react";
 
 import { RouteState } from "./command-state.js";
-import { NavigationIcon } from "./identity-system.js";
 import { ConferenceMark, ProgramMark } from "./program-mark.js";
 import type { RouteId } from "./preview-model.js";
 import "./league-overview-view.css";
@@ -88,7 +88,10 @@ function ProgramButton({
             {program?.shortName ?? displayName}
           </span>
         </strong>
-        <small>{active ? "Your team" : detail}</small>
+        {(active ||
+          (detail !== program?.shortName && detail !== displayName)) && (
+          <small>{active ? "Your team" : detail}</small>
+        )}
       </span>
     </>
   );
@@ -185,35 +188,13 @@ export function LeagueOverviewView({
 
   return (
     <section className="league-overview" data-league-overview>
-      <div className="league-overview__context">
-        <span className="league-overview__context-icon">
-          <NavigationIcon name="programs" />
+      <SeasonContext label="League pulse">
+        <span>
+          {league.summary.seasonYear} · Day {league.asOfDay}
         </span>
-        <span className="league-overview__context-title">
-          <strong>League pulse</strong>
-          <small>
-            Conference races, national polls, and the tournament picture
-          </small>
-        </span>
-        <dl className="league-overview__context-facts">
-          <div>
-            <dt>Season</dt>
-            <dd>{league.summary.seasonYear}</dd>
-          </div>
-          <div>
-            <dt>Day</dt>
-            <dd>{league.asOfDay}</dd>
-          </div>
-          <div>
-            <dt>Phase</dt>
-            <dd>{formatPhase(league.summary.phase)}</dd>
-          </div>
-          <div>
-            <dt>League</dt>
-            <dd>{programs.length} programs</dd>
-          </div>
-        </dl>
-      </div>
+        <span>{formatPhase(league.summary.phase)}</span>
+        <span>{programs.length} programs</span>
+      </SeasonContext>
 
       <div className="league-overview__boards">
         <section
@@ -261,8 +242,16 @@ export function LeagueOverviewView({
                   <th scope="col">Seed</th>
                   <th scope="col">Program</th>
                   <th scope="col">Conf.</th>
-                  <th scope="col">Regular season</th>
-                  <th scope="col">Diff/G</th>
+                  <th aria-label="Regular season" scope="col">
+                    <span className="league-overview__label-wide">
+                      Regular season
+                    </span>
+                    <span className="league-overview__label-compact">W–L</span>
+                  </th>
+                  <th scope="col" aria-label="Point differential per game">
+                    <span className="league-overview__label-wide">Diff/G</span>
+                    <span className="league-overview__label-compact">+/−</span>
+                  </th>
                 </tr>
               </thead>
               <tbody>
@@ -329,7 +318,6 @@ export function LeagueOverviewView({
         >
           <header className="league-overview__board-header league-overview__board-header--national">
             <div>
-              <span className="section-kicker">National picture</span>
               <h2 id="league-overview-national-title">National poll board</h2>
             </div>
             <span className="league-overview__as-of">
@@ -354,7 +342,10 @@ export function LeagueOverviewView({
                     </span>
                   </th>
                   <th scope="col">Model</th>
-                  <th scope="col">Résumé</th>
+                  <th scope="col" aria-label="Résumé">
+                    <span className="league-overview__label-wide">Résumé</span>
+                    <span className="league-overview__label-compact">Rés.</span>
+                  </th>
                 </tr>
               </thead>
               <tbody>

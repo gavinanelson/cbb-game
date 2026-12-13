@@ -259,9 +259,10 @@ describe("connected postseason and history routes", () => {
       />
     );
 
-    expect(markup).toContain("Season 2026 records through day 91.");
-    expect(markup).toContain("Archived seasons are not available");
-    expect(markup).toContain('data-route-state="unavailable"');
+    expect(markup).toContain("Current season · 2026");
+    expect(markup).toContain("Day 91");
+    expect(markup).toContain("Finish a season to see its champions");
+    expect(markup).toMatch(/class="history-season-picker" hidden/);
     expect(markup).toContain(
       `Open Day 88 ${demoLeaguePrograms[1]!.displayName} game recap`
     );
