@@ -1962,7 +1962,7 @@ export function ArchivedSeasonDetailView({
                   .filter((value) => value !== undefined)
                   .join(" · ");
                 return (
-                  <li key={game.id}>
+                  <li data-game-id={game.id} key={game.id}>
                     <ProgramLine
                       fallbackId={game.opponentProgramId}
                       fallbackName={game.opponentProgramId}

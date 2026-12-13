@@ -1065,6 +1065,7 @@ export const offseasonReviewSchema = z
 
 export const weekDashboardSchema = z
   .object({
+    calendarDay: z.number().int().nonnegative().max(365).optional(),
     summary: dynastySummarySchema,
     program: programViewSchema,
     wins: z.number().int().nonnegative().max(100),

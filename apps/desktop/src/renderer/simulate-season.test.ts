@@ -97,6 +97,27 @@ describe("Sim season", () => {
       lastFinal: "W 72–69 vs Ridge"
     });
   });
+  it("resumes at the saved calendar checkpoint while showing Division I tournament dates", async () => {
+    const next = matchup("conference-final");
+    const dated = (day: number) => ({
+      ...dashboard,
+      summary: { ...dashboard.summary, day },
+      calendarDay: 280
+    });
+    const { run, progress, api } = setup(
+      {
+        ...next,
+        fromDay: 280,
+        toDay: 280,
+        dashboard: { ...next.dashboard, ...dated(292) }
+      },
+      { ...end, fromDay: 280, toDay: 280, dashboard: dated(316) }
+    );
+    expect(await run(undefined, dated(291))).toEqual(review);
+    expect(api.startLiveGameSession).toHaveBeenCalledOnce();
+    expect(progress.find((step) => step.lastFinal)?.day).toBe(292);
+    expect(progress.at(-1)?.day).toBe(316);
+  });
   it("shows the saved day when paused during a calendar advance", async () => {
     const { api, run, progress } = setup({
       fromDay: 364,

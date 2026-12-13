@@ -90,14 +90,14 @@ ledger records execution state and immutable run links; it may not weaken them.
 | PERF-001 | P1 | TODO | — | — | Early performance baseline/instrumentation. |
 | LOOP-001 | P0 | PASS | /root | /root/fnd005_final_independent_review | [Producer](../artifacts/acceptance/LOOP-001/9b04ba9fefd63ca9117e9b737de2975b50c2ea81e36e3218a33d6f241196ea29/producer-20260804t113209000z/manifest.json) (`0c1c6951…`) + [current independent recertification](../artifacts/acceptance/LOOP-001/e72a19b8f3b66987e0d30b91791f4eb80f6ebe521c13a68fef70e17584806b27/independent-review-recert-20260804t121110z/manifest.json) (`5cc493a0…`). Bounded diagnosis PASS only; P0-GAME-START, completion/finalization, LOOP-002–005, and the Instant result-stack overlap remain open. |
 | LOOP-002 | P0 | REVERIFY | /root | pending | Recheck the integrated shell and session lifecycle. Historical launch evidence on one frozen package: Home/Schedule entry, Instant/Watch/Live Coach Start, precise disabled reasons, stale-selection rejection, zero duplicate starts, and clean diagnostics/process teardown. Completion and finalization remain open in LOOP-003 through LOOP-005. |
-| LOOP-003 | P0 | IN_PROGRESS | /root | pending | Verify Instant final, repeat input and downstream relaunch. |
-| LOOP-004 | P0 | IN_PROGRESS | /root | pending | Verify Watch, checkpoints and downstream relaunch. |
-| LOOP-005 | P0 | IN_PROGRESS | /root | pending | Verify Live Coach and the shared three-mode completion report. |
+| LOOP-003 | P0 | IN_REVIEW | /root | pending | Verify Instant final, repeat input and downstream relaunch. |
+| LOOP-004 | P0 | IN_REVIEW | /root | pending | Verify Watch, checkpoints and downstream relaunch. |
+| LOOP-005 | P0 | IN_REVIEW | /root | pending | Verify Live Coach and the shared three-mode completion report. |
 | LOOP-006 | P0 | TODO | — | — | Exact-once finalization. |
 | LOOP-007 | P0 | TODO | — | — | Resume/reload/idempotency. |
 | LOOP-008 | P0 | TODO | — | — | Canonical game navigation. |
-| LOOP-009A | P0 | IN_PROGRESS | /root | pending | Verify pause, resume and calendar stops across seasons. |
-| LOOP-009 | P0 | IN_PROGRESS | /root | pending | Verify season review, rollover and archived results after restart. |
+| LOOP-009A | P0 | IN_REVIEW | /root | pending | Verify pause, resume and calendar stops across seasons. |
+| LOOP-009 | P0 | IN_REVIEW | /root | pending | Verify season review, rollover and archived results after restart. |
 | SYS-ROT | P1 | TODO | — | — | — |
 | SYS-STRAT | P1 | TODO | — | — | — |
 | SYS-PRACT | P1 | TODO | — | — | — |
@@ -124,7 +124,7 @@ ledger records execution state and immutable run links; it may not weaken them.
 | RET-003 | P1 | TODO | — | — | Draft. |
 | RET-004 | P1 | TODO | — | — | Cross-domain reconciliation. |
 | SYS-POST | P1 | TODO | — | — | Integration epic; child evidence required. |
-| POST-001 | P1 | IN_PROGRESS | /root | pending | Verify controlled postseason stops through elimination or the title. |
+| POST-001 | P1 | IN_REVIEW | /root | pending | Verify controlled postseason stops through elimination or the title. |
 | POST-002 | P1 | TODO | — | — | Tournaments/awards/history. |
 | POST-003 | P1 | TODO | — | — | Durable offseason checkpoint. |
 | POST-004 | P1 | TODO | — | — | Offseason decision integration. |
@@ -5416,41 +5416,81 @@ Append one entry per orchestration session. Do not overwrite prior entries.
 
 ### 2026-12-12 — Season simulation integration
 
-- Resumed LOOP-003–005 after auditing the interrupted combined run. Live Coach
-  omitted its completion observations. The combined check now requires all
-  three reports and compares saved results after relaunch.
-- LOOP-002 needs fresh launch evidence. The prior package predates the new
-  shell and session changes. LOOP-009A, LOOP-009 and POST-001 are development
-  work under the season request. Certification still follows dependency order.
-- Integrated the redesigned Home, Season tools, League statistics and 3D
-  pregame option from main. Earlier development builds and local saves are
-  excluded. The evidence below is disposable preflight only.
-- LOOP-004/005 independent static review by /root/integration_review, base
-  bd70d75 plus integrated changes before packaging. No edits, runtime, ports
-  or evidence runs. Reading App.tsx found that opening a previous box while
-  coaching could replace the active session. Reproduce and protect the live
-  session before testing navigation and relaunch.
-- Review correction from /root/integration_review on the same source. A
-  shared database lease permits the recap itself. Check return to the
-  in-process Watch session against the existing registry key. No edits or
-  runtime in this clarification.
-- Local queue diagnostic from /root/integration_review during 4717c051
-  preflight. An admitted launcher still appears as waiting and blocks its
-  child. No repository changes, package failure or acceptance run. End the
-  affected owned waiters and retry through the queue when clear.
-- /root/integration_review canceled both queued 4717c051 launchers before
-  startup. No game process, port, edits or run ID. Root ended the blocked
-  combined preflight (20261213t030453127z). Retry on the revised package.
-- LOOP-004 reproduced by /root/integration_review, Node Watch probe on
-  4717c051, disposable run Qd1osz. Silver Harbor day 165 vs Stone Falls,
-  reveal one segment, Home, open Timber Junction 65–45, Home. Resume game
-  changed to Sim season. No source edits. Follow-up probe found two preview
-  labels. Preserve session and revealed plays across recaps and retest.
-- Independent Watch retry ISRFBA on 4717c051 hit a checkpoint conflict on
-  Start Watch for Stone Falls after losing Resume. No edits. Retest the
-  same session after integrating the new Division I schedule.
-- Independent fresh probe by /root/integration_review on 4717c051. Fern
-  Falls seed 8675309 started using a disposable harness that recognizes
-  Create a dynasty in addition to Home on first launch. Reviewed the day
-  zero Home and confirmation at 1440×868. No source edits or acceptance ID.
-  Finish the fresh save and repeat active-game navigation after integration.
+**Scope and dependency audit.** Resumed the interrupted LOOP-003–005
+development runs and added the missing Live Coach observations to the
+combined completion check. Integrated the new shell, 3D exhibition and
+Division I calendar through d4203c3. The original LOOP-002 launch package
+predates these changes. It needs revalidation first. Season and postseason
+work is development preflight only. No acceptance manifests were created.
+
+**Independent handoffs.** /root/integration_review changed no repository
+files. All commands below used mac-queue game and isolated profiles. No
+owned processes or ports remain from these runs.
+
+- LOOP-004/005, package
+  `4717c051403f8f166a477bcc6c49611f0d3a4794e1d71130bde6737c2feedf0f`.
+  Static review identified a lost live session after viewing an old recap.
+  The shared lease allowed the recap. Node Watch probes Qd1osz and ISRFBA
+  reproduced the failure on return. Silver Harbor day 165, reveal a Watch
+  segment, open the Timber Junction final, return Home. Resume disappeared
+  and Start Watch hit a checkpoint conflict. The renderer now retains the
+  session and revealed plays while browsing other games.
+- Same package, LOOP-009A/009 and POST-001, fresh/redo.mjs run o1PJIB5R.
+  Initial setup waited for Home on an empty profile. After recognizing
+  Create a dynasty, Fern Falls seed 8675309 reached 7–25. All 32 IDs,
+  digests and player points matched. Reopened 2027 at 0–0 with 31 games.
+  Reviewed setup and confirmation at 1440×868. This predates Division I.
+  Stale local queue tickets prevented startup in the first combined run
+  20261213t030453127z. Ended the affected owned launchers and retried.
+- LOOP-004, package
+  `f24409af115eceb7f37ad4853a9cc7e9a962ec438b1be8d175549c2ba0323f39`,
+  verify.mjs HrTC5a. Silver Harbor 3D tipoff, pause and return preserved
+  the record. After opening the older box, Resume restored Watch at 19:00
+  with the same session, digest and plays. Stone Falls won 85–75. After
+  relaunch gam_00000355 appeared once at 1–1. No renderer errors.
+- Root on f24409af, 2GFaDc and frost.2LHDKD. All three reported-save modes
+  returned the same final after relaunch. Both interactive modes resumed
+  after opening an older box. Frost Harbor restored its Watch checkpoint,
+  won 79–57 and reopened the archived box in 2027. Fresh Auburn run 8e3gPg
+  reached 29–9 and reopened its 2027 win but History sorted an imported
+  regular-season ID after March. Grouped tournament games last, recovered
+  round dates and added a comparison of the whole sequence to Schedule.
+
+**Integrated preflight.** Mac arm64 app
+`df08a5b32567df256cb9d6ad9b40d2eba1fdb49ddb2541158130d5ec80fa731d`.
+Only test typing, an unused Rust mutability annotation and ledger edits
+postdate packaging. No acceptance credit transfers between builds.
+
+- LOOP-003–005 combined run 20261213t031626263z completed all three modes,
+  downstream standings, statistics, history and relaunch with no failed
+  comparisons. Reported-save xdBaRH separately confirmed one 85–75 result
+  for gam_00000355 in each mode, 1–1 and identical box lines after restart.
+  Watch and Live Coach also retained the active plays across a prior recap.
+- LOOP-009A/009 and POST-001, Q88OSu. Created Auburn via the UI at seed
+  8675309, paused and restarted at 1–0, finished 29–9, reopened the
+  season review, started 2027, won the opener and restarted at 1–0.
+  All 38 archived game IDs matched Schedule in order. The Miami box,
+  player lines, point and minute totals and archive digests reconciled.
+- T3 browser at 1280×800, separate Silver Harbor profile. Started Sim season,
+  paused after three games, returned to day 180 at 2–2 and opened Schedule.
+  No console or request failures. Closed the tab and port 5187.
+- LOOP-004 independent /root/integration_review recheck, verify.mjs 6r35re
+  on df08a5b3. 3D tipoff and pause, Watch, previous recap, resume with
+  identical digest, plays and session ID, finish 85–75, relaunch at 1–1
+  and one final. Screenshots reviewed. No failed game action, errors, source
+  edits or open ports/processes. Optional independent Auburn rerun stopped
+  in the queue before launch. Archive order still needs independent review.
+- LOOP-009A/009 and POST-001, vJqnb9. Silver Harbor resumed from Schedule
+  and finished 27–10, then 31–7. Restarted 2028 at 0–0. The 37 and 38
+  archived games matched Schedule in order, with matching box scores,
+  player points, minutes and result digests. Local disposable reports are
+  under `artifacts/verification/season-integration-df08a5b3/`.
+- Local checks include the desktop build, CI policy, format, lint,
+  typecheck, 525 Vitest, four staging, 118 verification and nine
+  traceability tests, Rust format, Clippy and native regressions. Reviewed
+  both fixture previews and the Auburn confirmation, review and reopened
+  tournament recap. The registry check reports 22 missing historical
+  evidence files in this checkout. Existing evidence is not replaced.
+- Next reverify LOOP-002 on one frozen package, then repeat all three
+  completion lanes and the dependency-ordered season checks independently.
+  The full visual matrix and formal product acceptance remain open.

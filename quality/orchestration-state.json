@@ -799,7 +799,7 @@
       },
       "owner": "/root",
       "reviewer": null,
-      "status": "IN_PROGRESS",
+      "status": "IN_REVIEW",
       "taskId": "LOOP-003"
     },
     {
@@ -895,7 +895,7 @@
       },
       "owner": "/root",
       "reviewer": null,
-      "status": "IN_PROGRESS",
+      "status": "IN_REVIEW",
       "taskId": "LOOP-004"
     },
     {
@@ -998,7 +998,7 @@
       },
       "owner": "/root",
       "reviewer": null,
-      "status": "IN_PROGRESS",
+      "status": "IN_REVIEW",
       "taskId": "LOOP-005"
     },
     {
@@ -1042,7 +1042,7 @@
       "handoff": null,
       "owner": "/root",
       "reviewer": null,
-      "status": "IN_PROGRESS",
+      "status": "IN_REVIEW",
       "taskId": "LOOP-009A"
     },
     {
@@ -1053,7 +1053,7 @@
       "handoff": null,
       "owner": "/root",
       "reviewer": null,
-      "status": "IN_PROGRESS",
+      "status": "IN_REVIEW",
       "taskId": "LOOP-009"
     },
     {
@@ -1350,7 +1350,7 @@
       "handoff": null,
       "owner": "/root",
       "reviewer": null,
-      "status": "IN_PROGRESS",
+      "status": "IN_REVIEW",
       "taskId": "POST-001"
     },
     {

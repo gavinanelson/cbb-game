@@ -357,7 +357,9 @@ mac-queue game -- node tools/verification/season-simulation-preflight.mjs --mode
   --package-root="$APP" --package-sha256="$HASH"
 ```
 
-The temporary profile starts from the reported Silver Harbor save. The
+By default the temporary profile starts from the reported Silver Harbor save.
+Add `--division-one` to create a fresh Auburn dynasty with seed 8675309 and
+exercise the imported schedule, conditional games and tournament dates. The
 runner pauses after a result, closes the process, continues from Schedule,
 waits for tournament review and reopens it after another restart. It counts
 distinct finals, opens a tournament box, starts 2027, plays the opener in

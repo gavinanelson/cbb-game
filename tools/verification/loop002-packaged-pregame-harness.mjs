@@ -482,7 +482,7 @@ async function terminateOwnedProcess(child) {
   return forced;
 }
 
-async function launchPackagedApp({ executable, profilePath }) {
+async function launchPackagedApp({ executable, profilePath, fresh = false }) {
   const { chromium } = await import("playwright-core");
   const port = await reservePort();
   const args = [
@@ -577,7 +577,7 @@ async function launchPackagedApp({ executable, profilePath }) {
     });
     page.on("crash", () => diagnostics.crashes.push({ at: now() }));
     await page.locator("body").waitFor({ state: "visible" });
-    await page.waitForFunction(() => {
+    await page.waitForFunction((fresh) => {
       const text = document.body.innerText;
       const loading =
         /Loading save/i.test(text) ||
@@ -585,11 +585,14 @@ async function launchPackagedApp({ executable, profilePath }) {
         /Loading your dynasty/i.test(text);
       const hasPrimaryDestination = [
         ...document.querySelectorAll("button")
-      ].some((button) => button.textContent?.trim() === "Home");
+      ].some(
+        (button) =>
+          button.textContent?.trim() === (fresh ? "Create a dynasty" : "Home")
+      );
       return (
         !loading && (hasPrimaryDestination || /could not be loaded/i.test(text))
       );
-    });
+    }, fresh);
     return {
       browser,
       child,

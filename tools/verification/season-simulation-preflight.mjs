@@ -1,7 +1,7 @@
 // Development-only cross-season regression. All game actions use visible controls.
 import { observeSeasonResult } from "./game-result-observations.mjs";
 import assert from "node:assert/strict";
-import { mkdtemp, readFile, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { DatabaseSync } from "node:sqlite";
 import { join, relative } from "node:path";
@@ -17,7 +17,10 @@ import {
 
 const argv = process.argv.slice(2);
 const secondSeason = argv.includes("--second-season");
-const args = parseArguments(argv.filter((arg) => arg !== "--second-season"));
+const fresh = argv.includes("--division-one");
+const args = parseArguments(
+  argv.filter((arg) => arg !== "--second-season" && arg !== "--division-one")
+);
 assert.equal(args.mode, "preflight");
 const root = await assertPathInsideRepo(args["package-root"]);
 const executable = await assertPathInsideRepo(args.executable);
@@ -40,11 +43,18 @@ const golden = JSON.parse(
     "utf8"
   )
 );
-const fixture = await createProfileDatabase({
-  profilePath,
-  member: scenario.goldenMember,
-  goldenByPath: new Map(golden.members.map((m) => [m.relativePath, m]))
-});
+if (fresh) await mkdir(profilePath);
+const fixture = fresh
+  ? {
+      program: "Auburn",
+      seed: "8675309",
+      databasePath: join(profilePath, "save-data", "cbb-dynasty.sqlite")
+    }
+  : await createProfileDatabase({
+      profilePath,
+      member: scenario.goldenMember,
+      goldenByPath: new Map(golden.members.map((m) => [m.relativePath, m]))
+    });
 const report = {
   stage: "preflight",
   packageRoot: root,
@@ -70,13 +80,34 @@ async function capture(page, name) {
   const text = await page.locator("body").ariaSnapshot();
   await writeFile(join(dir, name + ".txt"), text);
   await page.screenshot({ path: join(dir, name + ".png") });
-  console.log(new Date().toISOString(), name, await record(page));
+  console.log(
+    new Date().toISOString(),
+    name,
+    await record(page).catch(() => "setup")
+  );
 }
 async function run(name, work) {
-  const session = await launchPackagedApp({ executable, profilePath });
+  const setup = fresh && name === "home";
+  const session = await launchPackagedApp({
+    executable,
+    profilePath,
+    fresh: setup
+  });
   const page = session.page;
   page.setDefaultTimeout(90000);
   try {
+    if (setup) {
+      await button(page, "Create a dynasty").click();
+      const seed = page.getByRole("textbox", {
+        name: "Deterministic universe seed"
+      });
+      assert.equal(await seed.inputValue(), fixture.seed);
+      await button(page, "Create dynasty").click();
+      await button(page, /^Auburn Tigers program mark/).click();
+      await button(page, /Accept Auburn control|Sign with Auburn/).click();
+      await button(page, "Confirm appointment").click();
+      await button(page, "Sim season").waitFor();
+    }
     await page.locator(".sidebar-program__record span").first().waitFor();
     await capture(page, name);
     await work(page);
@@ -119,6 +150,7 @@ const rows = (page) => page.locator("li[data-game-id]");
 function verifyArchive(year, ids, displayedRecord) {
   const db = new DatabaseSync(fixture.databasePath, { readOnly: true });
   try {
+    const programId = fresh ? "prg_00000002" : scenario.programId;
     const games = db.prepare(
       "SELECT game_id, authoritative_digest, result_json FROM archived_detailed_game_results WHERE season_id = ?"
     );
@@ -141,10 +173,10 @@ function verifyArchive(year, ids, displayedRecord) {
       }
       assert.notEqual(game.home.points, game.away.points);
       const [ours, opponent] =
-        game.home.programId === scenario.programId
+        game.home.programId === programId
           ? [game.home, game.away]
           : [game.away, game.home];
-      assert.equal(ours.programId, scenario.programId);
+      assert.equal(ours.programId, programId);
       if (ours.points > opponent.points) wins++;
     }
     assert.deepEqual(new Set(digests.keys()), new Set(ids));
@@ -170,7 +202,7 @@ await run("home", async (page) => {
   assert.ok(
     (await dialog.innerText())
       .toUpperCase()
-      .includes(scenario.program.toUpperCase())
+      .includes((fresh ? fixture.program : scenario.program).toUpperCase())
   );
   await capture(page, "confirm");
   await button(dialog, "Cancel").click();
@@ -190,7 +222,7 @@ await run("home", async (page) => {
     .getByRole("heading", { name: new RegExp(`^Day ${report.pausedDay} ·`) })
     .waitFor();
   report.paused = await record(page);
-  assert.match(report.paused, /1[-–]1|2[-–]0/);
+  assert.match(report.paused, fresh ? /0[-–]1|1[-–]0/ : /1[-–]1|2[-–]0/);
 });
 await run("resumed", async (page) => {
   assert.equal(await record(page), report.paused);
@@ -201,10 +233,18 @@ await run("resumed", async (page) => {
   await startYear.or(alert).first().waitFor({ timeout: 600000 });
   if (await alert.count()) throw new Error(await alert.innerText());
   report.record = await record(page);
-  await page
-    .getByRole("region", { name: "Offseason review summary" })
-    .getByText(scenario.expectedChampion, { exact: true })
-    .waitFor();
+  const review = page.getByRole("region", { name: "Offseason review summary" });
+  await review.waitFor();
+  if (fresh) {
+    const champions = await review
+      .locator(".offseason-review-seal__champions strong")
+      .allInnerTexts();
+    assert.equal(champions.length, 2);
+    assert.ok(champions.every((name) => name.trim().length > 0));
+  } else
+    await review
+      .getByText(scenario.expectedChampion, { exact: true })
+      .waitFor();
   await capture(page, "review");
   report.review = await page
     .getByRole("region", { name: "Offseason review summary" })
@@ -213,7 +253,7 @@ await run("resumed", async (page) => {
 await run("reopened", async (page) => {
   assert.equal(await record(page), report.record);
   const review = page.getByRole("region", { name: "Offseason review summary" });
-  await review.getByText(scenario.expectedChampion, { exact: true }).waitFor();
+  await review.waitFor();
   assert.equal(await review.innerText(), report.review);
   await button(page, "Latest box score").click();
   const latest = page.locator(".game-box-score");
@@ -228,7 +268,7 @@ await run("reopened", async (page) => {
   );
   const [, w, l] = report.record.match(/(\d+)[-–](\d+)/);
   assert.equal(report.games.length, Number(w) + Number(l));
-  assert.ok(report.games.length > 31);
+  assert.ok(report.games.length > (fresh ? 30 : 31));
   assert.equal(new Set(report.games).size, report.games.length);
   assert.equal(
     await button(finals, /box score$/i).count(),
@@ -284,6 +324,12 @@ await run("next-season-restored", async (page) => {
   const recaps = button(archive, /Open archived 2026 game recap/i);
   await recaps.first().waitFor();
   assert.equal(await recaps.count(), report.games.length);
+  assert.deepEqual(
+    await rows(archive).evaluateAll((items) =>
+      items.map((item) => item.dataset.gameId)
+    ),
+    report.games
+  );
   await capture(page, "history");
   await recaps.last().click();
   assert.deepEqual(
@@ -346,6 +392,12 @@ if (secondSeason) {
       );
       await recaps.first().waitFor();
       assert.equal(await recaps.count(), ids.length);
+      assert.deepEqual(
+        await rows(archive).evaluateAll((items) =>
+          items.map((item) => item.dataset.gameId)
+        ),
+        ids
+      );
       await recaps.nth(ids.indexOf(expected.gameId)).click();
       assert.deepEqual(await readBox(page, expected.gameId), expected);
       await capture(page, "reopened-" + year);

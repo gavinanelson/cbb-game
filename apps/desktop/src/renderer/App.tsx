@@ -1390,7 +1390,7 @@ export function WeekDashboardView({
             <>
               <header>
                 <h2>Latest final</h2>
-                <span>Day {latestFinal.day}</span>
+                <span>{latestFinal.dateLabel ?? `Day ${latestFinal.day}`}</span>
               </header>
               <h3>
                 {formatDashboardResult(latestFinal)} vs{" "}

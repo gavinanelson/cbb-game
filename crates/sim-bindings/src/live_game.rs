@@ -1519,31 +1519,7 @@ fn get_analytics(database_path: &Path, request: AnalyticsRequest) -> Result<Valu
                     && g.away_program_id == record.input.away.program_id
             })
             .ok_or(BoundaryError::NotFound)?;
-        let national_or_secondary = archive
-            .national_bracket
-            .games
-            .iter()
-            .chain(&archive.secondary_bracket.games)
-            .any(|g| {
-                g.result
-                    .as_ref()
-                    .is_some_and(|r| r.source_game_id == result.game_id)
-            });
-        let conference = if national_or_secondary {
-            None
-        } else {
-            Some(
-                save.world
-                    .universe
-                    .programs
-                    .iter()
-                    .find(|p| p.id == result.home_program_id)
-                    .ok_or(BoundaryError::NotFound)?
-                    .conference_id
-                    .clone(),
-            )
-        };
-        crate::postseason_progress::tournament_final(&save, result, conference)?
+        crate::postseason_progress::archived_tournament_final(&save, &season, archive, result)?
     } else {
         let progress_record = store
             .load_postseason_progress()?

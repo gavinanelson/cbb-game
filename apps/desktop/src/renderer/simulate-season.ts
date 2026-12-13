@@ -51,6 +51,9 @@ export async function simulateSeason(
   const programId = initial.program.id;
   const completed = new Set<string>();
   const progress = initialProgress(initial);
+  // Division I keeps the save at the postseason checkpoint while the
+  // dashboard follows each tournament date, including after a restart.
+  let calendarDay = initial.calendarDay ?? initial.summary.day;
   if (initial.resumableGame)
     throw new Error("Finish the game in progress first.");
   if (initial.offseasonReview) return initial.offseasonReview;
@@ -64,9 +67,9 @@ export async function simulateSeason(
     if (
       dashboard.summary.seasonId !== seasonId ||
       dashboard.program.id !== programId ||
-      step.fromDay !== progress.day ||
+      step.fromDay !== calendarDay ||
       step.toDay < step.fromDay ||
-      step.toDay !== dashboard.summary.day ||
+      step.toDay !== (dashboard.calendarDay ?? dashboard.summary.day) ||
       step.seasonTransition ||
       dashboard.resumableGame
     ) {
@@ -74,7 +77,8 @@ export async function simulateSeason(
         "The active season or game changed. Check your schedule."
       );
     }
-    progress.day = step.toDay;
+    calendarDay = step.toDay;
+    progress.day = dashboard.summary.day;
     progress.wins = dashboard.wins;
     progress.losses = dashboard.losses;
     if (stoppedFor === "offseason-review") {

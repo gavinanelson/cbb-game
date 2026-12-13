@@ -2659,6 +2659,8 @@ struct ResumableGame {
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 struct WeekDashboard {
+    // The bracket can display a later game date without advancing the save.
+    calendar_day: u16,
     #[serde(skip_serializing_if = "Option::is_none")]
     resumable_game: Option<ResumableGame>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -3055,6 +3057,17 @@ fn build_history_season_detail(
         .game_results
         .iter()
         .filter(|game| &game.home_program_id == program_id || &game.away_program_id == program_id)
+        .collect::<Vec<_>>();
+    // Imported game IDs start with the scheduled day. Tournament IDs start
+    // with the year, so sorting the two together puts March ahead of January.
+    games.sort_by_key(|game| {
+        (
+            game.source_fact_id.starts_with("fact-postseason-"),
+            &game.game_id,
+        )
+    });
+    let games = games
+        .into_iter()
         .map(|game| {
             let controlled_home = &game.home_program_id == program_id;
             let team_score = if controlled_home {
@@ -3090,7 +3103,6 @@ fn build_history_season_detail(
             })
         })
         .collect::<Vec<_>>();
-    games.sort_by_key(|game| game["id"].as_str().unwrap_or_default().to_owned());
     let controlled = archive
         .aggregates
         .iter()
@@ -3164,7 +3176,7 @@ fn build_current_history_season_detail(
     season: &SeasonSnapshot,
     program_id: &ProgramId,
 ) -> serde_json::Value {
-    let mut games = season
+    let games = season
         .schedule
         .games
         .iter()
@@ -3208,7 +3220,6 @@ fn build_current_history_season_detail(
             })
         })
         .collect::<Vec<_>>();
-    games.sort_by_key(|game| game["id"].as_str().unwrap_or_default().to_owned());
     let controlled = season
         .standings
         .entries
@@ -3505,6 +3516,7 @@ fn build_dashboard(
         .find(|game| game.status == GameStatus::Scheduled && game.day <= season.current_day)
         .map(|game| game.id.to_string());
     Ok(WeekDashboard {
+        calendar_day: season.current_day,
         summary: build_summary(save, season, program_id, control),
         program,
         offseason_review: None,
@@ -4058,8 +4070,9 @@ mod tests {
         let (save, season) = super::load_save(&store).unwrap();
         let record = store.load_postseason_progress().unwrap().unwrap();
         let mut progress = super::progress_from_record(&record, &save, &season).unwrap();
+        let history = super::load_history_store(&store).unwrap();
         for _ in 0..16 {
-            match advance_postseason_progress(&save, &season, progress, false)
+            match advance_postseason_progress(&save, &season, progress, &history, false)
                 .expect("advance real brackets")
             {
                 PostseasonAdvance::Pending(mut next) => {
@@ -4127,14 +4140,33 @@ mod tests {
                     progress = next;
                 }
                 PostseasonAdvance::OffseasonReview(next) => {
+                    let finals = next.controlled_finals(&save).unwrap();
                     assert_eq!(next.automatic_bids.len(), 32);
                     assert_eq!(next.selection.as_ref().unwrap().national_field.len(), 76);
                     let PostseasonAdvance::Complete(final_state) =
-                        advance_postseason_progress(&save, &season, next, true).unwrap()
+                        advance_postseason_progress(&save, &season, next, &history, true).unwrap()
                     else {
                         panic!("expected completed archive")
                     };
                     assert_eq!(final_state.national_champion_id, id);
+                    let archive = final_state.history.archives.last().unwrap();
+                    let detail = super::build_history_season_detail(archive, &id, &save);
+                    assert_eq!(
+                        detail["games"].as_array().unwrap().last().unwrap()["id"],
+                        finals.last().unwrap().1.id.as_str()
+                    );
+                    for (_, expected) in finals {
+                        let score = archive
+                            .game_results
+                            .iter()
+                            .find(|g| g.game_id == expected.id)
+                            .unwrap();
+                        let archived = crate::postseason_progress::archived_tournament_final(
+                            &save, &season, archive, score,
+                        )
+                        .unwrap();
+                        assert_eq!(archived, expected);
+                    }
                     return;
                 }
                 PostseasonAdvance::Complete(_) => panic!("skipped offseason review"),

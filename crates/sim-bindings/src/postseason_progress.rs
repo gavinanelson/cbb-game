@@ -221,11 +221,64 @@ pub(crate) fn controlled_postseason_games(
     Ok(games)
 }
 
-pub(crate) fn tournament_final(
+pub(crate) fn archived_tournament_final(
     save: &AuthoritativeSaveSnapshot,
+    season: &SeasonSnapshot,
+    archive: &sim_postseason::SeasonArchive,
     result: &ArchivedGameResult,
-    conference_id: Option<ConferenceId>,
 ) -> Result<ScheduledGame, PostseasonProgressError> {
+    let played = |game: &&sim_postseason::BracketGame| {
+        game.result
+            .as_ref()
+            .is_some_and(|r| r.source_game_id == result.game_id)
+    };
+    let division_one = save.world.ruleset.id.as_str() == sim_world::DIVISION_ONE_RULESET;
+    let (conference_id, day) =
+        if let Some(game) = archive.national_bracket.games.iter().find(played) {
+            (
+                None,
+                sim_postseason::national_game_day(&archive.national_bracket, game),
+            )
+        } else if let Some(game) = archive.secondary_bracket.games.iter().find(played) {
+            (None, secondary_day(game.round))
+        } else {
+            let id = save
+                .world
+                .universe
+                .programs
+                .iter()
+                .find(|p| p.id == result.home_program_id)
+                .ok_or(PostseasonProgressError::Validation)?
+                .conference_id
+                .clone();
+            let day = if division_one {
+                // Conference draws are not stored in SeasonArchive. reserve_game
+                // numbers these games first, in conference and round order.
+                let index = result
+                    .game_id
+                    .as_str()
+                    .strip_prefix(&format!("gam_{:04}", season.season_year))
+                    .and_then(|n| n.parse::<usize>().ok())
+                    .and_then(|n| n.checked_sub(1))
+                    .ok_or(PostseasonProgressError::Validation)?;
+                let draws = conference_draws(season)?;
+                let game = draws
+                    .iter()
+                    .flat_map(|draw| {
+                        draw.games
+                            .iter()
+                            .map(move |game| (&draw.conference_id, game))
+                    })
+                    .nth(index)
+                    .filter(|(conference, _)| **conference == id)
+                    .ok_or(PostseasonProgressError::Validation)?
+                    .1;
+                sim_postseason::conference_game_day(&id, game)
+            } else {
+                tournament_day(true)
+            };
+            (Some(id), day)
+        };
     let arena_id = save
         .world
         .universe
@@ -238,12 +291,16 @@ pub(crate) fn tournament_final(
     Ok(ScheduledGame {
         id: result.game_id.clone(),
         season_id: save.world.calendar.season_id.clone(),
-        day: tournament_day(conference_id.is_some()),
+        day: if division_one {
+            day
+        } else {
+            tournament_day(conference_id.is_some())
+        },
         home_program_id: result.home_program_id.clone(),
         away_program_id: result.away_program_id.clone(),
         arena_id,
+        venue_type: tournament_venue(conference_id.as_ref()),
         conference_id,
-        venue_type: VenueType::Neutral,
         status: GameStatus::Final,
         result: Some(sim_models::GameResult {
             home_score: result.home_score,
@@ -288,13 +345,9 @@ pub(crate) fn initialize_postseason_progress(
     )
 }
 
-fn build_initial_progress(
-    save: &AuthoritativeSaveSnapshot,
+fn conference_draws(
     season: &SeasonSnapshot,
-    previous_history: &HistoryStore,
-    controlled_program_id: &ProgramId,
-    boundary: PostseasonBoundaryInput,
-) -> Result<PostseasonProgress, PostseasonProgressError> {
+) -> Result<Vec<ConferenceTournamentBracket>, PostseasonProgressError> {
     let mut conference_brackets = Vec::with_capacity(season.conference_formats.len());
     for format in &season.conference_formats {
         let standings = conference_standings(season, &format.conference_id);
@@ -348,6 +401,17 @@ fn build_initial_progress(
             build_conference_tournament(&input).map_err(|_| PostseasonProgressError::Validation)?,
         );
     }
+    Ok(conference_brackets)
+}
+
+fn build_initial_progress(
+    save: &AuthoritativeSaveSnapshot,
+    season: &SeasonSnapshot,
+    previous_history: &HistoryStore,
+    controlled_program_id: &ProgramId,
+    boundary: PostseasonBoundaryInput,
+) -> Result<PostseasonProgress, PostseasonProgressError> {
+    let conference_brackets = conference_draws(season)?;
     let facts = boundary
         .facts
         .into_iter()
