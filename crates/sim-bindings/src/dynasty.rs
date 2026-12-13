@@ -270,6 +270,8 @@ struct LoadPostseasonHistoryRequest {
 struct RequiredProgramRequest {
     #[serde(default)]
     include_lineups: bool,
+    #[serde(default)]
+    include_scouting: bool,
     contract_version: u16,
     request_id: String,
     program_id: ProgramId,
@@ -793,6 +795,70 @@ fn execute(
                 &request.program_id,
                 control,
             )?;
+            if request.include_scouting {
+                let id = &request.program_id;
+                let school = store.load_scouted_institution(id.as_str())?;
+                let coach_id = match &school {
+                    Some(institution) => institution.head_coach_id.as_deref(),
+                    None => save
+                        .basketball
+                        .rosters
+                        .iter()
+                        .find(|r| &r.program_id == id)
+                        .map(|r| r.head_coach_id.as_str()),
+                };
+                let coach = save
+                    .basketball
+                    .coaches
+                    .iter()
+                    .find(|c| Some(c.id.as_str()) == coach_id)
+                    .map(|c| {
+                        serde_json::json!({
+                            "id": c.id, "name": format!("{} {}", c.first_name, c.last_name),
+                            "offense": c.preferred_offense, "defense": c.preferred_defense,
+                            "pace": c.pace_preference,
+                            "ratings": {
+                                "offense": c.attributes.offensive_coaching,
+                                "defense": c.attributes.defensive_coaching,
+                                "development": c.attributes.player_development,
+                                "recruiting": c.attributes.recruiting_relationships,
+                                "evaluation": c.attributes.talent_evaluation,
+                                "gameManagement": c.attributes.game_management
+                            }
+                        })
+                    });
+                let history = load_history_store(&store)?;
+                let seasons = history
+                    .archives
+                    .iter()
+                    .rev()
+                    .filter_map(|archive| scouting_season(archive, id))
+                    .collect::<Vec<_>>();
+                // Use the current team sheet even for schools outside the weekly top 25.
+                let quadrants = sim_world::rankings::season_sheets(&season, season.current_day)
+                    .into_iter()
+                    .find(|sheet| &sheet.resume.program_id == id)
+                    .map(|sheet| sheet.evidence.quadrants);
+                roster.scouting = Some(serde_json::json!({
+                    "coach": coach, "seasons": seasons,
+                    "boxScoreIds": store.load_detailed_game_ids(None)?,
+                    "quadrants": quadrants,
+                    "school": school.map(|s| serde_json::json!({
+                        "prestige": s.reputation.historical_prestige,
+                        "facilities": s.facilities.values().map(|f| serde_json::json!({
+                            "category": f.category, "level": f.level
+                        })).collect::<Vec<_>>()
+                    }))
+                }));
+                for player in &mut roster.players {
+                    player.skills = save
+                        .basketball
+                        .players
+                        .iter()
+                        .find(|p| p.id.as_str() == player.id)
+                        .map(|p| p.attributes.clone());
+                }
+            }
             if request.include_lineups {
                 roster.season_lineups = Some(crate::rotation_results::season_lineups(
                     &store,
@@ -3099,6 +3165,17 @@ fn build_bracket_view(
     value
 }
 
+fn scouting_season(archive: &SeasonArchive, id: &ProgramId) -> Option<serde_json::Value> {
+    let record = archive.aggregates.iter().find(|r| &r.program_id == id)?;
+    let field = &archive.national_bracket;
+    Some(serde_json::json!({
+        "year": archive.season_year, "wins": record.wins, "losses": record.losses,
+        "nationalBid": field.entrants.iter().any(|team| &team.program_id == id),
+        "champion": field.champion_id.as_ref() == Some(id),
+        "secondaryChampion": archive.secondary_bracket.champion_id.as_ref() == Some(id)
+    }))
+}
+
 fn build_history_index(
     _save: &AuthoritativeSaveSnapshot,
     season: &SeasonSnapshot,
@@ -3789,6 +3866,8 @@ fn build_game_view(
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 struct RosterPlayerView {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    skills: Option<PlayerAttributes>,
     id: String,
     first_name: String,
     last_name: String,
@@ -3826,6 +3905,8 @@ struct RotationAssignmentView {
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 struct ProgramRosterView {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    scouting: Option<serde_json::Value>,
     #[serde(skip_serializing_if = "Option::is_none")]
     season_lineups: Option<Vec<crate::rotation_results::SeasonLineup>>,
     summary: DynastySummary,
@@ -3899,6 +3980,7 @@ fn build_roster(
         })
         .collect();
     Ok(ProgramRosterView {
+        scouting: None,
         season_lineups: None,
         summary: build_summary(save, season, program_id, control),
         program,
@@ -3913,6 +3995,7 @@ fn build_roster(
 fn build_player(player: &Player, index: usize) -> RosterPlayerView {
     let overall = position_aware_overall(&player.attributes, player.positions.primary);
     RosterPlayerView {
+        skills: None,
         id: player.id.to_string(),
         first_name: player.identity.first_name.clone(),
         last_name: player.identity.last_name.clone(),
@@ -4200,6 +4283,30 @@ mod tests {
         )
         .expect("create and configure Auburn");
         assert_eq!(created["summary"]["programCount"], 365);
+        let opponent = execute(command(r#"{
+            "kind":"get-program-roster","contractVersion":1,
+            "request":{"contractVersion":1,"requestId":"scout","programId":"prg_00000333","includeScouting":true}
+        }"#), &path).unwrap();
+        let team = &opponent["roster"];
+        assert_eq!(team["program"]["id"], "prg_00000333");
+        assert_eq!(team["summary"]["control"]["programId"], "prg_00000002");
+        assert_eq!(
+            team["summary"]["authoritativeDigest"],
+            created["summary"]["authoritativeDigest"]
+        );
+        assert!(team["scouting"]["coach"]["name"].is_string());
+        assert_eq!(
+            team["scouting"]["quadrants"],
+            serde_json::json!([[0, 0], [0, 0], [0, 0], [0, 0]])
+        );
+        assert!(
+            team["scouting"]["boxScoreIds"]
+                .as_array()
+                .unwrap()
+                .is_empty()
+        );
+        assert!(team["scouting"]["seasons"].as_array().unwrap().is_empty());
+        assert!(team["players"][0]["skills"]["passing"].is_number());
         let mut store = SaveStore::open(&path).unwrap();
         let mut save = store.load_authoritative_save_snapshot().unwrap();
         let mut season = store.load_season_snapshot().unwrap().unwrap();
@@ -4262,6 +4369,26 @@ mod tests {
         assert_eq!(
             march["dashboard"]["pollSchedule"],
             serde_json::json!({"published": "Mar 8"})
+        );
+        let scout = execute(command(r#"{
+            "kind":"get-program-roster","contractVersion":1,
+            "request":{"contractVersion":1,"requestId":"march-scout","programId":"prg_00000333","includeScouting":true}
+        }"#), &path).unwrap();
+        let quadrants: [[u16; 2]; 4] =
+            serde_json::from_value(scout["roster"]["scouting"]["quadrants"].clone()).unwrap();
+        let alabama = sim_world::rankings::season_sheets(&season, season.current_day)
+            .into_iter()
+            .find(|team| team.resume.program_id.as_str() == "prg_00000333")
+            .unwrap();
+        assert_eq!(quadrants, alabama.evidence.quadrants);
+        assert!(quadrants[..3].iter().flatten().sum::<u16>() > 0);
+        assert_eq!(
+            quadrants.iter().map(|q| q[0]).sum::<u16>(),
+            alabama.resume.wins
+        );
+        assert_eq!(
+            quadrants.iter().map(|q| q[1]).sum::<u16>(),
+            alabama.resume.losses
         );
         let tournament = request("advance-calendar", "sec-tournament");
         assert_eq!(tournament["stoppedFor"], "postseason-game");
@@ -4396,6 +4523,9 @@ mod tests {
                     };
                     assert_eq!(final_state.national_champion_id, id);
                     let archive = final_state.history.archives.last().unwrap();
+                    let scouting = super::scouting_season(archive, &id).unwrap();
+                    assert_eq!(scouting["champion"], true);
+                    assert_eq!(scouting["nationalBid"], true);
                     let detail = super::build_history_season_detail(archive, &id, &save);
                     assert_eq!(
                         detail["games"].as_array().unwrap().last().unwrap()["id"],

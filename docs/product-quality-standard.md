@@ -164,9 +164,17 @@ Pass conditions:
   continuous chart scale or creates the physical hardwood material on the
   court; it must not appear on buttons, cards, headers, badges, or page
   backgrounds.
-- No colored border on only the left edge of an element. This includes
-  selection, ownership, status, ratings, quotes, calls to action, cards, and
-  hover states. This rule directly forbids the current accent-stripe pattern.
+- Rounded controls and surfaces are borderless or have one uniform outline
+  on all four sides. Never emphasize a single edge, including on hover, focus,
+  selection, status, ratings or team ownership. Keep keyboard focus outlines.
+- Rows and tabs stay flat. Use spacing first, then one straight neutral
+  hairline between adjacent items when needed. The divider ends squarely.
+  Never apply a radius to a divider or double it across neighboring rows.
+  Keep a selected team identifiable by a full-row tint and text. Indicate
+  active tabs with label color and heavier type. Keep the entire tab free
+  of accent lines, including underlines. Preserve keyboard focus rings.
+- Check computed styles at phone and desktop widths. A shared button rule
+  must never force a radius on every row, cell or tab that accepts a tap.
 - A neutral 1px vertical separator is allowed only when it spans the full
   structural boundary between two regions, such as rail and workspace or
   list and detail.

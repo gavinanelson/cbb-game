@@ -416,7 +416,6 @@
   gap: 12px;
   min-height: 70px;
   padding: 8px 10px;
-  border-top: 2px solid var(--dynasty-current-week);
 }
 
 .ia-shell .dynasty-program-picker__appointment {

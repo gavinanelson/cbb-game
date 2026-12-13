@@ -1083,6 +1083,26 @@ impl SaveStore {
         Ok(Some(index))
     }
 
+    /// Read one institution for a public team profile without changing control.
+    pub fn load_scouted_institution(
+        &self,
+        id: &str,
+    ) -> Result<Option<ProgramInstitution>, PersistenceError> {
+        if self.load_programs_index()?.is_none() {
+            return Ok(None);
+        }
+        load_entity_by_id::<ProgramInstitution>(
+            &self.connection,
+            "programs_program_state",
+            "program_id",
+            "program",
+            id,
+        )?
+        .filter(|school| school.id == id)
+        .map(Some)
+        .ok_or(PersistenceError::ProgramsDigestMismatch)
+    }
+
     /// Loads the deterministic controlled-program projection. It does not
     /// initialize a migrated or newly-opened save.
     pub fn load_programs_projection(&self) -> Result<Option<ProgramsProjection>, PersistenceError> {

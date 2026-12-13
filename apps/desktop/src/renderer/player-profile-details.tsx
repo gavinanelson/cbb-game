@@ -159,6 +159,7 @@ export function PlayerScouting({
   const assignment = roster.assignments.find((a) => a.playerId === playerId);
   const [plan, setPlan] = useState<DevelopmentPlayerView | "empty" | "error">();
   useEffect(() => {
+    if (roster.scouting) return;
     const api = window.cbb;
     if (!api?.loadDevelopment) {
       setPlan("error");
@@ -245,7 +246,18 @@ export function PlayerScouting({
           </dl>
         </details>
       )}
-      {plan === "empty" ? (
+      {roster.scouting ? (
+        player.skills && (
+          <details open>
+            <summary>Skill ratings</summary>
+            {Object.entries(player.skills)
+              .toSorted((a, b) => b[1] - a[1])
+              .map(([key, value]) => (
+                <RatingBar key={key} label={words(key)} value={value} />
+              ))}
+          </details>
+        )
+      ) : plan === "empty" ? (
         <p>Set up development in Practice to see training and skill ratings.</p>
       ) : plan === "error" ? (
         <p role="status">

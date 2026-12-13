@@ -231,6 +231,10 @@ non-negotiable product decisions:
   visibly rounded radius scale.
 - Every primitive has consistent internal padding. Page gutters and content
   lines must align on phones, laptops, and desktops.
+- A rounded surface has either no border or a complete, uniform outline.
+  Keep rows and tabs flat. Separate adjacent items with one straight neutral
+  hairline. Never wrap a separator around a corner or accent a single edge.
+  Use text, weight or a full-row tint for selection and ownership.
 - Do not use colored left-edge accents, decorative gradients, card shadows,
   pill-shaped ratings, or a generic equal-card dashboard.
 - Statistics remain neutral. Ratings alone use the shared

@@ -377,12 +377,10 @@
   gap: 0;
   padding: 0 10px;
   border-right: 0;
-  border-bottom: 2px solid transparent;
 }
 
 .pregame-step[aria-current="step"] {
   background: transparent;
-  border-bottom-color: var(--interactive);
   box-shadow: none;
 }
 
@@ -422,11 +420,6 @@
     min-height: 34px;
     grid-column: auto;
     border-right: 0;
-    border-bottom: 2px solid transparent;
-  }
-
-  .pregame-step[aria-current="step"] {
-    border-bottom-color: var(--interactive);
   }
 }
 

@@ -26,6 +26,20 @@ hex value such as `#43D8CF`. The phone remembers your choice for this dynasty.
 Dark colors appear lighter to keep text readable. **Reset** brings back
 basketball orange.
 
+To scout your next opponent, tap its name on Home. For any other school,
+open **Menu → Programs**. Search by school, city, conference or arena, then
+tap a school or go straight to **Roster**. **Feed** shows the team's streak,
+recent scoring margins and projected starters. The three records under the
+school name show regular-season wins and losses in Quad 1, 2 and 3. The
+dynasty rates opponents by results and adjusts the cutoffs for home, road
+and neutral games. Quad 1 is toughest. Quad 4 games count in the overall
+record. Tap **Compare** for another school or **Splits** for venue records.
+**Players** opens the roster. **View bio** opens the school, coaching staff
+and past seasons. **Plays** lists events for games with a saved play log.
+Tap a player to see ratings. Player averages cover games with saved box
+scores. **Score only** means the game counts in the team record but has no
+player box score. Back returns to the same list. Scouting never switches teams.
+
 **Roster** separates projected starters, the bench, reserves and unavailable
 players. The lineup uses your saved starting five and minute targets. Tap **OVR**, **MIN**
 or a season statistic to rank the team. Tap the same column to reverse it,

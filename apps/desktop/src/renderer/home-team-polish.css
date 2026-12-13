@@ -118,7 +118,7 @@
 }
 
 .ia-shell .roster-ledger-table tr[data-lineup-group]:not(:first-child) > * {
-  border-top: 2px solid var(--dynasty-rule);
+  border-top: 1px solid var(--dynasty-rule-soft);
 }
 
 .ia-shell .roster-ledger-scroll {

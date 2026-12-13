@@ -7422,6 +7422,7 @@ async function verifyRouteVisualContracts(
   route: string
 ): Promise<void> {
   const result = await evaluate<{
+    partialBorders: string[];
     bodyOverflow: number;
     clippedText: Array<{ selector: string; text: string }>;
     horizontalScrollers: Array<{ overflow: number; selector: string }>;
@@ -7442,6 +7443,7 @@ async function verifyRouteVisualContracts(
         main instanceof HTMLElement
           ? Math.max(0, main.scrollWidth - main.clientWidth)
           : 0;
+      const partialBorders = new Set();
       const tinyText = [];
       const clippedText = [];
       const horizontalScrollers = [];
@@ -7467,6 +7469,19 @@ async function verifyRouteVisualContracts(
           rect.height <= 0
         ) {
           continue;
+        }
+        // A row divider must never bend around the corners of a control.
+        if (element.matches("button, nav, li, article, section, header, aside, div, dl, details, summary, input, select, textarea, [role=tab]") &&
+            [style.borderTopLeftRadius, style.borderTopRightRadius,
+             style.borderBottomLeftRadius, style.borderBottomRightRadius].some(value => parseFloat(value) > 0)) {
+          const edges = ["Top", "Right", "Bottom", "Left"].map(side => {
+            const key = "border" + side;
+            return parseFloat(style[key + "Width"]) > 0 && style[key + "Color"] !== "rgba(0, 0, 0, 0)"
+              ? style[key] : "none";
+          });
+          if (new Set(edges).size > 1) {
+            partialBorders.add(selectorFor(element.parentElement) + " > " + selectorFor(element) + " (" + edges.join(", ") + ")");
+          }
         }
         const horizontalOverflow = element.scrollWidth - element.clientWidth;
         if (
@@ -7523,6 +7538,7 @@ async function verifyRouteVisualContracts(
         }
       }
       return {
+        partialBorders: Array.from(partialBorders).slice(0, 12),
         bodyOverflow,
         clippedText: clippedText.slice(0, 12),
         horizontalScrollers: horizontalScrollers.slice(0, 12),
@@ -7536,6 +7552,11 @@ async function verifyRouteVisualContracts(
       };
     })()`
   );
+  if (result.partialBorders.length > 0) {
+    throw new Error(
+      `${route} has uneven borders on rounded surfaces. Use a flat divider or a uniform outline. ${result.partialBorders.join("; ")}`
+    );
+  }
   if (result.bodyOverflow > 1 || result.mainOverflow > 1) {
     throw new Error(
       `${route} overflows horizontally: page ${result.bodyOverflow}px, main ${result.mainOverflow}px; ${JSON.stringify(result.wideElements)}`

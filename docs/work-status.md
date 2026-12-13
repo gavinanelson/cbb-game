@@ -206,6 +206,173 @@ acceptance manifests. Once storage recovers, check mac-queue status and
 storage, then resume the mobile saved-game start check (LOOP-002) before
 integrating simulation stops, Watch playback, recruiting and history.
 
+### Quadrant records and active team tabs
+
+PAGE-006C and UX-003 IN_REVIEW on b777a00. Gavin clarified the marked
+header. The selected school's regular-season team sheet now supplies Quad 1,
+2 and 3 win–loss records in place of all three scoring-margin ranks.
+The four team tabs and recap selection use color and type weight without
+any orange edge or underline. Changes cover the roster projection, shared
+contract, program header, CSS, tests and phone guide. No migration.
+Earlier screenshots and ranking descriptions below are historical.
+
+- Local preflight under output/scouting. Native dev, contracts, renderer and
+  Electron builds passed along with 185 focused tests, 59 contract tests,
+  typecheck and formatting. Lint passed with existing warnings (quad-*.log).
+- Integrated 667891d with the plus/minus profile and game changes.
+  Renderer build, 190 tests and typecheck passed (quad-*40.log).
+- 4bbd924, queued development Electron on the Alabama save after five
+  games, day 176. Auburn 3–1 showed 0–1, 1–0 and 0–0 at 390 and 340 px.
+  All four tabs had zero bottom border and no underline. Native opening
+  and March checks passed through archive (quad-played.log, quad-native.log).
+  Independent divider_review checked the diff and screenshots without
+  edits or processes. No blockers. See output/scouting/quad-review.json.
+- Integrated History 69103f2. 190 focused tests, typecheck and queued
+  Dashboard, Schedule and History captures passed including opening the
+  saved final. Reviewed the three previews. Separate source-text suite
+  had the same four failures here and on unmodified 69103f2 (Careers,
+  institutional authorization, live game layout, offseason action count).
+  See output/scouting/history39-*.log. No open processes or ports.
+  Next verify quadrant totals and active tabs with the new native projection
+  in the combined phone update. Independent certification remains open.
+
+### Straight dividers and complete controls
+
+UX-003 and PAGE-006C border follow-up IN_REVIEW on b767390, integrating
+phone swipes through f991a9d. Root reproduced the curved lines in earlier
+Android captures and dev Electron on Home, Programs and tabs. Removed the
+blanket radius for every button and the single-edge decorations in renderer
+styles. Added the rule to AGENTS.md, product quality, visual-system-source
+tests and the visual capture fixture. Local preflight in output/scouting.
+
+- Independent divider_review, 6b70c96 plus the local theme changes. No
+  source edits. Queued dev Electron using edges.cjs independent against the
+  saved Alabama dynasty, 390×844 emulation and desktop. See independent-edge.log
+  and edge-independent-*.png. Home, Programs, Auburn Feed and Players
+  have straight dividers. First issue on desktop was square corners on
+  Advance. No partial rounded borders or console errors reported. Process
+  closed, no ports. Root restored the radius on primary actions.
+- Real Alabama save, seed 8675309. Compare prior-edge.log and edge-prior
+  images with confirm-edge.log and edge-confirm images. Queued Electron
+  checked 18 phone layouts and six desktop layouts, including loaded
+  Recruiting and Game Plan. Advance measured 8px after correction. No
+  curved partial borders or page errors reported. Reviewed Feed at five
+  desktop sizes and four emulated scales before that corner fix
+  (matrix-edge.log). Last legacy accent cleanup and stronger fixture
+  comparison of all four sides postdate those captures.
+- 183 focused tests, desktop typecheck and TS formatting passed on b767390
+  (edge-tests3.log, edge-types3.log). Renderer build, Chromium swipe
+  regression and TS lint with baseline warnings passed during development.
+  Dashboard, Schedule and Standings initially passed (edge-fixtures.log).
+  Rerun hit a Vite timeout (edge-fixtures2.log), then mkdtemp ENOENT
+  (edge-fixtures3.log). mac-queue storage exited 1 with /Volumes/CBBWork
+  not mounted. Stopped local runs. No open processes or ports.
+- Storage recovered. Final comparison on 680a5f8 passed for Dashboard,
+  Schedule and Standings with the local Vite startup window extended
+  after a timeout (edge-fixtures4.log, edge-fixtures5.log). Reviewed all
+  three previews. The dev Electron window also timed out on startup
+  (source-edge.log). A longer startup window succeeded. Home, Programs,
+  Auburn Feed, Players, Schedule and desktop routes showed no uneven
+  rounded borders (recheck-edge.log and edge-recheck PNGs).
+- Integrated recruiting update 834209c. The shared contract and renderer
+  built, 185 focused tests, desktop typecheck and the Chromium touch
+  regression passed (latest-*.log). Standard pr:screenshots passed on
+  Dashboard, Recruiting and Schedule including the updated recruiting race
+  (latest-fixtures.log). Reviewed all three. No remaining local processes.
+- Next in the combined Android update check Home, Programs, Auburn
+  tabs and roster swipes, then Back from a saved game recap. Independent
+  certification and physical phone checks remain open. No acceptance
+  manifest for these development checks.
+
+### Public program scouting
+
+PAGE-006C · IN_REVIEW · root, t3/team-program-roster-views from 3ec6290.
+Requested development slice for phone Programs, opponent scouting, roster and
+player drill-down. Keep controlled team management separate. No certification.
+
+- Source bcebf28 integrated main through be9354f. Latest Auburn screenshot
+  direction supersedes the initial six tabs. Feed, Schedule, Plays and Players
+  lead. View bio holds School, Coaches and History. The three national ranks
+  use average scoring margin for 7 days, 30 days and the regular season.
+  Changed program directory and dossier, feed, roster and shared player and
+  game components, navigation, contracts, dynasty read projection, institution
+  lookup, tests and phone guide. No database schema changes.
+- Local development preflight in output/scouting. The original storage
+  refusal cleared on December 13. Native-test.log (out-of-pack test ID),
+  retake.log (JSON macro parse error) and feed-test.log (missing conference
+  record) preserve the initial failures. Corrected the fixture, serialization
+  and season record display, and kept the origin tab on nested Back.
+  Queued cargo test -j2 -p sim-bindings
+  division_one_dynasty_from_auburn_to_selection_and_archive passed including
+  Alabama prg_00000333 against controlled Auburn prg_00000002, unchanged
+  authoritative digest and archived tournament history (retake2.log).
+  Renderer 82 tests in 9 files (next-tests2.log), desktop typecheck, changed
+  TS formatting, Rust fmt and diff checks passed. TS lint with existing warnings.
+  Earlier APK 191690e predates the Feed and is excluded from runtime checks.
+- Android preflight, source bcebf28, signed local APK 0.13.0 SHA-256
+  91242583fe13f4b8b3b337672b9166f2423e7ed249d8cc8d4e14e8767db8df86.
+  build3.log, desktop-build3.log, touch-scout2.log, logcat-scout2.log and
+  screenshots in output/scouting. Scout Android 35 emulator (390×844 and
+  340×760), isolated 2026 Auburn director save. First boot exceeded 120s,
+  second boot succeeded with a longer timeout. Home → SE Louisiana, sorted
+  guards → Jaheim Nyam, School, Coaches, History and nested Schedule Back.
+  Two visible Instant wins (88–60 and 76–66), Programs → Alabama → comparison
+  and splits, then search → SE Louisiana → play pagination, 60–88 recap,
+  score-only 57–88, return to filtered results and roster shortcut. Cold
+  relaunch retained 2–0 and day 168. No game fatal or console errors observed.
+  Emulator closed. Sticky player column was transparent during a horizontal
+  swipe (SEpan.png). Corrected in e2b3afa. Main 0cc5218 merged as 007d641.
+- d2a4cf8 integrates rotation updates through e51c8a8. Renderer 86/86
+  and contracts 59/59 passed, desktop typecheck clean (postmerge.log,
+  contracts-test.log, postmerge-ts.log). Queued dev Electron on isolated
+  Alabama seed 8675309, NODE_ENV development with target/native-dev/index.cjs
+  after a timeout and missing loader in the initial launch. League → Programs
+  → Auburn, keyboard drawer and Escape, reduced motion, empty search and
+  long-name school. After the sticky fix, emulated touches scrolled 104px
+  and 125px with no rating bleed at 390 and 340 (au390, fixedpan,
+  mobile340end, long340, desktop-drawer PNGs). Reviewed Feed with five
+  viewport sizes and four scale factors (exact-*.png, Electron device
+  emulation). Native window height was capped at 1018 and zoomed Playwright
+  captures cropped, so also used exact viewport emulation for the matrix.
+  No document overflow or reported page errors in the successful run.
+  No certification manifests or physical phone checks. Next repeat roster
+  swipe and player Back on the combined Android build and measure the
+  remaining PAGE-006C performance and acceptance flows.
+- Independent verify_programs preflight, source d2a4cf8, ledger 928580c.
+  No tracked edits. Initial setup timed out and missed the loader. Retried
+  mac-queue game with NODE_ENV development and CBB_SIM_BINDINGS_PATH
+  pointing to target/native-dev/index.cjs and the desktop.cjs harness.
+  Isolated Alabama save scout-tXJnzu. Verified Programs → Auburn, Feed,
+  School, Coaches, History, Schedule, Plays empty state, nested opponent,
+  roster shortcut, player profile and filtered return. At 390 and 340 the
+  stats moved 104px and 125px while names stayed fixed. Closing Tahaad
+  Pettiford kept Guards, OVR sort and scroll. Alabama stayed controlled.
+  See output/scouting/verify-{feed,scrolled,narrow-pan,profile,return}.png.
+  No subsequent errors, active processes or ports. No acceptance run IDs.
+  Next repeat on the combined Android build.
+- Integration with 2bb53e6 includes the phone recap changes. The shared
+  navigation, game view and contracts merged cleanly. 112 renderer and
+  59 contract tests passed, desktop types and renderer build passed
+  (after-{tests,contracts,types,renderer}.log). The earlier Dashboard and
+  Standings fixture checks passed (fixtures.log). Prior runtime evidence
+  predates the new recap. On the combined phone build, check that opening
+  an opponent's saved final lands on Game and Back restores that school.
+  Local sessions shut down. No separately published APK.
+- PR #36 integrated e24d74e (#35). Only this ledger conflicted. Retained
+  both handoffs and checked the shared App and live-game changes. All 168
+  focused tests across 16 files passed, as did desktop typecheck, renderer
+  build and whitespace checks (output/scouting/integrate35-*.log). Existing
+  runtime captures predate #35. The combined Android checks above remain open.
+- scouting_review read-only preflight, base 3ec6290 plus working changes.
+  Source inspection of dynasty.rs, live_game.rs, statistics.rs and program
+  detail found a score-only CPU final would open a missing box score. No
+  edits, runs, ports or processes. Projected detailed game IDs and filtered
+  recaps, game logs and player averages accordingly. Review also found a failed
+  standings read could stall roster loading and recap reload lost the school.
+  Used the dynasty summary independently and preserved the school on recap
+  return in App and game-navigation-state. Reviewer ran rg, sed, git diff and
+  git diff --check (clean). Next verify Android and score-only vs detailed finals.
+
 ### Signed plus/minus colors
 
 UX-005 and PAGE-002 follow-up IN_REVIEW on 97fca81. Root owns shared
@@ -1535,7 +1702,7 @@ ledger records execution state and immutable run links; it may not weaken them.
 | PAGE-006 | P1 | TODO | — | — | League-page integration epic. |
 | PAGE-006A | P1 | TODO | — | — | Overview/Scores. |
 | PAGE-006B | P1 | IN_REVIEW | — | [Preflight](#rankings-and-bracketology) | Standings/Rankings. |
-| PAGE-006C | P1 | TODO | — | — | Statistics/Programs. |
+| PAGE-006C | P1 | IN_REVIEW | /root | [Scouting](#public-program-scouting) | Statistics/Programs. |
 | PAGE-006D | P1 | IN_REVIEW | — | [Preflight](#rankings-and-bracketology) | Tournament. |
 | PAGE-007 | P1 | IN_REVIEW | — | [preflight](#dynasty-pace-and-history) | History. |
 | PAGE-008 | P1 | TODO | — | — | Setup/offseason/recovery integration epic. |

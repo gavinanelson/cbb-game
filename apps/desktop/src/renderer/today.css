@@ -156,7 +156,6 @@
 }
 .today :is(.week-list button, .prep-row):enabled:hover {
   background: var(--dynasty-clipboard);
-  border-radius: var(--dynasty-radius-control) !important;
 }
 .ia-shell .today-standings table {
   width: 100%;
@@ -228,4 +227,22 @@
     width: 100%;
     justify-content: center;
   }
+}
+
+.fixture-pair > div:has(.home-scout) {
+  position: relative;
+}
+.ia-shell .today .fixture-pair .home-scout {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: var(--dynasty-info);
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.home-scout::after {
+  content: "";
+  position: absolute;
+  inset: 0;
 }

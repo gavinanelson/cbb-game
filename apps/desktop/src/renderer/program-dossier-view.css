@@ -1,273 +1,451 @@
-.program-dossier {
-  display: grid;
-  gap: 12px;
+.ia-shell .program-dossier {
   min-width: 0;
-  color: var(--text-primary);
+  container-type: inline-size;
+  color: var(--dynasty-chalk);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
 }
-
-.program-dossier__breadcrumb {
+.ia-shell .program-dossier :is(h1, h2, p, dl, dd) {
+  margin: 0;
+}
+.ia-shell
+  .program-dossier
+  :is(
+    p,
+    small,
+    dt,
+    .scout-section-title > span,
+    .scout-team span:not(.team-mark),
+    .scout-coach span,
+    .scout-game > span
+  ) {
+  color: var(--dynasty-chalk-muted);
+  font-size: 14px;
+}
+.ia-shell .program-dossier p {
+  line-height: 1.5;
+  margin-top: 4px;
+}
+.ia-shell .program-dossier button {
+  font: inherit;
+  background: none;
+  color: var(--dynasty-info);
+  padding: 0;
+  border: 0;
+  min-height: 44px;
+  text-align: left;
+  cursor: pointer;
+  border-radius: var(--dynasty-radius-control);
+}
+.ia-shell .program-dossier button:hover {
+  text-decoration: underline;
+}
+.ia-shell .program-dossier :is(h1, h2) {
+  color: inherit;
+  line-height: 1.15;
+  font-weight: 650;
+  letter-spacing: normal;
+  text-transform: none;
+}
+.ia-shell .program-dossier h1 {
+  font-size: clamp(23px, 4cqi, 34px);
+  margin: 4px 0;
+}
+.ia-shell .program-dossier h2 {
+  font-size: 20px;
+}
+.scout-team,
+.scout-coach,
+.scout-section-title,
+.scout-controls,
+.scout-tabs,
+.scout-game button,
+.scout-player {
   display: flex;
-  min-height: 36px;
+  align-items: center;
+  gap: 12px;
+}
+.scout-team {
+  padding: 12px 0 16px;
+}
+.ia-shell .scout-team .scout-mark {
+  width: clamp(52px, 10cqi, 76px);
+  height: auto;
+  aspect-ratio: 1;
+  flex: none;
+}
+.scout-section-title {
+  justify-content: space-between;
+  font-size: 14px;
+}
+.scout-section-title button,
+.scout-section-title > span {
+  flex-shrink: 0;
+}
+.ia-shell .program-dossier .scout-tabs {
+  gap: 0;
+  margin-bottom: 8px;
+}
+.ia-shell .program-dossier .scout-tabs button {
+  flex: 1;
+  min-width: 0;
+  border-radius: 0;
+  padding: 0 2px;
+  text-align: center;
+  color: var(--dynasty-chalk-muted);
+  font-size: clamp(13px, 4cqi, 16px);
+  font-weight: 500;
+  text-decoration: none;
+}
+.ia-shell .program-dossier .scout-tabs button:hover {
+  color: var(--dynasty-chalk);
+}
+.ia-shell .program-dossier .scout-tabs button[aria-current] {
+  color: var(--dynasty-info);
+  font-weight: 750;
+}
+.ia-shell .program-dossier .scout-controls button {
+  padding: 0 12px;
+  text-align: center;
+  color: var(--dynasty-chalk-muted);
+  font-size: 15px;
+}
+.ia-shell .program-dossier .scout-controls button[aria-pressed="true"] {
+  font-weight: 700;
+  color: var(--dynasty-info);
+  background: color-mix(in srgb, var(--dynasty-info) 10%, transparent);
+}
+.scout-summary {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr);
+  gap: 32px;
+}
+.scout-summary > section,
+.scout-roster {
+  min-width: 0;
+}
+.ia-shell .program-dossier .scout-rates {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 20px 0;
+}
+.ia-shell .program-dossier .scout-rates dt {
+  font-size: 13px;
+}
+.scout-rates dd {
+  font-size: 23px;
+  font-weight: 600;
+}
+.scout-facts {
+  max-width: 760px;
+}
+.scout-facts > div {
+  display: flex;
+  gap: 12px;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  color: var(--text-tertiary);
-  border-bottom: 1px solid var(--border-subtle);
-  font-size: 12px;
+  border-bottom: 1px solid var(--dynasty-rule-soft);
+  min-height: 44px;
 }
-
-.program-dossier__breadcrumb button {
-  display: inline-flex;
-  min-height: 32px;
-  align-items: center;
-  gap: 7px;
-  padding: 0 8px;
-  color: var(--text-secondary);
-  background: transparent;
-  border: 1px solid transparent;
-  border-radius: 4px;
-  font: inherit;
+.scout-facts dt {
+  flex-shrink: 0;
 }
-
-.program-dossier__breadcrumb button:hover {
-  color: var(--text-primary);
-  background: var(--surface-hover);
-  border-color: var(--border-subtle);
-}
-
-.program-dossier__identity {
-  display: grid;
-  grid-template-columns: 72px minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 16px;
-  min-width: 0;
-  padding: 18px;
-  background: var(--surface-main);
-  border: 1px solid var(--border-subtle);
-  border-radius: 6px;
-}
-
-.program-dossier__mark {
-  width: 72px;
-  height: 72px;
-  color: var(--dossier-program-secondary);
-  background: var(--surface-secondary);
-  border: 1px solid var(--border-strong);
-  border-radius: 6px;
-}
-
-.program-dossier__identity h1,
-.program-dossier__identity p,
-.program-dossier__resume h2,
-.program-dossier__resume p,
-.program-dossier__facts h2 {
-  margin: 0;
-}
-
-.program-dossier__identity h1 {
-  margin-top: 3px;
-  font: 700 clamp(28px, 3vw, 42px) / 0.98 var(--font-display);
-  letter-spacing: 0.01em;
-}
-
-.program-dossier__identity p {
-  margin-top: 6px;
-  color: var(--text-secondary);
-  font-size: 13px;
-}
-
-.program-dossier__schedule-action {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  white-space: nowrap;
-}
-
-.program-dossier__schedule-action svg {
-  width: 17px;
-  height: 17px;
-}
-
-.program-dossier__coach-strip {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  overflow: hidden;
-  background: var(--surface-secondary);
-  border: 1px solid var(--border-subtle);
-  border-radius: 6px;
-}
-
-.program-dossier__coach-strip > div {
-  display: grid;
-  align-content: center;
-  gap: 4px;
-  min-height: 76px;
-  padding: 11px 14px;
-}
-
-.program-dossier__coach-strip > div + div {
-  border-left: 1px solid var(--border-subtle);
-}
-
-.program-dossier__coach-strip span,
-.program-dossier__coach-strip small,
-.program-dossier__facts dt {
-  color: var(--text-tertiary);
-  font-size: 11px;
-}
-
-.program-dossier__coach-strip span,
-.program-dossier__facts dt {
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-}
-
-.program-dossier__coach-strip strong {
-  font: 700 22px/1 var(--font-data);
-  font-variant-numeric: tabular-nums;
-}
-
-.program-dossier__body {
-  display: grid;
-  grid-template-columns: minmax(0, 1.55fr) minmax(310px, 0.7fr);
-  gap: 12px;
-  min-width: 0;
-}
-
-.program-dossier__resume,
-.program-dossier__facts > section {
-  min-width: 0;
-  background: var(--surface-main);
-  border: 1px solid var(--border-subtle);
-  border-radius: 6px;
-}
-
-.program-dossier__resume > header,
-.program-dossier__facts header {
-  padding: 14px 16px;
-  border-bottom: 1px solid var(--border-subtle);
-}
-
-.program-dossier__resume h2,
-.program-dossier__facts h2 {
-  margin-top: 3px;
-  font: 700 20px/1 var(--font-display);
-}
-
-.program-dossier__resume p {
-  margin-top: 6px;
-  color: var(--text-secondary);
-  font-size: 12px;
-  line-height: 1.4;
-}
-
-.program-dossier__resume table {
-  width: 100%;
-  border-collapse: collapse;
-  font-variant-numeric: tabular-nums;
-}
-
-.program-dossier__resume th,
-.program-dossier__resume td {
-  padding: 12px 14px;
-  border-bottom: 1px solid var(--border-subtle);
+.scout-facts dd {
+  font-size: 15px;
   text-align: right;
 }
-
-.program-dossier__resume th {
-  color: var(--text-tertiary);
-  background: var(--surface-secondary);
-  font-size: 11px;
-  letter-spacing: 0.06em;
+.ia-shell .program-dossier .scout-facts + h2 {
+  margin-top: 24px;
 }
-
-.program-dossier__resume td {
-  color: var(--text-primary);
-  font: 700 14px/1 var(--font-data);
+.scout-facts .rating-badge small,
+.scout-roster td .rating-badge small {
+  display: none;
 }
-
-.program-dossier__empty {
-  display: grid;
-  gap: 6px;
-  min-height: 140px;
-  align-content: center;
-  padding: 18px;
-  color: var(--text-secondary);
+.scout-roster .scout-scroll {
+  overflow: auto;
+  overscroll-behavior-inline: contain;
 }
-
-.program-dossier__empty strong {
-  color: var(--text-primary);
+.scout-roster table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: right;
+  font-size: 15px;
 }
-
-.program-dossier__facts {
-  display: grid;
-  align-content: start;
-  gap: 12px;
+.scout-roster :is(th, td) {
+  min-width: 52px;
+  padding: 0 4px;
+  border-bottom: 1px solid var(--dynasty-rule-soft);
+  white-space: nowrap;
 }
-
-.program-dossier__facts dl {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  margin: 0;
+.scout-roster :is(th, td):first-child {
+  text-align: left;
+  min-width: 178px;
+  white-space: normal;
+  padding-left: 0;
 }
-
-.program-dossier__facts dl > div {
-  display: grid;
-  gap: 5px;
-  min-width: 0;
-  padding: 11px 13px;
-  border-bottom: 1px solid var(--border-subtle);
-}
-
-.program-dossier__facts dl > div:nth-child(even) {
-  border-left: 1px solid var(--border-subtle);
-}
-
-.program-dossier__facts dd {
-  overflow-wrap: anywhere;
-  margin: 0;
-  color: var(--text-primary);
+.scout-roster th {
+  height: 36px;
+  color: var(--dynasty-chalk-muted);
   font-size: 13px;
-  font-weight: 650;
+  font-weight: 500;
 }
-
-.program-dossier__polls dd {
-  font-family: var(--font-data);
-  font-variant-numeric: tabular-nums;
+.ia-shell .program-dossier .scout-roster th button {
+  min-width: 44px;
+  color: inherit;
+  text-align: inherit;
 }
-
-@media (max-width: 900px) {
-  .program-dossier__body {
+.ia-shell .program-dossier .scout-player {
+  color: inherit;
+  gap: 8px;
+  width: 100%;
+  padding: 8px 0;
+}
+.scout-player .character-avatar {
+  width: 36px;
+  height: 40px;
+  flex: none;
+}
+.ia-shell .scout-player :is(strong, small),
+.scout-game small {
+  display: block;
+  line-height: 1.4;
+}
+.ia-shell .program-dossier .scout-player small {
+  font-size: 12px;
+}
+.scout-game {
+  display: grid;
+  grid-template-columns: 64px 1fr auto;
+  gap: 12px;
+  align-items: center;
+  min-height: 58px;
+  border-bottom: 1px solid var(--dynasty-rule-soft);
+}
+.scout-game .team-mark {
+  width: 32px;
+  height: 32px;
+  flex: none;
+}
+.scout-game.is-user-affiliated,
+.scout-team.is-user-affiliated {
+  background: color-mix(in srgb, var(--dynasty-info) 10%, transparent);
+}
+.ia-shell .program-dossier .scout-game button:first-of-type {
+  color: inherit;
+}
+@container (max-width:760px) {
+  .scout-summary {
     grid-template-columns: 1fr;
+    gap: 16px;
+  }
+  .scout-controls {
+    gap: 0;
+    justify-content: space-between;
+  }
+  .ia-shell .program-dossier .scout-controls button {
+    padding: 0 6px;
+    font-size: 14px;
+  }
+  .scout-game {
+    grid-template-columns: 48px minmax(0, 1fr) auto;
+    gap: 8px;
+    font-size: 14px;
+  }
+  .scout-section-title {
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+  .scout-game .team-mark {
+    width: 24px;
+    height: 24px;
+  }
+  .scout-game button {
+    gap: 6px;
+  }
+  .ia-shell .program-dossier h2 {
+    font-size: 18px;
+  }
+  .ia-shell .program-dossier .scout-roster :is(td, th) {
+    padding: 0 4px;
+  }
+  .ia-shell .program-dossier .scout-roster :is(td, th):first-child {
+    position: sticky;
+    left: 0;
+    z-index: 1;
+    padding-left: 0;
+    min-width: clamp(154px, calc(100cqi - 156px), 225px);
+  }
+  /* Cover moving stats even when the shared table theme clears cell fills. */
+  .ia-shell .program-dossier .scout-roster td:first-child {
+    background: var(--dynasty-film-room) !important;
+  }
+  .ia-shell .program-dossier .scout-roster th:first-child {
+    background: var(--dynasty-clipboard) !important;
   }
 }
 
-@media (max-width: 700px) {
-  .program-dossier__identity {
-    grid-template-columns: 56px minmax(0, 1fr);
-  }
-
-  .program-dossier__mark {
-    width: 56px;
-    height: 56px;
-  }
-
-  .program-dossier__schedule-action {
-    grid-column: 1 / -1;
-    justify-content: center;
-  }
-
-  .program-dossier__coach-strip {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .program-dossier__coach-strip > div:nth-child(3) {
-    border-left: 0;
-    border-top: 1px solid var(--border-subtle);
-  }
-
-  .program-dossier__coach-strip > div:nth-child(4) {
-    border-top: 1px solid var(--border-subtle);
-  }
+/* The program header and all four feed destinations share one baseline. */
+.ia-shell .program-dossier .scout-season {
+  color: var(--dynasty-film-room);
+  background: var(--dynasty-info);
+  font-weight: 700;
+  padding-inline: 16px;
+  text-align: center;
+  border-radius: var(--dynasty-radius-control);
+}
+.ia-shell .scout-team .scout-mark {
+  width: clamp(62px, 16cqi, 84px);
+}
+.ia-shell .program-dossier .scout-bio {
+  font-weight: 650;
+  font-size: 14px;
+}
+.scout-team {
+  padding-bottom: 4px;
+}
+.scout-quadrants {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  padding: 6px 0 12px;
+  text-align: center;
+}
+.ia-shell .program-dossier .scout-quadrants dt {
+  font-size: 13px;
+  font-weight: 500;
+}
+.scout-quadrants dd {
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+.scout-overview {
+  margin-top: 20px;
+}
+.ia-shell .team-feed :is(.scout-section-title h2, h3, .feed-margins h2) {
+  color: var(--dynasty-chalk-muted);
+  font-size: 16px;
+}
+.team-feed h3 {
+  text-align: center;
+  margin: 12px 0 4px;
+}
+.feed-line {
+  display: flex;
+  text-align: center;
+  justify-content: space-evenly;
+  gap: 4px;
+}
+.feed-line div {
+  min-width: 0;
+  flex: 1;
+}
+.ia-shell .program-dossier .feed-line dt {
+  font-size: 12px;
+}
+.feed-line dd {
+  font-size: clamp(16px, 4.5cqi, 20px);
+  font-weight: 700;
+}
+.feed-line dd + dd {
+  font-size: 13px;
+  color: var(--dynasty-info);
+}
+.ia-shell .program-dossier .team-feed p {
+  font-size: 12px;
+  text-align: center;
+  margin-block: 8px;
+}
+.ia-shell .program-dossier .team-feed .feed-splits {
+  display: block;
+  border-radius: var(--dynasty-radius-control);
+  width: 100%;
+  margin: 14px 0;
+  text-align: center;
+  background: var(--dynasty-info);
+  color: var(--dynasty-film-room);
+  font-weight: 700;
+}
+.team-feed select {
+  width: 100%;
+  max-width: 100%;
+  min-height: 44px;
+  margin: 8px 0;
+  font: inherit;
+  color: inherit;
+  background: var(--surface-secondary);
+  border: 1px solid var(--dynasty-rule-soft);
+  border-radius: var(--dynasty-radius-control);
+}
+.feed-bars {
+  display: grid;
+  grid-template-columns: repeat(9, minmax(0, 1fr));
+  gap: 4px;
+  text-align: center;
+  margin-top: 12px;
+}
+.feed-bars strong,
+.ia-shell .program-dossier .feed-bars small {
+  display: block;
+  font-size: clamp(10px, 3cqi, 12px);
+  color: var(--dynasty-chalk-muted);
+}
+.feed-bar {
+  position: relative;
+  height: 128px;
+  margin-bottom: 6px;
+}
+.feed-bar b,
+.feed-bar i {
+  position: absolute;
+  left: 0;
+  width: 100%;
+}
+.feed-bar b {
+  font-size: 12px;
+}
+.feed-bar i {
+  background: var(--dynasty-info);
+  border-radius: 4px;
+}
+.feed-margins {
+  border-block: 1px solid var(--dynasty-rule-soft);
+  margin-block: 12px;
+  padding-block: 12px;
+}
+.feed-result,
+.feed-play {
+  display: grid;
+  align-items: center;
+  gap: 8px;
+  border-bottom: 1px solid var(--dynasty-rule-soft);
+  padding: 8px 0;
+  font-size: 14px;
+}
+.feed-result {
+  grid-template-columns: 1fr auto minmax(66px, auto);
+  text-align: center;
+}
+.feed-result .team-mark {
+  width: 36px;
+  height: 36px;
+  flex: none;
+  justify-self: center;
+}
+.ia-shell .program-dossier .feed-result button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  text-align: left;
+  font-weight: 600;
+}
+.ia-shell .program-dossier .feed-result small {
+  display: block;
+  font-size: 12px;
+}
+.feed-play {
+  grid-template-columns: 80px 1fr;
+}
+.feed-play span {
+  color: var(--dynasty-chalk-muted);
 }
