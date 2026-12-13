@@ -530,3 +530,187 @@
     grid-template-columns: 1fr;
   }
 }
+
+.ia-shell .rotation-workspace [hidden] {
+  display: none !important;
+}
+.ia-shell .rotation-workspace .rp-recommend {
+  color: var(--dynasty-info);
+}
+@media (max-width: 700px), (pointer: coarse) and (max-width: 1100px) {
+  .ia-shell .rotation-workspace {
+    --dynasty-game-plan: var(--phone-action);
+    --dynasty-game-plan-hover: var(--phone-action);
+    padding-bottom: 32px;
+  }
+  .ia-shell
+    .rotation-workspace
+    :is(button, select, input:not([type="checkbox"])),
+  .ia-shell .rotation-workspace .rp-editor fieldset label,
+  .rp-auto {
+    min-height: 44px;
+    font-size: 14px;
+  }
+  .ia-shell .rotation-workspace button.rp-primary:enabled {
+    color: #111 !important;
+  }
+  .ia-shell .rotation-workspace .rp-toolbar {
+    display: grid;
+    position: sticky;
+    top: 0;
+    padding: 0 0 8px;
+    gap: 6px;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .rp-toolbar nav,
+  .rp-actions {
+    justify-content: space-between;
+    gap: 4px;
+  }
+  .ia-shell .rotation-workspace .rp-toolbar nav button {
+    padding-inline: 5px;
+    flex: 1 0 auto;
+  }
+  .rp-actions b {
+    font-size: 16px;
+    margin-right: auto;
+  }
+  .rp-actions span,
+  .rp-track,
+  .rp-delta {
+    display: none;
+  }
+  .ia-shell .rotation-workspace .rp-actions button {
+    padding-inline: 8px;
+  }
+  .rp-feedback {
+    gap: 3px 8px;
+    padding: 10px 0;
+    line-height: 1.35;
+  }
+  .ia-shell .rotation-workspace .rp-starter-toggle {
+    padding: 0;
+    width: 100%;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 17px;
+    background: none;
+    border-radius: 0;
+    border-bottom: 1px solid var(--dynasty-rule-soft);
+  }
+  .rp-starter-toggle span {
+    color: var(--phone-action);
+    font-size: 14px;
+  }
+  .rp-starters {
+    grid-template-columns: 1fr;
+    gap: 6px;
+    padding: 8px 0;
+  }
+  .rp-starters label {
+    grid-template-columns: 32px minmax(0, 1fr);
+    align-items: center;
+  }
+  .rp-body {
+    grid-template-columns: minmax(0, 1fr);
+    padding-top: 4px;
+  }
+  .rp-right {
+    border: 0;
+    padding: 0;
+  }
+  .rp-ledger li {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 4px;
+    padding: 6px 0;
+  }
+  .ia-shell .rotation-workspace .rp-ledger h3 {
+    padding-inline: 0;
+    color: var(--dynasty-chalk-muted);
+  }
+  .rp-step {
+    grid-column: 2;
+    grid-row: 1;
+    grid-template-columns: 44px 44px 44px;
+  }
+  .ia-shell .rotation-workspace .rp-step input {
+    font-size: 16px;
+  }
+  .ia-shell .rotation-workspace .rp-identity {
+    font-size: 15px;
+    gap: 6px;
+    white-space: normal;
+    line-height: 1.25;
+  }
+  .ia-shell .rotation-workspace .rp-identity .rating-badge {
+    flex: 0 0 30px;
+    display: grid;
+    justify-items: center;
+    gap: 1px;
+    white-space: nowrap;
+    overflow-wrap: normal;
+  }
+  .ia-shell .rotation-workspace .rp-identity .rating-badge small {
+    font-size: 10px;
+  }
+  .ia-shell .rotation-workspace .rp-step :is(input, button) {
+    height: 44px;
+    min-height: 44px;
+  }
+  .ia-shell .rotation-workspace :is(select, input:not([type="checkbox"])) {
+    min-height: 44px;
+    font-size: 16px;
+  }
+  .rp-meta {
+    display: block;
+    font-weight: 400;
+    margin-top: 3px;
+  }
+  .rp-player-detail {
+    grid-column: 1/-1;
+    display: grid;
+    gap: 8px;
+    padding: 0 8px 6px;
+  }
+  .rp-player-detail label {
+    display: grid;
+    gap: 6px;
+    font-size: 13px;
+  }
+  .rp-editor fieldset {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+  .rp-editor fieldset label {
+    border-bottom: 1px solid var(--dynasty-rule-soft);
+  }
+  .rp-inspector label {
+    margin: 8px 0;
+  }
+  .rp-fives > div {
+    grid-template-columns: 1fr;
+    gap: 5px;
+  }
+  .rp-fives span {
+    display: flex;
+    gap: 12px;
+  }
+  .rp-fives small {
+    width: 24px;
+  }
+  .rp-group .rp-row {
+    gap: 6px;
+  }
+  .rp-group .rp-row > * {
+    min-width: 0;
+  }
+  .rotation-results__scroll th:first-child {
+    position: sticky;
+    left: 0;
+    background: var(--phone-ink);
+    white-space: normal;
+    min-width: 115px;
+    max-width: 135px;
+  }
+}

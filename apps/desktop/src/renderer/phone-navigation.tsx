@@ -85,6 +85,14 @@ export function usePhoneBack(
         );
         return;
       }
+      const cancelGroup = document.querySelector<HTMLButtonElement>(
+        ".rp-editor button[type=button]"
+      );
+      if (cancelGroup) {
+        event.preventDefault();
+        cancelGroup.click();
+        return;
+      }
       const prospect = document.querySelector<HTMLButtonElement>(
         "[data-prospect-back]"
       );
@@ -115,7 +123,7 @@ const destinations = [
   ["week-dashboard", "Home"],
   ["schedule", "Schedule"],
   ["my-team", "Roster"],
-  ["rotation", "Minutes"],
+  ["rotation", "Rotation"],
   ["game-plan", "Game plan"],
   ["recruiting", "Recruiting"],
   ["inbox-news", "Inbox"]

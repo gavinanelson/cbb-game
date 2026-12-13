@@ -246,8 +246,36 @@ function compatiblePositionsFor(
   return ROTATION_POSITION_ORDER.filter((position) => positions.has(position));
 }
 
+// Auto-set uses the same position graph with optional supply and increasing
+// workload costs. Manual projections require every requested minute exactly.
+export interface RotationCosts {
+  minute: (id: string, minute: number) => number;
+  position: (id: string, position: RotationPosition) => number;
+}
+
+export function optimizePositionFlow(
+  players: ProgramRosterView["players"],
+  capacity: (player: ProgramRosterView["players"][number]) => number,
+  costs: RotationCosts,
+  positionMinutes: 1 | 40
+) {
+  return solvePositionFlow(
+    players.map((p) => ({
+      id: p.id,
+      requestedMinutes: capacity(p),
+      primaryPosition: p.primaryPosition,
+      compatiblePositions: compatiblePositionsFor(p),
+      currentMinutes: new Map()
+    })),
+    costs,
+    positionMinutes
+  );
+}
+
 function solvePositionFlow(
-  players: ReadonlyArray<NormalizedPlayer>
+  players: ReadonlyArray<NormalizedPlayer>,
+  costs?: RotationCosts,
+  positionMinutes = ROTATION_POSITION_MINUTES
 ): RotationProjectionResult {
   const source = 0;
   const firstPlayerNode = 1;
@@ -262,7 +290,19 @@ function solvePositionFlow(
 
   for (const [playerIndex, player] of players.entries()) {
     const playerNode = firstPlayerNode + playerIndex;
-    addFlowEdge(graph, source, playerNode, player.requestedMinutes, 0);
+    if (costs) {
+      for (let minute = 1; minute <= player.requestedMinutes; minute++) {
+        addFlowEdge(
+          graph,
+          source,
+          playerNode,
+          1,
+          costs.minute(player.id, minute)
+        );
+      }
+    } else {
+      addFlowEdge(graph, source, playerNode, player.requestedMinutes, 0);
+    }
     const playerEdges: PositionFlowEdges[] = [];
 
     for (const position of player.compatiblePositions) {
@@ -285,7 +325,8 @@ function solvePositionFlow(
           playerNode,
           positionNode,
           player.requestedMinutes,
-          extraMinuteCost(player, position)
+          costs?.position(player.id, position) ??
+            extraMinuteCost(player, position)
         )
       );
       playerEdges.push({ position, edges });
@@ -298,18 +339,14 @@ function solvePositionFlow(
     const positionNode = firstPositionNode + positionIndex;
     positionSinkEdges.set(
       position,
-      addFlowEdge(graph, positionNode, sink, ROTATION_POSITION_MINUTES, 0)
+      addFlowEdge(graph, positionNode, sink, positionMinutes, 0)
     );
   }
 
-  const allocatedTotal = minCostMaxFlow(
-    graph,
-    source,
-    sink,
-    ROTATION_TOTAL_MINUTES
-  );
+  const requiredTotal = positionMinutes * ROTATION_POSITION_ORDER.length;
+  const allocatedTotal = minCostMaxFlow(graph, source, sink, requiredTotal);
 
-  if (allocatedTotal !== ROTATION_TOTAL_MINUTES) {
+  if (allocatedTotal !== requiredTotal) {
     const unmetPositions = ROTATION_POSITION_ORDER.flatMap((position) => {
       const edge = positionSinkEdges.get(position);
       return edge !== undefined && edge.capacity > 0
@@ -318,9 +355,8 @@ function solvePositionFlow(
     });
     return projectionError({
       code: "infeasible-position-coverage",
-      message:
-        "The requested player totals cannot cover 40 minutes at every position.",
-      requestedTotal: ROTATION_TOTAL_MINUTES,
+      message: `The requested player totals cannot cover ${positionMinutes} minutes at every position.`,
+      requestedTotal: requiredTotal,
       allocatedTotal,
       unmetPositions
     });
@@ -342,7 +378,8 @@ function solvePositionFlow(
       (sum, item) => sum + item.minutes,
       0
     );
-    if (assignedMinutes !== player.requestedMinutes) {
+    if (costs && !assignedMinutes) continue;
+    if (!costs && assignedMinutes !== player.requestedMinutes) {
       return projectionError({
         code: "infeasible-position-coverage",
         message: `Unable to assign all requested minutes for player "${player.id}".`,

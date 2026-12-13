@@ -98,7 +98,7 @@ ledger records execution state and immutable run links; it may not weaken them.
 | LOOP-008 | P0 | TODO | — | — | Canonical game navigation. |
 | LOOP-009A | P0 | IN_REVIEW | /root | pending | Verify pause, resume and calendar stops across seasons. |
 | LOOP-009 | P0 | IN_REVIEW | /root | pending | Verify season review, rollover and archived results after restart. |
-| SYS-ROT | P1 | IN_REVIEW | /root | pending | Saved starters, minute targets and group preferences exercised in three modes. Formal evidence pending. |
+| SYS-ROT | P1 | IN_REVIEW | /root | pending | Auto-set and mobile coaching integrated. Independent and packaged evidence pending. |
 | SYS-STRAT | P1 | TODO | — | — | — |
 | SYS-PRACT | P1 | TODO | — | — | — |
 | SYS-DEV | P1 | TODO | — | — | Integration epic; child evidence required. |
@@ -133,7 +133,7 @@ ledger records execution state and immutable run links; it may not weaken them.
 | PAGE-001 | P1 | TODO | — | — | Home/Inbox. |
 | PAGE-002 | P1 | TODO | — | — | Pregame/Gamecast/recap. |
 | PAGE-003 | P1 | TODO | — | — | Team-page integration epic. |
-| PAGE-003A | P1 | IN_REVIEW | /root | pending | Rotation workspace preflight below. My Team and full matrix remain open. |
+| PAGE-003A | P1 | IN_REVIEW | /root | pending | Phone rotation editor and group controls in preflight. Full visual review pending. |
 | PAGE-003B | P1 | TODO | — | — | Strategy/Game Plan/Schemes. |
 | PAGE-003C | P1 | TODO | — | — | Practice/Development. |
 | PAGE-004 | P1 | TODO | — | — | Recruiting. |

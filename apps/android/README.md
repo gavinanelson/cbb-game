@@ -17,15 +17,30 @@ score. Watch and Live coach advance in steps. Finish the session before
 switching devices.
 
 **Roster** separates projected starters, the bench, reserves and unavailable
-players. The lineup uses saved minutes at each position. Tap **OVR**, **MIN**
+players. The lineup uses your saved starting five and minute targets. Tap **OVR**, **MIN**
 or a season statistic to rank the team. Tap the same column to reverse it,
 or **Show lineup** to restore the groups. MIN is the rotation plan. The
 other statistics use recorded games. Tap a player for their profile.
 
-**Edit minutes** shows the saved groups while you make changes. Tap a name
-with a chevron to swap assignments with a compatible teammate. Plus and minus
-redistribute individual minutes automatically. Use **Undo** or **Save**
-before leaving the page.
+**Edit rotation** opens the same plan as **Menu → Rotation**. Tap **Auto-set**
+to draft five starters and 200 minutes. It uses eligible positions, ratings,
+stamina, fatigue, workload and the current limits for restricted players.
+It keeps your groups. A first draft suggests a closing five and, when two
+eligible guards cover 40 minutes, a ball-handler group.
+
+- **Minutes** lets you change starters, tap a player to swap roles with a
+  compatible teammate, or edit a target with the number or plus and minus.
+  Auto-balance transfers minutes to or from teammates. Turn it off to assign
+  them manually.
+- **Groups** lets you choose two to five players, a priority and a preference.
+  Play together can include a shared minute goal. Keep apart staggers rest.
+  You can also limit overlap, keep one on the court or choose who closes.
+- **Fives** shows projected lineups. **Results** compares actual combinations
+  in completed regular-season games.
+
+Use **Undo** to reverse a change or **Save → Commit rotation** to keep it.
+The game adjusts substitutions for fouls, fatigue and the score. Targets and
+group instructions are preferences, so actual minutes can vary.
 
 **Recruiting** opens your targets. Open **Class** to find another recruit
 by name, region, rank or playing style. Narrow the list by position or pool.

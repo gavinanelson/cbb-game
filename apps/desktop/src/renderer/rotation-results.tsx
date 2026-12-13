@@ -255,8 +255,8 @@ export function RotationResults({ roster }: { roster: ProgramRosterView }) {
         </>
       ) : (
         <p>
-          Save a group on the Plan tab to track it here, or choose Pairs to
-          compare teammates.
+          Save a group in Rotation to track it here, or choose Pairs to compare
+          teammates.
         </p>
       )}
     </section>

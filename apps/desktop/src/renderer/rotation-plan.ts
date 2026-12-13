@@ -18,6 +18,7 @@ export type Position = Player["primaryPosition"];
 export type Plan = {
   minutes: Record<string, number>;
   coaching: RotationCoaching;
+  assignments?: RotationRoster["assignments"];
 };
 export const positionLabel: Record<Position, string> = {
   pointGuard: "PG",
