@@ -131,7 +131,11 @@ import { ConferenceMark, ProgramMark } from "./program-mark.js";
 import "./program-overview-view.css";
 import { type PregamePlanState } from "./pregame-funnel.js";
 import { type ProgramsOperationsCommand } from "./programs-operations-view.js";
-import { initialProgress, simulateSeason } from "./simulate-season.js";
+import {
+  initialProgress,
+  simulateSeason,
+  type SimulationPlan
+} from "./simulate-season.js";
 import {
   SeasonSimulationDialog,
   type SeasonRun
@@ -4926,6 +4930,7 @@ export function App({
     if (
       state.route === "live-game" &&
       (liveGameRuntime.analytics ||
+        liveGameRuntime.analyticsRequest ||
         (gameSourceRoute && previewGameId && !liveGameRuntime.session)) &&
       (!liveGameRuntime.session || liveGameRuntime.session.persisted)
     ) {
@@ -5079,7 +5084,9 @@ export function App({
     loaded: new Set(),
     inFlight: new Set()
   });
+  const archivedSeasonRequest = useRef(0);
   function resetLoadedSlices(token: number, keepProgramsForSeasonId?: string) {
+    archivedSeasonRequest.current++;
     const previousProgramsSeason = loadedSlices.current.programsSeasonId;
     loadedSlices.current = {
       token,
@@ -5675,6 +5682,7 @@ export function App({
   async function selectArchivedSeason(seasonId: string): Promise<void> {
     const api = desktopApi();
     if (api === undefined) return;
+    const token = ++archivedSeasonRequest.current;
     setDynastyRuntime((current) => ({
       ...current,
       message: "Loading the selected archived season…"
@@ -5685,6 +5693,7 @@ export function App({
         requestId: nextRequestId("postseason-history-season"),
         seasonId
       });
+      if (archivedSeasonRequest.current !== token) return;
       setDynastyRuntime((current) => ({
         ...current,
         status: "ready",
@@ -5695,6 +5704,7 @@ export function App({
         message: `Archived season ${result.selectedSeason?.seasonYear ?? seasonId} loaded.`
       }));
     } catch (error) {
+      if (archivedSeasonRequest.current !== token) return;
       setDynastyRuntime((current) => ({
         ...current,
         status: "error",
@@ -5706,7 +5716,7 @@ export function App({
     }
   }
 
-  function requestSeasonSimulation(): void {
+  function requestSeasonSimulation(gameId?: string): void {
     const dashboard = dynastyRuntime.dashboard;
     if (
       !dashboard ||
@@ -5715,6 +5725,7 @@ export function App({
     )
       return;
     setSeasonRun({
+      ...(gameId ? { gameId } : {}),
       team: dashboard.program.displayName,
       year: dashboard.summary.seasonYear,
       phase: "confirm",
@@ -5722,7 +5733,7 @@ export function App({
     });
   }
 
-  async function runSeasonSimulation(): Promise<void> {
+  async function runSeasonSimulation(plan: SimulationPlan): Promise<void> {
     const api = desktopApi();
     const dashboard = dynastyRuntime.dashboard;
     if (
@@ -5754,7 +5765,8 @@ export function App({
           progress = next;
           setSeasonRun((current) => current && { ...current, progress: next });
         },
-        () => pauseSeason.current
+        () => pauseSeason.current,
+        plan
       );
       if (!(await hydrateDynasty()))
         throw new Error("Reload the saved season before continuing.");
@@ -6073,9 +6085,19 @@ export function App({
     if (api === undefined || typeof api.loadLeagueMemoryPage !== "function") {
       throw new Error("League history pages are unavailable in this build.");
     }
+    // History can be the first consumer of the scores index on a new save.
+    // Wait for the native revision before looking up even a cached first page.
+    let authority = dynastyRuntime.leagueMemory;
+    if (state.route === "history" && !input.cursor && api.syncLeagueMemory) {
+      const result = await api.syncLeagueMemory({
+        contractVersion: CONTRACT_VERSION,
+        requestId: nextRequestId("history-finals")
+      });
+      authority = result.authority;
+    }
     const cacheKey = [
-      dynastyRuntime.leagueMemory?.revision ?? 0,
-      dynastyRuntime.leagueMemory?.authoritativeDigest ?? "no-authority",
+      authority?.revision ?? 0,
+      authority?.authoritativeDigest ?? "no-authority",
       input.seasonId,
       input.kind ?? "all",
       input.cursor ?? "first"
@@ -6256,7 +6278,9 @@ export function App({
     }
   }
 
-  async function advanceAuthoritativeLiveGame(): Promise<void> {
+  async function advanceAuthoritativeLiveGame(
+    watchBatches: 1 | 4 = 4
+  ): Promise<void> {
     const api = desktopApi();
     const session = liveGameRuntime.session;
     if (api === undefined || session === undefined) {
@@ -6268,7 +6292,7 @@ export function App({
       status: "busy",
       message:
         session.mode === "watch"
-          ? "Revealing the next deterministic segment…"
+          ? "Following the action…"
           : "Advancing to the next declared checkpoint…"
     }));
     try {
@@ -6277,7 +6301,7 @@ export function App({
         requestId: nextRequestId("live-advance"),
         sessionId: session.sessionId,
         expectedSnapshotDigest: session.snapshotDigest,
-        checkpointBatches: session.mode === "watch" ? 4 : 1
+        checkpointBatches: session.mode === "watch" ? watchBatches : 1
       });
       setLiveGameRuntime((current) => ({
         ...current,
@@ -6534,6 +6558,7 @@ export function App({
     if (!claimLiveGameAction(liveGameActionInFlight)) return;
     try {
       if (session === undefined) {
+        gameAnalyticsRequestToken.current++;
         setLiveGameRuntime((current) => ({
           status: "idle",
           mode: current.mode,
@@ -7410,7 +7435,20 @@ export function App({
               (current) => current && { ...current, phase: "pausing" }
             );
           }}
-          onConfirm={() => void runSeasonSimulation()}
+          games={dynastyRuntime.dashboard?.upcomingGames ?? []}
+          onGame={(id) => {
+            setSeasonRun(undefined);
+            openUpcomingGame(id);
+          }}
+          onResult={(id) => {
+            setSeasonRun(undefined);
+            void openGameAnalytics(id);
+          }}
+          onRecruiting={() => {
+            setSeasonRun(undefined);
+            dispatch({ type: "navigate", route: "recruiting" });
+          }}
+          onConfirm={(plan) => void runSeasonSimulation(plan)}
         />
       )}
       <a className="skip-link" href="#main-workspace">
@@ -7795,11 +7833,15 @@ export function App({
                       title:
                         liveGameRuntime.mode === "watch"
                           ? "Watch"
-                          : "Live Coach",
+                          : liveGameRuntime.mode === "instant"
+                            ? "Instant"
+                            : "Live Coach",
                       description:
                         liveGameRuntime.mode === "watch"
-                          ? "Reveal the next segment or simulate to the final."
-                          : "Advance to a checkpoint to adjust your lineup, coverage or tempo."
+                          ? "Play at your pace, step through segments or simulate to the final."
+                          : liveGameRuntime.mode === "instant"
+                            ? "Your box score opens when the final is saved."
+                            : "Advance to a checkpoint to adjust your lineup, coverage or tempo."
                     }
                   : state.route === "new-dynasty" &&
                       dynastyRuntime.status === "needs-control"
@@ -8378,6 +8420,15 @@ export function App({
                               liveGameRuntime.analyticsRequest?.seasonId
                             )
                         })}
+                    {...(runtimeIsReady &&
+                    !resumable &&
+                    !offseasonReview &&
+                    !playableLiveGameId &&
+                    dynastyRuntime.dashboard?.upcomingGames.some(
+                      (g) => g.gameId === previewGame?.gameId
+                    )
+                      ? { onSimToGame: requestSeasonSimulation }
+                      : {})}
                     onStart={startAuthoritativeLiveGame}
                     onSubstitute={substituteAuthoritativePlayers}
                     previewGame={previewGame}
@@ -8620,6 +8671,7 @@ export function App({
                     />
                   ) : (
                     <HistoryView
+                      onLoadPage={loadLeagueMemoryPage}
                       dashboard={dynastyRuntime.dashboard}
                       {...(dynastyRuntime.historyIndex === undefined
                         ? {}

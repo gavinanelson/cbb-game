@@ -13,8 +13,13 @@ and export any dynasty you want to keep first.
 
 Home shows the next opponent. Tap **Advance to next game**, then **Choose
 how to play**. Pick **Instant** and **Start Instant** for a final and box
-score. Watch and Live coach advance in steps. Finish the session before
-switching devices.
+score. In **Watch**, tap **Play** and choose 1×, 2×, 4× or 8×. Playback
+pauses in the last two minutes of regulation or overtime when the
+margin is six or less. Tap **Play** again to continue or take one possession
+at a time. You can also reveal a segment manually or simulate to the final.
+Live coach stops at coaching decisions. Finish the session before switching
+devices. In a final box score, expand the winning team's headline to see
+lead changes, the top scorer and any highlighted stretch of baskets.
 
 In **Menu → Settings → Game**, tap an **Accent color** or enter a six-digit
 hex value such as `#43D8CF`. The phone remembers your choice for this dynasty.
@@ -87,7 +92,21 @@ on this device.
 When **Advance to next game** crosses the reset with points you can spend
 or decisions due, choose **Review recruiting** to stay on the same day or
 **Advance anyway** to continue. Games in the same recruiting week need no
-extra confirmation. **Sim season** skips these weekly reminders.
+extra confirmation. From Home, tap **Menu → Sim season** to simulate one game, five games,
+through the next loss, to the postseason, to a scheduled tipoff or to season
+review. **Pause for recruiting** checks deadlines before advancing. Leave
+it off to skip reminders and let unspent points expire. From Schedule, open
+a future matchup and tap **Sim to this game** to start with that opponent
+selected. Review the stopping point before tapping **Start simulation**.
+The selected game waits at tipoff. Pick **Choose how to play** to open it.
+
+**History** has **My Program** and **National** views. Choose **Games**,
+search the loaded results or use **Within 5** for close finishes. Tap one of
+your scores for the recap. National lists regular-season finals, with
+score-only rows for other programs. **Awards** shows trophies and season honors.
+**Records** shows program results and national title leaders across saved
+seasons. Choose a year to revisit it. In **Tournament**, the published
+field shows your selection result and the opening matchup when known.
 
 **Recruiting** opens **Targets**. Check next year's openings, position needs
 and available NIL. A new cycle starts with a short, editable list covering
@@ -126,6 +145,9 @@ each position at two price levels and a few national leaders.
 6. During the season, advance the calendar. In the offseason use **Advance
    recruiting week** when available. Open **Review** to see changes to your
    standing and each recruit's decision. Reassign attention for the next week.
+   Check the rival, interest gap and signing deadline in a prospect’s
+   report. If you're behind on a target or missed out, **Find other**
+   opens players at the same position who are uncommitted and off your board.
 
 If an older save advanced past signing without processing decisions, those
 open races can continue through the regular season. Offers already charged

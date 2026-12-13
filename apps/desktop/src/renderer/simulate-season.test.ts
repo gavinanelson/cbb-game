@@ -177,3 +177,178 @@ describe("Sim season", () => {
     }
   );
 });
+
+describe("Choose a stopping point", () => {
+  const games = ["first", "rematch"].map((gameId) => ({
+    gameId,
+    status: "scheduled",
+    opponentName: "Ridge"
+  }));
+  const start = { ...dashboard, upcomingGames: games } as WeekDashboard;
+  const regular = (i: number) => {
+    const row = matchup(games[i]!.gameId);
+    return {
+      ...row,
+      stoppedFor: "game",
+      dashboard: { ...row.dashboard, upcomingGames: games.slice(i) }
+    };
+  };
+  const runPlan = (
+    plan: Parameters<typeof simulateSeason>[4],
+    ...steps: unknown[]
+  ) => {
+    const { api, progress } = setup(...steps);
+    const loadWeekDashboard = vi.fn().mockResolvedValue({ dashboard: start });
+    const host = { ...api, loadWeekDashboard } as unknown as Parameters<
+      typeof simulateSeason
+    >[0];
+    return {
+      api,
+      progress,
+      loadWeekDashboard,
+      run: (d = start) =>
+        simulateSeason(
+          host,
+          d,
+          (p) => progress.push(p),
+          () => false,
+          plan
+        )
+    };
+  };
+
+  it("leaves the selected rematch at tipoff, even when the opponent name repeats", async () => {
+    const { run, api, progress } = runPlan(
+      { until: { gameId: "rematch" }, protectRecruiting: false },
+      regular(0),
+      regular(1)
+    );
+    await run();
+    expect(api.startLiveGameSession).toHaveBeenCalledTimes(1);
+    expect(progress.at(-1)).toMatchObject({
+      completed: 1,
+      lastGameId: "first",
+      stop: { gameId: "rematch" }
+    });
+  });
+
+  it("never plays past a fixture that disappears during an advance", async () => {
+    const { run, api } = runPlan(
+      { until: { gameId: "rematch" }, protectRecruiting: false },
+      regular(1),
+      end
+    );
+    await expect(run({ ...start, upcomingGames: [] })).rejects.toThrow(
+      /schedule/
+    );
+    expect(api.advanceCalendar).not.toHaveBeenCalled();
+    const changed = regular(0);
+    changed.dashboard.upcomingGames = [];
+    const lost = runPlan(
+      { until: { gameId: "rematch" }, protectRecruiting: false },
+      changed
+    );
+    await expect(lost.run()).rejects.toThrow(/schedule/);
+    expect(lost.api.startLiveGameSession).not.toHaveBeenCalled();
+  });
+
+  it("does not start a tournament game after the regular season", async () => {
+    const { run, api, progress } = runPlan(
+      { until: "postseason", protectRecruiting: false },
+      regular(0),
+      matchup("tournament")
+    );
+    await run();
+    expect(api.startLiveGameSession).toHaveBeenCalledTimes(1);
+    expect(progress.at(-1)?.stop).toEqual({ gameId: "tournament" });
+  });
+
+  it.each([
+    ["one", 1],
+    ["five", 5]
+  ] as const)("saves and closes %s before returning", async (until, n) => {
+    const { run, api, progress } = runPlan(
+      { until, protectRecruiting: false },
+      ...Array.from({ length: n }, (_, i) => matchup("g" + i))
+    );
+    await run();
+    expect(api.closeLiveGameSession).toHaveBeenCalledTimes(n);
+    expect(api.advanceCalendar).toHaveBeenCalledTimes(n);
+    expect(progress.at(-1)).toMatchObject({ completed: n, stop: "limit" });
+  });
+
+  it("stops on the first defeat after saving and closing it", async () => {
+    const { run, api, progress } = runPlan(
+      { until: "loss", protectRecruiting: false },
+      matchup("a"),
+      matchup("b"),
+      end
+    );
+    const finish = api.finishLiveGameSession.getMockImplementation()!;
+    api.finishLiveGameSession.mockImplementation(async (req) => {
+      const result = await finish(req);
+      if (req.sessionId === "b") result.session.away.points = 67;
+      return result;
+    });
+    await run();
+    expect(progress.at(-1)).toMatchObject({
+      completed: 2,
+      stop: "limit",
+      lastFinal: "L 67–69 vs Ridge"
+    });
+    expect(api.closeLiveGameSession).toHaveBeenCalledTimes(2);
+    expect(api.advanceCalendar).toHaveBeenCalledTimes(2);
+  });
+
+  it("keeps protected simulation on the same day when the board cannot be read", async () => {
+    const { run, api, progress } = runPlan(
+      { until: "one", protectRecruiting: true },
+      regular(0)
+    );
+    vi.stubGlobal("window", {
+      cbb: {
+        loadRecruitingBoard: vi.fn().mockRejectedValue(new Error("offline"))
+      }
+    });
+    try {
+      await run({ ...start, nextAdvanceDay: 365 });
+      expect(api.advanceCalendar).not.toHaveBeenCalled();
+      expect(progress.at(-1)).toMatchObject({
+        stop: "recruiting",
+        completed: 0
+      });
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("checks fresh recruiting deadlines after a final and stops before losing a visit", async () => {
+    const { run, api, loadWeekDashboard, progress } = runPlan(
+      { until: "review", protectRecruiting: true },
+      regular(0)
+    );
+    loadWeekDashboard.mockResolvedValue({
+      dashboard: { ...start, nextAdvanceDay: 365 }
+    });
+    const board = {
+      program: start.program,
+      seasonYear: 2026,
+      day: 364,
+      attentionRemaining: 0,
+      weekPlan: { open: true, resetDay: 365, visitsDue: 1, finalOffers: 0 }
+    };
+    vi.stubGlobal("window", {
+      cbb: { loadRecruitingBoard: vi.fn().mockResolvedValue({ board }) }
+    });
+    try {
+      await run({ ...start, advanceBlockedByGameId: "first" });
+      expect(api.advanceCalendar).toHaveBeenCalledOnce();
+      expect(progress.at(-1)).toMatchObject({
+        stop: "recruiting",
+        activity: expect.stringContaining("visit due")
+      });
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+});
