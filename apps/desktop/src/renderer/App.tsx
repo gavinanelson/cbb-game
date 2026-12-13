@@ -1,5 +1,6 @@
 import {
   type AdvanceCalendarRequest,
+  type AdvanceCalendarResult,
   type ApplyInstitutionalActionRequest,
   type ApplyProgramsActionRequest,
   type CloseLiveGameSessionRequest,
@@ -5455,6 +5456,32 @@ export function App({
     if (api === undefined || programId === undefined) {
       return;
     }
+    const continueToFixture = async (first: AdvanceCalendarResult) => {
+      let latest = first;
+      // New schools cross preseason markers before their first fixture.
+      // Only continue across a strictly advancing phase with the same game ahead.
+      const target = dynastyRuntime.dashboard?.nextGame?.gameId;
+      if (isPhone && target && !offseasonAction) {
+        while (
+          latest.stoppedFor === "phase-boundary" &&
+          latest.advanced &&
+          latest.toDay > latest.fromDay &&
+          latest.dashboard.nextGame?.gameId === target &&
+          !latest.dashboard.advanceBlockedByGameId
+        ) {
+          const { dashboard } = latest;
+          setDynastyRuntime((current) => ({
+            ...current,
+            summary: dashboard.summary,
+            dashboard
+          }));
+          latest = await api.advanceCalendar(
+            buildAdvanceCalendarRequest(programId, nextRequestId("advance"))
+          );
+        }
+      }
+      return latest;
+    };
     setCalendarAction((current) => ({
       status: "busy",
       message:
@@ -5466,40 +5493,17 @@ export function App({
         : {})
     }));
     try {
-      const result = await api.advanceCalendar(
-        buildAdvanceCalendarRequest(
-          programId,
-          nextRequestId(
-            offseasonAction === "commit" ? "offseason-commit" : "advance"
-          ),
-          offseasonAction
+      const result = await api
+        .advanceCalendar(
+          buildAdvanceCalendarRequest(
+            programId,
+            nextRequestId(
+              offseasonAction === "commit" ? "offseason-commit" : "advance"
+            ),
+            offseasonAction
+          )
         )
-      ).then(async (first) => {
-        let latest = first;
-        // New schools cross preseason markers before their first fixture.
-        // Only continue across a strictly advancing phase with the same game ahead.
-        const target = dynastyRuntime.dashboard?.nextGame?.gameId;
-        if (isPhone && target && !offseasonAction) {
-          while (
-            latest.stoppedFor === "phase-boundary" &&
-            latest.advanced &&
-            latest.toDay > latest.fromDay &&
-            latest.dashboard.nextGame?.gameId === target &&
-            !latest.dashboard.advanceBlockedByGameId
-          ) {
-            const { dashboard } = latest;
-            setDynastyRuntime((current) => ({
-              ...current,
-              summary: dashboard.summary,
-              dashboard
-            }));
-            latest = await api.advanceCalendar(
-              buildAdvanceCalendarRequest(programId, nextRequestId("advance"))
-            );
-          }
-        }
-        return latest;
-      });
+        .then(continueToFixture);
       const [
         leagueRefresh,
         leagueMemoryRefresh,
