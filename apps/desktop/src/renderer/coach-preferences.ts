@@ -91,7 +91,10 @@ export function parseCoachPreferences(value: unknown): CoachPreferences {
 export function loadCoachPreferences(): CoachPreferences {
   if (typeof window === "undefined") return DEFAULT_COACH_PREFERENCES;
   try {
-    const stored = window.localStorage.getItem(COACH_PREFERENCES_STORAGE_KEY);
+    // Existing Android installs still have their first copy in WebView storage.
+    const stored =
+      window.CbbAndroid?.loadCoachPreferences() ??
+      window.localStorage.getItem(COACH_PREFERENCES_STORAGE_KEY);
     return stored === null
       ? DEFAULT_COACH_PREFERENCES
       : parseCoachPreferences(JSON.parse(stored));
@@ -103,10 +106,9 @@ export function loadCoachPreferences(): CoachPreferences {
 export function saveCoachPreferences(preferences: CoachPreferences): boolean {
   if (typeof window === "undefined") return false;
   try {
-    window.localStorage.setItem(
-      COACH_PREFERENCES_STORAGE_KEY,
-      JSON.stringify(preferences)
-    );
+    const json = JSON.stringify(preferences);
+    if (window.CbbAndroid) return window.CbbAndroid.saveCoachPreferences(json);
+    window.localStorage.setItem(COACH_PREFERENCES_STORAGE_KEY, json);
     return true;
   } catch {
     return false;

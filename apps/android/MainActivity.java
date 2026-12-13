@@ -134,6 +134,19 @@ public final class MainActivity extends Activity {
     }
 
     private final class Bridge {
+        // WebView defers localStorage writes. Commit these small, infrequent
+        // edits before showing the change, even if the process exits next.
+        @JavascriptInterface public String loadCoachPreferences() {
+            return getSharedPreferences("coach-preferences", MODE_PRIVATE)
+                .getString(root.getName(), null);
+        }
+
+        @JavascriptInterface public boolean saveCoachPreferences(String json) {
+            if (json == null || json.length() > 4096) return false;
+            return getSharedPreferences("coach-preferences", MODE_PRIVATE)
+                .edit().putString(root.getName(), json).commit();
+        }
+
         @JavascriptInterface public void request(int id, String domain, String json) {
             WORKER.execute(() -> {
                 String result = execute(domain, json, root.getPath());

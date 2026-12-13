@@ -5,6 +5,7 @@ import {
   DEFAULT_ACCENT,
   DEFAULT_COACH_PREFERENCES,
   installSavedCoachPreferences,
+  loadCoachPreferences,
   parseAccent,
   parseCoachPreferences,
   saveCoachPreferences
@@ -35,6 +36,29 @@ describe("coach preferences", () => {
         accentColor
       );
     }
+  });
+
+  it("retains existing Android settings until the first native write", () => {
+    let stored: string | null = null;
+    const android = {
+      loadCoachPreferences: () => stored,
+      saveCoachPreferences: (json: string) => {
+        stored = json;
+        return true;
+      }
+    };
+    vi.stubGlobal("window", {
+      CbbAndroid: android,
+      localStorage: { getItem: () => JSON.stringify({ density: "compact" }) }
+    });
+    const previous = loadCoachPreferences();
+    expect(previous.density).toBe("compact");
+    const next = { ...previous, accentColor: "#43D8CF" };
+    expect(saveCoachPreferences(next)).toBe(true);
+    expect(loadCoachPreferences()).toEqual(next);
+    android.saveCoachPreferences = () => false;
+    expect(saveCoachPreferences(previous)).toBe(false);
+    expect(loadCoachPreferences()).toEqual(next);
   });
 
   it("keeps earlier preferences and rejects malformed colors", () => {
