@@ -22,13 +22,13 @@ decision.
 ## Workflow boundaries
 
 [`ci.yml`](../.github/workflows/ci.yml) is the pull-request feedback lane. It
-runs Linux x64 repository verification after a clean lockfile install for
-code changes. Documentation-only PRs use the lighter path and secret checks.
+runs the desktop build, TypeScript and verification tests on code changes.
+Rust changes select crate checks in parallel. UI changes select Electron
+screenshots. See [the test matrix](testing.md#ci-operating-system-matrix).
+The full Linux repository verification runs on main and manual dispatch.
 
-[`package.yml`](../.github/workflows/package.yml) is the heavier package lane on
-pushes to `main`, manual dispatch and PRs touching the package workflow,
-checkout attributes, Linux Electron setup or verification command launcher.
-Each matrix entry follows these steps.
+[`package.yml`](../.github/workflows/package.yml) builds unsigned packages on
+pushes to `main` and manual dispatch. Each matrix entry follows these steps.
 
 1. installs Node `24.18.0`, npm `11.16.0`, and Rust `1.97.1`;
 2. runs `npm ci` and the workflow-policy audit;

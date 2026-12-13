@@ -72,9 +72,11 @@ the manual visual matrix. Keep large captures and database snapshots local.
 Read current-head checks, feedback and unresolved threads. Fix failures,
 including any merge conflicts. Wait with T3's PR watch when needed. Require a
 non-draft, mergeable PR to main, no outstanding changes requested, all review
-threads resolved and successful selected checks. The path check selects full
-Linux verification for code, fixture previews for UI paths and audits on
-changed dependencies. Docs-only PRs use whitespace and secret checks.
+threads resolved and successful selected checks. Code PRs run the desktop
+build, TypeScript and verification tests. Rust changes select crate tests, UI paths select
+fixture previews and dependency changes select audits. Docs-only PRs use
+whitespace and secret checks. Full native verification and the three desktop
+packages run on main and can be dispatched manually.
 Only unselected jobs may skip. Missing, stale, cancelled or failed results
 block merge. Obtain human review for save migrations, destructive recovery or
 release safeguards. Product acceptance still needs independent reproduction.

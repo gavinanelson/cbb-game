@@ -682,34 +682,38 @@ claims additionally require the applicable declared gates:
 - `platform:linux`, `platform:windows`, and `platform:macos` for M0 and M14.
 
 Known incomplete markers are reported as warnings while work is in progress and
-become a hard contradiction if M14 is marked `Verified`. Because the current
-workspace has no initial commit, its artifacts are necessarily uncommitted and
-cannot support any `Verified` claim.
+become a hard contradiction if M14 is marked `Verified`. Local-only outputs in the
+original checkout cannot support any `Verified` claim.
 
 ## CI operating-system matrix
 
 The executable target and release policy is
-[release-matrix.md](release-matrix.md). All jobs begin with a clean `npm ci` and
-assert the pinned environment before accepting evidence. Caches may speed
+[release-matrix.md](release-matrix.md). Jobs that install workspace
+dependencies use `npm ci`. Full verification and package jobs assert the pinned
+environment before accepting evidence. Caches may speed
 downloads and compilation but never replace the lockfile, generated-contract
 drift check, or native rebuild.
 
 ### Pull-request jobs
 
-The pull-request workflow checks secrets and changed paths. Documentation-only
-PRs skip the full Linux verification job. UI paths select Electron fixture
-previews and dependency changes select the relevant audits. Linux repository
-verification covers workflow policy, environment, format, lint, type, build,
-TypeScript, Rust, native-boundary, utility-process, and traceability checks. It
-uploads evidence even when a later gate fails. This fast lane is not
-cross-platform package evidence.
+Documentation-only PRs get path, secret and whitespace checks. For code
+changes, Linux runs workflow policy, TypeScript formatting, lint, type checks,
+the desktop build, TypeScript and staging tests, verification tool tests and
+traceability. UI paths select Electron fixture previews. Changes to dependency
+manifests or lockfiles select the relevant audits.
 
-### Native package jobs
+Rust changes also run formatting, Clippy and tests for changed crates in
+parallel with the TypeScript checks. Workspace, toolchain or unrecognized
+Rust changes select the whole workspace. A deleted or renamed package that
+cannot be matched against Cargo metadata also selects the workspace.
 
-The matrix runs on pushes to main, manual dispatch and PRs that change
-checkout attributes, the package workflow, Linux Electron setup or the
-verification command launcher. Git checks out detected text with LF endings
-even when a Windows runner enables automatic CRLF conversion.
+### Main and manual jobs
+
+On pushes to main and manual runs, Linux runs the full `npm run verify`
+sequence including the workspace suite, native boundary and Electron utility
+process. The package matrix runs on pushes to main or manual dispatch.
+Git checks out detected text with LF endings even when a Windows runner
+enables automatic CRLF conversion.
 
 The heavier workflow builds independently on Linux x64, Windows x64, and macOS
 arm64. Each native runner runs TypeScript/Rust tests, builds and loads its own

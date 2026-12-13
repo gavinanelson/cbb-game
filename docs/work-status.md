@@ -165,6 +165,22 @@ ledger records execution state and immutable run links; it may not weaken them.
 
 ## Session log
 
+### 2026-12-12 — Shorter development checks
+
+- [PR #1](https://github.com/gavinanelson/cbb-game/pull/1) moves native
+  packaging and full Linux verification to main and manual dispatch. The
+  earlier [package runs](https://github.com/gavinanelson/cbb-game/actions/runs/49054542757)
+  restarted on each push. PRs select changed Rust crates separately from the
+  desktop build, TypeScript tests and Electron previews.
+- The local PR commands took 37 seconds with installed dependencies, excluding
+  the separate screenshot job. TypeScript, staging, verification and traceability
+  tests passed. A simulated sim-models change selected only that package and
+  passed Clippy and 10 tests. The traceability audit had 14 references to
+  local-only outputs. Those paths remain documented as historical outputs.
+  The audit reports zero errors, 41 warnings and zero verified requirements.
+- Next, confirm hosted PR checks and the main package matrix after merge.
+  No gameplay or acceptance status changed.
+
 ### 2026-12-12 — First hosted runner preflight
 
 - Infrastructure follow-up for source 430c2b2. [Verification](https://github.com/gavinanelson/cbb-game/actions/runs/49053859324)
