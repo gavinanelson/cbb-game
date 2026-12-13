@@ -91,9 +91,24 @@ export function auditWorkflowText(name, source) {
   }
 
   if (name === "ci.yml") {
+    const linux =
+      "&linux-runner ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository && 'ubuntu-24.04' || 'sengi-basic-2-ubuntu-2404' }}";
+    const runners = [...source.matchAll(/^    runs-on: (.+)$/gm)].map(
+      (match) => match[1]
+    );
+    if (
+      !runners.includes(linux) ||
+      runners.some(
+        (runner) => ![linux, "*linux-runner", "windows-2022"].includes(runner)
+      )
+    ) {
+      failures.push(
+        "Linux jobs must use Sengi Basic 2 and route fork PRs to GitHub Ubuntu 24.04"
+      );
+    }
     requireText(
-      /runs-on:\s+ubuntu-24\.04/,
-      "pull-request verification must use the pinned Linux x64 image"
+      /CBB_RUNNER_LABEL: \*linux-runner/,
+      "Electron setup must use the Linux runner selection"
     );
     requireText(
       /npm-Linux-x64-node-\${{\s*env\.NODE_VERSION\s*}}-npm-\${{\s*env\.NPM_VERSION\s*}}-\${{\s*hashFiles\('package-lock\.json'\)\s*}}/,
@@ -103,7 +118,8 @@ export function auditWorkflowText(name, source) {
 
   if (name === "package.yml") {
     for (const fragment of [
-      "runner: ubuntu-24.04",
+      "runner: sengi-basic-2-ubuntu-2404",
+      "CBB_RUNNER_LABEL: ${{ matrix.runner }}",
       "arch: x64",
       "runner: windows-2022",
       "runner: macos-15",

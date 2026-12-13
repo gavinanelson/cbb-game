@@ -30,7 +30,8 @@ jobs:
   labels:
     name: Apply path labels
     if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
-    runs-on: ubuntu-24.04
+    # Keep jobs from public forks on GitHub-hosted machines.
+    runs-on: &linux-runner ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository && 'ubuntu-24.04' || 'sengi-basic-2-ubuntu-2404' }}
     timeout-minutes: 5
     permissions:
       contents: read
@@ -46,7 +47,7 @@ jobs:
 
   changes:
     name: Check secrets and select validation
-    runs-on: ubuntu-24.04
+    runs-on: *linux-runner
     timeout-minutes: 5
     outputs:
       docs: ${{ steps.scope.outputs.docs }}
@@ -79,7 +80,7 @@ jobs:
     name: Dependency audit
     needs: changes
     if: needs.changes.outputs.npm == 'true' || needs.changes.outputs.rust == 'true'
-    runs-on: ubuntu-24.04
+    runs-on: *linux-runner
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -107,7 +108,7 @@ jobs:
     name: Electron fixture screenshots
     needs: changes
     if: needs.changes.outputs.ui == 'true'
-    runs-on: ubuntu-24.04
+    runs-on: *linux-runner
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -121,6 +122,7 @@ jobs:
       - name: Capture Dashboard and Schedule on a virtual display
         env:
           CBB_RUNNER: ${{ runner.environment }}
+          CBB_RUNNER_LABEL: *linux-runner
         run: |
           bash scripts/github/setup-linux-electron.sh
           xvfb-run -a -s "-screen 0 1920x1080x24" npm run pr:screenshots
@@ -140,7 +142,7 @@ jobs:
     name: Rust checks for changed crates
     needs: changes
     if: github.event_name == 'pull_request' && needs.changes.outputs.cargo != ''
-    runs-on: ubuntu-24.04
+    runs-on: *linux-runner
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -203,7 +205,7 @@ jobs:
     needs: changes
     if: needs.changes.outputs.docs != 'true'
     name: ${{ github.event_name == 'pull_request' && 'TypeScript and verification tests' || 'Linux x64 repository verification' }}
-    runs-on: ubuntu-24.04
+    runs-on: *linux-runner
     timeout-minutes: 40
     env:
       CBB_TRACEABILITY_OUTPUT_DIR: ${{ github.workspace }}/artifacts/verification/repository/traceability
@@ -277,6 +279,7 @@ jobs:
         if: github.event_name != 'pull_request'
         env:
           CBB_RUNNER: ${{ runner.environment }}
+          CBB_RUNNER_LABEL: *linux-runner
         run: bash scripts/github/setup-linux-electron.sh
 
       - name: Run repository verification

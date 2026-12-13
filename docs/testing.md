@@ -747,6 +747,12 @@ environment before accepting evidence. Caches may speed
 downloads and compilation but never replace the lockfile, generated-contract
 drift check, or native rebuild.
 
+Linux jobs run on Sengi Basic 2 (Ubuntu 24.04 x64, 2 vCPUs, 8 GB RAM).
+Connect this repository to the Sengi project and GitHub App before rollout.
+Pull requests from forks use GitHub-hosted Ubuntu 24.04. The Linux Electron
+setup accepts only these two environment and label combinations. Windows
+and macOS continue to use GitHub-hosted runners.
+
 ### Pull-request jobs
 
 Documentation-only PRs get path, secret and whitespace checks. For code
