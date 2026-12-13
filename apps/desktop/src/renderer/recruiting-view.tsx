@@ -1,8 +1,8 @@
+import { RecruitingActivity } from "./recruiting-activity.js";
 import { alternativesFor } from "./recruiting-race.js";
 import {
   boardReminder,
   recruitingLists,
-  targetReminder,
   visitStatus,
   weekWarning
 } from "./recruiting-week.js";
@@ -162,12 +162,6 @@ export function recruitingErrorMessage(error: unknown): string {
     default:
       return "Recruiting could not complete the action safely. Your previous plan is unchanged.";
   }
-}
-
-function priorityLabel(priority: RecruitingProspectView["priority"]): string {
-  return priority === "must-have"
-    ? "Must have"
-    : `${priority.slice(0, 1).toUpperCase()}${priority.slice(1)}`;
 }
 
 function overall(value: number): number {
@@ -684,6 +678,7 @@ export function RecruitingView({
       if (!requestCoordinatorRef.current.isCurrent(ticket)) return;
       setQuery(next);
       acceptResult(result, "");
+      if (phone) setSelectedId(undefined);
     } catch (error) {
       if (requestCoordinatorRef.current.isCurrent(ticket)) {
         setStatus("error");
@@ -728,7 +723,7 @@ export function RecruitingView({
       observer.disconnect();
       window.removeEventListener("resize", measure);
     };
-  }, [!!board, board?.economyRevision !== undefined]);
+  }, [phone, !!board, board?.economyRevision !== undefined]);
 
   const filtered = loadedProspects;
   const selected = resolveSelectedRecruitingProspect(filtered, selectedId);
@@ -745,7 +740,7 @@ export function RecruitingView({
     const bounds = row.getBoundingClientRect();
     if (bounds.top < box.top + header || bounds.bottom > box.bottom)
       list.scrollTop += bounds.top - box.top - header;
-  }, [selectedId, offset, query, board?.revision]);
+  }, [phone, selectedId, offset, query, board?.revision]);
 
   function takeAction(
     p: RecruitingProspectView,
@@ -1106,8 +1101,14 @@ export function RecruitingView({
           board={board}
           prospects={filtered}
           selected={selected}
-          select={setSelectedId}
-          addTarget={(p, focus) => takeAction(p, { kind: "board" }, focus)}
+          select={(id) => {
+            setSelectedId(id);
+            if (status === "ready") setMessage("");
+          }}
+          addTarget={(p, focus) => {
+            if (selectedId !== p.playerId) setSelectedId(undefined);
+            takeAction(p, { kind: "board" }, focus);
+          }}
           query={query}
           search={search}
           setSearch={setSearch}
@@ -1397,6 +1398,9 @@ export function RecruitingView({
                       <tr
                         key={p.playerId}
                         className={current ? "is-selected" : undefined}
+                        onClick={
+                          busy ? undefined : () => setSelectedId(p.playerId)
+                        }
                       >
                         <td>{p.nationalRank}</td>
                         <th scope="row">
@@ -1407,7 +1411,6 @@ export function RecruitingView({
                             }}
                             className="recruiting-prospect-identity"
                             aria-current={current ? "true" : undefined}
-                            onClick={() => setSelectedId(p.playerId)}
                             onKeyDown={(e) => rowKeyDown(e, i, p)}
                           >
                             <PlayerIdentity
@@ -1469,28 +1472,18 @@ export function RecruitingView({
                                 {p.offer.low}–{p.offer.high} min
                               </small>
                             </>
+                          ) : desk === "targets" || desk === "board" ? (
+                            <RecruitingActivity
+                              p={p}
+                              board={board}
+                              spots={spots}
+                              classList={desk === "board"}
+                              desktopDeadline={week}
+                            />
                           ) : (
                             <>
-                              {owner(p, board) ??
-                                (board.week >= week
-                                  ? "Closed"
-                                  : p.offer?.pending
-                                    ? "Offered"
-                                    : p.onBoard
-                                      ? priorityLabel(p.priority)
-                                      : p.commitmentStatus)}
-                              <small>
-                                {targetReminder(p, board, spots) ??
-                                  (p.committedTo
-                                    ? p.commitmentStatus
-                                    : week === 0
-                                      ? "Window closed"
-                                      : "W" +
-                                        week +
-                                        " · " +
-                                        p.attentionThisWeek +
-                                        " spent")}
-                              </small>
+                              {owner(p, board)}
+                              <small>{p.commitmentStatus}</small>
                             </>
                           )}
                         </td>
