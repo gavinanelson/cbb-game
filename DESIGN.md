@@ -11,6 +11,11 @@ authoritative for how the game organizes and explains management decisions.
 
 ## Management UX System
 
+Design for touch on a phone first. For example, a coach should be able to
+tap a player, change minutes, see who gains or loses time, and save the
+rotation. On desktop, use the extra space to show the timeline and those
+consequences together.
+
 ### Visual reset directive
 
 The first management-prototype set is superseded as a visual reference. Only
@@ -405,7 +410,7 @@ Management concepts are compared on:
 2. clarity of action-to-consequence relationships;
 3. speed for repeated weekly management;
 4. support for precise expert control;
-5. readability at the locked desktop viewport;
+5. readability on a phone first, then at the desktop reference size;
 6. keyboard and screen-reader viability;
 7. ability to scale to larger rosters, histories, and recruiting boards;
 8. cost of errors and ease of recovering an unsaved decision.

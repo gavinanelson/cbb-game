@@ -15,7 +15,7 @@ literal reproduction of its art, wording, names, or assets.
 
 ### Human, job, and feel
 
-- **Human:** a solo dynasty coach at a laptop, usually between games. Five
+- **Human:** a solo dynasty coach on a phone, usually between games. Five
   minutes ago they read a result, adjusted the rotation, or compared recruits.
   Five minutes from now they want to have made a defensible decision and know
   exactly what advancing the calendar will do.
@@ -176,6 +176,11 @@ filters, sort, selected row, and scroll position. Closing it returns to that
 exact state.
 
 ### Persistent frame
+
+On phones, show the current location, the decision at hand, and its primary
+action first. Let the coach open navigation and details by touch and return
+to the same place. The fixed rail and side-by-side inspector below describe
+the desktop adaptation.
 
 ```text
 216px command rail | back/forward · season/day/phase · exact next-event action

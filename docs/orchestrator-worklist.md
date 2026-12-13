@@ -9,6 +9,11 @@ render-only screenshots, or an implementer's own review.
 
 ## Work-item contract
 
+Start each player-facing task with the phone flow unless the request names
+another platform. Verify the decision, action, and result by touch before
+adapting the same flow for desktop. This order applies within the priorities
+and dependencies below, including the saved-game Play path.
+
 Every assigned item must record:
 
 - task ID, priority, owner, independent reviewer, state, dependencies, and
@@ -186,7 +191,8 @@ pass. Functionality must not be hidden behind a visual rewrite.
 | PAGE-008B | Postseason/offseason decisions: sequence, unresolved requirements, consequences, completion, and year rollover remain explicit and resumable.                                       | UX-003, UX-004, UX-005, UX-006, SYS-POST, LOOP-009                                         | R, V, C       |
 | PAGE-008C | Backup and Recovery: backup inventory, exact restore target, corruption explanation, confirmation, success, and relaunch avoid engineering language and accidental containment.     | UX-003, UX-004, UX-005, UX-006, SYS-SET                                                    | R, V, C       |
 
-Every page family must review 1280x720, the current T3 target-laptop viewport of
+Every page family starts with the [phone checks](product-quality-standard.md#required-viewports-and-stress-data).
+Then review the desktop layouts at 1280x720, the current T3 target-laptop viewport of
 1280x800, 1440x900, 1680x1050, and 1920x1080; 100%, 125%, 150%, and 200% zoom;
 and loading, empty, populated, max-data, error, disabled, busy, success,
 modal/drawer, long-name, keyboard, and reduced-motion states. Review gutters,
