@@ -1,8 +1,9 @@
 # CBB Dynasty
 
-CBB Dynasty is a desktop-first college-basketball program and coaching
-simulation. Rust owns the authoritative simulation and SQLite save; Electron,
-React, and TypeScript provide the interface. The project is in progress.
+CBB Dynasty is a college basketball coaching and management simulation in
+development. We build for phones first and adapt the same game to desktop
+afterward. Rust owns the simulation and SQLite saves. The instructions below
+cover the browser preview and Electron desktop app.
 
 For agent work, see the [T3 and GitHub workflow](docs/AGENT_GIT_WORKFLOW.md)
 for worktrees, checks, inline PR screenshots and merging.
