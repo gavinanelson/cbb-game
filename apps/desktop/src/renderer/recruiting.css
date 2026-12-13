@@ -714,6 +714,7 @@
       margin-right: 5px;
     }
     & .rc-slots {
+      grid-template-columns: 0.8fr 1.1fr 1.1fr 1fr;
       font-size: 11.5px;
     }
   }

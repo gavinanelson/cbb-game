@@ -16,6 +16,7 @@ const compact = new Intl.NumberFormat("en-US", {
   style: "currency",
   currency: "USD",
   notation: "compact",
+  minimumFractionDigits: 0,
   maximumFractionDigits: 2
 });
 export const shortMoney = (cents: number) => compact.format(cents / 100);

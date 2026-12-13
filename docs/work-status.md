@@ -160,16 +160,50 @@ an expandable race, quick decisions and full profile. Scope includes
 phone and desktop boards, activity filters, the board query contract
 and native filtering before pagination. No migration or simulation change.
 
-- Development logs in output/pursuit. 23 recruiting and 27 contract tests
-  passed, desktop typecheck passed (focused3, contracts, types3 logs).
-  Native recruiting tests had five passes including an offer without point
-  spending. The scouting test failed request ID validation (native-tests.log).
-  Lowercased the test ID and added week reset assertions. Rerun pending.
-  Android packaging did not start. No game or port left open.
-- Next apply the selected layout, run the native recruiting tests, then
-  verify scout, pitch, visit and offer rows and both filters on Android
-  across a restart and week change. Follow with desktop and independent
-  verification.
+Development preflight on 3038531 based on be9354f, under output/pursuit.
+No certification run or acceptance manifest.
+
+- PhoneRecruiting now expands one target at a time. PhoneDecisions shares
+  eligibility and saves with Full profile. RecruitingRace includes our
+  school outside the top five. RecruitingActivity and ActionSlots show
+  history. The desktop inspector opens from the entire row. See the
+  recruiting renderer files, phone-navigation test, contracts and
+  sim-bindings recruiting.rs, Android README and page-purpose-ia.
+- 24 recruiting and 27 contract tests passed (focused5 and contracts logs).
+  Typecheck, formatting and lint passed with warnings (types7, format,
+  lint3). Electron build and native loader staging succeeded. Five native
+  tests initially passed. A new test request ID failed validation
+  (native-tests.log). Lowercased it and added week reset assertions.
+- All six native recruiting tests passed on rerun, including the weekly
+  filter reset and offers without spending points (native2.log).
+- Independent preflight REC-002, REC-003, PAGE-004 on 3038531 under
+  output/pursuit/review (hashes.log, second.log, 14-scheduled.png).
+  Electron main 4248a07b, native e743f25b. Queued game, isolated Akron
+  save at 390 and 340 × 812. After initial startup locator timeout,
+  reviewer confirmed Gabe King #79, race, scout, pitch, profile return,
+  100 → 85 points, both filters and W1 visit. No page, request or console
+  errors. Playwright failed to launch on restart, SSD then at 19.7 GiB.
+  No tracked reviewer changes or remaining reviewer processes or ports.
+  Next independently relaunch and check persisted decisions and offer.
+- Android 0.13.0 built (SHA-256
+  1564e29fc5469d98d2d4c2ff8998321dd345ba1c351c79ac49f5a56f25e12483).
+  API 35 Pursuit emulator, isolated Alabama save, queued android.sh,
+  commands.log, logcat.log. Dismissed Quickstep launcher ANR on boot.
+  At 390 dp Jay Garcia #64 opened with five schools (race.png).
+  Scout, 10-point pitch, W1 visit and $994k offer saved. Full profile,
+  Android Back to race and Back to rows (offered, deep, returned, list).
+  After force-stop and launch the same player retained all four actions,
+  15 points, 85 left and the offer reserve. Worked on and Spent this week
+  each returned one prospect (persist, workedMobile, weeklyNarrow).
+  At 340 dp advanced to W1. Weekly spend cleared, Worked on retained Jay
+  with a due visit, and completing the visit changed the mark to Visited
+  (resetWeekly, resetWorked, completedReady). Emulator and port 5598 closed.
+- The Android formatter kept .00 and split the K onto its own line at
+  340 dp (raceNarrow). Set minimumFractionDigits to zero and give pitch
+  and visit more room. 24 recruiting tests passed including the compact
+  regression (focused6.log). The screenshots above predate this change.
+  Next rebuild the APK, recheck the narrow board, run the swipe regression,
+  desktop matrix and independent verification. No formal acceptance claim.
 
 ### Swipe right to open the dynasty menu
 

@@ -171,6 +171,9 @@ describe("touch recruiting", () => {
     ])
       expect(activity).toContain(label);
     expect(activity).not.toContain("No actions yet");
+    expect(render({ ...worked, marketCents: 99_400_000 })).toContain(
+      "Ask $994K"
+    );
     const due = render({
       ...worked,
       attentionThisWeek: 0,
