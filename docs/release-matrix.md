@@ -84,5 +84,6 @@ The matrix does not by itself prove a releasable game. These remain open:
   are not run from the installers;
 - no updater, release-channel, rollback, checksum-distribution, or release
   publication workflow exists;
-- the package still uses Electron's default application icon; and
-- local Linux evidence is uncommitted and cannot support a `Verified` status.
+- Windows and Linux launcher checks for the [Campus Dome icon](application-brand.md)
+  remain open. The macOS package contains the expected icon.
+- Local Linux evidence is uncommitted and cannot support a `Verified` status.
