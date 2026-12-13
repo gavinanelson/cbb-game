@@ -1199,7 +1199,7 @@ export function LiveGameSkeletonView({
                   ? "Choose whether to watch, coach possession by possession, or simulate instantly once the calendar reaches tipoff."
                   : dueGameId === previewGame.gameId
                     ? "Select a mode below to start the game."
-                    : `Day ${previewGame.day} · ${formatVenue(previewGame.venue)}. Advance to tipoff to start this game.`}
+                    : `${previewGame.dateLabel ?? `Day ${previewGame.day}`} · ${formatVenue(previewGame.venue)}. Advance to tipoff to start this game.`}
               </p>
             </div>
           </div>

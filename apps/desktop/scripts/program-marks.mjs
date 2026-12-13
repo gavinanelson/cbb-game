@@ -351,7 +351,74 @@ async function collectSourceProgramMarks() {
   return { assetSetDigest: hashes.assetsSha256, contrast, files };
 }
 
-function catalogSource(assetSetDigest, files) {
+async function readSchools() {
+  const teams = JSON.parse(
+    await readFile(
+      resolve(REPOSITORY_ROOT, "crates/sim-world/data/division1-2026.json"),
+      "utf8"
+    )
+  );
+  assert(teams.length === 365, "Expected the full Division I membership");
+  return teams;
+}
+
+async function validateDivisionOneLogos(root) {
+  const dir = resolve(root, "../division-one");
+  const required = new Set((await readSchools()).map(({ id }) => `${id}.png`));
+  const manifest = await readFile(
+    resolve(DESKTOP_ROOT, "assets/division-one-logos.tsv"),
+    "utf8"
+  );
+  const seen = new Set();
+  const digests = new Set();
+  for (const line of manifest.trim().split(/\r?\n/)) {
+    const [name, digest] = line.split("\t");
+    assert(
+      /^[a-z0-9-]+\.png$/.test(name) && !seen.has(name),
+      "Invalid Division I logo name"
+    );
+    seen.add(name);
+    required.delete(name);
+    const path = resolve(dir, name);
+    assert((await lstat(path)).isFile(), "Expected a local logo file");
+    const data = await readFile(path);
+    assert(
+      data.subarray(0, 8).toString("hex") === "89504e470d0a1a0a" &&
+        sha256(data) === digest,
+      `Invalid Division I logo: ${name}`
+    );
+    digests.add(digest);
+  }
+  assert(
+    !required.size &&
+      digests.size === 397 &&
+      (await readdir(dir)).length === 397,
+    "Expected distinct logos for every school and conference"
+  );
+}
+
+async function catalogSource(assetSetDigest, files) {
+  const teams = await readSchools();
+  const schools = teams
+    .map(({ id, display, name, abbr, colors, coach }) => {
+      const primary = colors[0];
+      const foreground =
+        colorContrastRatio(primary, "#FFFFFF") >= 4.5 ? "#FFFFFF" : "#000000";
+      return (
+        "  prg_" +
+        String(id).padStart(8, "0") +
+        ": " +
+        JSON.stringify([
+          name,
+          display,
+          abbr,
+          primary,
+          foreground,
+          coach.join(" ")
+        ])
+      );
+    })
+    .join(",\n");
   const entries = files
     .map(
       (file, index) =>
@@ -377,6 +444,13 @@ export const PROGRAM_MARK_CATALOG: Readonly<
 > = Object.freeze({
 ${entries}
 });
+
+// School, team, abbreviation, primary, text and opening head coach.
+// Require a name match as legacy worlds share some numeric program IDs.
+// prettier-ignore
+export const DIVISION_ONE: Readonly<Record<string, readonly string[]>> = {
+${schools}
+};
 `;
 }
 
@@ -431,10 +505,11 @@ export async function stageProgramMarks() {
   );
   await writeFile(
     CATALOG_PATH,
-    catalogSource(source.assetSetDigest, source.files),
+    await catalogSource(source.assetSetDigest, source.files),
     "utf8"
   );
   await validateRuntimeDirectory(STAGING_ROOT, source.files);
+  await validateDivisionOneLogos(STAGING_ROOT);
   return {
     assetSetDigest: source.assetSetDigest,
     contrast: source.contrast,
@@ -450,6 +525,7 @@ export async function stageProgramMarks() {
 export async function validatePackagedProgramMarks() {
   const source = await collectSourceProgramMarks();
   await validateRuntimeDirectory(DIST_ROOT, source.files);
+  await validateDivisionOneLogos(DIST_ROOT);
   return {
     assetSetDigest: source.assetSetDigest,
     contrast: source.contrast,
@@ -465,9 +541,11 @@ export async function validatePackagedProgramMarks() {
 export async function validateStagedProgramMarks() {
   const source = await collectSourceProgramMarks();
   await validateRuntimeDirectory(STAGING_ROOT, source.files);
+  await validateDivisionOneLogos(STAGING_ROOT);
   const actualCatalog = await readFile(CATALOG_PATH, "utf8");
   assert(
-    actualCatalog === catalogSource(source.assetSetDigest, source.files),
+    actualCatalog ===
+      (await catalogSource(source.assetSetDigest, source.files)),
     "Renderer program-mark catalog is not deterministic or current"
   );
   return {

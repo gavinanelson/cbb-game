@@ -525,3 +525,213 @@ fn selection_rejects_unknown_duplicate_ineligible_and_mismatched_authority() {
     }
     assert!(run_selection(&insufficient_field).is_err());
 }
+
+#[test]
+fn division_one_fields_advance_one_round_at_a_time() {
+    use sim_postseason::{TournamentRound, conference_game_day};
+    for number in 1..=32 {
+        let id = ConferenceId::new(format!("cnf_2026{number:04}")).unwrap();
+        let rounds = sim_models::division_one_rounds(&id).unwrap();
+        let format = sim_models::division_one_tournament(&id, 18);
+        let mut input = conference_input(format.field_size as u8, true);
+        input.conference_id = id.clone();
+        input.format.neutral_site = format.neutral_site;
+        let mut bracket = build_conference_tournament(&input).unwrap();
+        let mut last_day = 0;
+        let mut counter = 0;
+        for (i, before) in rounds.iter().enumerate() {
+            let wave = ready_conference_games(&bracket).unwrap();
+            let after = rounds.get(i + 1).copied().unwrap_or(1);
+            assert_eq!(wave.len(), usize::from(before - after));
+            let day = conference_game_day(&id, &wave[0]);
+            assert!(day > last_day && day <= 293);
+            last_day = day;
+            if number == 25 {
+                assert_eq!(day, 289 + i as u16);
+                assert_eq!(wave.len(), [4, 4, 4, 2, 1][i]);
+                if i == 0 {
+                    assert_eq!(
+                        resolved_conference_participants(&bracket, &wave[0].game_id).unwrap(),
+                        Some([program(8), program(15)])
+                    );
+                }
+                if i == 2 {
+                    assert_eq!(wave[0].round, TournamentRound::Elite8);
+                    assert_eq!(
+                        resolved_conference_participants(&bracket, &wave[0].game_id).unwrap(),
+                        Some([program(0), program(7)])
+                    );
+                }
+            }
+            let results = wave
+                .iter()
+                .map(|game| {
+                    counter += 1;
+                    let [winner_id, loser_id] =
+                        resolved_conference_participants(&bracket, &game.game_id)
+                            .unwrap()
+                            .unwrap();
+                    TournamentGameResult {
+                        game_id: game.game_id.clone(),
+                        winner_id,
+                        loser_id,
+                        winner_score: 75,
+                        loser_score: 70,
+                        source_game_id: GameId::new(format!("gam_{counter:08}")).unwrap(),
+                        fact_id: format!("result-{counter}"),
+                    }
+                })
+                .collect::<Vec<_>>();
+            bracket = apply_conference_tournament_results(&bracket, &results).unwrap();
+        }
+        assert_eq!(bracket.status, TournamentStatus::Complete);
+        assert_eq!(bracket.automatic_bid.unwrap().champion_id, program(0));
+    }
+}
+
+#[test]
+fn division_one_opening_round_and_national_calendar() {
+    use sim_postseason::{national_game_day, ready_games, resolved_participants};
+    let mut input = selection_input(76, 32);
+    for (index, team) in input.resumes.iter_mut().enumerate() {
+        team.conference_id = ConferenceId::new(format!("cnf_2026{:04}", 1 + index % 32)).unwrap();
+    }
+    for (index, bid) in input.automatic_bids.iter_mut().enumerate() {
+        bid.conference_id = input.resumes[index].conference_id.clone();
+    }
+    let selection = run_selection(&input).unwrap();
+    let mut bracket = build_national_bracket(&selection).unwrap();
+    for path in [SelectionStatus::AtLarge, SelectionStatus::AutomaticBid] {
+        let last_twelve = selection
+            .decisions
+            .iter()
+            .rev()
+            .filter(|d| d.status == path)
+            .take(12)
+            .map(|d| &d.program_id)
+            .collect::<BTreeSet<_>>();
+        let actual = bracket
+            .entrants
+            .iter()
+            .filter(|e| e.qualification == path && e.preliminary_group.is_some())
+            .map(|e| &e.program_id)
+            .collect::<BTreeSet<_>>();
+        assert_eq!(actual, last_twelve);
+    }
+    let mut days = std::collections::BTreeMap::new();
+    let mut played = std::collections::BTreeMap::new();
+    let mut counter = 0;
+    for games in [12, 32, 16, 8, 4, 2, 1] {
+        let wave = ready_games(&bracket).unwrap();
+        assert_eq!(wave.len(), games);
+        let results = wave
+            .iter()
+            .map(|game| {
+                counter += 1;
+                let day = national_game_day(&bracket, game);
+                *days.entry(day).or_insert(0) += 1;
+                let [winner_id, loser_id] = resolved_participants(&bracket, &game.game_id)
+                    .unwrap()
+                    .unwrap();
+                for team in [&winner_id, &loser_id] {
+                    assert!(
+                        played
+                            .insert(team.clone(), day)
+                            .is_none_or(|prior| prior + 2 <= day)
+                    );
+                }
+                TournamentGameResult {
+                    game_id: game.game_id.clone(),
+                    winner_id,
+                    loser_id,
+                    winner_score: 77,
+                    loser_score: 66,
+                    source_game_id: GameId::new(format!("gam_{counter:08}")).unwrap(),
+                    fact_id: format!("result-{counter}"),
+                }
+            })
+            .collect::<Vec<_>>();
+        bracket = apply_tournament_results(&bracket, &results).unwrap();
+    }
+    assert_eq!(bracket.status, TournamentStatus::Complete);
+    assert_eq!(
+        days.into_iter().collect::<Vec<_>>(),
+        [
+            (295, 6),
+            (296, 6),
+            (297, 16),
+            (298, 16),
+            (299, 8),
+            (300, 8),
+            (304, 4),
+            (305, 4),
+            (306, 2),
+            (307, 2),
+            (313, 2),
+            (315, 1)
+        ]
+    );
+}
+
+#[test]
+fn division_one_team_sheets_use_venue_and_eligibility() {
+    use sim_postseason::{ArchivedGameResult, national_eligible, update_team_sheets};
+    let mut input = selection_input(76, 32);
+    let game = ArchivedGameResult {
+        game_id: GameId::new("gam_12345678").unwrap(),
+        home_program_id: program(0),
+        away_program_id: program(1),
+        home_score: 80,
+        away_score: 71,
+        source_fact_id: "game-1".to_owned(),
+    };
+    let games = [game];
+    update_team_sheets(&mut input.resumes, &games, &BTreeSet::new(), 2026).unwrap();
+    let home = input.resumes[0].clone();
+    assert_eq!((home.wins, home.losses), (1, 0));
+    assert_eq!(input.resumes[1].losses, 1);
+    let neutral = BTreeSet::from([games[0].game_id.clone()]);
+    update_team_sheets(&mut input.resumes, &games, &neutral, 2026).unwrap();
+    assert_eq!(input.resumes[0].road_neutral_performance, score(1000));
+    assert!(input.resumes[0].adjusted_efficiency > home.adjusted_efficiency);
+    assert!(!national_eligible(&program(2174), 2026));
+    assert!(national_eligible(&program(2174), 2027));
+    assert!(!national_eligible(&program(2441), 2027));
+    assert!(national_eligible(&program(2441), 2028));
+}
+
+#[test]
+fn division_one_season_uses_the_qualifying_fields_at_the_phase_boundary() {
+    let mut world = sim_world::create_division_one_world(2026).unwrap();
+    let mut season = sim_world::generate_season_snapshot(&world).unwrap();
+    let first_day = world
+        .ruleset
+        .scheduling
+        .phase_starts
+        .iter()
+        .find(|p| p.phase == sim_models::SeasonPhase::ConferenceTournament)
+        .unwrap()
+        .start_day;
+    world
+        .calendar
+        .advance_days(first_day - 1, &world.ruleset)
+        .unwrap();
+    season.current_day = first_day - 1;
+    season.rankings.as_of_day = first_day - 1;
+    let plan = sim_world::plan_season_advance(&world, &season, 1, |_| false).unwrap();
+    assert_eq!(plan.season.conference_brackets.len(), 32);
+    for bracket in &plan.season.conference_brackets {
+        let sim_models::BracketKind::Conference { conference_id } = &bracket.kind else {
+            panic!("expected a conference bracket");
+        };
+        let rounds = sim_models::division_one_rounds(conference_id).unwrap();
+        assert_eq!(bracket.entrants.len(), usize::from(rounds[0]));
+        assert_eq!(bracket.games.len(), usize::from(rounds[0] - rounds[1]));
+        assert!(
+            bracket
+                .entrants
+                .iter()
+                .all(|entrant| entrant.program_id != program(2174))
+        );
+    }
+}

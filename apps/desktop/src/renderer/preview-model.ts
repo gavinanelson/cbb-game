@@ -1,8 +1,3 @@
-import {
-  STARTER_CONFERENCE_COUNT,
-  STARTER_PROGRAM_COUNT
-} from "@cbb/data-packs/starter-metadata";
-
 import type { CharacterAppearance } from "./character-appearance.js";
 
 export type RouteId =
@@ -95,27 +90,27 @@ export interface PreviewState {
 }
 
 export const starterUniversePreview = Object.freeze({
-  conferenceCount: STARTER_CONFERENCE_COUNT,
-  programCount: STARTER_PROGRAM_COUNT,
+  conferenceCount: 32,
+  programCount: 365,
   regions: [
     {
       name: "Northeast",
-      count: 92,
+      count: 68,
       descriptor: "Atlantic / metro / inland"
     },
     {
       name: "South",
-      count: 91,
+      count: 165,
       descriptor: "Coastal / delta / upland"
     },
     {
       name: "Midwest",
-      count: 91,
+      count: 70,
       descriptor: "Lakes / plains / river"
     },
     {
       name: "West",
-      count: 90,
+      count: 62,
       descriptor: "Pacific / mountain / desert"
     }
   ] as const

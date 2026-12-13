@@ -1002,9 +1002,10 @@ describe("M1/M2 renderer surfaces", () => {
       <NewDynastyView dispatch={vi.fn()} state={state} />
     );
 
-    expect(markup).toContain("364");
-    expect(markup).toContain("28");
-    expect(markup).not.toContain("32 regional conferences");
+    expect(markup).toContain("365");
+    expect(markup).toContain("32");
+    expect(markup).toContain("2026–27 Division I");
+    expect(markup).toContain("76");
     expect(markup).toContain("Career setup");
     expect(markup).toContain("Program director");
     expect(markup).toContain("Head coach");

@@ -1,7 +1,9 @@
 mod backup;
 mod basketball_generator;
 mod basketball_state;
+mod division_one;
 mod generator;
+pub use division_one::{RULESET as DIVISION_ONE_RULESET, jersey_number};
 mod pack_state;
 mod persistence;
 mod recruiting_ai;
@@ -44,7 +46,10 @@ pub use recruiting_ai::{
     execute_production_recruiting_week,
 };
 pub use rotation::{RotationSolveError, rotation_player_ids, solve_rotation};
-pub use season_generator::{SeasonGenerationError, generate_season_snapshot};
+pub use season_generator::{
+    SeasonGenerationError, generate_season_snapshot, invitational_label,
+    next_invitational_checkpoint,
+};
 pub use season_state::{
     ScheduledGameResult, SeasonAdvanceCheckpoint, SeasonAdvancePlan, SeasonStateError,
     conference_standings, plan_season_advance, plan_season_advance_with_results,
@@ -52,9 +57,9 @@ pub use season_state::{
     validate_season_state,
 };
 pub use world_state::{
-    WorldStateError, authoritative_world_digest, create_generated_world,
-    create_world_from_imported_pack, rollover_world_to_next_season, rules_snapshot_hash,
-    validate_authoritative_world,
+    WorldStateError, authoritative_world_digest, create_division_one_world, create_generated_world,
+    create_world_from_imported_pack, postseason_checkpoint, rollover_world_to_next_season,
+    rules_snapshot_hash, validate_authoritative_world,
 };
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

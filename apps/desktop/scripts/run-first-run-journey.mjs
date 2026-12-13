@@ -236,7 +236,7 @@ async function main() {
     const selected = create.result.journey;
     assert.equal(selected.mode, "coach");
     assert.notEqual(selected.programId, selected.firstProgramId);
-    assert.equal(selected.programCount, 364);
+    assert.equal(selected.programCount, 365);
 
     const resume = await runPhase({
       developmentUrl,

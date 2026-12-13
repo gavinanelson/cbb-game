@@ -3,6 +3,7 @@ mod game;
 mod ids;
 mod live;
 mod season;
+mod tournament;
 mod world;
 
 use serde::{Deserialize, Serialize};
@@ -44,6 +45,7 @@ pub use season::{
     STANDINGS_SCHEMA_VERSION, ScheduleSnapshot, ScheduledGame, SeasonModelError, SeasonSnapshot,
     StandingEntry, StandingsSnapshot, TournamentBracket, VenueType,
 };
+pub use tournament::{conference_eligible, division_one_rounds, division_one_tournament};
 pub use world::{
     ArenaIdentity, CALENDAR_SCHEMA_VERSION, CalendarAdvance, CalendarState, ConferenceIdentity,
     DEFAULT_RULESET_VERSION, GameRules, ProgramIdentity, RNG_VERSION, RULESET_SCHEMA_VERSION,

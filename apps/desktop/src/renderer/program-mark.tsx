@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 
 import {
+  DIVISION_ONE,
   PROGRAM_MARK_CATALOG,
   type ProgramMarkCatalogEntry
 } from "./generated/program-mark-catalog.js";
@@ -70,11 +71,26 @@ export function programMarkAssetUrl(
   programId: string | undefined,
   displayName: string
 ): string | undefined {
+  if (programId && divisionOneSchool(programId, displayName)) {
+    return `${import.meta.env.BASE_URL}division-one/${Number(programId.slice(4))}.png`;
+  }
   const entry = resolveProgramMark(programId, displayName);
   if (entry === undefined || !DIGEST_PATTERN.test(entry.digest)) {
     return undefined;
   }
   return `${import.meta.env.BASE_URL}program-marks/${entry.digest}.svg`;
+}
+
+export function divisionOneSchool(
+  programId: string | undefined,
+  displayName: string
+) {
+  if (!programId || !Object.hasOwn(DIVISION_ONE, programId)) return undefined;
+  const school = DIVISION_ONE[programId];
+  if (!school || (school[0] !== displayName && school[1] !== displayName))
+    return undefined;
+  const [, , abbreviation, backgroundColor, color, coach] = school;
+  return { abbreviation, backgroundColor, color, coach };
 }
 
 export function ProgramMark({
@@ -86,10 +102,10 @@ export function ProgramMark({
 }: ProgramMarkProps): React.JSX.Element {
   const source = programMarkAssetUrl(programId, displayName);
   const catalogEntry = resolveProgramMark(programId, displayName);
-  const fallback = programMonogram(
-    displayName,
-    catalogEntry?.monogram ?? monogram
-  );
+  const school = divisionOneSchool(programId, displayName);
+  const fallback =
+    school?.abbreviation ??
+    programMonogram(displayName, catalogEntry?.monogram ?? monogram);
   const [failed, setFailed] = useState(false);
 
   useEffect(() => setFailed(false), [displayName, programId, source]);
@@ -98,6 +114,7 @@ export function ProgramMark({
   return (
     <span
       className={`team-mark${className === undefined ? "" : ` ${className}`}`}
+      data-school-logo={school && showImage ? "true" : undefined}
       data-program-mark-status={showImage ? "asset" : "monogram"}
     >
       {showImage ? (
@@ -114,11 +131,80 @@ export function ProgramMark({
           aria-hidden={decorative || undefined}
           aria-label={decorative ? undefined : `${displayName} monogram`}
           className="team-mark__fallback"
+          style={
+            school
+              ? {
+                  backgroundColor: school.backgroundColor,
+                  color: school.color,
+                  border: "none",
+                  fontSize:
+                    (school.abbreviation?.length ?? 0) > 3 ? "0.65em" : "0.8em"
+                }
+              : undefined
+          }
           role={decorative ? undefined : "img"}
         >
           {fallback}
         </span>
       )}
     </span>
+  );
+}
+
+// Ordered by the stable conference IDs in the Division I roster snapshot.
+const leagueNames = [
+  "A10",
+  "ACC",
+  "ASUN",
+  "America East",
+  "American",
+  "Big 12",
+  "Big East",
+  "Big Sky",
+  "Big South",
+  "Big Ten",
+  "Big West",
+  "CAA",
+  "CUSA",
+  "Horizon",
+  "Ivy",
+  "MAAC",
+  "MAC",
+  "MEAC",
+  "MVC",
+  "Mountain West",
+  "NEC",
+  "OVC",
+  "Pac-12",
+  "Patriot",
+  "SEC",
+  "SWAC",
+  "SoCon",
+  "Southland",
+  "Summit",
+  "Sun Belt",
+  "UAC",
+  "WCC"
+] as const;
+
+export function ConferenceMark({
+  conferenceId,
+  name
+}: {
+  conferenceId: string;
+  name: string;
+}): React.JSX.Element | null {
+  const league = leagueNames[Number(conferenceId.slice(-4)) - 1];
+  if (!/^cnf_2026[0-9]{4}$/.test(conferenceId) || !league || league !== name)
+    return null;
+  return (
+    <img
+      className="conference-logo"
+      alt=""
+      aria-hidden="true"
+      decoding="async"
+      draggable={false}
+      src={`${import.meta.env.BASE_URL}division-one/${league.toLowerCase().replaceAll(" ", "-")}.png`}
+    />
   );
 }

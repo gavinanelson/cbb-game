@@ -93,7 +93,7 @@ impl DetailedGameInput {
 }
 
 fn validate_team(team: &GameTeamInput) -> Result<(), DetailedGameModelError> {
-    if !(7..=20).contains(&team.players.len()) {
+    if !(7..=25).contains(&team.players.len()) {
         return Err(DetailedGameModelError::InvalidRoster(
             team.program_id.clone(),
         ));

@@ -39,7 +39,7 @@ describe("first-run dynasty program appointment", () => {
     expect(markup).toContain("Choose your first program.");
     expect(markup).toContain("Career follows the coach");
     expect(markup).toContain(
-      "The selected program’s generated head coach becomes your career."
+      "Start your career as the selected program’s head coach."
     );
     expect(markup).toContain(
       'class="dynasty-program-picker__role-badge">HC</span>'
@@ -74,7 +74,7 @@ describe("first-run dynasty program appointment", () => {
     );
   });
 
-  it("exposes concise search and keyboard guidance without flooding the grid", () => {
+  it("makes the full league reachable by keyboard and search", () => {
     const markup = renderToStaticMarkup(
       <DynastyProgramPicker
         mode="coach"
@@ -86,10 +86,10 @@ describe("first-run dynasty program appointment", () => {
     expect(markup).toContain('id="dynasty-program-search"');
     expect(markup).toContain('aria-describedby="dynasty-program-picker-help"');
     expect(markup).toContain("<kbd>↑</kbd><kbd>↓</kbd> move");
-    expect(markup.match(/data-program-id=/g)).toHaveLength(48);
+    expect(markup.match(/data-program-id=/g)).toHaveLength(programs.length);
     expect(markup.match(/tabindex="0"/g)).toHaveLength(1);
-    expect(markup.match(/tabindex="-1"/g)).toHaveLength(47);
-    expect(markup).toContain("showing the first 48");
+    expect(markup.match(/tabindex="-1"/g)).toHaveLength(programs.length - 1);
+    expect(markup).not.toContain("showing the first");
   });
 
   it("keeps real program marks and identity metadata on every visible choice", () => {

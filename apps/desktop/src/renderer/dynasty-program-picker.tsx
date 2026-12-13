@@ -3,9 +3,12 @@ import type { ProgramView } from "@cbb/contracts";
 
 import { CommandConfirmationDialog, CommandStatus } from "./command-state.js";
 import { CoachIdentity } from "./identity-system.js";
-import { ProgramMark } from "./program-mark.js";
+import {
+  ConferenceMark,
+  divisionOneSchool,
+  ProgramMark
+} from "./program-mark.js";
 
-const INITIAL_RESULT_LIMIT = 48;
 type ProgramPickerKey =
   "ArrowDown" | "ArrowLeft" | "ArrowRight" | "ArrowUp" | "Home" | "End";
 
@@ -44,32 +47,39 @@ export function DynastyProgramPicker({
   const confirmationTriggerRef = useRef<HTMLButtonElement | null>(null);
   const pendingKeyboardFocusIndex = useRef<number | undefined>(undefined);
   const programButtonRefs = useRef<Array<HTMLButtonElement | null>>([]);
-  const matches = useMemo(() => {
+  const schools = useMemo(
+    () =>
+      programs.toSorted((a, b) =>
+        a.displayName.localeCompare(b.displayName, "en-US")
+      ),
+    [programs]
+  );
+  const visiblePrograms = useMemo(() => {
     const needle = normalized(query);
     if (needle.length === 0) {
-      return programs;
+      return schools;
     }
-    return programs.filter((program) =>
+    const league = schools.filter(
+      (program) => normalized(program.conferenceName) === needle
+    );
+    if (league.length) return league;
+    return schools.filter((program) =>
       [
         program.displayName,
         program.shortName,
         program.locationName,
         program.conferenceName,
         program.arenaName,
-        program.arenaLocation
+        program.arenaLocation,
+        divisionOneSchool(program.id, program.displayName)?.coach ?? ""
       ].some((value) => normalized(value).includes(needle))
     );
-  }, [programs, query]);
-  const visiblePrograms =
-    query.trim().length === 0
-      ? matches.slice(0, INITIAL_RESULT_LIMIT)
-      : matches;
-
+  }, [schools, query]);
   useEffect(() => {
     const index = pendingKeyboardFocusIndex.current;
     if (index === undefined) return;
     pendingKeyboardFocusIndex.current = undefined;
-    programButtonRefs.current[index]?.focus({ preventScroll: true });
+    programButtonRefs.current[index]?.focus();
   }, [selectedProgramId]);
   const selectedProgram = programs.find(
     (program) => program.id === selectedProgramId
@@ -82,7 +92,7 @@ export function DynastyProgramPicker({
       : "Control stays with the institution";
   const roleOrigin =
     mode === "coach"
-      ? "The selected program’s generated head coach becomes your career."
+      ? "Start your career as the selected program’s head coach."
       : "Staff may change; you continue managing the selected program.";
 
   async function confirm(): Promise<void> {
@@ -111,7 +121,7 @@ export function DynastyProgramPicker({
         <ol aria-label="Dynasty setup progress" className="first-run-progress">
           <li className="is-complete">
             <span>01</span>
-            <strong>League generated</strong>
+            <strong>League saved</strong>
           </li>
           <li aria-current="step" className="is-current">
             <span>02</span>
@@ -176,17 +186,14 @@ export function DynastyProgramPicker({
               setQuery(event.currentTarget.value);
               setSelectedProgramId(undefined);
             }}
-            placeholder="Program, city, conference, or arena"
+            placeholder="School, conference, coach, or arena"
             type="search"
             value={query}
           />
           <div className="dynasty-program-picker__search-meta">
             <span aria-live="polite">
-              {matches.length} match{matches.length === 1 ? "" : "es"}
-              {query.trim().length === 0 &&
-              matches.length > visiblePrograms.length
-                ? ` · showing the first ${visiblePrograms.length}`
-                : ""}
+              {visiblePrograms.length} match
+              {visiblePrograms.length === 1 ? "" : "es"}
             </span>
             <small id="dynasty-program-picker-help">
               <kbd>↑</kbd>
@@ -203,11 +210,12 @@ export function DynastyProgramPicker({
         ) : (
           <div
             aria-describedby="dynasty-program-picker-help"
-            aria-label="Generated programs"
+            aria-label="Programs"
             className="dynasty-program-picker__grid"
           >
             {visiblePrograms.map((program, index) => {
               const selected = selectedProgramId === program.id;
+              const school = divisionOneSchool(program.id, program.displayName);
               return (
                 <button
                   aria-pressed={selected}
@@ -259,7 +267,12 @@ export function DynastyProgramPicker({
                   <span className="dynasty-program-card__identity">
                     <strong>{program.displayName}</strong>
                     <small>
-                      {program.locationName} · {program.conferenceName}
+                      <ConferenceMark
+                        conferenceId={program.conferenceId}
+                        name={program.conferenceName}
+                      />
+                      {program.conferenceName} ·{" "}
+                      {school?.coach ?? program.locationName}
                     </small>
                   </span>
                   <span
@@ -284,31 +297,6 @@ export function DynastyProgramPicker({
         <footer className="dynasty-program-picker__commit">
           <div className="dynasty-program-picker__appointment">
             <div className="dynasty-program-picker__appointment-link">
-              <div className="dynasty-program-picker__role-credential">
-                <span
-                  aria-hidden="true"
-                  className="dynasty-program-picker__role-badge"
-                >
-                  {roleBadge}
-                </span>
-                <CoachIdentity
-                  badge={roleBadge}
-                  detail={roleDetail}
-                  identityKey={
-                    selectedProgram === undefined
-                      ? `unassigned:${mode}`
-                      : `${selectedProgram.id}:${mode}`
-                  }
-                  roleLabel={roleLabel}
-                  variant="credential"
-                />
-              </div>
-              <span
-                aria-hidden="true"
-                className="dynasty-program-picker__appointment-arrow"
-              >
-                →
-              </span>
               {selectedProgram === undefined ? (
                 <span className="dynasty-program-picker__program-credential is-empty">
                   <span className="dynasty-program-picker__program-placeholder">
@@ -341,7 +329,7 @@ export function DynastyProgramPicker({
               message={
                 submitting
                   ? "Writing program control before opening the first week."
-                  : (message ?? "The generated league is safely saved.")
+                  : (message ?? "The league is saved.")
               }
               state={submitting ? "pending" : "saved"}
             />
@@ -382,7 +370,7 @@ export function DynastyProgramPicker({
           confirmLabel="Confirm appointment"
           description={`${roleLabel} control will be written to ${selectedProgram.displayName}. ${
             mode === "coach"
-              ? "This program’s generated head coach becomes your career identity, and your career follows that coach if jobs change."
+              ? "Your career follows the head coach through future job changes."
               : "You continue managing this program through future staff changes."
           } After the save succeeds, the game will open the Week Dashboard with this program’s current schedule, roster, and program state.`}
           onCancel={() => setConfirmationOpen(false)}

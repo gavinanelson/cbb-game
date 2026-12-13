@@ -1861,14 +1861,14 @@ fn build_team(
                             "{} {}",
                             player.identity.first_name, player.identity.last_name
                         ),
-                        jersey_number: format!("{:02}", (index + 1) % 100),
+                        jersey_number: sim_world::jersey_number(&player.id, index),
                     },
                 );
                 game_player(player)
             })
         })
         .collect::<Vec<_>>();
-    if !(7..=20).contains(&players.len()) {
+    if !(7..=25).contains(&players.len()) {
         return Err(BoundaryError::Validation);
     }
     let available = players

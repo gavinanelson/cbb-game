@@ -1,8 +1,4 @@
 import { describe, expect, it } from "vitest";
-import {
-  STARTER_CONFERENCE_COUNT,
-  STARTER_PROGRAM_COUNT
-} from "@cbb/data-packs/starter-metadata";
 
 import {
   createInitialPreviewState,
@@ -15,17 +11,17 @@ import {
 } from "./preview-model.js";
 
 describe("renderer preview interactions", () => {
-  it("matches the create-preview totals to the starter generator contract", () => {
+  it("summarizes 2026–27 Division I membership", () => {
     expect(starterUniversePreview).toMatchObject({
-      conferenceCount: STARTER_CONFERENCE_COUNT,
-      programCount: STARTER_PROGRAM_COUNT
+      conferenceCount: 32,
+      programCount: 365
     });
     expect(
       starterUniversePreview.regions.reduce(
         (total, region) => total + region.count,
         0
       )
-    ).toBe(STARTER_PROGRAM_COUNT);
+    ).toBe(365);
   });
   it("starts with a valid 200-minute eligible rotation", () => {
     expect(validateRotation(initialRotationMinutes)).toMatchObject({

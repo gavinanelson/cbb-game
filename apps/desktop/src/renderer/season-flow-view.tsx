@@ -536,8 +536,8 @@ function GamesList({
       <p className="season-games-empty">
         {emptyMessage ??
           (kind === "results"
-            ? "No completed games are in the dashboard window."
-            : "No upcoming games are in the dashboard window.")}
+            ? "No games have been completed this season."
+            : "No games are currently scheduled.")}
       </p>
     );
   }
@@ -555,10 +555,19 @@ function GamesList({
                 : game.opponentProgramId
             }
           />
-          <time>Day {game.day}</time>
+          <time>
+            {"dateLabel" in game && game.dateLabel
+              ? game.dateLabel
+              : `Day ${game.day}`}
+          </time>
           <div className="season-game-opponent">
             <strong>{game.opponentName}</strong>
-            <span>{venueLabel(game.venue)}</span>
+            <span>
+              {venueLabel(game.venue)}
+              {"eventName" in game && game.eventName
+                ? ` · ${game.eventName}`
+                : ""}
+            </span>
           </div>
           {kind === "results" ||
           (kind === "schedule" && game.status === "final") ? (
@@ -657,6 +666,8 @@ export function SeasonGamesView({
       const queryMatches = [
         game.opponentName,
         `Day ${game.day}`,
+        "eventName" in game ? (game.eventName ?? "") : "",
+        "dateLabel" in game ? (game.dateLabel ?? "") : "",
         venueLabel(game.venue),
         result
       ].some((value) => value.toLocaleLowerCase().includes(normalizedQuery));
@@ -774,9 +785,7 @@ export function SeasonGamesView({
         >
           <div>
             <span className="section-kicker">Saved scoreboard index</span>
-            <h2 id="score-index-title">
-              Find a final in the dashboard window.
-            </h2>
+            <h2 id="score-index-title">Find a final from this season.</h2>
             <p>
               Search only the completed games published by the loaded week
               dashboard. Full-season and archived results remain in History.

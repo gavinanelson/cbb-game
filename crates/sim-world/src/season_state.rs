@@ -168,6 +168,7 @@ fn apply_game_results(
             away_score: result.away_score,
         });
     }
+    crate::season_generator::advance_invitational_rounds(&mut updated, world)?;
     if advance_revision {
         updated.revision = updated
             .revision
@@ -206,6 +207,11 @@ pub fn plan_season_advance_with_results(
     let mut plan = plan_season_advance(world, season, days, |_| false)?;
     if !results.is_empty() {
         plan.season = apply_game_results(&plan.season, &plan.world, results, false)?;
+        if world.calendar.phase != SeasonPhase::ConferenceTournament
+            && plan.world.calendar.phase == SeasonPhase::ConferenceTournament
+        {
+            seed_conference_brackets(&mut plan.season);
+        }
         plan.authoritative_digest = season_snapshot_digest(&plan.season, &plan.world)?;
     }
     Ok(plan)
@@ -275,7 +281,12 @@ pub fn plan_season_advance(
         {
             seed_conference_brackets(&mut next_season);
         }
-        next_season.rankings = calculate_rankings(&next_season);
+        if world.ruleset.id.as_str() == crate::division_one::RULESET {
+            // Results refresh the polls. Calendar-only changes cannot change a ranking.
+            next_season.rankings.as_of_day = next_day;
+        } else {
+            next_season.rankings = calculate_rankings(&next_season);
+        }
     }
     if should_cancel(SeasonAdvanceCheckpoint::BeforeCommit) {
         return Err(SeasonStateError::Cancelled);
@@ -489,6 +500,14 @@ fn seed_conference_brackets(season: &mut SeasonSnapshot) {
                 format.conference_id.clone(),
                 conference_standings(season, &format.conference_id)
                     .into_iter()
+                    .filter(|standing| {
+                        sim_models::conference_eligible(
+                            &format.conference_id,
+                            &standing.program_id,
+                            season.season_year,
+                        )
+                    })
+                    .take(usize::from(format.tournament.field_size))
                     .map(|standing| standing.program_id.clone())
                     .collect::<Vec<_>>(),
             )
@@ -515,7 +534,15 @@ fn seed_conference_brackets(season: &mut SeasonSnapshot) {
 }
 
 fn first_round_games(bracket: &TournamentBracket) -> Vec<BracketGame> {
-    let bracket_size = bracket.field_size.next_power_of_two();
+    let bracket_size = match &bracket.kind {
+        BracketKind::Conference { conference_id } => sim_models::division_one_rounds(conference_id)
+            .and_then(|rounds| rounds.get(1))
+            .map_or_else(
+                || bracket.field_size.next_power_of_two(),
+                |remaining| remaining * 2,
+            ),
+        BracketKind::National => bracket.field_size.next_power_of_two(),
+    };
     let bye_count = bracket_size - bracket.field_size;
     let first_playing_seed = bye_count + 1;
     (first_playing_seed..=bracket_size / 2)

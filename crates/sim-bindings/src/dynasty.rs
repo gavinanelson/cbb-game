@@ -464,12 +464,15 @@ fn execute(
                 request.contract_version,
                 &request.request_id,
             )?;
-            if request.rules.preset != "coastline-v1" {
-                return Err(DynastyError::Validation);
-            }
             let seed = parse_seed(&request.seed)?;
             let mut store = SaveStore::open(database_path)?;
-            let world = store.create_generated_world(seed, request.rules.start_season)?;
+            let world = match request.rules.preset.as_str() {
+                "coastline-v1" => store.create_generated_world(seed, request.rules.start_season)?,
+                "division-one-2026" if request.rules.start_season == 2026 => {
+                    store.create_division_one_world(seed)?
+                }
+                _ => return Err(DynastyError::Validation),
+            };
             if let Some(program_id) = request.program_id.as_ref() {
                 configure_dynasty_control(
                     &mut store,
@@ -550,7 +553,7 @@ fn execute(
             encode(&LoadWeekDashboardResult {
                 contract_version: CONTRACT_VERSION,
                 request_id: request.request_id,
-                dashboard: build_dashboard(&save, &season, program_id, control)?,
+                dashboard: saved_dashboard(&store, &save, &season, program_id, control)?,
             })
         }
         DynastyCommand::LoadLeagueSnapshot {
@@ -675,10 +678,24 @@ fn execute(
                 ),
                 None => history.archives.last(),
             };
+            let progress = if request.season_id.is_none() || selected_current {
+                store
+                    .load_postseason_progress()?
+                    .map(|record| progress_from_record(&record, &save, &season))
+                    .transpose()?
+            } else {
+                None
+            };
             encode(&LoadPostseasonHistoryResult {
                 contract_version: CONTRACT_VERSION,
                 request_id: request.request_id,
-                tournament: build_tournament_history(&save, &season, &program_id, selected),
+                tournament: build_tournament_history(
+                    &save,
+                    &season,
+                    &program_id,
+                    selected,
+                    progress.as_ref(),
+                ),
                 history_index: build_history_index(&save, &season, &program_id, &history),
                 selected_season: if selected_current {
                     Some(build_current_history_season_detail(&season, &program_id))
@@ -866,7 +883,7 @@ fn execute(
                 .phase_starts
                 .iter()
                 .find(|phase| phase.start_day > from_day);
-            let season_end = save.world.ruleset.scheduling.season_length_days - 1;
+            let season_end = sim_world::postseason_checkpoint(&save.world);
             let mut target_day = season_end;
             let mut stopped_for = AdvanceStop::SeasonEnd;
             let mut blocked_by_game_id = None;
@@ -882,6 +899,13 @@ fn execute(
                 target_day = game.day;
                 stopped_for = AdvanceStop::ScheduledGame;
                 blocked_by_game_id = Some(game.id.to_string());
+            }
+            if let Some(day) = sim_world::next_invitational_checkpoint(&season, &program_id)
+                && day < target_day
+            {
+                target_day = day;
+                stopped_for = AdvanceStop::PhaseBoundary;
+                blocked_by_game_id = None;
             }
             if target_day <= from_day {
                 if from_day == season_end {
@@ -919,7 +943,8 @@ fn execute(
                                 blocked_by_game_id: Some(pending.source_game_id.to_string()),
                                 pending_postseason_game: Some(postseason_game_view(&pending)),
                                 offseason_review: None,
-                                dashboard: build_dashboard(
+                                dashboard: saved_dashboard(
+                                    &store,
                                     &pending_save,
                                     &pending_season,
                                     &program_id,
@@ -940,7 +965,8 @@ fn execute(
                                 blocked_by_game_id: None,
                                 pending_postseason_game: None,
                                 offseason_review: Some(review),
-                                dashboard: build_dashboard(
+                                dashboard: saved_dashboard(
+                                    &store,
                                     &review_save,
                                     &review_season,
                                     &program_id,
@@ -986,6 +1012,11 @@ fn execute(
                 &request.request_id,
             )?;
             let (updated_save, updated_season) = load_save(&store)?;
+            let dashboard = build_dashboard(&updated_save, &updated_season, &program_id, control)?;
+            if let Some(id) = &dashboard.advance_blocked_by_game_id {
+                stopped_for = AdvanceStop::ScheduledGame;
+                blocked_by_game_id = Some(id.clone());
+            }
             encode(&AdvanceCalendarResult {
                 contract_version: CONTRACT_VERSION,
                 request_id: request.request_id,
@@ -996,7 +1027,7 @@ fn execute(
                 blocked_by_game_id,
                 pending_postseason_game: None,
                 offseason_review: None,
-                dashboard: build_dashboard(&updated_save, &updated_season, &program_id, control)?,
+                dashboard,
                 season_transition: None,
             })
         }
@@ -2574,6 +2605,10 @@ fn build_program_with_universe(
 struct ScheduledGameView {
     game_id: String,
     day: u16,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    event_name: Option<&'static str>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    date_label: Option<String>,
     opponent_program_id: String,
     opponent_name: String,
     venue: &'static str,
@@ -2719,25 +2754,41 @@ fn build_tournament_history(
     season: &SeasonSnapshot,
     program_id: &ProgramId,
     selected: Option<&SeasonArchive>,
+    progress: Option<&crate::postseason_progress::PostseasonProgress>,
 ) -> serde_json::Value {
-    let selection_snapshot = selected.map(|archive| {
-        let aggregates = archive
-            .aggregates
+    let (selection, bracket, year) = if let Some(active) = progress {
+        (
+            active.selection.as_ref(),
+            active
+                .national_bracket
+                .as_ref()
+                .map(|bracket| build_bracket_view(&active.games, bracket)),
+            active.season_year,
+        )
+    } else if let Some(archive) = selected {
+        (
+            Some(&archive.selection),
+            Some(build_bracket_view(
+                &archive.game_results,
+                &archive.national_bracket,
+            )),
+            archive.season_year,
+        )
+    } else {
+        (None, None, season.season_year)
+    };
+    let selection_snapshot = selection.map(|selection| {
+        let records = selection
+            .source_resumes
             .iter()
-            .map(|aggregate| (&aggregate.program_id, aggregate))
+            .map(|record| (&record.program_id, record))
             .collect::<BTreeMap<_, _>>();
-        let mut entries = archive
-            .selection
+        let mut entries = selection
             .decisions
             .iter()
-            .filter(|decision| {
-                archive
-                    .selection
-                    .national_field
-                    .contains(&decision.program_id)
-            })
+            .filter(|decision| selection.national_field.contains(&decision.program_id))
             .map(|decision| {
-                let record = aggregates.get(&decision.program_id);
+                let record = records.get(&decision.program_id);
                 serde_json::json!({
                     "rank": decision.committee_rank,
                     "programId": decision.program_id,
@@ -2753,17 +2804,26 @@ fn build_tournament_history(
             )
         });
         serde_json::json!({
-            "label": format!("{} selection committee field", archive.season_year),
+            "label": format!("{year} selection committee field"),
             "entries": entries,
         })
     });
-    let bracket = selected.map(|archive| build_bracket_view(archive, &archive.national_bracket));
+    let phase = match progress.map(|p| p.phase) {
+        Some(crate::postseason_progress::PostseasonPhase::OffseasonReview) => {
+            SeasonPhase::SeasonArchive
+        }
+        Some(_) if bracket.is_some() => SeasonPhase::NationalPostseason,
+        _ => save.world.calendar.phase,
+    };
+    let day = progress
+        .and_then(|p| p.pending_game.as_ref())
+        .map_or(season.current_day, |game| game.day);
     let mut value = serde_json::json!({
         "currentSeason": {
             "seasonId": season.season_id,
             "seasonYear": season.season_year,
-            "phase": save.world.calendar.phase,
-            "weekIndex": season.current_day / 7 + 1,
+            "phase": phase,
+            "weekIndex": day / 7 + 1,
         },
         "controlledProgramId": program_id,
         "selectionSnapshot": selection_snapshot,
@@ -2773,7 +2833,10 @@ fn build_tournament_history(
     value
 }
 
-fn build_bracket_view(archive: &SeasonArchive, bracket: &PostseasonBracket) -> serde_json::Value {
+fn build_bracket_view(
+    game_results: &[sim_postseason::ArchivedGameResult],
+    bracket: &PostseasonBracket,
+) -> serde_json::Value {
     let winner_by_game = bracket
         .games
         .iter()
@@ -2783,8 +2846,7 @@ fn build_bracket_view(archive: &SeasonArchive, bracket: &PostseasonBracket) -> s
                 .map(|result| (game.game_id.as_str(), result.winner_id.to_string()))
         })
         .collect::<BTreeMap<_, _>>();
-    let archived_games = archive
-        .game_results
+    let archived_games = game_results
         .iter()
         .map(|game| (game.game_id.to_string(), game))
         .collect::<BTreeMap<_, _>>();
@@ -3227,7 +3289,7 @@ const fn round_id(round: TournamentRound) -> &'static str {
 
 const fn round_label(round: TournamentRound) -> &'static str {
     match round {
-        TournamentRound::FirstFour => "First Four",
+        TournamentRound::FirstFour => "Opening Round",
         TournamentRound::RoundOf64 => "Round of 64",
         TournamentRound::RoundOf32 => "Round of 32",
         TournamentRound::Sweet16 => "Sweet 16",
@@ -3247,6 +3309,72 @@ const fn round_order(round: TournamentRound) -> u8 {
         TournamentRound::FinalFour => 5,
         TournamentRound::Championship => 6,
     }
+}
+
+fn saved_dashboard(
+    store: &SaveStore,
+    save: &AuthoritativeSaveSnapshot,
+    season: &SeasonSnapshot,
+    program_id: &ProgramId,
+    control: DynastyControlView,
+) -> Result<WeekDashboard, DynastyError> {
+    let mut dashboard = build_dashboard(save, season, program_id, control)?;
+    if season.current_day >= sim_world::postseason_checkpoint(&save.world)
+        && let Some(record) = store.load_postseason_progress()?
+        && record.controlled_program_id == program_id.as_str()
+    {
+        let progress = progress_from_record(&record, save, season)?;
+        if let Some(pending) = progress
+            .pending_game
+            .as_ref()
+            .filter(|game| game.result.is_none())
+        {
+            project_tournament_game(&mut dashboard, save, season, program_id, pending)?;
+        } else if progress.phase == crate::postseason_progress::PostseasonPhase::OffseasonReview
+            && save.world.ruleset.id.as_str() == sim_world::DIVISION_ONE_RULESET
+        {
+            dashboard.summary.phase = SeasonPhase::SeasonArchive;
+            dashboard.summary.day = save
+                .world
+                .ruleset
+                .scheduling
+                .phase_starts
+                .iter()
+                .find(|start| start.phase == SeasonPhase::SeasonArchive)
+                .ok_or(DynastyError::Validation)?
+                .start_day;
+        }
+    }
+    Ok(dashboard)
+}
+
+fn project_tournament_game(
+    dashboard: &mut WeekDashboard,
+    save: &AuthoritativeSaveSnapshot,
+    season: &SeasonSnapshot,
+    program_id: &ProgramId,
+    pending: &PendingPostseasonGame,
+) -> Result<(), DynastyError> {
+    let scheduled = pending.scheduled_game(&season.season_id);
+    let mut game = build_game_view(save, &scheduled, program_id)?;
+    let division_one = save.world.ruleset.id.as_str() == sim_world::DIVISION_ONE_RULESET;
+    game.event_name = Some(match pending.tournament_kind {
+        PendingTournamentKind::Conference => "Conference tournament",
+        PendingTournamentKind::National if division_one => "March Madness",
+        PendingTournamentKind::National => "National tournament",
+        PendingTournamentKind::Secondary => "Secondary tournament",
+    });
+    if division_one {
+        dashboard.summary.day = game.day;
+        dashboard.summary.phase = match pending.tournament_kind {
+            PendingTournamentKind::Conference => SeasonPhase::ConferenceTournament,
+            _ => SeasonPhase::NationalPostseason,
+        };
+    }
+    dashboard.advance_blocked_by_game_id = Some(game.game_id.clone());
+    dashboard.next_game = Some(game.clone());
+    dashboard.upcoming_games.insert(0, game);
+    Ok(())
 }
 
 fn build_dashboard(
@@ -3290,13 +3418,11 @@ fn build_dashboard(
         .iter()
         .rev()
         .filter(|game| game.status == GameStatus::Final)
-        .take(8)
         .map(|game| build_game_view(save, game, program_id))
         .collect::<Result<Vec<_>, _>>()?;
     let upcoming_games = program_games
         .iter()
         .filter(|game| game.status == GameStatus::Scheduled)
-        .take(8)
         .map(|game| build_game_view(save, game, program_id))
         .collect::<Result<Vec<_>, _>>()?;
     let next_game = upcoming_games.first().cloned();
@@ -3317,6 +3443,28 @@ fn build_dashboard(
         upcoming_games,
         advance_blocked_by_game_id,
     })
+}
+
+// Day 160 is November 1 in the Division I calendar. The imported
+// schedule contains local basketball dates, independent of the host timezone.
+fn regular_date_label(day: u16, year: u16) -> Option<String> {
+    let mut offset = day.checked_sub(160)?;
+    let leap = (year + 1).is_multiple_of(4)
+        && (!(year + 1).is_multiple_of(100) || (year + 1).is_multiple_of(400));
+    for (month, days) in [
+        ("Nov", 30),
+        ("Dec", 31),
+        ("Jan", 31),
+        ("Feb", if leap { 29 } else { 28 }),
+        ("Mar", 31),
+        ("Apr", 30),
+    ] {
+        if offset < days {
+            return Some(format!("{month} {}", offset + 1));
+        }
+        offset -= days;
+    }
+    None
 }
 
 fn build_game_view(
@@ -3350,6 +3498,13 @@ fn build_game_view(
     Ok(ScheduledGameView {
         game_id: game.id.to_string(),
         day: game.day,
+        date_label: if save.world.ruleset.id.as_str() == sim_world::DIVISION_ONE_RULESET {
+            regular_date_label(game.day, save.world.calendar.season_year)
+        } else {
+            None
+        },
+        event_name: sim_world::invitational_label(&game.id)
+            .or_else(|| game.conference_id.as_ref().map(|_| "Conference")),
         opponent_program_id: opponent_id.to_string(),
         opponent_name: opponent.display_name.clone(),
         venue,
@@ -3479,7 +3634,7 @@ fn build_player(player: &Player, index: usize) -> RosterPlayerView {
         id: player.id.to_string(),
         first_name: player.identity.first_name.clone(),
         last_name: player.identity.last_name.clone(),
-        jersey_number: format!("{:02}", (index + 1) % 100),
+        jersey_number: sim_world::jersey_number(&player.id, index),
         primary_position: player.positions.primary,
         secondary_positions: player.positions.secondary.clone(),
         class_year: player.eligibility.class_year,
@@ -3740,6 +3895,161 @@ mod tests {
 
     fn command(json: &str) -> DynastyCommand {
         serde_json::from_str(json).expect("valid test command")
+    }
+
+    #[test]
+    fn division_one_dynasty_from_auburn_to_selection_and_archive() {
+        let directory = tempdir().unwrap();
+        let path = directory.path().join("division-one.sqlite");
+        let created = execute(
+            command(
+                r#"{
+            "kind":"create-dynasty","contractVersion":1,
+            "request":{"contractVersion":1,"requestId":"sec-create","mode":"program",
+            "programId":"prg_00000002","seed":"2026",
+            "rules":{"preset":"division-one-2026","startSeason":2026}}
+        }"#,
+            ),
+            &path,
+        )
+        .expect("create and configure Auburn");
+        assert_eq!(created["summary"]["programCount"], 365);
+        let mut store = SaveStore::open(&path).unwrap();
+        let mut save = store.load_authoritative_save_snapshot().unwrap();
+        let mut season = store.load_season_snapshot().unwrap().unwrap();
+        let id = sim_models::ProgramId::new("prg_00000002").unwrap();
+        let dashboard = super::build_dashboard(
+            &save,
+            &season,
+            &id,
+            super::load_dynasty_control(&store).unwrap(),
+        )
+        .unwrap();
+        assert_eq!(dashboard.program.display_name, "Auburn Tigers");
+        assert_eq!(dashboard.program.conference_name, "SEC");
+        assert_eq!(dashboard.upcoming_games.len(), 30);
+        let dates = dashboard
+            .upcoming_games
+            .iter()
+            .filter(|g| g.opponent_name == "Alabama Crimson Tide")
+            .map(|g| (g.date_label.as_deref().unwrap(), g.venue))
+            .collect::<Vec<_>>();
+        assert_eq!(dates, [("Jan 30", "away"), ("Mar 6", "home")]);
+        // Drive the actual SQLite calendar through the last D-I regular-season
+        // date, supplying scores as each conditional group becomes known.
+        for round in 0..6 {
+            let results = season
+                .schedule
+                .games
+                .iter()
+                .filter(|g| g.result.is_none())
+                .map(|g| ScheduledGameResult {
+                    game_id: g.id.clone(),
+                    home_score: 80,
+                    away_score: 70,
+                })
+                .collect::<Vec<_>>();
+            if results.is_empty() {
+                break;
+            }
+            super::persist_calendar_and_slate(
+                &mut store,
+                &save,
+                &season,
+                286 - season.current_day,
+                &results,
+                &format!("sec-slate-{round}"),
+            )
+            .unwrap();
+            (save, season) = super::load_save(&store).unwrap();
+        }
+        drop(store);
+        let request = |kind: &str, request_id: &str| {
+            execute(command(&format!(
+            r#"{{"kind":"{kind}","contractVersion":1,"request":{{"contractVersion":1,"requestId":"{request_id}","programId":"{id}"}}}}"#)), &path).unwrap()
+        };
+        let march = request("advance-calendar", "march");
+        assert_eq!(march["toDay"], 287);
+        let tournament = request("advance-calendar", "sec-tournament");
+        assert_eq!(tournament["stoppedFor"], "postseason-game");
+        let reopened = request("load-week-dashboard", "sec-reopen");
+        assert_eq!(reopened["dashboard"], tournament["dashboard"]);
+        assert_eq!(
+            reopened["dashboard"]["nextGame"]["gameId"],
+            tournament["blockedByGameId"]
+        );
+        let store = SaveStore::open(&path).unwrap();
+        let (save, season) = super::load_save(&store).unwrap();
+        let record = store.load_postseason_progress().unwrap().unwrap();
+        let mut progress = super::progress_from_record(&record, &save, &season).unwrap();
+        for _ in 0..16 {
+            match advance_postseason_progress(&save, &season, progress, false)
+                .expect("advance real brackets")
+            {
+                PostseasonAdvance::Pending(mut next) => {
+                    let game = next.pending_game.as_ref().unwrap();
+                    let mut dashboard = super::build_dashboard(
+                        &save,
+                        &season,
+                        &id,
+                        super::load_dynasty_control(&store).unwrap(),
+                    )
+                    .unwrap();
+                    super::project_tournament_game(&mut dashboard, &save, &season, &id, game)
+                        .unwrap();
+                    assert_eq!(dashboard.summary.day, game.day);
+                    assert_eq!(dashboard.upcoming_games.len(), 1);
+                    assert_eq!(
+                        dashboard.next_game.as_ref().unwrap().game_id,
+                        game.source_game_id.as_str()
+                    );
+                    assert_eq!(
+                        dashboard.advance_blocked_by_game_id.as_deref(),
+                        Some(game.source_game_id.as_str())
+                    );
+                    if next.national_bracket.is_some() {
+                        let view =
+                            super::build_tournament_history(&save, &season, &id, None, Some(&next));
+                        assert_eq!(
+                            view["selectionSnapshot"]["entries"]
+                                .as_array()
+                                .unwrap()
+                                .len(),
+                            76
+                        );
+                        assert_eq!(view["bracket"]["games"].as_array().unwrap().len(), 75);
+                    }
+                    let scores = if game.participants[0] == id {
+                        (85, 71)
+                    } else {
+                        (71, 85)
+                    };
+                    let game_id = game.source_game_id.clone();
+                    attach_controlled_result(
+                        &mut next,
+                        &game_id,
+                        scores.0,
+                        scores.1,
+                        "a".repeat(64),
+                    )
+                    .unwrap();
+                    progress = next;
+                }
+                PostseasonAdvance::OffseasonReview(next) => {
+                    assert_eq!(next.automatic_bids.len(), 32);
+                    assert_eq!(next.selection.as_ref().unwrap().national_field.len(), 76);
+                    let PostseasonAdvance::Complete(final_state) =
+                        advance_postseason_progress(&save, &season, next, true).unwrap()
+                    else {
+                        panic!("expected completed archive")
+                    };
+                    assert_eq!(final_state.national_champion_id, id);
+                    return;
+                }
+                PostseasonAdvance::Complete(_) => panic!("skipped offseason review"),
+            }
+        }
+        panic!("postseason did not terminate");
     }
 
     #[test]

@@ -275,6 +275,40 @@ controller and independent acceptance checks above remain outstanding.
   All four resolution tests passed locally under both Node path implementations.
   The local suite passed 472 TypeScript and four staging tests. Hosted Windows
   verification remains pending. No production loader behavior changed.
+### 2026-12-12 — Personal 2026–27 league
+
+- User-directed work outside the 87-item certification registry takes priority
+  in this isolated worktree at `430c2b2`. LOOP-003/004/005 belong to the
+  concurrent gameplay checkout. Their diagnostic handoffs and ownership
+  are unchanged. No historical package or acceptance runs exist here.
+- REAL-01 (root, IN_PROGRESS) owns data, creation, rosters and integration.
+  REAL-02 (schedule, IN_PROGRESS) owns regular-season fixtures and validation.
+  REAL-03 (postseason, IN_PROGRESS) owns postseason brackets and selection.
+  Reproduce with a new 2026–27 dynasty, select Auburn, inspect roster, SEC
+  and schedule, reopen from SQLite and exercise tournament progression.
+  Independent review pending. Preserve fictional saves and test fixtures.
+- REAL-02 handoff, IN_REVIEW. Schedule table SHA-256 `e3ab7e2e…` on
+  `430c2b2`. [Sources, exclusions and corrections](../crates/sim-world/data/schedule-2026.md).
+  The TSV, season generator, Division I module and season validation model
+  passed all six generator tests and 100 randomized calendar checks. The
+  first Clippy failure in the separate roster loop was corrected by root.
+  No ports, processes or acceptance runs. Next verify a result-dependent
+  invitational and standings after restart.
+- REAL-03 handoff, IN_REVIEW. Scope digest `b0c9ac6e8f5ac2fd8febf59a23650d97c7c9ace9e03ac3953d48db2a867d136d`
+  on `430c2b2`. Changes in sim-postseason, sim-models tournament rules,
+  season seeding, orchestration boundaries and postseason progress. The
+  16 postseason tests, 4 focused Division I tests and Clippy passed.
+  No running processes, ports or acceptance runs. No failed automated step.
+  Next reproduce through a packaged dynasty. [Known limits](../crates/sim-postseason/2026-27.md)
+  include estimated team sheets and some tournament dates, fixed seeds
+  and processing conference tournaments after the regular season.
+- REAL-01/02/03 independent review at preflight base `430c2b2`, no edits,
+  sessions, ports or manifests. Nine focused binary tests passed. The audit
+  verified unique school, athlete and event counts and sampled Big Ten and
+  Auburn dates. Review found the Advance path skipped to day 364 and winless
+  rankings sorted by ID. Next verify the new checkpoint, journal reload and
+  published preseason polls on the integrated build.
+
 
 ### 2026-12-12 — GitHub and T3 setup
 

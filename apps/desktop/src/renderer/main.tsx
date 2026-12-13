@@ -44,6 +44,7 @@ import "./setup-offseason-recovery-polish.css";
 import "./interface-contract.css";
 import "./season-shell.css";
 import "./today.css";
+import "./division-one-marks.css";
 
 installBrowserPreviewApi();
 installSavedCoachPreferences();
