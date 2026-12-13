@@ -20,6 +20,46 @@ stable scope and acceptance criteria. Only the root orchestrator updates task
 states after reviewing evidence. At session start, any existing `IN_PROGRESS`
 or `INTERRUPTED` task must be audited and resumed before unrelated work begins.
 
+### Swipe right to open the dynasty menu
+
+UX-004 swipe follow-up IN_REVIEW on e2e9ced. Root updated phone-navigation.tsx,
+scripts/phone-navigation.test.mjs, the phone menu inventory and Android guide.
+Development preflight under output/swipe. No acceptance manifests.
+
+- Signed 0.13.0 Android 15 ARM64 emulator, APK SHA-256
+  b321883529844d33caf125b13ae35364530ae663647f35a7dff6db9217ee4c18.
+  Created Alabama A&M day 0. At 390 px a swipe opened Menu on Home.
+  Chose Roster, tried a short swipe, opened Menu with a full swipe from
+  a player row and returned with Android Back. Roster, short and back
+  PNGs match byte for byte. On Rotation a full drag on Devin Brown's
+  name changed his draft from 12 to 40 minutes. Undid it. A swipe above
+  the bars opened Menu. See commands.log and menu-{home,roster,rotation},
+  minutes PNGs. At 340 px, Back preserved the scrolled Recruiting list.
+  Panned the Standings table and swiped it back. The next swipe opened
+  Menu. Forced a cold launch and swiped again on Home. See scrolled340,
+  menu340, back340, table340, tableback340, menu-standings, relaunch and
+  relaunched-menu PNGs. Emulator 5596 closed. Initial launcher ANR and
+  WebView graphics and seed warnings in logcat.log, no game ANR. First
+  build used an SDK without the NDK. Default native.sh passed in build2.log.
+- Chromium touch test passed including vertical scroll, multi-touch,
+  cancellation, dialogs and button fallback. 12 focused Vitest cases,
+  desktop typecheck and lint passed with unrelated lint warnings. See
+  gesture.log, tests.log and lint.log. Electron fixture previews passed
+  for Home and Schedule in fixtures.log. Reviewed the isolated Electron
+  exhibition renderer at all five sizes and zoom through 200%. Native
+  key simulation missed the hidden window. Chromium Enter opened Menu
+  at 200% with Close focused. See desktop-*.png and keyboard/test.log,
+  keyboard/desktop-1280-800-2.png. Standalone harness CSP warning. Closed.
+- Independent swipe_check source review on e2e9ced and git diff --check
+  found no blocker. Same APK digest, mac-queue game with reviewer/phone.sh
+  exited 0. At 390 px a 316 physical pixel swipe stayed on Home, 561
+  opened Menu. Chose Schedule and swiped over a game row. Android Back
+  returned to Schedule. At 340 px repeated with Close. See reviewer/
+  home-short, home-menu, schedule, schedule-menu, back, narrow and closed
+  PNGs. Quickstep ANR and WebView seed and cache errors in reviewer/logcat.log.
+  No game ANR or crash. No tracked reviewer edits. Emulator closed.
+  Next for UX-004 is physical phone and packaged desktop verification.
+
 ### In-place wheel selectors
 
 UX-003 and UX-006 follow-up IN_REVIEW. Root updated wheel-select.ts,
