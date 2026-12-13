@@ -54,7 +54,7 @@ High-value direct screenshot references:
 
 ### The person and the job
 
-The player is on a laptop, several games or several seasons into a dynasty.
+The player is on a phone, several games or several seasons into a dynasty.
 Five minutes ago they read a result, changed a rotation, or compared recruits.
 Five minutes from now they expect to have made a defensible decision and moved
 the calendar forward. Their primary verb is **manage**: scan, compare, drill

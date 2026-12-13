@@ -44,7 +44,7 @@ language, visual system, and implementation.
 
 ### The human
 
-The primary player is several seasons into a desktop dynasty. Five minutes ago
+The primary player is managing a dynasty on a phone. Five minutes ago
 they compared recruits, repaired a rotation after an injury, or watched a late
 game. They are now trying to decide what matters before the next calendar
 advance. Five minutes later they expect to have made a defensible choice and to
@@ -109,7 +109,8 @@ desktop, or a broadcast-themed skin over shallow choices.
 
 ### Persistent application frame
 
-The shell remains visible across all management routes:
+On phones, keep the current program and the next decision in view. Use the
+frame and dimensions below for the desktop adaptation across management routes.
 
 ```text
 Command rail     Season bar: back/forward · date/phase · tools · exact advance

@@ -46,7 +46,7 @@ screenshot is not evidence of completion.
 
 ### The human and the job
 
-The player is a solo dynasty coach at a laptop. They repeatedly scan the saved
+Design first for a coach managing a dynasty on a phone. They scan the saved
 world, compare evidence, make a decision, advance or play a game, and inspect
 the consequence. The interface should feel like a dense, calm coaching office:
 a schedule card, recruiting board, rotation sheet, scouting dossier, box score,
@@ -286,8 +286,11 @@ destinations, not permanent rail items.
 
 Pass conditions:
 
-- The rail contains the seven labels above and no leaf-route list.
-- The current workspace, program, season/year, day/week/phase, record, and
+- On phones, keep the current workspace and program identifiable and make all
+  seven destinations reachable by touch. Preserve the player's place when
+  opening and closing navigation.
+- On desktop, the rail contains the seven labels above and no leaf-route list.
+  The current workspace, program, season/year, day/week/phase, record, and
   coach are visible without scrolling and remain inside the rail bounds.
 - A local tab changes only the current workspace’s question. It does not
   duplicate a top-level workspace.
@@ -427,8 +430,9 @@ filters`; an empty authoritative dataset does not pretend filters are the
 
 ### Reference setup and measurement
 
-Measure the packaged production build on the target laptop with a local save,
-not a hot dev server. Use a reference dynasty with at least 100 programs, 1,500
+Measure on mobile first and record the device and build alongside the results.
+Use the target laptop for the desktop budgets below. On each platform, use
+the packaged production build with a local save. Use a reference dynasty with at least 100 programs, 1,500
 active players, 1,000 prospects, a completed game, a due game, and ten archived
 seasons. Run ten trials and report median and p95. “Cold” means process restart
 and empty route cache; “warm” means the app is open and the source was loaded
@@ -587,7 +591,14 @@ results through Day 42.`
 
 ### Required viewports and stress data
 
-Every route is reviewed at 1280×720, 1440×900, 1680×1050, and 1920×1080, plus
+Review each route on a phone first. Start at 390×812 CSS pixels and check a
+narrower phone at 340 CSS pixels wide. Record the actual viewport. Complete
+the main action by touch, including confirmation and return to the source.
+Check that system bars, fixed controls, and the on-screen keyboard leave
+inputs and actions reachable. Provide a touch path for anything that uses
+hover, precise dragging, or keyboard shortcuts on desktop.
+
+Then review desktop at 1280×720, 1280×800, 1440×900, 1680×1050, and 1920×1080, plus
 100%, 125%, 150%, and 200% zoom. Stress fixtures include a 40-character program
 name, 30-character player/coach names, 1,000 prospects, 100 score rows, maximum
 table columns, an empty season, an API error, and a pending mutation.
