@@ -171,6 +171,43 @@ acceptance manifests. Once storage recovers, check mac-queue status and
 storage, then resume the mobile saved-game start check (LOOP-002) before
 integrating simulation stops, Watch playback, recruiting and history.
 
+### Straight dividers and complete controls
+
+UX-003 and PAGE-006C border follow-up IN_REVIEW on b767390, integrating
+phone swipes through f991a9d. Root reproduced the curved lines in earlier
+Android captures and dev Electron on Home, Programs and tabs. Removed the
+blanket radius for every button and the single-edge decorations in renderer
+styles. Added the rule to AGENTS.md, product quality, visual-system-source
+tests and the visual capture fixture. Local preflight in output/scouting.
+
+- Independent divider_review, 6b70c96 plus the local theme changes. No
+  source edits. Queued dev Electron using edges.cjs independent against the
+  saved Alabama dynasty, 390×844 emulation and desktop. See independent-edge.log
+  and edge-independent-*.png. Home, Programs, Auburn Feed and Players
+  have straight dividers. First issue on desktop was square corners on
+  Advance. No partial rounded borders or console errors reported. Process
+  closed, no ports. Root restored the radius on primary actions.
+- Real Alabama save, seed 8675309. Compare prior-edge.log and edge-prior
+  images with confirm-edge.log and edge-confirm images. Queued Electron
+  checked 18 phone layouts and six desktop layouts, including loaded
+  Recruiting and Game Plan. Advance measured 8px after correction. No
+  curved partial borders or page errors reported. Reviewed Feed at five
+  desktop sizes and four emulated scales before that corner fix
+  (matrix-edge.log). Last legacy accent cleanup and stronger fixture
+  comparison of all four sides postdate those captures.
+- 183 focused tests, desktop typecheck and TS formatting passed on b767390
+  (edge-tests3.log, edge-types3.log). Renderer build, Chromium swipe
+  regression and TS lint with baseline warnings passed during development.
+  Dashboard, Schedule and Standings initially passed (edge-fixtures.log).
+  Rerun hit a Vite timeout (edge-fixtures2.log), then mkdtemp ENOENT
+  (edge-fixtures3.log). mac-queue storage exited 1 with /Volumes/CBBWork
+  not mounted. Stopped local runs. No open processes or ports.
+- Next after storage recovery, check the three fixture previews on the
+  final rule. In the combined Android update check Home, Programs, Auburn
+  tabs and roster swipes, then Back from a saved game recap. Independent
+  certification and physical phone checks remain open. No acceptance
+  manifest for these development checks.
+
 ### Public program scouting
 
 PAGE-006C · IN_REVIEW · root, t3/team-program-roster-views from 3ec6290.
