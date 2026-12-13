@@ -5372,6 +5372,14 @@ Append one entry per orchestration session. Do not overwrite prior entries.
 
 ### Android offline port — 2026-12-12
 
+- IN_REVIEW, PR #7 Rust checks on 0a062b9. Reproduced the Careers reader
+  failure with no local calibration report. The test now embeds the documented
+  v2 baseline from `crates/sim-soak/tests/fixtures/careers-balance-v2.json`.
+  The reader and all tamper checks passed with the generated report absent.
+  Rustfmt and strict Clippy passed. All eight default sim-soak tests passed,
+  with the four existing opt-in runs skipped.
+  See `output/mobile/careers-before7.log` and `output/mobile/careers-fixed7.log`.
+  No runtime or APK change. Next verify the new head in CI.
 - IN_REVIEW, mobile lineup and recruiting after d155512. a0b8161 added
   ranked season statistics, role groups, position-compatible swaps and
   searchable, progressively loaded recruiting lists. Integrated bcb6774
