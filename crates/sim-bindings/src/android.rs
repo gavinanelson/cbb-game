@@ -48,7 +48,7 @@ fn dispatch(domain: &str, input: &str, root: &str) -> crate::Result<String> {
                 .backup(
                     rusqlite::MAIN_DB,
                     Path::new(root).join("transfer.sqlite"),
-                    None,
+                    None::<fn(rusqlite::backup::Progress)>,
                 )
                 .map_err(|e| e.to_string())?;
             Ok(r#"{"ok":true,"result":true}"#.to_owned())

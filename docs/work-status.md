@@ -5532,8 +5532,19 @@ Append one entry per orchestration session. Do not overwrite prior entries.
   at e466cb1 with no conflicts. Both desktop type checks and 157 focused
   renderer tests passed. Android 0.8.1 uses version code 9 for an in-place
   update. Earlier APK evidence remains specific to its original fingerprint.
-  Next check the signed update on the existing Day 177 profile, then
-  independently reproduce the game and save flow. CI rerun pending.
+  The Android cross-build required an explicit callback type for the
+  optional SQLite backup progress handler in crates/sim-bindings/src/android.rs.
+  Signed arm64 APK SHA-256
+  55789189f35007567abedd731f713a5151d2c41327e8425e1ffa5b8bd9e73260
+  matches the owner-only download. Android 15 emulator preflight in airplane
+  mode retained Auburn Day 177 (2–2) across the 0.8 → 0.8.1 update. Instant
+  vs UNLV produced a 74–67 win. A cold restart retained the final, 3–2
+  record and next opponent Rutgers. Export through the Android picker passed
+  SQLite integrity and foreign key checks with five detailed results, the
+  original game analytics digest and the same controlled program. See
+  output/mobile/{build81b.log,home81.png,final81.png,restart81.png,export81.sqlite}.
+  Emulator closed. No certification manifest. CI rerun pending. Next
+  independently reproduce the offline update, game and export on hardware.
 
 ### 2026-12-12 — Design implementation and review handoff
 
