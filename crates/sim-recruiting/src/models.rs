@@ -465,6 +465,8 @@ pub struct RecruitingOffer {
     pub roster_place: bool,
     pub funded_roster: bool,
     pub expected_role: ExpectedRole,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub court_role: Option<crate::CourtRole>,
     pub playing_time_low: u16,
     pub playing_time_high: u16,
     pub compensation: CompensationOfferTerms,
@@ -785,6 +787,8 @@ pub struct RecruitingCycleContext {
     pub offseason_end_day: Option<u16>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub legacy_resume_week: Option<u16>,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub offenses: BTreeMap<String, sim_models::OffensiveSystem>,
     #[serde(default)]
     pub projected_vacancies: BTreeMap<String, u8>,
 }

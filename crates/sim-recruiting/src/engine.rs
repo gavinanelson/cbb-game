@@ -459,7 +459,7 @@ impl RecruitingState {
                 }
             })
             .collect::<Vec<_>>();
-        let modifiers = vec![
+        let mut modifiers = vec![
             named(
                 "relationship",
                 courtship.relationship,
@@ -491,6 +491,21 @@ impl RecruitingState {
                 "Eligibility, instability, and promise risk.",
             ),
         ];
+        if let (Some(context), Some(offer)) = (&self.production_context, &courtship.offer) {
+            let prospect = &recruitment.prospect;
+            modifiers.push(named(
+                "nil",
+                prospect.nil_points(offer),
+                "Guaranteed annual NIL relative to public market value.",
+            ));
+            if let Some(role) = offer.court_role {
+                modifiers.push(named(
+                    "court-role",
+                    context.role_points(prospect, program_id, role),
+                    "On-court role, position and offensive system.",
+                ));
+            }
+        }
         let total = dimensions
             .iter()
             .map(|item| item.contribution)
@@ -1365,9 +1380,13 @@ impl RecruitingState {
             .get_mut(prospect_id)
             .ok_or_else(|| RecruitingError::ProspectNotFound(prospect_id.to_owned()))?;
         if recruitment.commitment.committed_program() == Some(program_id) {
-            return Err(RecruitingError::InvalidTransition(
-                "This prospect has accepted your offer.".to_owned(),
-            ));
+            if self.production_context.is_none() || recruitment.has_qualifying_offer(program_id) {
+                return Err(RecruitingError::InvalidTransition(
+                    "This prospect has accepted your offer.".to_owned(),
+                ));
+            }
+            // Allow an old ineligible verbal to be rebid before signing day.
+            recruitment.commitment = CommitmentState::Open;
         }
         let courtship = recruitment.courtships.get_mut(program_id).ok_or_else(|| {
             RecruitingError::CourtshipMissing {
@@ -1408,6 +1427,11 @@ impl RecruitingState {
         if self.production_context.is_some() {
             self.require_open_recruitment(&offer.program_id, prospect_id)?;
             let target = &self.prospects[prospect_id];
+            if !target.prospect.qualifies(&offer) {
+                return Err(RecruitingError::InvalidTransition(
+                    "Guarantee at least 50% of the prospect's NIL market value.".into(),
+                ));
+            }
             if target.commitment.committed_program() == Some(offer.program_id.as_str())
                 || target.courtships[&offer.program_id].offer.is_some()
             {
@@ -1428,12 +1452,6 @@ impl RecruitingState {
                 prospect_id: prospect_id.to_owned(),
             })?;
 
-        // Production amounts are cents. $100,000 corresponds to full compensation fit.
-        let scale = if self.production_context.is_some() {
-            10_000
-        } else {
-            1_000
-        };
         if courtship.pre_offer_fit.is_none()
             && self
                 .production_context
@@ -1442,15 +1460,22 @@ impl RecruitingState {
         {
             courtship.pre_offer_fit = Some(Box::new(courtship.fit.clone()));
         }
-        let guaranteed = offer.compensation.guaranteed_annual() / scale;
-        let independent_estimate =
-            offer.compensation.estimated_independent_endorsement / (5 * scale);
-        courtship.fit.compensation = i32::try_from(
-            guaranteed
-                .saturating_add(independent_estimate)
-                .min(MAX_SCORE as u64),
-        )
-        .unwrap_or(MAX_SCORE);
+        // Full market satisfies compensation fit. Only the market bonus grows
+        // beyond that point, up to 125%. Estimates cannot satisfy the floor.
+        let (guaranteed, independent_estimate) = if self.production_context.is_some() {
+            (
+                recruitment.prospect.nil_points(&offer) as u64,
+                offer.compensation.estimated_independent_endorsement / 50_000,
+            )
+        } else {
+            (
+                offer.compensation.guaranteed_annual() / 1_000,
+                offer.compensation.estimated_independent_endorsement / 5_000,
+            )
+        };
+        courtship.fit.compensation = guaranteed
+            .saturating_add(independent_estimate)
+            .min(MAX_SCORE as u64) as i32;
         courtship.fit.playing_time = Score::from(
             offer
                 .playing_time_low
@@ -1616,6 +1641,11 @@ impl RecruitingState {
                 ));
             }
         };
+        if self.production_context.is_some() && !recruitment.has_qualifying_offer(&program_id) {
+            return Err(RecruitingError::InvalidTransition(
+                "Signing requires at least 50% of NIL market value.".into(),
+            ));
+        }
         let from = state_label(&recruitment.commitment);
         recruitment.commitment = CommitmentState::Signed {
             program_id,
@@ -2466,6 +2496,8 @@ fn require_offer(
     if state.prospects[prospect_id].courtships[program_id]
         .offer
         .is_none()
+        || (state.production_context.is_some()
+            && !state.prospects[prospect_id].has_qualifying_offer(program_id))
     {
         return Err(RecruitingError::OfferMissing {
             program_id: program_id.to_owned(),
@@ -2490,18 +2522,21 @@ fn commitment_reasons(evaluation: &InterestEvaluation) -> CommitmentReasonVector
             .find(|item| item.dimension == dimension)
             .map_or(0, |item| item.contribution.max(0) as u32)
     };
-    let relationship = evaluation
-        .modifiers
-        .iter()
-        .find(|item| item.factor == "relationship")
-        .map_or(0, |item| item.contribution.max(0) as u32);
+    let modifier = |factor: &str| {
+        evaluation
+            .modifiers
+            .iter()
+            .find(|item| item.factor == factor)
+            .map_or(0, |item| item.contribution.max(0) as u32)
+    };
     let raw = [
-        contribution(InterestDimension::Compensation),
-        contribution(InterestDimension::CoachRelationship).saturating_add(relationship),
+        contribution(InterestDimension::Compensation).saturating_add(modifier("nil")),
+        contribution(InterestDimension::CoachRelationship).saturating_add(modifier("relationship")),
         contribution(InterestDimension::PlayingTime),
         contribution(InterestDimension::StartingOpportunity)
             .saturating_add(contribution(InterestDimension::OffensiveRole))
-            .saturating_add(contribution(InterestDimension::SystemFit)),
+            .saturating_add(contribution(InterestDimension::SystemFit))
+            .saturating_add(modifier("court-role")),
         contribution(InterestDimension::Prestige),
         contribution(InterestDimension::Winning),
         contribution(InterestDimension::Development),

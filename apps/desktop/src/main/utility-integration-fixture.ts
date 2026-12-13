@@ -1615,8 +1615,8 @@ async function runScenarios(): Promise<Record<string, unknown>> {
         expectedEconomyDigest: initializedEconomy.economy.digest,
         offer: {
           agreementId: "agreement-utility-atomic-001",
-          institutionalAnnual: [5_000_000, 5_000_000],
-          collectiveAnnual: [2_500_000, 2_500_000],
+          institutionalAnnual: [170_000_000, 170_000_000],
+          collectiveAnnual: [85_000_000, 85_000_000],
           estimatedIndependentEndorsement: 2_500_000,
           expectedRole: "starter",
           playingTimeLow: 24,

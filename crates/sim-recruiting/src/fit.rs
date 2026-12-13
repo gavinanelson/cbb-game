@@ -52,6 +52,11 @@ pub(super) fn apply_program_fit(
             .iter()
             .find(|c| c.id == roster.head_coach_id)
             .ok_or_else(|| RecruitingError::InvalidModel("Program has no head coach".to_owned()))?;
+        if let Some(context) = &mut state.production_context {
+            context
+                .offenses
+                .insert(program.id.to_string(), head_coach.preferred_offense);
+        }
         let coach = &head_coach.attributes;
         let mut returning = BTreeMap::<Position, i32>::new();
         let mut home_regions = BTreeMap::<&str, i32>::new();
