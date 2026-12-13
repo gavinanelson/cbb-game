@@ -4,6 +4,7 @@ import {
   canPlay,
   coachingIssue,
   defaultStarters,
+  exchangeRotation,
   groupMatches,
   type Plan,
   type Player,
@@ -203,7 +204,7 @@ export function autoRotation(
 }
 
 // Swap roles and workloads, keeping the instructions attached to the people.
-export function exchangeRotation(
+export function tryExchangeRotation(
   roster: RotationRoster,
   plan: Plan,
   a: Player,
@@ -214,15 +215,12 @@ export function exchangeRotation(
   const x = plan.minutes[a.id]!,
     y = plan.minutes[b.id]!;
   if (x > limit(b) || y > limit(a)) return;
-  const starters = plan.coaching.starters.map((id) =>
-    id === a.id ? b.id : id === b.id ? a.id : id
-  );
+  const next = exchangeRotation(plan, a.id, b.id);
+  const { starters } = next.coaching;
   if (x === y && !starters.includes(a.id) && !starters.includes(b.id)) return;
-  const minutes = { ...plan.minutes, [a.id]: y, [b.id]: x };
-  const next = { minutes, coaching: { ...plan.coaching, starters } };
   if (
     !coachingIssue(next, roster.players) &&
-    projectRotationAssignments(roster, minutes).ok
+    projectRotationAssignments(roster, next.minutes).ok
   )
     return next;
 }

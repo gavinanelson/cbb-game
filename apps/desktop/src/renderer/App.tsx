@@ -139,6 +139,7 @@ import {
 } from "./season-simulation-dialog.js";
 import { RecruitingView } from "./recruiting-view.js";
 import { createRendererRequestId } from "./request-id.js";
+import { ROTATION_POSITION_ORDER } from "./rotation-projection.js";
 import { available, defaultStarters } from "./rotation-plan.js";
 import { RotationManagementWorkspace } from "./rotation-management-workspace.js";
 import { reallocateRotationMinutes } from "./rotation-minutes.js";
@@ -1777,10 +1778,12 @@ export function deriveAuthoritativeStarterIds(
   );
 }
 
-function starterSlots(roster: ProgramRosterView) {
-  const labels = ["PG", "SG", "SF", "PF", "C"];
+function starterSlots(programRoster: ProgramRosterView) {
   return new Map(
-    deriveAuthoritativeStarterIds(roster).map((id, i) => [id, labels[i]!])
+    deriveAuthoritativeStarterIds(programRoster).map((id, index) => [
+      id,
+      positionLabel(ROTATION_POSITION_ORDER[index]!)
+    ])
   );
 }
 

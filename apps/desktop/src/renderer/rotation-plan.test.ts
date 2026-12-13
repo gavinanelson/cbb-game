@@ -1,4 +1,4 @@
-import { autoRotation, exchangeRotation } from "./rotation-auto.js";
+import { autoRotation, tryExchangeRotation } from "./rotation-auto.js";
 import type { RotationGroup } from "@cbb/contracts";
 import { describe, it, expect } from "vitest";
 import {
@@ -267,15 +267,15 @@ describe("Auto-set rotation", () => {
     before.coaching.groups = [pair];
     const a = team.players[0]!,
       b = team.players[5]!;
-    const next = exchangeRotation(team, before, a, b, unlimited)!;
+    const next = tryExchangeRotation(team, before, a, b, unlimited)!;
     expect(next.minutes.p0).toBe(10);
     expect(next.coaching.starters[0]).toBe(b.id);
     expect(next.coaching.groups).toEqual([pair]);
     expect(before.minutes.p0).toBe(30);
-    expect(exchangeRotation(team, next, a, b, unlimited)).toEqual(before);
+    expect(tryExchangeRotation(team, next, a, b, unlimited)).toEqual(before);
     expect(
-      exchangeRotation(team, before, a, team.players[6]!, unlimited)
+      tryExchangeRotation(team, before, a, team.players[6]!, unlimited)
     ).toBeUndefined();
-    expect(exchangeRotation(team, before, a, b, () => 20)).toBeUndefined();
+    expect(tryExchangeRotation(team, before, a, b, () => 20)).toBeUndefined();
   });
 });

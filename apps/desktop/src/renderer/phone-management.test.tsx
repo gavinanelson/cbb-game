@@ -10,6 +10,7 @@ import {
 } from "./phone-roster.js";
 import { recruitingTerms } from "./recruiting-view.js";
 import { phoneProspects } from "./phone-recruiting.js";
+import { exchangeRotation, type Plan } from "./rotation-plan.js";
 import type { PlayerSeasonStatisticsRow } from "./player-season-statistics-view.js";
 
 describe("Phone team management", () => {
@@ -41,12 +42,7 @@ describe("Phone team management", () => {
           bench,
           {
             ...bench,
-            player: {
-              ...bench.player,
-              name: "Sixth man",
-              id: "c",
-              overall: 81
-            }
+            player: { ...bench.player, name: "Sixth man", id: "c", overall: 81 }
           }
         ]}
         statistics={[]}
@@ -71,6 +67,28 @@ describe("Phone team management", () => {
     expect(line["FT%"]).toBe(0);
     for (const asc of [true, false])
       expect(compareStat(undefined, 0, asc)).toBeGreaterThan(0);
+  });
+  it("exchanges roles without changing named groups or the undo snapshot", () => {
+    const before: Plan = {
+      minutes: { a: 26, b: 14, c: 40, d: 40, e: 40, f: 40 },
+      coaching: {
+        starters: ["c", "d", "e", "f", "a"],
+        groups: [
+          {
+            name: "Bench",
+            kind: "anchor",
+            playerIds: ["b", "c"],
+            priority: "normal"
+          }
+        ]
+      }
+    };
+    const next = exchangeRotation(before, "a", "b");
+    expect(next.minutes).toMatchObject({ a: 14, b: 26 });
+    expect(next.coaching.starters).toEqual(["c", "d", "e", "f", "b"]);
+    expect(next.coaching.groups).toEqual(before.coaching.groups);
+    expect(before.minutes.a).toBe(26);
+    expect(exchangeRotation(next, "a", "b")).toEqual(before);
   });
   it("quotes the same annual cents and role at the starter threshold as the offer command", () => {
     expect(recruitingTerms(849)).toEqual({

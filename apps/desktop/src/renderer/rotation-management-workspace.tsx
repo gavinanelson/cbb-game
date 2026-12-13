@@ -38,7 +38,7 @@ import {
   groupMatches
 } from "./rotation-plan.js";
 import { usePhone } from "./phone-navigation.js";
-import { autoRotation, exchangeRotation } from "./rotation-auto.js";
+import { autoRotation, tryExchangeRotation } from "./rotation-auto.js";
 import { RotationResults } from "./rotation-results.js";
 
 interface Props {
@@ -703,7 +703,7 @@ function RotationPlanEditor({
     const open = phone && expanded === p.id;
     const swaps = open
       ? players.flatMap((other) => {
-          const next = exchangeRotation(roster, plan, p, other, limit);
+          const next = tryExchangeRotation(roster, plan, p, other, limit);
           return next ? [{ other, next }] : [];
         })
       : [];
@@ -851,7 +851,7 @@ function RotationPlanEditor({
     <>
       <section
         ref={workspace}
-        className="rotation-workspace"
+        className={phone ? "rotation-workspace rp-phone" : "rotation-workspace"}
         data-rotation-management-workspace
         inert={confirm ? true : undefined}
       >

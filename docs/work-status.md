@@ -5966,6 +5966,51 @@ Separate work is bounded to the simulator and Rotation editor.
   group priorities, clean logs and no horizontal overflow. The 44-pixel
   height applies to the step buttons. Number fields and selects visually
   remain more compact. Next verify touch on a mobile runtime when available.
+- SYS-ROT / PAGE-003A PR #8 Android integration, IN_REVIEW. Merged b08d026
+  and f36da8d. App, Rotation, Live Coach and phone controls now share the
+  explicit starters, target minutes and group plan. The Careers reader uses
+  main's baseline and digest test. Preflight APK dd1f8b9b (before the later
+  storage merge) on an isolated Android 15 ARM64 emulator in airplane mode,
+  port 5678, now closed. Imported the Day 160 Instant copy in the system
+  picker, swapped Gavin and Hollis and used Undo, transferred one minute
+  from Gavin to Kellan, then selected Jonah and Kellan for Second unit,
+  High, Keep at least one on. Confirmed the plan after a full stop. Reviewed
+  390 and 340 dp layouts. Instant finished 70–47. After another cold launch
+  Home showed 1–0, one final, and Day 165 next. Both played 15:12 together,
+  one played 24:48 and neither played 0:00. No matching error lines in
+  filtered logcat. Local preflight captures in output/rotation/android.
+  The efficiency table lost the split labels when scrolled. Pin its first
+  column and repeat on the rebuilt package. This is not a release gate.
+- SYS-ROT / PAGE-003A mobile independent verification, IN_REVIEW.
+  No tracked reviewer edits. APK 0d607856 on 0947a1b, Android 15 ARM64
+  emulator 5684 offline. Fresh isolated Day 160 import via file picker.
+  Used mac-queue game with output/rotation/review-native/run.sh and phone.py
+  to edit targets and save Duo at High priority. Force-stop and cold start
+  restored both members, priority, Gavin 27, Kellan 25 and 200 total.
+  No failed step. See local review-native/restored.png, restored-group.png,
+  relaunch.log and applog.txt under output/rotation. Graphics and keyboard
+  warnings only. Reviewer did not run Instant or Results. Wrapper exited 0,
+  emulator closed. Recheck Results after the phone-only CSS change.
+- Same source, packaged macOS Electron app.asar edc44acc. Three separate
+  mac-queue game trial.cjs runs under output/rotation on isolated Day 160
+  copies. run-instant-SL59Qr and run-watch-AOL0JN ended 52–38.
+  run-live-coach-qE0JKt ended 55–31 with the exact requested sub on the
+  next possession. Each verified.json has the saved plan totals and game
+  result after restart. One final per game and 40:00 of combinations.
+  No reported console, page or request failures. All processes closed.
+  Typecheck and 462 renderer tests passed. Careers reader tests 3 passed,
+  1 release-only run ignored. No release certification claimed.
+- SYS-ROT / PAGE-003A follow-up on 7b84a94, IN_REVIEW. The global table
+  theme made sticky labels transparent on 0947a1b. Updated phone Results
+  only. Installed APK c4e3c53a over the existing isolated emulator dynasty.
+  Reopened the saved plan, group and Day 160 score, then swiped between
+  possessions and efficiency at 390 and 340 dp. Labels stayed opaque,
+  with three metrics visible at each end. See output/rotation/android/
+  minutes-{plan,groups,results,efficiency}.png, results340.png and
+  efficiency340.png. No matching logcat errors. Emulator 5678 closed.
+  Next run PR checks on the integrated head. Physical device, independent
+  review of the last table styling, and full packaged acceptance including
+  the reported P0 on a real user save remain open.
 
 ### 2026-12-12 · Phone rotation and Auto-set (SYS-ROT, PAGE-003A)
 
