@@ -1779,7 +1779,9 @@ export function deriveAuthoritativeStarterIds(
 
 function starterSlots(roster: ProgramRosterView) {
   const labels = ["PG", "SG", "SF", "PF", "C"];
-  return new Map(deriveAuthoritativeStarterIds(roster).map((id, i) => [id, labels[i]!]));
+  return new Map(
+    deriveAuthoritativeStarterIds(roster).map((id, i) => [id, labels[i]!])
+  );
 }
 
 function moraleLabel(score: number): string {
