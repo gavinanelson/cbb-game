@@ -23,20 +23,47 @@ const AI_COURTSHIP_COUNT: usize = 8;
 const SEASON_RECRUITING: &str = "recruiting-production-v2";
 
 impl RecruitingState {
-    /// New basketball dynasties recruit high-school players through conference
-    /// play. Saved cycles keep their original signing dates.
+    // Older calendars advanced the clock without resolving recruiting. Keep
+    // already-processed cycles closed and pin the resume week before advancing
+    // so a deadline reached on this build cannot reopen next week.
+    pub(crate) fn legacy_resume_week(&self) -> Option<u16> {
+        if self.simulation_version != "recruiting-production-v1" {
+            return None;
+        }
+        let context = self.production_context.as_ref()?;
+        Some(context.legacy_resume_week.unwrap_or_else(|| {
+            if self
+                .audit
+                .iter()
+                .any(|e| e.event == "signing-deadline-unresolved")
+            {
+                0
+            } else {
+                self.week
+            }
+        }))
+    }
+
+    /// Honor future signing dates and give missed, unresolved legacy pools
+    /// the remainder of the regular season to complete their decisions.
     pub fn signing_week(&self, pool: RecruitingPool) -> u16 {
         let default = pool.profile().cycle_length.div_ceil(7);
-        let Some(context) = self
-            .production_context
-            .as_ref()
-            .filter(|_| self.simulation_version == SEASON_RECRUITING)
-        else {
+        let Some(context) = self.production_context.as_ref() else {
             return default;
         };
         // Use only full weeks before the tournament boundary. A cycle
         // opened too late has zero weeks and starts closed for that pool.
         let full_weeks = 287u16.saturating_sub(context.anchor_day) / 7;
+        if self.simulation_version != SEASON_RECRUITING {
+            return if self
+                .legacy_resume_week()
+                .is_some_and(|week| week >= default)
+            {
+                full_weeks.max(default)
+            } else {
+                default
+            };
+        }
         match pool {
             RecruitingPool::HighSchool => full_weeks,
             RecruitingPool::TransferPortal => default.min(
@@ -267,6 +294,7 @@ fn initialize_production_recruiting_with_vacancies(
         user_program_id: user_program_id.clone(),
         anchor_day: season.current_day,
         offseason_end_day: None,
+        legacy_resume_week: None,
         projected_vacancies: projected_vacancies.clone(),
     });
 

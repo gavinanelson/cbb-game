@@ -2,7 +2,10 @@ use std::fs::File;
 use std::io::Read;
 use std::path::Path;
 
-use napi::{Env, Result as NapiResult, Task, bindgen_prelude::AsyncTask};
+use crate::Result as BoundaryResult;
+#[cfg(not(target_os = "android"))]
+use napi::{Env, Task, bindgen_prelude::AsyncTask};
+#[cfg(not(target_os = "android"))]
 use napi_derive::napi;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
@@ -21,6 +24,7 @@ const SQLITE_HEADER_LENGTH: usize = 64;
 const SQLITE_HEADER_MAGIC: &[u8; 16] = b"SQLite format 3\0";
 const SQLITE_USER_VERSION_OFFSET: usize = 60;
 
+#[cfg(not(target_os = "android"))]
 #[napi(js_name = "executeStorageCommand")]
 pub fn execute_storage_command(
     input_json: String,
@@ -34,31 +38,41 @@ pub fn execute_storage_command(
     })
 }
 
+#[cfg(not(target_os = "android"))]
 pub struct ExecuteStorageTask {
     input_json: String,
     application_root: String,
     database_path: String,
 }
 
+#[cfg(not(target_os = "android"))]
 impl Task for ExecuteStorageTask {
     type Output = String;
     type JsValue = String;
 
-    fn compute(&mut self) -> NapiResult<Self::Output> {
-        let response = execute_boundary(
+    fn compute(&mut self) -> BoundaryResult<Self::Output> {
+        run(
             &self.input_json,
             &self.application_root,
             &self.database_path,
-        );
-        let output = serde_json::to_string(&response)
-            .expect("storage boundary outcomes contain only serializable values");
-        validate_json_size(&output)?;
-        Ok(output)
+        )
     }
 
-    fn resolve(&mut self, _env: Env, output: Self::Output) -> NapiResult<Self::JsValue> {
+    fn resolve(&mut self, _env: Env, output: Self::Output) -> BoundaryResult<Self::JsValue> {
         Ok(output)
     }
+}
+
+pub(crate) fn run(
+    input_json: &str,
+    application_root: &str,
+    database_path: &str,
+) -> BoundaryResult<String> {
+    let response = execute_boundary(input_json, application_root, database_path);
+    let output = serde_json::to_string(&response)
+        .expect("storage boundary outcomes contain only serializable values");
+    validate_json_size(&output)?;
+    Ok(output)
 }
 
 #[derive(Debug, Deserialize)]

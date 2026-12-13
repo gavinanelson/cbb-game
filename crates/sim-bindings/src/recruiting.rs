@@ -1,7 +1,10 @@
 use std::cmp::Reverse;
 use std::path::Path;
 
-use napi::{Env, Result as NapiResult, Task, bindgen_prelude::AsyncTask};
+use crate::Result as BoundaryResult;
+#[cfg(not(target_os = "android"))]
+use napi::{Env, Task, bindgen_prelude::AsyncTask};
+#[cfg(not(target_os = "android"))]
 use napi_derive::napi;
 use serde::{Deserialize, Serialize};
 use sim_economy::{
@@ -40,6 +43,7 @@ const ECONOMY_BLOCKER_MESSAGE: &str =
 const ECONOMY_UNINITIALIZED_BOUNDARY: &str =
     "Economy persistence and mutation are not initialized for this save";
 
+#[cfg(not(target_os = "android"))]
 #[napi(js_name = "executeRecruitingCommand")]
 pub fn execute_recruiting_command(
     input_json: String,
@@ -51,35 +55,41 @@ pub fn execute_recruiting_command(
     })
 }
 
+#[cfg(not(target_os = "android"))]
 pub struct ExecuteRecruitingTask {
     input_json: String,
     database_path: String,
 }
 
+#[cfg(not(target_os = "android"))]
 impl Task for ExecuteRecruitingTask {
     type Output = String;
     type JsValue = String;
 
-    fn compute(&mut self) -> NapiResult<Self::Output> {
-        validate_json_size(&self.input_json)?;
-        validate_database_path(&self.database_path)?;
-        let command = serde_json::from_str::<RecruitingCommand>(&self.input_json)
-            .map_err(|error| boundary_error("Invalid recruiting command", error))?;
-        let _lease = DatabaseLease::acquire_authorized(Path::new(&self.database_path))
-            .map_err(|error| boundary_error("Could not lease save database", error))?;
-        let response = match execute(command, Path::new(&self.database_path)) {
-            Ok(result) => NativeOutcome::success(result),
-            Err(error) => NativeOutcome::failure(error.code()),
-        };
-        let output = serde_json::to_string(&response)
-            .map_err(|error| boundary_error("Could not encode recruiting result", error))?;
-        validate_json_size(&output)?;
-        Ok(output)
+    fn compute(&mut self) -> BoundaryResult<Self::Output> {
+        run(&self.input_json, &self.database_path)
     }
 
-    fn resolve(&mut self, _env: Env, output: Self::Output) -> NapiResult<Self::JsValue> {
+    fn resolve(&mut self, _env: Env, output: Self::Output) -> BoundaryResult<Self::JsValue> {
         Ok(output)
     }
+}
+
+pub(crate) fn run(input_json: &str, database_path: &str) -> BoundaryResult<String> {
+    validate_json_size(input_json)?;
+    validate_database_path(database_path)?;
+    let command = serde_json::from_str::<RecruitingCommand>(input_json)
+        .map_err(|error| boundary_error("Invalid recruiting command", error))?;
+    let _lease = DatabaseLease::acquire_authorized(Path::new(database_path))
+        .map_err(|error| boundary_error("Could not lease save database", error))?;
+    let response = match execute(command, Path::new(database_path)) {
+        Ok(result) => NativeOutcome::success(result),
+        Err(error) => NativeOutcome::failure(error.code()),
+    };
+    let output = serde_json::to_string(&response)
+        .map_err(|error| boundary_error("Could not encode recruiting result", error))?;
+    validate_json_size(&output)?;
+    Ok(output)
 }
 
 #[derive(Debug, Deserialize)]
@@ -195,6 +205,8 @@ struct BoardQuery {
     pool: Option<RecruitingPool>,
     desk: Option<String>,
     sort: Option<String>,
+    #[serde(default)]
+    reverse: bool,
     focus: Option<String>,
 }
 
@@ -1957,6 +1969,9 @@ struct RecruitingProspectView {
     pitch: Option<PitchView>,
     #[serde(skip_serializing_if = "Option::is_none")]
     change: Option<ChangeView>,
+    has_offer: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    committed_program_id: Option<String>,
     scheduled_visits: Vec<VisitView>,
     completed_visits: Vec<VisitView>,
 }
@@ -1987,6 +2002,8 @@ struct PitchView {
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 struct OfferView {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    guaranteed_season: Option<u16>,
     pending: bool,
     annual_cents: u64,
     role: ExpectedRole,
@@ -2066,6 +2083,18 @@ fn build_board_page(
         .transpose()
         .map_err(|_| RecruitingBoundaryError::Validation)?
         .unwrap_or_default();
+    // The old phone client posted a current-season guarantee when sending
+    // an offer. Show it separately from withdrawable incoming reservations.
+    let guarantees = economy
+        .into_iter()
+        .flat_map(|ledger| ledger.agreements.values())
+        .filter(|a| {
+            a.program_id == user
+                && a.status == AgreementStatus::Active
+                && a.start_season <= context.season_year
+        })
+        .map(|a| (a.player_id.as_str(), a.start_season))
+        .collect::<std::collections::BTreeMap<_, _>>();
     let pending = economy
         .into_iter()
         .flat_map(|ledger| ledger.agreements.values())
@@ -2108,7 +2137,10 @@ fn build_board_page(
             recruitment.commitment,
             CommitmentState::Signed { .. } | CommitmentState::Enrolled { .. }
         );
-        let offered = pending.contains(prospect.id.as_str()) && !signed && !ours;
+        let offered = (pending.contains(prospect.id.as_str())
+            || (guarantees.contains_key(prospect.id.as_str()) && courtship.offer.is_some()))
+            && !signed
+            && !ours;
         let pos = class_plan
             .iter_mut()
             .find(|p| p.position == prospect.position)
@@ -2156,11 +2188,12 @@ fn build_board_page(
                 .is_none_or(|pos| pos == &prospect.position)
             && (search.is_empty()
                 || format!(
-                    "{} {} {} {}",
+                    "{} {} {} {} {}",
                     identity.first_name,
                     identity.last_name,
                     prospect.origin_region,
-                    identity.archetype
+                    identity.archetype,
+                    prospect.public_composite.national_rank
                 )
                 .to_lowercase()
                 .contains(&search))
@@ -2185,6 +2218,26 @@ fn build_board_page(
                         scouting_summary(report).2
                     }),
             )
+        }),
+        Some("points") => {
+            ordered.sort_by_key(|r| Reverse(board.entries[&r.prospect.id].attention_this_week))
+        }
+        Some("standing") => ordered.sort_by_cached_key(|r| {
+            let score = |id: &str| {
+                state
+                    .evaluate_interest(&r.prospect.id, id)
+                    .map(|s| s.total)
+                    .unwrap_or_default()
+            };
+            let own = score(user);
+            // The school list breaks score ties in courtship key order.
+            r.courtships
+                .keys()
+                .filter(|id| {
+                    let other = score(id);
+                    other > own || (other == own && id.as_str() < user)
+                })
+                .count()
         }),
         Some("interest") => ordered.sort_by_cached_key(|r| {
             let scores = r
@@ -2221,6 +2274,9 @@ fn build_board_page(
         }),
         Some("deadline") => ordered.sort_by_key(|r| state.signing_week(r.prospect.pool)),
         _ => return Err(RecruitingBoundaryError::Validation),
+    }
+    if query.reverse {
+        ordered.reverse();
     }
     // A successful mutation may change the rank. Keep that player on the returned page.
     let start = match cursor {
@@ -2330,6 +2386,7 @@ fn build_board_page(
                 scouted: report.is_some(),
                 priority_fits: priorities.iter().map(|d| courtship.fit.get(*d)).collect(),
                 offer: courtship.offer.as_ref().map(|offer| OfferView {
+                    guaranteed_season: guarantees.get(prospect.id.as_str()).copied(),
                     pending: pending.contains(prospect.id.as_str()),
                     annual_cents: offer.compensation.guaranteed_annual(),
                     role: offer.expected_role,
@@ -2381,6 +2438,18 @@ fn build_board_page(
                 top_schools: schools.into_iter().take(5).collect(),
                 top_priorities: priorities.iter().map(|d| interest_label(*d)).collect(),
                 commitment_status: commitment_label(&recruitment.commitment),
+                has_offer: courtship.offer.is_some()
+                    && (pending.contains(prospect.id.as_str())
+                        || guarantees.contains_key(prospect.id.as_str()))
+                    && !matches!(
+                        recruitment.commitment,
+                        CommitmentState::Signed { .. } | CommitmentState::Enrolled { .. }
+                    )
+                    && recruitment.commitment.committed_program() != Some(user),
+                committed_program_id: recruitment
+                    .commitment
+                    .committed_program()
+                    .map(str::to_owned),
                 scheduled_visits: courtship
                     .scheduled_visits
                     .iter()
@@ -2915,6 +2984,40 @@ mod tests {
         );
         assert!(matched["matchingCount"].as_u64().unwrap() > 3);
         assert_eq!(matched["classPlan"], first_board["classPlan"]);
+        let rank = found[2]["nationalRank"].to_string();
+        let by_rank = run(
+            &first_path,
+            "load-recruiting-board",
+            json!({"contractVersion":1,"requestId":"find-by-rank","query":{"search":rank}}),
+        );
+        assert!(
+            board(&by_rank)["prospects"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .any(|r| r["playerId"] == found[2]["playerId"])
+        );
+        for sort in ["points", "standing"] {
+            let sorted = run(
+                &first_path,
+                "load-recruiting-board",
+                json!({"contractVersion":1,"requestId":format!("reverse-{sort}"),"query":{"sort":sort,"reverse":true}}),
+            );
+            assert!(
+                board(&sorted)["prospects"]
+                    .as_array()
+                    .unwrap()
+                    .windows(2)
+                    .all(|pair| {
+                        if sort == "standing" {
+                            pair[0]["standing"].as_u64() >= pair[1]["standing"].as_u64()
+                        } else {
+                            pair[0]["attentionThisWeek"].as_u64()
+                                <= pair[1]["attentionThisWeek"].as_u64()
+                        }
+                    })
+            );
+        }
         for desk in ["commitments", "offers", "recap"] {
             let result = run(
                 &first_path,
@@ -3583,6 +3686,17 @@ mod tests {
             board(&applied)["availableCents"].as_i64().unwrap(),
             loaded_board["availableCents"].as_i64().unwrap() - 2_500_000
         );
+        let prospect = |result: &Value| {
+            board(result)["prospects"]
+                .as_array()
+                .expect("prospects")
+                .iter()
+                .find(|row| row["playerId"] == active_ids[0])
+                .expect("offered prospect")
+                .clone()
+        };
+        assert_eq!(prospect(&applied)["hasOffer"], json!(true));
+        assert!(prospect(&applied).get("committedProgramId").is_none());
         let replay = run(&path, "request-offer", applied_request.clone());
         assert_eq!(replay["idempotentReplay"], json!(true));
         assert_eq!(board(&replay), board(&applied));
@@ -3615,6 +3729,37 @@ mod tests {
         let pending = &economy.agreements["agreement-atomic-1"];
         assert_eq!(pending.status, sim_economy::AgreementStatus::Offered);
         assert_eq!(pending.start_season, 2027);
+        // Android code 10 recorded the guarantee as active in the current
+        // season, before the prospect had accepted. It still belongs in
+        // Offers but cannot be withdrawn or charged to the incoming budget.
+        let mut legacy = economy.clone();
+        let guarantee = legacy.agreements.get_mut("agreement-atomic-1").unwrap();
+        guarantee.status = sim_economy::AgreementStatus::Active;
+        guarantee.start_season = 2026;
+        let world = store.load_world_snapshot().unwrap().unwrap();
+        let view = super::build_board_page(
+            &recruiting,
+            &world,
+            &checkpoint,
+            Some(&legacy),
+            None,
+            20,
+            &super::BoardQuery {
+                desk: Some("offers".into()),
+                ..Default::default()
+            },
+        )
+        .unwrap();
+        assert_eq!(view.matching_count, 1);
+        assert_eq!(view.reserved_cents, 0);
+        let row = &view.prospects[0];
+        assert!(row.has_offer);
+        assert_eq!(row.player_id, active_ids[0]);
+        let terms = row.offer.as_ref().unwrap();
+        assert!(!terms.pending);
+        assert_eq!(terms.guaranteed_season, Some(2026));
+        assert_eq!(terms.annual_cents, 7_500_000);
+
         assert_eq!(economy.recruiting_budget(&program_id).unwrap().1, 2_500_000);
         assert_eq!(
             recruiting.prospects[&active_ids[0]].courtships[&program_id]
@@ -3736,6 +3881,10 @@ mod tests {
             .expect("commit request")
             .insert("level".to_owned(), json!("firm"));
         let committed = run(&path, "commit-prospect", commit_request);
+        assert_eq!(
+            prospect(&committed)["committedProgramId"],
+            json!(program_id)
+        );
         let signed = run(
             &path,
             "sign-prospect",

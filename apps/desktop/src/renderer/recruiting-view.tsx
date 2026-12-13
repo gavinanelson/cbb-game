@@ -1,3 +1,5 @@
+import { usePhone } from "./phone-navigation.js";
+import { PhoneRecruiting } from "./phone-recruiting.js";
 import {
   CONTRACT_VERSION,
   type ProgramRosterView,
@@ -297,6 +299,8 @@ export function RecruitingView({
   programId?: string | undefined;
   roster?: ProgramRosterView | undefined;
 }): React.JSX.Element {
+  const phone = usePhone();
+  const pageSize = phone ? 40 : RECRUITING_INITIAL_PAGE_LIMIT;
   const [status, setStatus] = useState<RecruitingStatus>("loading");
   const [board, setBoard] = useState<RecruitingBoardView>();
   const [loadedProspects, setLoadedProspects] = useState<
@@ -304,7 +308,9 @@ export function RecruitingView({
   >([]);
   const [message, setMessage] = useState("Loading the recruiting board…");
   const [search, setSearch] = useState("");
-  const [query, setQuery] = useState<RecruitingBoardQuery>({});
+  const [query, setQuery] = useState<RecruitingBoardQuery>(
+    phone ? { desk: "targets", sort: "priority" } : {}
+  );
   const [selectedId, setSelectedId] = useState<string>();
   const returnFocusRef = useRef<HTMLElement | null>(null);
   const [confirmation, setConfirmation] = useState<Confirmation>();
@@ -328,7 +334,8 @@ export function RecruitingView({
       const result = await api.loadRecruitingBoard({
         contractVersion: CONTRACT_VERSION,
         requestId: requestId("load"),
-        limit: RECRUITING_INITIAL_PAGE_LIMIT
+        query,
+        limit: pageSize
       });
       if (!requestCoordinatorRef.current.isCurrent(ticket)) return;
       acceptResult(result, "Recruiting board loaded from the save.");
@@ -344,6 +351,7 @@ export function RecruitingView({
             checkpointAction: "continue"
           });
           if (!requestCoordinatorRef.current.isCurrent(ticket)) return;
+          if (phone) return await show(query);
           acceptResult(
             initialized,
             "Recruiting cycle prepared from the current save."
@@ -356,7 +364,8 @@ export function RecruitingView({
               const recovered = await api.loadRecruitingBoard({
                 contractVersion: CONTRACT_VERSION,
                 requestId: requestId("load-after-concurrent-initialize"),
-                limit: RECRUITING_INITIAL_PAGE_LIMIT
+                query,
+                limit: pageSize
               });
               if (!requestCoordinatorRef.current.isCurrent(ticket)) return;
               acceptResult(
@@ -410,7 +419,9 @@ export function RecruitingView({
     setSelectedId((current) =>
       result.board?.prospects.some((prospect) => prospect.playerId === current)
         ? current
-        : result.board?.prospects[0]?.playerId
+        : phone
+          ? undefined
+          : result.board?.prospects[0]?.playerId
     );
     setStatus("ready");
     if (result.status === "blocked") {
@@ -455,6 +466,7 @@ export function RecruitingView({
         checkpointAction: "continue"
       });
       if (!requestCoordinatorRef.current.isCurrent(ticket)) return;
+      if (phone) setQuery({ desk: "board", sort: "rank" });
       acceptResult(result, "Recruiting cycle prepared and saved.");
     } catch (error) {
       if (!requestCoordinatorRef.current.isCurrent(ticket)) return;
@@ -499,7 +511,7 @@ export function RecruitingView({
         contractVersion: CONTRACT_VERSION,
         requestId: requestId("load-after-budget"),
         query: { ...query, focus: selectedId },
-        limit: RECRUITING_INITIAL_PAGE_LIMIT
+        limit: pageSize
       });
       if (!requestCoordinatorRef.current.isCurrent(ticket)) return;
       acceptResult(
@@ -612,7 +624,7 @@ export function RecruitingView({
             contractVersion: CONTRACT_VERSION,
             requestId: requestId("update-list"),
             query: { ...nextQuery, focus: selectedId },
-            limit: RECRUITING_INITIAL_PAGE_LIMIT
+            limit: pageSize
           });
           if (requestCoordinatorRef.current.isCurrent(ticket))
             acceptResult(refreshed, label + ".");
@@ -641,7 +653,7 @@ export function RecruitingView({
       const result = await window.cbb!.loadRecruitingBoard({
         contractVersion: CONTRACT_VERSION,
         requestId: requestId("search"),
-        limit: RECRUITING_INITIAL_PAGE_LIMIT,
+        limit: pageSize,
         query: next
       });
       if (!requestCoordinatorRef.current.isCurrent(ticket)) return;
@@ -1020,6 +1032,78 @@ export function RecruitingView({
         )
     });
   };
+  const dialog = confirmation && (
+    <CommandConfirmationDialog
+      returnFocusRef={returnFocusRef}
+      busy={busy}
+      kicker={confirmation.kicker}
+      subject={confirmation.subject}
+      title={confirmation.title}
+      confirmLabel={confirmation.confirmLabel}
+      cancelLabel={
+        phone
+          ? "Cancel"
+          : confirmation.confirmLabel === "Remove prospect"
+            ? "Keep on board"
+            : "Keep current recruiting state"
+      }
+      description={confirmation.description}
+      onCancel={() => setConfirmation(undefined)}
+      onConfirm={() =>
+        void confirmation.run().finally(() => setConfirmation(undefined))
+      }
+    />
+  );
+  if (phone)
+    return (
+      <>
+        <PhoneRecruiting
+          board={board}
+          prospects={filtered}
+          selected={selected}
+          select={setSelectedId}
+          query={query}
+          search={search}
+          setSearch={setSearch}
+          filter={(next) => void show(next)}
+          offset={offset}
+          more={() => void loadMoreProspects()}
+          busy={busy}
+          error={status === "error"}
+          message={message}
+          budgetReady={ready}
+          canAdvance={canAdvance}
+          openSpots={spots}
+          coverage={
+            selected && recruitingRosterCoverage(roster, selected.position)
+          }
+          needs={plan.flatMap((row) => {
+            const need =
+              (recruitingRosterCoverage(roster, row.position)?.seniorCount ??
+                0) - row.commitments;
+            return need > 0 ? [row.position + " ×" + need] : [];
+          })}
+          initialize={() => void initializeRecruitingBudget()}
+          reload={() => void show(query)}
+          advance={advance}
+        >
+          {selected && (
+            <Dossier
+              phone
+              key={selected.playerId + "-" + board.week}
+              p={selected}
+              b={board}
+              openSpots={spots}
+              deadline={deadline(selected)}
+              busy={busy}
+              act={(a) => takeAction(selected, a)}
+              close={() => setSelectedId(undefined)}
+            />
+          )}
+        </PhoneRecruiting>
+        {dialog}
+      </>
+    );
   function switchDesk(next: RecruitingDesk) {
     setSearch("");
     void show({
@@ -1475,26 +1559,7 @@ export function RecruitingView({
           )}
         </div>
       </section>
-      {confirmation && (
-        <CommandConfirmationDialog
-          returnFocusRef={returnFocusRef}
-          busy={busy}
-          kicker={confirmation.kicker}
-          subject={confirmation.subject}
-          title={confirmation.title}
-          confirmLabel={confirmation.confirmLabel}
-          cancelLabel={
-            confirmation.confirmLabel === "Remove prospect"
-              ? "Keep on board"
-              : "Keep current recruiting state"
-          }
-          description={confirmation.description}
-          onCancel={() => setConfirmation(undefined)}
-          onConfirm={() =>
-            void confirmation.run().finally(() => setConfirmation(undefined))
-          }
-        />
-      )}
+      {dialog}
     </>
   );
 }

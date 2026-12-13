@@ -568,8 +568,17 @@ export const recruitingBoardQuerySchema = z
       .enum(["board", "targets", "visits", "commitments", "offers", "recap"])
       .optional(),
     sort: z
-      .enum(["rank", "interest", "overall", "priority", "deadline"])
+      .enum([
+        "rank",
+        "interest",
+        "overall",
+        "priority",
+        "deadline",
+        "standing",
+        "points"
+      ])
       .optional(),
+    reverse: z.boolean().optional(),
     focus: boundaryIdSchema.max(64).optional()
   })
   .strict();
@@ -2183,6 +2192,7 @@ export const recruitingProspectViewSchema = z
         role: recruitingOfferTermsInputSchema.shape.expectedRole,
         low: z.number().int().min(0).max(40),
         high: z.number().int().min(0).max(40),
+        guaranteedSeason: z.number().int().positive().optional(),
         pending: z.boolean()
       })
       .strict()
@@ -2210,6 +2220,8 @@ export const recruitingProspectViewSchema = z
       })
       .strict()
       .optional(),
+    hasOffer: z.boolean().optional(),
+    committedProgramId: boundaryIdSchema.max(64).optional(),
     commitmentStatus: z.enum([
       "Open",
       "Interested",
@@ -4373,6 +4385,8 @@ const teamGameAnalyticsViewSchema = z
 
 const shotChartPointViewSchema = z
   .object({
+    period: z.number().int().positive().max(20).nullish(),
+    gameClockSeconds: z.number().int().nonnegative().max(7_200).nullish(),
     eventSequence: z.number().int().nonnegative().max(20_000),
     possessionId: z.number().int().positive().max(1_000),
     teamId: boundaryIdSchema.max(64),

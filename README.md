@@ -68,13 +68,14 @@ year. The prior season's games are in **History → Archived season**.
 
 ## Recruit an incoming class
 
-Open **Recruiting** and enable the budget if prompted. Start with **Class
-plan**. Select a position to find replacements and sort by **Best chance**
-to see where you have a lead or a small gap to close. Check the signing
+On Android, open **Recruiting** to see **Targets** and your roster needs.
+Set up the budget if prompted. In **Class**, select a position to find
+replacements. Tap **You** to rank the class by your school’s standing.
+On desktop, use the class plan and sort by **Best chance**. Check the signing
 week on each prospect. Transfers decide in the offseason. High school
 recruits in new cycles can stay open through conference play.
 
-1. Add a prospect to **My board**. **Scout** spends 5 of your 100 weekly
+1. Add a prospect to your targets. **Scout** spends 5 of your 100 weekly
    attention points and reveals two more priorities. Priority labels help
    you sort your board. You still choose where to spend attention.
 2. **Pitch** a strength the recruit values. Choose a coach and an amount.
@@ -85,7 +86,7 @@ recruits in new cycles can stay open through conference play.
    losing the race frees it. A verbal can change before signing.
 4. In the offseason, **Advance recruiting week** moves the dynasty seven
    days. During the season, the calendar handles weekly decisions. Check
-   **Week in review** for changes and **My class** for your commitments.
+   **Review** for changes and **Commits** for your commitments on Android.
 
 ## Validate the build
 

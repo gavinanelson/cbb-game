@@ -127,6 +127,16 @@ export function offerError(draft: OfferDraft, available: number) {
     return "Use a valid minutes range from 0 to 40.";
   return undefined;
 }
+export function recruitingTerms(publicGrade: number) {
+  const starter = publicGrade >= 850;
+  return {
+    collectiveAnnual: [publicGrade * 10_000] as const,
+    expectedRole: starter ? ("starter" as const) : ("rotation" as const),
+    playingTimeLow: starter ? 24 : 12,
+    playingTimeHigh: starter ? 34 : 24
+  };
+}
+
 function OfferEditor({
   p,
   b,
@@ -136,12 +146,13 @@ function OfferEditor({
   b: Board;
   submit: (a: RecruitAction) => void;
 }) {
-  const [role, setRole] = useState<Role>(
-    p.publicGrade >= 850 ? "starter" : "rotation"
+  const defaults = recruitingTerms(p.publicGrade);
+  const [role, setRole] = useState<Role>(defaults.expectedRole);
+  const [amount, setAmount] = useState(
+    String(defaults.collectiveAnnual[0] / 100)
   );
-  const [amount, setAmount] = useState(String(p.publicGrade * 100));
-  const [low, setLow] = useState(p.publicGrade >= 850 ? "24" : "12");
-  const [high, setHigh] = useState(p.publicGrade >= 850 ? "34" : "24");
+  const [low, setLow] = useState(String(defaults.playingTimeLow));
+  const [high, setHigh] = useState(String(defaults.playingTimeHigh));
   const draft = {
     role,
     cents: amount === "" ? NaN : Number(amount) * 100,
@@ -237,6 +248,7 @@ function coachFor(t: RecruitingTheme): Coach {
     : "head-coach";
 }
 export function Dossier({
+  phone = false,
   b,
   p,
   deadline,
@@ -251,6 +263,7 @@ export function Dossier({
   close: () => void;
   act: (a: RecruitAction) => void;
   busy: boolean;
+  phone?: boolean;
   openSpots: number | undefined;
 }) {
   const best =
@@ -267,12 +280,16 @@ export function Dossier({
     const body = details.current;
     const form = body?.querySelector(".rc-editor");
     if (!body || !form) return;
+    if (phone) {
+      form.scrollIntoView({ block: "nearest" });
+      return;
+    }
     const outer = body.getBoundingClientRect();
     const inner = form.getBoundingClientRect();
     const overflow = inner.bottom - outer.bottom + 6;
     if (overflow > 0)
       body.scrollTop += Math.min(overflow, inner.top - outer.top);
-  }, [editor, p.offer, p.scheduledVisits.length]);
+  }, [editor, p.offer, p.scheduledVisits.length, phone]);
 
   const funded =
     b.economyDigest !== undefined && b.economyRevision !== undefined;
@@ -312,30 +329,32 @@ export function Dossier({
       className="rc-dossier"
       aria-label="Prospect dossier"
     >
-      <div className="rc-profile">
-        <PlayerIdentity
-          role="prospect"
-          identityKey={p.playerId}
-          name={fullName(p)}
-          badge={p.position}
-          detail={
-            p.position +
-            " · " +
-            p.archetype +
-            " · " +
-            p.originRegion
-              .replaceAll("-", " ")
-              .replace(/\b[a-z]/g, (letter) => letter.toUpperCase())
-          }
-        />
-        <button
-          className="rc-close"
-          aria-label="Close prospect dossier"
-          onClick={close}
-        >
-          ×
-        </button>
-      </div>
+      {!phone && (
+        <div className="rc-profile">
+          <PlayerIdentity
+            role="prospect"
+            identityKey={p.playerId}
+            name={fullName(p)}
+            badge={p.position}
+            detail={
+              p.position +
+              " · " +
+              p.archetype +
+              " · " +
+              p.originRegion
+                .replaceAll("-", " ")
+                .replace(/\b[a-z]/g, (letter) => letter.toUpperCase())
+            }
+          />
+          <button
+            className="rc-close"
+            aria-label="Close prospect dossier"
+            onClick={close}
+          >
+            ×
+          </button>
+        </div>
+      )}
       <div className="rc-details" ref={details}>
         <div className="rc-line">
           <strong>
@@ -357,7 +376,7 @@ export function Dossier({
               className="rc-primary"
               onClick={() => act({ kind: "board" })}
             >
-              Add to board
+              {phone ? "Add to targets" : "Add to board"}
             </button>
           )}
           {!closed && p.onBoard && (
@@ -522,8 +541,14 @@ export function Dossier({
           {offer && (
             <div className="rc-line">
               <span>
-                {offer.pending ? "Reserved" : ours ? "Agreed" : "Prior offer"} ·{" "}
-                {money(offer.annualCents)}
+                {offer.guaranteedSeason
+                  ? "Guaranteed for " + offer.guaranteedSeason
+                  : offer.pending
+                    ? "Reserved"
+                    : ours
+                      ? "Agreed"
+                      : "Prior offer"}{" "}
+                · {money(offer.annualCents)}
                 <small>
                   {roles[offer.role]} · {offer.low}–{offer.high} min
                 </small>
@@ -600,16 +625,20 @@ export function Dossier({
             Visited W{v.week} · {v.themes?.map((t) => topics[t]).join(", ")}
           </p>
         ))}
-        <h3>{p.scouted ? "Staff report" : "Public estimate"}</h3>
-        <p>
-          {poolName[p.pool]} · {Math.floor(p.heightInches / 12)}′
-          {p.heightInches % 12}″ · {p.weightPounds} lb · #{p.positionRank}{" "}
-          {p.position}
-        </p>
-        <p>
-          {Math.round(p.overallLow / 10)}–{Math.round(p.overallHigh / 10)}{" "}
-          overall · {p.scoutingConfidence}% confidence
-        </p>
+        {!phone && (
+          <>
+            <h3>{p.scouted ? "Staff report" : "Public estimate"}</h3>
+            <p>
+              {poolName[p.pool]} · {Math.floor(p.heightInches / 12)}′
+              {p.heightInches % 12}″ · {p.weightPounds} lb · #{p.positionRank}{" "}
+              {p.position}
+            </p>
+            <p>
+              {Math.round(p.overallLow / 10)}–{Math.round(p.overallHigh / 10)}{" "}
+              overall · {p.scoutingConfidence}% confidence
+            </p>
+          </>
+        )}
         {p.onBoard && (
           <div className="rc-line">
             <label>
@@ -631,7 +660,11 @@ export function Dossier({
                 <option value="must-have">Must have</option>
               </select>
             </label>
-            {scheduled || offer?.pending ? (
+            {offer?.guaranteedSeason && !closed ? (
+              <small>
+                This earlier offer was already funded and cannot be withdrawn.
+              </small>
+            ) : scheduled || offer?.pending ? (
               <small>Clear pending visits and offers before removal.</small>
             ) : (
               <button disabled={busy} onClick={() => act({ kind: "remove" })}>

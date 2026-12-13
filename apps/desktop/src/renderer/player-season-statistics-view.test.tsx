@@ -1,3 +1,4 @@
+import { PhonePlayerProfile } from "./phone-player-profile.js";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 
@@ -411,4 +412,24 @@ describe("player season statistics loader contract", () => {
       season: 2024
     });
   });
+});
+
+it("shows actual player averages and separates two-point shooting from threes on phones", () => {
+  const row = player({ playerId: "one", playerName: "Bay Guard" });
+  const markup = renderToStaticMarkup(
+    <PhonePlayerProfile
+      name={row.playerName}
+      playerId={row.playerId}
+      season={2026}
+      position={row.position}
+      team={row.program}
+      row={row}
+      onClose={() => undefined}
+    />
+  );
+  expect(markup).toContain("Bay Guard");
+  expect(markup).toContain("17.5");
+  expect(markup).toContain("103/186");
+  expect(markup).toContain("84/105");
+  expect(markup).not.toContain("Recent games");
 });

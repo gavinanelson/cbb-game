@@ -1022,6 +1022,11 @@ impl RecruitingState {
     }
 
     fn advance_week(&mut self) {
+        if let Some(week) = self.legacy_resume_week()
+            && let Some(context) = &mut self.production_context
+        {
+            context.legacy_resume_week = Some(week);
+        }
         self.week = self.week.saturating_add(1);
         for board in self.boards.values_mut() {
             for entry in board.entries.values_mut() {

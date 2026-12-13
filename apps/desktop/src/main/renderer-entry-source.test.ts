@@ -19,7 +19,7 @@ const browserPreviewApi = readFileSync(
   "utf8"
 );
 const browserNativeBridge = readFileSync(
-  new URL("../../dev-native-bridge.ts", import.meta.url),
+  new URL("../shared/native-methods.ts", import.meta.url),
   "utf8"
 );
 

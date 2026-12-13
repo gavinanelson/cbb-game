@@ -2811,6 +2811,7 @@ impl SaveStore {
         if basketball.revision != expected_revision {
             return Err(PersistenceError::BasketballRevisionConflict);
         }
+        let before = create_authoritative_save_snapshot(world.clone(), basketball.clone())?;
         rotation.schema_version = ROTATION_SCHEMA_VERSION;
         let existing = basketball
             .rotations
@@ -2850,6 +2851,7 @@ impl SaveStore {
         if updated != 1 {
             return Err(PersistenceError::BasketballRevisionConflict);
         }
+        programs_persistence::bind_programs_rotation(&transaction, &before, &basketball)?;
         transaction.commit()?;
         Ok(create_authoritative_save_snapshot(world, basketball)?)
     }

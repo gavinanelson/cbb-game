@@ -1,7 +1,10 @@
 use std::collections::BTreeSet;
 use std::path::Path;
 
-use napi::{Env, Result as NapiResult, Task, bindgen_prelude::AsyncTask};
+use crate::Result as BoundaryResult;
+#[cfg(not(target_os = "android"))]
+use napi::{Env, Task, bindgen_prelude::AsyncTask};
+#[cfg(not(target_os = "android"))]
 use napi_derive::napi;
 use serde::{Deserialize, Serialize};
 use sim_economy::{
@@ -29,6 +32,7 @@ use crate::{boundary_error, validate_database_path, validate_json_size};
 
 const CONTRACT_VERSION: u16 = 1;
 
+#[cfg(not(target_os = "android"))]
 #[napi(js_name = "executeEconomyCommand")]
 pub fn execute_economy_command(
     input_json: String,
@@ -40,35 +44,41 @@ pub fn execute_economy_command(
     })
 }
 
+#[cfg(not(target_os = "android"))]
 pub struct ExecuteEconomyTask {
     input_json: String,
     database_path: String,
 }
 
+#[cfg(not(target_os = "android"))]
 impl Task for ExecuteEconomyTask {
     type Output = String;
     type JsValue = String;
 
-    fn compute(&mut self) -> NapiResult<Self::Output> {
-        validate_json_size(&self.input_json)?;
-        validate_database_path(&self.database_path)?;
-        let command = serde_json::from_str::<EconomyCommand>(&self.input_json)
-            .map_err(|error| boundary_error("Invalid economy command", error))?;
-        let _lease = DatabaseLease::acquire_authorized(Path::new(&self.database_path))
-            .map_err(|error| boundary_error("Could not lease save database", error))?;
-        let response = match execute(command, Path::new(&self.database_path)) {
-            Ok(result) => NativeOutcome::success(result),
-            Err(error) => NativeOutcome::failure(error.code()),
-        };
-        let output = serde_json::to_string(&response)
-            .map_err(|error| boundary_error("Could not encode economy result", error))?;
-        validate_json_size(&output)?;
-        Ok(output)
+    fn compute(&mut self) -> BoundaryResult<Self::Output> {
+        run(&self.input_json, &self.database_path)
     }
 
-    fn resolve(&mut self, _env: Env, output: Self::Output) -> NapiResult<Self::JsValue> {
+    fn resolve(&mut self, _env: Env, output: Self::Output) -> BoundaryResult<Self::JsValue> {
         Ok(output)
     }
+}
+
+pub(crate) fn run(input_json: &str, database_path: &str) -> BoundaryResult<String> {
+    validate_json_size(input_json)?;
+    validate_database_path(database_path)?;
+    let command = serde_json::from_str::<EconomyCommand>(input_json)
+        .map_err(|error| boundary_error("Invalid economy command", error))?;
+    let _lease = DatabaseLease::acquire_authorized(Path::new(database_path))
+        .map_err(|error| boundary_error("Could not lease save database", error))?;
+    let response = match execute(command, Path::new(database_path)) {
+        Ok(result) => NativeOutcome::success(result),
+        Err(error) => NativeOutcome::failure(error.code()),
+    };
+    let output = serde_json::to_string(&response)
+        .map_err(|error| boundary_error("Could not encode economy result", error))?;
+    validate_json_size(&output)?;
+    Ok(output)
 }
 
 #[derive(Debug, Deserialize)]

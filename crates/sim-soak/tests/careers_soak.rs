@@ -77,10 +77,9 @@ fn careers_evidence_rejects_partial_overflowing_or_relabelled_profiles() {
 
 #[test]
 fn canonical_careers_artifact_rejects_truncation_reordering_count_and_metadata_tampering() {
-    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("../../artifacts/verification/careers-balance.json");
-    let bytes = std::fs::read(path).expect("canonical Careers artifact");
-    let report = CareersSoakReport::from_json(&bytes).expect("strict canonical artifact");
+    // Exercise the reader without requiring a local release calibration run.
+    let bytes = include_bytes!("fixtures/careers-balance-v2.json");
+    let report = CareersSoakReport::from_json(bytes).expect("strict canonical artifact");
     assert_eq!(report.format_version, CAREERS_SOAK_FORMAT_VERSION);
 
     assert!(
@@ -110,7 +109,7 @@ fn canonical_careers_artifact_rejects_truncation_reordering_count_and_metadata_t
     digest_drift.primary_digest.replace_range(..1, "0");
     assert!(digest_drift.validate_artifact().is_err());
 
-    let mut unknown_field: serde_json::Value = serde_json::from_slice(&bytes).expect("JSON");
+    let mut unknown_field: serde_json::Value = serde_json::from_slice(bytes).expect("JSON");
     unknown_field["forgedVerification"] = serde_json::json!(true);
     assert!(
         CareersSoakReport::from_json(

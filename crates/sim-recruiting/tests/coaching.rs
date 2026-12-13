@@ -60,6 +60,7 @@ fn cycle(anchor_day: u16) -> RecruitingState {
         user_program_id: ProgramId::new(SCHOOL).unwrap(),
         anchor_day,
         offseason_end_day: Some(119),
+        legacy_resume_week: None,
         projected_vacancies: BTreeMap::from([(SCHOOL.into(), 1)]),
     });
     state.validate().unwrap();
@@ -278,6 +279,7 @@ fn transfer_window_closes_in_the_offseason_and_existing_saves_keep_their_deadlin
         "last_week",
         "pre_offer_fit",
         "offseason_end_day",
+        "legacy_resume_week",
     ] {
         assert!(!legacy.contains(field));
     }
@@ -286,5 +288,50 @@ fn transfer_window_closes_in_the_offseason_and_existing_saves_keep_their_deadlin
     assert_eq!(
         restored.authoritative_digest().unwrap(),
         state.authoritative_digest().unwrap()
+    );
+}
+
+#[test]
+fn android_v1_resumes_missed_juco_race_and_visit_without_moving_future_deadlines() {
+    let mut state = cycle(0);
+    state.simulation_version = "recruiting-production-v1".into();
+    state.production_context.as_mut().unwrap().offseason_end_day = None;
+    state.prospects.get_mut(PLAYER).unwrap().prospect.pool = RecruitingPool::JuniorCollege;
+    state.week = 7;
+    let mut early = state.clone();
+    early.apply_action(RecruitingAction::AdvanceWeek).unwrap();
+    assert_eq!(early.signing_week(RecruitingPool::JuniorCollege), 8);
+    state.week = 25;
+    assert_eq!(state.signing_week(RecruitingPool::JuniorCollege), 41);
+    state.apply_action(offer()).unwrap();
+    state
+        .apply_action(RecruitingAction::ScheduleVisit {
+            program_id: SCHOOL.into(),
+            prospect_id: PLAYER.into(),
+            visit_id: "legacy".into(),
+            scheduled_week: 26,
+            themes: vec![InterestDimension::Development],
+        })
+        .unwrap();
+    state
+        .apply_action(pitch(PitchCoach::Assistant, InterestDimension::Development))
+        .unwrap();
+    advance_production_recruiting_week(&mut state, vec![]).unwrap();
+    let mut restored: RecruitingState =
+        serde_json::from_str(&serde_json::to_string(&state).unwrap()).unwrap();
+    assert_eq!(restored.signing_week(RecruitingPool::JuniorCollege), 41);
+    restored
+        .apply_action(RecruitingAction::CompleteScheduledVisit {
+            program_id: SCHOOL.into(),
+            prospect_id: PLAYER.into(),
+            visit_id: "legacy".into(),
+            presentation_quality: 84,
+            coach_involvement: 88,
+        })
+        .unwrap();
+    assert!(
+        restored.prospects[PLAYER].courtships[SCHOOL]
+            .offer
+            .is_some()
     );
 }

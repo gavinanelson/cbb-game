@@ -539,6 +539,12 @@ Program and Coach Career authority modes. It exercises the public retention,
 portal, immutable financial-quote, return/enrollment, mock-draft,
 declare/withdraw/finalize, and draft-outcome actions.
 
+The Careers reader test embeds a frozen copy of the documented v2 baseline
+from [the test fixtures](../crates/sim-soak/tests/fixtures/careers-balance-v2.json).
+It runs in a clean checkout without generating a report. For a deliberate
+format change, generate and review a new versioned fixture with the runner's
+`--output` option. Use a fresh calibration run for current measurements.
+
 The runner repeats the authoritative evidence pass and requires byte-exact
 replay, mode-normalized state/history digests, ordered Program/Coach source
 revision pairs, valid terminal eligibility and enrollment state, exact

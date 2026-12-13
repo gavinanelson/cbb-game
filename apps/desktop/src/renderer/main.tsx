@@ -45,6 +45,7 @@ import "./interface-contract.css";
 import "./season-shell.css";
 import "./today.css";
 import "./division-one-marks.css";
+import "./phone.css";
 
 installBrowserPreviewApi();
 installSavedCoachPreferences();

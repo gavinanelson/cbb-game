@@ -783,6 +783,8 @@ pub struct RecruitingCycleContext {
     pub anchor_day: u16,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub offseason_end_day: Option<u16>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub legacy_resume_week: Option<u16>,
     #[serde(default)]
     pub projected_vacancies: BTreeMap<String, u8>,
 }
