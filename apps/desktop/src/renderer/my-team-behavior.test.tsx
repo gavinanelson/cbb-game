@@ -42,6 +42,18 @@ describe("My Team roster behavior", () => {
     expect(markup).toContain("Miles Player");
     expect(markup).toContain("Tahaad Player");
     expect(markup).toContain("Mason Player");
+    expect(markup.match(/data-lineup-group="[^"]+"/g)).toEqual([
+      'data-lineup-group="Starters"',
+      'data-lineup-group="Bench"',
+      'data-lineup-group="Reserves"'
+    ]);
+    expect(markup.indexOf("Denver Player")).toBeLessThan(
+      markup.indexOf("Miles Player")
+    );
+    expect(markup.indexOf("Dylan Player")).toBeLessThan(
+      markup.indexOf("Tahaad Player")
+    );
+    expect(markup).not.toContain("Quartz Falls");
     expect(markup).toContain("Starter");
     expect(markup).toContain("Depth");
     expect(markup).toContain('aria-label="Tahaad Player, 20 assigned minutes"');

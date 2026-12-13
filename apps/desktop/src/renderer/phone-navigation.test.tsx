@@ -34,17 +34,16 @@ describe("phone navigation", () => {
     expect(menu).not.toContain("Export dynasty");
   });
 
-  it("shows Back off Home and keeps secondary destinations in More", () => {
+  it("shows Back off Home and exposes every group without a second menu", () => {
     const [home] = navigation().split("<dialog ");
     const [header, menu] = navigation(undefined, "my-team").split("<dialog ");
     expect(home).not.toContain('aria-label="Back"');
     expect(header).toContain('aria-label="Back"');
     expect(menu).toContain('aria-current="page">Roster</button>');
-    const [primary, more] = menu!.split("<details>");
-    expect(primary).toContain(">Rotation</button>");
-    expect(primary).not.toContain(">History</button>");
-    expect(more).toContain("<summary>More</summary>");
-    expect(more).toContain(">History</button>");
+    expect(menu).not.toContain("<details");
+    expect(menu).toMatch(/<section aria-label="Team">.*>Rotation<.*>Practice</);
+    expect(menu).toMatch(/<section aria-label="League">.*>History</);
+    expect(menu?.match(/aria-current="page"/g)).toHaveLength(1);
   });
 
   it("only offers profile switching once there is a second copy", () => {

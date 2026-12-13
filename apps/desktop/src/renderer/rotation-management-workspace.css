@@ -69,8 +69,7 @@
 }
 .ia-shell:has(.rotation-workspace) .page-tabs button[aria-selected="true"] {
   color: var(--rotation-bench-light);
-  text-decoration: underline;
-  text-underline-offset: 8px;
+  font-weight: 700;
 }
 
 .ia-shell:has(.rotation-workspace) .advance-button,
@@ -212,19 +211,11 @@
   gap: 18px;
 }
 .ia-shell .rotation-workspace .rp-toolbar nav button {
-  position: relative;
   font-weight: 500;
 }
 .ia-shell .rotation-workspace .rp-toolbar nav button[aria-current="page"] {
-  color: var(--rotation-ink);
+  color: var(--rotation-bench-light);
   font-weight: 700;
-}
-.rp-toolbar nav button[aria-current="page"]::after {
-  content: "";
-  position: absolute;
-  inset: auto 0 0;
-  height: 2px;
-  background: var(--rotation-bench-light);
 }
 .ia-shell .rotation-workspace .rp-actions b {
   font-size: 18px;

@@ -73,6 +73,28 @@ function cssImportIndex(fileName: string): number {
 }
 
 describe("Arena Night visual-system contract", () => {
+  it("shares one canvas and contrasting action pair between phone and desktop", () => {
+    const theme = readFileSync(
+      new URL("../renderer/coach-ui/college-dynasty.css", import.meta.url),
+      "utf8"
+    );
+    const phone = readFileSync(
+      new URL("../renderer/phone.css", import.meta.url),
+      "utf8"
+    );
+    expect(theme).toContain("--dynasty-film-room: #000;");
+    expect(theme).toContain("--dynasty-game-plan: var(--dynasty-chalk);");
+    expect(theme).toContain("--dynasty-on-action: var(--dynasty-film-room);");
+    expect(controls).toMatch(
+      /\.button--primary[^{]*\{[^}]*color: var\(--dynasty-on-action\)/
+    );
+    expect(controls).toMatch(/\.season-flow-cta span\s*\{\s*color: inherit;/);
+    expect(phone).not.toMatch(
+      /--dynasty-(?:film-room|chalk|navigation|info|game-plan):/
+    );
+    expect(phone).toContain("--phone-action: var(--dynasty-info);");
+  });
+
   it("keeps the dark theme as the final visual layer", () => {
     const structural = ["styles.css", "control-room.css", "ia-shell.css"].map(
       cssImportIndex
@@ -195,7 +217,10 @@ describe("Arena Night visual-system contract", () => {
     );
   });
 
-  it("pins the approved deep-navy palette and restrained semantic signals", () => {
+  it("keeps the legacy Arena Night fallback isolated from the production theme", () => {
+    expect(cssImportIndex("coach-ui/college-dynasty.css")).toBeGreaterThan(
+      cssImportIndex("arena-night.css")
+    );
     const expectedTokens = [
       "--surface-app: #050b12",
       "--surface-shell: #07111c",

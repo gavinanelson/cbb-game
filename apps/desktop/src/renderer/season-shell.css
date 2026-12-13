@@ -290,7 +290,8 @@ body,
 }
 .page-tabs button[aria-selected="true"] {
   color: var(--dynasty-info);
-  background: var(--dynasty-game-plan-soft);
+  background: transparent;
+  font-weight: 700;
 }
 .ia-shell:not([data-route="week-dashboard"]) .page-tabs {
   flex-basis: 100%;

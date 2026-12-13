@@ -57,10 +57,46 @@ test("renderer identity scope keeps text and semantic controls independent of 36
     /(?:^|\n)\s*color\s*:[^;]*var\(--recruiting-accent\)/,
     "Program color must not become recruiting text color"
   );
+  const action = recruitingCss.match(
+    /\.recruiting-scorebar__action button\s*\{([^}]+)\}/
+  )?.[1];
+  assert.ok(action);
+  assert.match(action, /background:\s*var\(--dynasty-game-plan\);/);
+  assert.match(action, /color:\s*var\(--dynasty-on-action\);/);
   assert.match(
     recruitingCss,
-    /\.recruiting-scorebar__action button\s*\{[\s\S]*?var\(--interactive\)/
+    /\.rc-primary:not\(:disabled\):hover\s*\{[^}]*background:\s*var\(--dynasty-game-plan-hover\);/
   );
+  const theme = await readFile(
+    new URL(
+      "../../apps/desktop/src/renderer/coach-ui/college-dynasty.css",
+      import.meta.url
+    ),
+    "utf8"
+  );
+  const tokens = new Map(
+    Array.from(
+      theme.matchAll(/(--dynasty-[\w-]+):\s*([^;]+);/g),
+      ([, key, value]) => [key, value]
+    )
+  );
+  function resolveColor(key) {
+    const value = tokens.get(key);
+    const alias = value?.match(/^var\((--dynasty-[\w-]+)\)$/)?.[1];
+    const hex = alias ? tokens.get(alias) : value;
+    assert.match(hex, /^#(?:[a-f\d]{3}|[a-f\d]{6})$/i);
+    return (
+      hex.length === 4 ? hex.replace(/[a-f\d]/gi, "$&$&") : hex
+    ).toUpperCase();
+  }
+  for (const fill of ["--dynasty-game-plan", "--dynasty-game-plan-hover"]) {
+    assert.ok(
+      colorContrastRatio(
+        resolveColor("--dynasty-on-action"),
+        resolveColor(fill)
+      ) >= 4.5
+    );
+  }
   assert.match(
     arenaCss,
     /\.ia-shell \.button--primary\s*\{[\s\S]*?var\(--interactive\)/
