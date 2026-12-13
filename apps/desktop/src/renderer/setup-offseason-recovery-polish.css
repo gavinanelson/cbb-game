@@ -330,7 +330,8 @@
 
 .ia-shell .dynasty-program-picker__grid {
   display: block;
-  max-height: min(48vh, 420px);
+  /* Leave room for the page heading, search and appointment on short laptops. */
+  max-height: clamp(156px, 100dvh - 33rem, 420px);
   padding: 0;
   overflow: auto;
   background: var(--dynasty-input);
@@ -411,8 +412,7 @@
 }
 
 .ia-shell .dynasty-program-picker__commit {
-  position: sticky;
-  bottom: 0;
+  position: static;
   gap: 12px;
   min-height: 70px;
   padding: 8px 10px;

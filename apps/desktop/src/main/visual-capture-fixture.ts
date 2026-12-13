@@ -28,6 +28,8 @@ interface VisualCaptureEvidence {
   status: "running" | "passed" | "failed";
 }
 
+// The authority save opens on day 48 of the 2026 calendar.
+const fixtureWeekHeading = "Jul 12 · Conference play";
 const captureDirectory = process.env.CBB_VISUAL_CAPTURE_DIR;
 const developmentUrl = process.env.VITE_DEV_SERVER_URL;
 const resultPath = process.env.CBB_VISUAL_CAPTURE_RESULT;
@@ -2809,6 +2811,7 @@ async function verifyArchivedHonors(
 async function verifyAppointmentFlow(window: BrowserWindow): Promise<void> {
   const before = await evaluate<{
     currentStep: string | null;
+    footerClearOfPrograms: boolean;
     selectedProgram: string | null;
     submitDisabled: boolean | null;
     submitText: string | null;
@@ -2822,7 +2825,11 @@ async function verifyAppointmentFlow(window: BrowserWindow): Promise<void> {
       const submit = document.querySelector(
         ".dynasty-program-picker__commit button"
       );
+      const grid = document.querySelector(".dynasty-program-picker__grid");
+      const footer = document.querySelector(".dynasty-program-picker__commit");
       return {
+        footerClearOfPrograms: !!grid && !!footer &&
+          grid.getBoundingClientRect().bottom <= footer.getBoundingClientRect().top,
         currentStep: current?.textContent?.replace(/\\s+/g, " ").trim() ?? null,
         selectedProgram: selected?.textContent?.replace(/\\s+/g, " ").trim() ?? null,
         submitDisabled:
@@ -2834,6 +2841,7 @@ async function verifyAppointmentFlow(window: BrowserWindow): Promise<void> {
   if (
     !before.currentStep?.startsWith("02") ||
     !before.currentStep.includes("Sign appointment") ||
+    !before.footerClearOfPrograms ||
     !before.selectedProgram?.includes("Quartz Falls University") ||
     before.submitDisabled !== false ||
     before.submitText !== "Accept Quartz Falls control"
@@ -2890,8 +2898,8 @@ async function verifyAppointmentFlow(window: BrowserWindow): Promise<void> {
     );
   }
   await clickButtonText(window, "Confirm appointment");
-  await pollHeading(window, "Day 48 · Conference play");
-  await pollText(window, "Day 48 · Conference play");
+  await pollHeading(window, fixtureWeekHeading);
+  await pollText(window, fixtureWeekHeading);
   console.log(
     "verified first-run appointment: consequence confirmation opened the authoritative Week Dashboard"
   );
@@ -9113,8 +9121,8 @@ async function run(): Promise<void> {
       file: "premium-dashboard-1680.png",
       fixture: "authority",
       height: 909,
-      heading: "Day 48 · Conference play",
-      readyText: "Day 48 · Conference play",
+      heading: fixtureWeekHeading,
+      readyText: fixtureWeekHeading,
       route: "week-dashboard",
       width: 1680
     },
@@ -9563,8 +9571,8 @@ async function run(): Promise<void> {
       file: "premium-dashboard-1280.png",
       fixture: "authority",
       height: 800,
-      heading: "Day 48 · Conference play",
-      readyText: "Day 48 · Conference play",
+      heading: fixtureWeekHeading,
+      readyText: fixtureWeekHeading,
       route: "week-dashboard-medium",
       width: 1280
     },
@@ -9593,8 +9601,8 @@ async function run(): Promise<void> {
       file: "premium-dashboard-1024.png",
       fixture: "authority",
       height: 768,
-      heading: "Day 48 · Conference play",
-      readyText: "Day 48 · Conference play",
+      heading: fixtureWeekHeading,
+      readyText: fixtureWeekHeading,
       route: "week-dashboard-compact",
       width: 1024
     },
@@ -10309,6 +10317,12 @@ async function run(): Promise<void> {
         await verifyDevelopmentCoreLoop(window, route.route);
       }
       if ("selectProgramId" in route) {
+        // The shell heading can render before the lazy program picker.
+        await pollText(
+          window,
+          "Quartz Falls University",
+          `.dynasty-program-card[data-program-id="${route.selectProgramId}"]`
+        );
         await verifyAppointmentKeyboardFlow(window);
         await selectProgram(window, route.selectProgramId);
       }

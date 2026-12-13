@@ -231,6 +231,22 @@ Android cold relaunch with the latest APK and inspect input timeouts.
 Physical phone, zoom and stress matrix, and independent packaged checks
 remain open. Keep a pre-change backup for older clients.
 
+PR #42 follow-up on c9047c3, app tree aa74355. PAGE-001 and PAGE-008A
+remain IN_REVIEW. Root reproduced the Electron screenshot job failure.
+visual-capture-fixture.ts expected Day 48 where Home now shows Jul 12.
+Corrected the fixture date and waited for the exact Quartz Falls card
+before testing the lazy picker. The 1024px preview exposed a sticky
+footer covering program names. Added an overlap check, reproduced its
+failure, and let the footer follow the scrollable list in
+setup-offseason-recovery-polish.css. Queued npm run pr:screenshots
+passed for Dashboard and Schedule, plus separate 1280/1024 Home and
+1680/1024 appointment runs including Home, End and confirmation. Electron
+tsc, configured Prettier, oxlint and whitespace passed. Local diagnostics
+in output/coaching-week/pr-fixture-{first,other,widths,overlap,footer,ci}.log
+and pre-footer/. Final fixtures in output/pr-screenshots/. No running
+process, port or acceptance ID. Next check CI on the new head. The
+reported save and Android cold relaunch checks remain open.
+
 ### Position chart and player split options
 
 SYS-ROT and PAGE-003A follow-up IN_REVIEW from f7469a1. Root changed the
