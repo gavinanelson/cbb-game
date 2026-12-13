@@ -89,7 +89,7 @@ interface LiveGameViewProps {
   onModeChange?: (mode: GameExperienceMode) => void;
   onStart?: () => Promise<void>;
   onAdvance?: () => Promise<void>;
-  onSubstitute?: () => Promise<void>;
+  onSubstitute?: (outId: string, inId: string) => Promise<void>;
   onChangeCoverage?: () => Promise<void>;
   onChangeTempo?: () => Promise<void>;
   onFinish?: () => Promise<void>;
@@ -976,6 +976,11 @@ export function LiveGameSkeletonView({
   storedGameDestinationWitness,
   returnRoute
 }: LiveGameViewProps = {}): React.JSX.Element {
+  const [swap, setSwap] = useState<{
+    digest: string;
+    outId: string;
+    inId: string;
+  }>();
   const [discardRequested, setDiscardRequested] = useState(false);
   const discardTriggerRef = useRef<HTMLButtonElement | null>(null);
 
@@ -1087,12 +1092,17 @@ export function LiveGameSkeletonView({
     session?.players.filter(
       (player) => player.programId === session.controlledProgramId
     ) ?? [];
-  const substitutionOut = controlledPlayers
-    .filter((player) => player.onFloor)
-    .toSorted((left, right) => right.fatigue - left.fatigue)[0];
-  const substitutionIn = controlledPlayers
-    .filter((player) => !player.onFloor && player.personalFouls < 5)
-    .toSorted((left, right) => left.fatigue - right.fatigue)[0];
+  const floorOptions = controlledPlayers
+    .filter((p) => p.onFloor)
+    .toSorted((a, b) => b.fatigue - a.fatigue);
+  const benchOptions = controlledPlayers
+    .filter((p) => !p.onFloor && p.personalFouls < 5)
+    .toSorted((a, b) => a.fatigue - b.fatigue);
+  const choice = swap?.digest === session?.snapshotDigest ? swap : undefined;
+  const substitutionOut =
+    floorOptions.find((p) => p.playerId === choice?.outId) ?? floorOptions[0];
+  const substitutionIn =
+    benchOptions.find((p) => p.playerId === choice?.inId) ?? benchOptions[0];
   const controlledTeam =
     session?.home.programId === session?.controlledProgramId
       ? session?.home
@@ -1700,12 +1710,10 @@ export function LiveGameSkeletonView({
               {substitutionOut !== undefined &&
                 substitutionIn !== undefined && (
                   <section
-                    aria-label="Next fatigue-based substitution"
+                    aria-label="Substitution"
                     className="substitution-identity"
                   >
-                    <span className="section-kicker">
-                      Next fatigue-based change
-                    </span>
+                    <span className="section-kicker">Fatigue comparison</span>
                     <div>
                       <PlayerIdentity
                         badge={substitutionOut.jerseyNumber}
@@ -1800,6 +1808,50 @@ export function LiveGameSkeletonView({
               </small>
             )}
           <div className="game-controls-preview__actions">
+            {canCoach && session && substitutionOut && substitutionIn && (
+              <div className="live-swap-options">
+                <label>
+                  Out · {substitutionOut.fatigue}% fatigue
+                  <select
+                    aria-label="Player coming out"
+                    value={substitutionOut.playerId}
+                    onChange={(e) =>
+                      setSwap({
+                        digest: session.snapshotDigest,
+                        outId: e.target.value,
+                        inId: substitutionIn.playerId
+                      })
+                    }
+                  >
+                    {floorOptions.map((p) => (
+                      <option key={p.playerId} value={p.playerId}>
+                        {p.displayName} · {p.personalFouls} fouls
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label>
+                  In · {substitutionIn.fatigue}% fatigue
+                  <select
+                    aria-label="Player coming in"
+                    value={substitutionIn.playerId}
+                    onChange={(e) =>
+                      setSwap({
+                        digest: session.snapshotDigest,
+                        outId: substitutionOut.playerId,
+                        inId: e.target.value
+                      })
+                    }
+                  >
+                    {benchOptions.map((p) => (
+                      <option key={p.playerId} value={p.playerId}>
+                        {p.displayName} · {p.personalFouls} fouls
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              </div>
+            )}
             {analytics !== undefined && <a href="#game-box-score">Box score</a>}
             {session !== undefined && !session.persisted && (
               <>
@@ -1821,13 +1873,19 @@ export function LiveGameSkeletonView({
                         !substitutionIn ||
                         !substitutionOut
                       }
-                      onClick={() => void onSubstitute?.()}
+                      onClick={() => {
+                        if (substitutionIn && substitutionOut)
+                          void onSubstitute?.(
+                            substitutionOut.playerId,
+                            substitutionIn.playerId
+                          );
+                      }}
                       type="button"
                     >
                       {substitutionOut !== undefined &&
                       substitutionIn !== undefined
                         ? `Sub ${substitutionIn.displayName} for ${substitutionOut.displayName}`
-                        : "Substitute"}
+                        : "No eligible substitute"}
                     </button>
                     <button
                       data-expected-snapshot-digest={session.snapshotDigest}

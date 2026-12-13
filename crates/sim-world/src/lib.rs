@@ -45,7 +45,7 @@ pub use recruiting_ai::{
     ProductionRecruitingAiError, ProductionRecruitingWeekOutcome,
     execute_production_recruiting_week,
 };
-pub use rotation::{RotationSolveError, rotation_player_ids, solve_rotation};
+pub use rotation::{RotationSolveError, repair_rotation, rotation_player_ids, solve_rotation};
 pub use season_generator::{
     SeasonGenerationError, generate_season_snapshot, invitational_label,
     next_invitational_checkpoint,

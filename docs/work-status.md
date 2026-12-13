@@ -98,7 +98,7 @@ ledger records execution state and immutable run links; it may not weaken them.
 | LOOP-008 | P0 | TODO | — | — | Canonical game navigation. |
 | LOOP-009A | P0 | IN_REVIEW | /root | pending | Verify pause, resume and calendar stops across seasons. |
 | LOOP-009 | P0 | IN_REVIEW | /root | pending | Verify season review, rollover and archived results after restart. |
-| SYS-ROT | P1 | TODO | — | — | — |
+| SYS-ROT | P1 | IN_REVIEW | /root | pending | Saved starters, minute targets and group preferences exercised in three modes. Formal evidence pending. |
 | SYS-STRAT | P1 | TODO | — | — | — |
 | SYS-PRACT | P1 | TODO | — | — | — |
 | SYS-DEV | P1 | TODO | — | — | Integration epic; child evidence required. |
@@ -133,7 +133,7 @@ ledger records execution state and immutable run links; it may not weaken them.
 | PAGE-001 | P1 | TODO | — | — | Home/Inbox. |
 | PAGE-002 | P1 | TODO | — | — | Pregame/Gamecast/recap. |
 | PAGE-003 | P1 | TODO | — | — | Team-page integration epic. |
-| PAGE-003A | P1 | TODO | — | — | My Team/Rotation. |
+| PAGE-003A | P1 | IN_REVIEW | /root | pending | Rotation workspace preflight below. My Team and full matrix remain open. |
 | PAGE-003B | P1 | TODO | — | — | Strategy/Game Plan/Schemes. |
 | PAGE-003C | P1 | TODO | — | — | Practice/Development. |
 | PAGE-004 | P1 | TODO | — | — | Recruiting. |
@@ -5576,3 +5576,98 @@ postdate packaging. No acceptance credit transfers between builds.
   38 game IDs and digests, Miami neutral recap, opener and restart at 1–0.
   See `artifacts/verification/season-integration-70de991f/auburn.json`.
   The source change still needs current-head CI and frozen-build review.
+
+### 2026-12-12 · Flexible rotation plan (SYS-ROT, PAGE-003A)
+
+Explicit coaching-system request on a57aeee. LOOP-003/004/005 remain
+interrupted at combined mode completion and relaunch. This work changes
+substitutions and invalidates prior game-output comparisons. No P0 closure.
+Root integrates the optional saved coaching plan, contracts, App and bindings.
+Separate work is bounded to the simulator and Rotation editor.
+
+- Development handoff · SYS-ROT / PAGE-003A, a57aeee + working changes,
+  no frozen fingerprint, package, immutable run, port or open game. sim-core
+  detailed.rs and detailed/rotation.rs implement target, group and eligibility
+  scoring. Early seeded simulation checks separated pairing and coverage.
+  Rotation editor and projection are wired to optional coaching. Native dev
+  build pending, first unproved step is saving via Electron then relaunching.
+  Root owns bindings, models, results, live controls, integration and evidence.
+- SYS-ROT simulator handoff · a57aeee + working diff in
+  crates/sim-core/src/detailed.rs, detailed/rotation.rs and detailed/tests/rotation.rs.
+  31 cargo tests, strict Clippy, rustfmt and whitespace passed (local log
+  output/rotation/core-suite.log). Emergency out-of-position substitution if
+  coverage exhausted, error below five eligible players. No lingering child
+  processes or ports. Root's first Electron preflight reached a closed utility
+  channel before roster load. Diagnose launch path, rebuild after final engine
+  changes, exercise three modes and relaunch. No certification run.
+- PAGE-003A editor handoff · a57aeee + renderer rotation-management-workspace
+  TSX/CSS, rotation-plan and tests, rotation-projection typing and visual-capture-fixture.
+  Renderer and Electron typechecks, 56 focused tests passed (output/rotation/editor-tests.log).
+  Optional capture source tests failed 6/18 on both base and branch starting at a stale
+  My Team assertion (editor-fixture-before.log, editor-fixture.log). No open child
+  processes or ports. Root preflight run-instant-DoJSqa used the canonical Day 160
+  save via Electron, changed SF and minutes, saved a group, reopened it, played
+  Instant to a 52–38 final and reopened Season results with 40:00 accounted for.
+  No acceptance run. Rebuild after final contrast/name and engine changes.
+- SYS-ROT / PAGE-003A read-only review on bcb6774 + working changes.
+  The reviewer inspected the engine, persistence, group results and Live Coach
+  selection. No code, tests, acceptance runs, processes or ports from this
+  review. First risks were losing unaffected preferences during eligibility
+  repair and a generic checkpoint error. Address both, then repeat all three
+  modes independently on the combined season and rotation package.
+- SYS-ROT / PAGE-003A independent packaged preflight on bcb6774 + staged
+  changes before the projection row fix. SHA256 of app.asar
+  baf69883f30fd2500a81f08a935f24eb15844815fce14cd23ba8568cdd9fedf7.
+  The reviewer ran output/rotation/trial.cjs through mac-queue game on three
+  fresh copies of the Day 160 game. Under output/rotation, run-instant-SWunxU
+  and run-watch-PKXjSn matched at 52–38 with 24:36 together. In
+  run-live-coach-37b63C the selected substitute played on the next possession,
+  55–31 final and 28:02 together. One final, 40:00 of lineup data, season
+  record, no console, page or request errors in each. First preflight failures
+  were the Compare locator and looking for manual commands among automatic
+  events. Fixed in the disposable harness and checked the recorded command
+  plus next possession. No reviewer source changes, open processes or ports.
+  The reviewer found a position label error when two players switched slots.
+  Root changed the projected rows to distinguish positions. Repackage and
+  verify the updated renderer. No formal acceptance manifest.
+- Integrated origin/main bcb6774. Kept the season change's Live Coach
+  eligibility check alongside the exact selected player IDs. The selectors
+  now sit above Sub. A paused game explains the save restriction and a
+  departure preserves valid assignments and groups where coverage allows.
+  The current control inventory is in docs/page-purpose-ia.md under Rotation.
+- Root packaged preflight on the combined source. The unsigned Apple Silicon
+  package is at apps/desktop/release/mac-arm64/cbb-dynasty.app. SHA256 for
+  output/rotation/candidate-files.sha256 is
+  300dea426680732d120d30ac2cf74612cd01a46e8acdd4227a374b0d831ecefc.
+  Ran trial.cjs in each game slot on isolated regular-season-due-game saves
+  (2026 Day 160, gam_00000001). Under output/rotation, run-instant-owmAZ5,
+  run-watch-3qdY1w, run-live-coach-dS19Vn contain plan.json, report.json,
+  screenshots and verified.json. Edited SF, targets and a high-priority
+  anchor group, committed, quit and reopened. Played through each mode,
+  opened the box score, quit, reopened and checked the results against the
+  saved game, schedule, standings, exact opening five and group time.
+  Instant and Watch matched 52–38, Live Coach 55–31 with the requested swap
+  in the next possession. All three reconciled 40:00. No console, request
+  or page failures. PG/SG projection verified at 28/12. Exercised unbalanced
+  entry, keyboard, undo/reset, group editing, pairs and five-player splits.
+  Reviewed responsive screenshots at five sizes and equivalent scaled widths.
+  These do not certify actual zoom or all visual, accessibility and error states.
+- Preflight checks passed for 536 Vitest cases, 4 staging tests, 119 verification
+  tests, 9 traceability tests, 31 sim-core tests, the binding round trip and
+  departure repair, formatting, lint and strict Clippy for affected crates.
+  Desktop typecheck caught an extra prop on My Team. Removed it and rechecked
+  renderer and main. Six pre-existing optional fixture source failures remain
+  as above. Both focused Electron fixture captures passed. No formal PASS,
+  acceptance manifests or release claim. Next verify the remaining route
+  states and frozen game-loop evidence before closing SYS-ROT or PAGE-003A.
+- SYS-ROT / PAGE-003A final independent preflight. No source edits, open
+  processes or ports. On app.asar SHA256
+  7b0d04643ac27eccff01b7b53f3655309c16851445415a3212b0b4aa41fc16ab,
+  mac-queue game with the same trial.cjs and new profiles produced
+  run-instant-2CRQ1O, run-watch-2un0Fa and run-live-coach-IZCi6l. Each
+  verified.json matched its producer byte for byte. Confirmed projected
+  positions, saved preferences and the manual change. The closed incoming
+  selector can elide the word “fouls” at 1280×800 while showing the name
+  and count. No blocking failure. Next run the remaining visual states and
+  complete independent frozen-build certification. These local development
+  runs do not replace acceptance manifests.

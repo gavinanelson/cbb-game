@@ -2,7 +2,9 @@ mod basketball;
 mod game;
 mod ids;
 mod live;
+mod rotation;
 mod season;
+pub use rotation::{RotationCoaching, RotationGroup, RotationGroupKind, RotationPriority};
 mod tournament;
 mod world;
 

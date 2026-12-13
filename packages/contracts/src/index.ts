@@ -400,6 +400,7 @@ export const listProgramsRequestSchema = loadDynastySummaryRequestSchema;
 
 export const getProgramRosterRequestSchema = z
   .object({
+    includeLineups: z.boolean().optional(),
     contractVersion: z.literal(CONTRACT_VERSION),
     requestId: boundaryIdSchema,
     programId: boundaryIdSchema.max(64)
@@ -443,6 +444,68 @@ export const rotationAssignmentInputSchema = z
     }
   });
 
+const rotationMembers = z
+  .array(boundaryIdSchema.max(64))
+  .min(2)
+  .max(5)
+  .refine(
+    (ids) => new Set(ids).size === ids.length,
+    "Choose each player only once."
+  );
+
+export const rotationGroupSchema = z
+  .object({
+    name: z
+      .string()
+      .trim()
+      .min(1)
+      .max(40)
+      .refine((name) => !/\p{Cc}/u.test(name)),
+    kind: z.enum(["together", "anchor", "stagger", "limit", "closing"]),
+    priority: z.enum(["low", "normal", "high"]),
+    playerIds: rotationMembers,
+    targetMinutes: z.number().int().min(1).max(40).optional(),
+    maxOnFloor: z.number().int().min(1).max(4).optional()
+  })
+  .strict()
+  .refine(
+    (g) => g.kind === "together" || g.targetMinutes === undefined,
+    "Only a shared group can have a minute goal."
+  )
+  .refine(
+    (g) =>
+      g.kind === "limit"
+        ? g.maxOnFloor !== undefined && g.maxOnFloor < g.playerIds.length
+        : g.maxOnFloor === undefined,
+    "A group limit must be below its player count."
+  );
+
+export const rotationCoachingSchema = z
+  .object({
+    starters: rotationMembers.refine(
+      (ids) => ids.length === 5,
+      "Choose five starters."
+    ),
+    groups: z.array(rotationGroupSchema).max(12)
+  })
+  .strict();
+export type RotationCoaching = z.infer<typeof rotationCoachingSchema>;
+export type RotationGroup = z.infer<typeof rotationGroupSchema>;
+
+const lineupCount = z.number().int().nonnegative();
+export const rotationLineupSchema = z
+  .object({
+    playerIds: rotationMembers.refine((ids) => ids.length === 5),
+    seconds: lineupCount,
+    offense: lineupCount,
+    defense: lineupCount,
+    pointsFor: lineupCount,
+    pointsAgainst: lineupCount,
+    turnovers: lineupCount
+  })
+  .strict();
+export type RotationLineup = z.infer<typeof rotationLineupSchema>;
+
 export const updateProgramRotationRequestSchema = z
   .object({
     contractVersion: z.literal(CONTRACT_VERSION),
@@ -453,6 +516,7 @@ export const updateProgramRotationRequestSchema = z
       .int()
       .nonnegative()
       .max(Number.MAX_SAFE_INTEGER),
+    coaching: rotationCoachingSchema.optional(),
     assignments: z.array(rotationAssignmentInputSchema).min(5).max(32)
   })
   .strict()
@@ -478,6 +542,19 @@ export const updateProgramRotationRequestSchema = z
         );
         totalMinutes += item.minutes;
       }
+    }
+    if (
+      request.coaching &&
+      [
+        ...request.coaching.starters,
+        ...request.coaching.groups.flatMap((g) => g.playerIds)
+      ].some((id) => !playerIds.has(id))
+    ) {
+      context.addIssue({
+        code: "custom",
+        path: ["coaching"],
+        message: "Every starter and group member needs a minute target."
+      });
     }
     if (totalMinutes !== 200) {
       context.addIssue({
@@ -1463,6 +1540,8 @@ export const programRosterViewSchema = z
       .max(Number.MAX_SAFE_INTEGER),
     regulationMinutes: z.number().int().min(1).max(100),
     players: z.array(rosterPlayerViewSchema).min(1).max(32),
+    coaching: rotationCoachingSchema.optional(),
+    seasonLineups: z.array(rotationLineupSchema).optional(),
     assignments: z.array(rotationAssignmentViewSchema).min(5).max(32)
   })
   .strict();

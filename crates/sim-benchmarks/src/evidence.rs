@@ -312,6 +312,7 @@ impl FullWorldFixture {
             teams.insert(
                 roster.program_id.clone(),
                 GameTeamInput {
+                    rotation: None,
                     program_id: roster.program_id.clone(),
                     players: game_players,
                     starters,

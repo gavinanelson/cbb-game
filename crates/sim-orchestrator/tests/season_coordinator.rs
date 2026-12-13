@@ -185,6 +185,7 @@ fn game_team(program_id: ProgramId, player_start: usize, base: u8) -> GameTeamIn
         .map(|id| game_player(id, base))
         .collect::<Vec<_>>();
     GameTeamInput {
+        rotation: None,
         program_id,
         starters: std::array::from_fn(|index| players[index].id.clone()),
         players,

@@ -24,6 +24,50 @@ pub fn solve_rotation(
     players: &[Player],
     ruleset: &RulesetSnapshot,
 ) -> Result<RotationPlan, RotationSolveError> {
+    allocate(roster, players, ruleset, None)
+}
+
+/// Keep legal allocations and coaching preferences when a player leaves.
+/// If filling only the vacancies cannot cover all five positions, allow a
+/// fresh allocation before restoring the preferences that still fit.
+pub fn repair_rotation(
+    prior: &RotationPlan,
+    roster: &ProgramRoster,
+    players: &[Player],
+    ruleset: &RulesetSnapshot,
+) -> Result<RotationPlan, RotationSolveError> {
+    let mut next = allocate(roster, players, ruleset, Some(prior))
+        .or_else(|_| solve_rotation(roster, players, ruleset))?;
+    let Some(mut coaching) = prior.coaching.clone() else {
+        return Ok(next);
+    };
+    let assigned = |id: &PlayerId| next.assignments.iter().any(|a| &a.player_id == id);
+    coaching
+        .groups
+        .retain(|group| group.player_ids.iter().all(assigned));
+    if !coaching.starters.iter().all(assigned) {
+        let Some(mut five) = next.opening_five() else {
+            return Ok(next);
+        };
+        for (slot, id) in coaching.starters.iter().enumerate() {
+            if assigned(id) && !five.contains(id) {
+                five[slot] = id.clone();
+            }
+        }
+        coaching.starters = five.into();
+    }
+    next.coaching = Some(coaching);
+    next.validate(roster, players, ruleset)
+        .map_err(|error| RotationSolveError::InvalidRotation(error.to_string()))?;
+    Ok(next)
+}
+
+fn allocate(
+    roster: &ProgramRoster,
+    players: &[Player],
+    ruleset: &RulesetSnapshot,
+    prior: Option<&RotationPlan>,
+) -> Result<RotationPlan, RotationSolveError> {
     let players_by_id = players
         .iter()
         .map(|player| (player.id.clone(), player))
@@ -42,6 +86,23 @@ pub fn solve_rotation(
         u16::from(ruleset.game.regulation_periods) * u16::from(ruleset.game.period_minutes);
     let mut used_minutes = BTreeMap::<PlayerId, u16>::new();
     let mut assignments = BTreeMap::<PlayerId, BTreeMap<Position, u16>>::new();
+
+    let mut vacancies = BTreeMap::new();
+    for assignment in prior.into_iter().flat_map(|plan| &plan.assignments) {
+        let Some(player) = roster_players.iter().find(|p| p.id == assignment.player_id) else {
+            continue;
+        };
+        for slot in &assignment.position_minutes {
+            if player.can_play(slot.position) {
+                *used_minutes.entry(player.id.clone()).or_default() += slot.minutes;
+                assignments
+                    .entry(player.id.clone())
+                    .or_default()
+                    .insert(slot.position, slot.minutes);
+                *vacancies.entry(slot.position).or_insert(regulation_minutes) -= slot.minutes;
+            }
+        }
+    }
 
     for position in Position::ALL {
         let mut candidates = roster_players
@@ -67,7 +128,10 @@ pub fn solve_rotation(
                 used_minutes.get(&player.id).copied().unwrap_or(0) < regulation_minutes
             })
             .count();
-        let mut remaining = regulation_minutes;
+        let mut remaining = vacancies
+            .get(&position)
+            .copied()
+            .unwrap_or(regulation_minutes);
         for (candidate_index, player) in candidates.into_iter().enumerate() {
             let already_used = used_minutes.get(&player.id).copied().unwrap_or(0);
             let capacity = regulation_minutes.saturating_sub(already_used);
@@ -84,10 +148,11 @@ pub fn solve_rotation(
                 continue;
             }
             *used_minutes.entry(player.id.clone()).or_default() += allocated;
-            assignments
+            *assignments
                 .entry(player.id.clone())
                 .or_default()
-                .insert(position, allocated);
+                .entry(position)
+                .or_default() += allocated;
             remaining -= allocated;
             if remaining == 0 {
                 break;
@@ -102,6 +167,7 @@ pub fn solve_rotation(
     }
 
     let plan = RotationPlan {
+        coaching: None,
         schema_version: ROTATION_SCHEMA_VERSION,
         program_id: roster.program_id.clone(),
         regulation_minutes,

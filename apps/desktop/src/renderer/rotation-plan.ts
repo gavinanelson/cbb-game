@@ -1,0 +1,333 @@
+import type {
+  ProgramRosterView,
+  RotationAssignmentInput,
+  RotationCoaching,
+  RotationGroup
+} from "@cbb/contracts";
+import {
+  projectRotationAssignments,
+  ROTATION_POSITION_ORDER as positions
+} from "./rotation-projection.js";
+
+export type RotationRoster = Pick<
+  ProgramRosterView,
+  "players" | "assignments" | "coaching"
+>;
+export type Player = RotationRoster["players"][number];
+export type Position = Player["primaryPosition"];
+export type Plan = {
+  minutes: Record<string, number>;
+  coaching: RotationCoaching;
+};
+export const positionLabel: Record<Position, string> = {
+  pointGuard: "PG",
+  shootingGuard: "SG",
+  smallForward: "SF",
+  powerForward: "PF",
+  center: "C"
+};
+export const groupLabel: Record<RotationGroup["kind"], string> = {
+  together: "Play together",
+  anchor: "Keep at least one on",
+  stagger: "Keep apart",
+  limit: "Limit overlap",
+  closing: "Close tight games"
+};
+export const canPlay = (player: Player, position: Position) =>
+  player.primaryPosition === position ||
+  player.secondaryPositions.includes(position);
+export const available = (player: Player) =>
+  player.canCompete &&
+  player.eligibility === "eligible" &&
+  player.availability !== "out";
+export const playerName = (player: Player) =>
+  player.firstName + " " + player.lastName;
+
+export function defaultStarters(
+  assignments: RotationAssignmentInput[]
+): string[] {
+  const options = positions.map((position) =>
+    assignments
+      .flatMap((a) => {
+        const minutes =
+          a.positionMinutes.find((item) => item.position === position)
+            ?.minutes ?? 0;
+        return minutes ? [{ id: a.playerId, minutes }] : [];
+      })
+      .sort((a, b) => b.minutes - a.minutes || (a.id < b.id ? -1 : 1))
+  );
+  const starters: string[] = [];
+  function fill(): boolean {
+    if (starters.length === 5) return true;
+    for (const { id } of options[starters.length]!) {
+      if (starters.includes(id)) continue;
+      starters.push(id);
+      if (fill()) return true;
+      starters.pop();
+    }
+    return false;
+  }
+  return fill() ? starters : positions.map(() => "");
+}
+
+export function savedPlan(roster: RotationRoster): Plan {
+  return {
+    minutes: Object.fromEntries(
+      roster.players.map((p) => [
+        p.id,
+        roster.assignments.find((a) => a.playerId === p.id)?.totalMinutes ?? 0
+      ])
+    ),
+    coaching: roster.coaching ?? {
+      starters: defaultStarters(roster.assignments),
+      groups: []
+    }
+  };
+}
+
+function fitsTogether(players: Player[], occupied: Position[] = []): boolean {
+  const [first, ...rest] = players;
+  return (
+    first === undefined ||
+    positions.some(
+      (position) =>
+        !occupied.includes(position) &&
+        canPlay(first, position) &&
+        fitsTogether(rest, [...occupied, position])
+    )
+  );
+}
+
+export function groupIssue(
+  group: RotationGroup,
+  players: Player[],
+  minutes: Plan["minutes"]
+): string | undefined {
+  if (
+    !group.name.trim() ||
+    group.name.trim().length > 40 ||
+    /\p{Cc}/u.test(group.name)
+  )
+    return "Give this group a name of up to 40 characters.";
+  const members = players.filter((p) => group.playerIds.includes(p.id));
+  if (
+    members.length < 2 ||
+    members.length > 5 ||
+    members.length !== group.playerIds.length
+  )
+    return "Choose two to five different players.";
+  for (const member of members) {
+    if (!available(member) || !minutes[member.id])
+      return `Give ${playerName(member)} minutes or remove him from ${group.name}.`;
+  }
+  if (
+    (group.kind === "together" || group.kind === "closing") &&
+    !fitsTogether(members)
+  )
+    return `${group.name} needs players who can cover different positions.`;
+  if (
+    group.kind === "limit" &&
+    (!group.maxOnFloor || group.maxOnFloor >= members.length)
+  )
+    return "Set a limit below the number of players in the group.";
+  if (
+    group.targetMinutes != null &&
+    (!Number.isInteger(group.targetMinutes) ||
+      group.targetMinutes < 1 ||
+      group.targetMinutes > 40)
+  )
+    return "Choose a shared target of 1 to 40 minutes.";
+  return undefined;
+}
+
+export function coachingIssue(
+  plan: Plan,
+  players: Player[]
+): string | undefined {
+  const { starters, groups } = plan.coaching;
+  for (const [index, position] of positions.entries()) {
+    const player = players.find((p) => p.id === starters[index]);
+    if (!player || !available(player) || !canPlay(player, position))
+      return `Choose an eligible ${positionLabel[position]} starter.`;
+    if (!plan.minutes[player.id])
+      return `Give ${playerName(player)} minutes or choose a new starting ${positionLabel[position]}.`;
+    if (starters.indexOf(player.id) !== index)
+      return `${playerName(player)} can start at only one position.`;
+  }
+  for (const group of groups) {
+    const issue = groupIssue(group, players, plan.minutes);
+    if (issue) return issue;
+  }
+  return undefined;
+}
+
+// Try active players with a matching position first. The flow solver can also
+// move a swing player between positions to make a transfer feasible.
+export function redistribute(
+  roster: RotationRoster,
+  plan: Plan,
+  target: Player,
+  requested: number,
+  limit: (p: Player) => number = () => 40
+): Plan["minutes"] | undefined {
+  const next = { ...plan.minutes };
+  const dir = Math.sign(requested - next[target.id]!);
+  const required = new Set([
+    ...plan.coaching.starters,
+    ...plan.coaching.groups.flatMap((g) => g.playerIds)
+  ]);
+  const candidates = roster.players.filter(
+    (p) => p.id !== target.id && available(p)
+  );
+  const priority = (p: Player) =>
+    (next[p.id] ? 0 : 1000) +
+    (p.primaryPosition === target.primaryPosition
+      ? 0
+      : canPlay(p, target.primaryPosition) || canPlay(target, p.primaryPosition)
+        ? 100
+        : 200) +
+    (plan.coaching.starters.includes(p.id) ? 50 : 0) +
+    next[p.id]!;
+  candidates.sort((a, b) => priority(a) - priority(b));
+  for (const p of candidates) {
+    let low = 0,
+      high = Math.min(
+        Math.abs(requested - next[target.id]!),
+        dir > 0
+          ? next[p.id]! - (required.has(p.id) ? 1 : 0)
+          : limit(p) - next[p.id]!
+      );
+    const attempt = (n: number) => ({
+      ...next,
+      [target.id]: next[target.id]! + dir * n,
+      [p.id]: next[p.id]! - dir * n
+    });
+    while (low < high) {
+      const n = Math.ceil((low + high) / 2);
+      if (projectRotationAssignments(roster, attempt(n)).ok) low = n;
+      else high = n - 1;
+    }
+    Object.assign(next, attempt(low));
+    if (next[target.id] === requested) return next;
+  }
+  return undefined;
+}
+
+// Decompose an integral player × position allocation into 40 legal fives.
+// A player with as many minutes left as there are fives left must be included
+// now. Matching those players first keeps the remainder decomposable.
+export function projectedFives(
+  assignments: RotationAssignmentInput[],
+  groups: RotationGroup[]
+): string[][] {
+  const remaining = assignments.map((a) => ({
+    id: a.playerId,
+    minutes: positions.map(
+      (p) => a.positionMinutes.find((m) => m.position === p)?.minutes ?? 0
+    ),
+    total: a.positionMinutes.reduce((sum, m) => sum + m.minutes, 0)
+  }));
+  const fives: string[][] = [];
+  for (let left = 40; left > 0; left--) {
+    const occupied = new Map<number, (typeof remaining)[number]>();
+    function place(
+      player: (typeof remaining)[number],
+      visited: Set<number>
+    ): boolean {
+      for (const [position, minutes] of player.minutes.entries()) {
+        if (!minutes || visited.has(position)) continue;
+        visited.add(position);
+        const other = occupied.get(position);
+        if (!other || place(other, visited)) {
+          occupied.set(position, player);
+          return true;
+        }
+      }
+      return false;
+    }
+    remaining.sort((a, b) => b.total - a.total);
+    for (const player of remaining) {
+      place(player, new Set());
+      if (occupied.size === 5) break;
+    }
+    fives.push(
+      positions.map((_, index) => {
+        const player = occupied.get(index)!;
+        player.minutes[index]!--;
+        player.total--;
+        return player.id;
+      })
+    );
+  }
+  const rules = groups.filter((g) => g.kind !== "closing");
+  if (!rules.length) return fives;
+  // Improve overlap by trading same-position minutes. These are estimates,
+  // never substitution times. The game engine owns live decisions.
+  const counts = rules.map(
+    (g) => fives.filter((f) => groupMatches(g, f)).length
+  );
+  for (let pass = 0; pass < 3; pass++) {
+    let changed = false;
+    for (const [i, a] of fives.entries())
+      for (let j = i + 1; j < fives.length; j++) {
+        const b = fives[j]!;
+        for (let p = 0; p < 5; p++) {
+          const x = a[p]!,
+            y = b[p]!;
+          if (a.includes(y) || b.includes(x)) continue;
+          const delta = rules.map(
+            (g) => -Number(groupMatches(g, a)) - Number(groupMatches(g, b))
+          );
+          a[p] = y;
+          b[p] = x;
+          let gain = 0;
+          for (const [k, g] of rules.entries()) {
+            delta[k]! +=
+              Number(groupMatches(g, a)) + Number(groupMatches(g, b));
+            const cap = g.targetMinutes ?? 40;
+            gain +=
+              { high: 36, normal: 6, low: 1 }[g.priority] *
+              (Math.min(cap, counts[k]! + delta[k]!) -
+                Math.min(cap, counts[k]!));
+          }
+          if (gain > 0) {
+            counts.forEach((n, k) => {
+              counts[k] = n + delta[k]!;
+            });
+            changed = true;
+          } else {
+            a[p] = x;
+            b[p] = y;
+          }
+        }
+      }
+    if (!changed) break;
+  }
+  return fives;
+}
+
+export function groupMatches(group: RotationGroup, five: string[]): boolean {
+  const n = group.playerIds.filter((id) => five.includes(id)).length;
+  switch (group.kind) {
+    case "anchor":
+      return n > 0;
+    case "stagger":
+      return n <= 1;
+    case "limit":
+      return n <= (group.maxOnFloor ?? 1);
+    default:
+      return n === group.playerIds.length;
+  }
+}
+
+export function projectedRows(fives: string[][]) {
+  const lineups = new Map<string, { ids: string[]; minutes: number }>();
+  for (const ids of fives) {
+    // Each column names a position. Preserve slot order when guards swap.
+    const key = JSON.stringify(ids);
+    const row = lineups.get(key) ?? { ids, minutes: 0 };
+    row.minutes++;
+    lineups.set(key, row);
+  }
+  return [...lineups.values()].sort((a, b) => b.minutes - a.minutes);
+}

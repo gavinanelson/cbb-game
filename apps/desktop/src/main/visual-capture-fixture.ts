@@ -7873,257 +7873,84 @@ async function verifyRotationWorkspaceExperience(
   route: string,
   viewportWidth: number
 ): Promise<void> {
-  const structure = await evaluate<{
-    accessibleBoundaryCount: number;
-    activeView: string;
-    boundaryCount: number;
-    compactSurfaceInsideViewport: boolean;
-    coverageText: string;
-    exactMinuteControlCount: number;
-    inspectorVisible: boolean;
-    laneCount: number;
-    laneMinuteLabels: string[];
-    planText: string;
-    tableCount: number;
-    timelineTitle: string;
-    totalText: string;
-    viewLabels: string[];
-  }>(
-    window,
-    `(() => {
-      const root = document.querySelector("[data-rotation-management-workspace]");
-      if (!(root instanceof HTMLElement)) {
-        throw new Error("Rotation management workspace is missing");
-      }
-      const rootRect = root.getBoundingClientRect();
-      const boundaries = [
-        ...root.querySelectorAll(".rotation-timeline__boundary")
-      ];
-      const totals = [...root.querySelectorAll(".rotation-workspace__totals > div")];
-      const valueFor = (label) =>
-        totals
-          .find((item) => item.querySelector("dt")?.textContent?.trim() === label)
-          ?.querySelector("dd")
-          ?.textContent?.replace(/\\s+/g, " ").trim() ?? "";
-      return {
-        accessibleBoundaryCount: boundaries.filter(
-          (boundary) =>
-            boundary.getAttribute("role") === "slider" &&
-            boundary.hasAttribute("aria-valuemin") &&
-            boundary.hasAttribute("aria-valuemax") &&
-            boundary.hasAttribute("aria-valuenow") &&
-            (boundary.getAttribute("aria-label")?.length ?? 0) > 0
-        ).length,
-        activeView:
-          root
-            .querySelector(".rotation-workspace__views [aria-current='page']")
-            ?.textContent?.trim() ?? "",
-        boundaryCount: boundaries.length,
-        compactSurfaceInsideViewport:
-          rootRect.left >= -1 &&
-          rootRect.right <= innerWidth + 1 &&
-          rootRect.width <= innerWidth + 1,
-        coverageText: valueFor("Position coverage"),
-        exactMinuteControlCount: root.querySelectorAll(
-          '.rotation-context input[type="number"][aria-label^="Exact minutes for"]'
-        ).length,
-        inspectorVisible:
-          root.querySelector(".rotation-context__identity h2") instanceof HTMLElement,
-        laneCount: root.querySelectorAll(".rotation-timeline__lane").length,
-        laneMinuteLabels: [
-          ...root.querySelectorAll(".rotation-timeline__position span")
-        ].map((item) => item.textContent?.trim() ?? ""),
-        planText: valueFor("Plan status"),
-        tableCount: root.querySelectorAll("table").length,
-        timelineTitle:
-          root.querySelector("#rotation-timeline-title")?.textContent?.trim() ?? "",
-        totalText: valueFor("Team minutes"),
-        viewLabels: [
-          ...root.querySelectorAll(".rotation-workspace__views button")
-        ].map((item) => item.textContent?.trim() ?? "")
-      };
-    })()`
-  );
-
-  if (structure.tableCount !== 0) {
-    throw new Error(`${route} still renders a roster table`);
-  }
-  if (
-    structure.activeView !== "Game timeline" ||
-    structure.timelineTitle !== "Substitution map" ||
-    structure.viewLabels.join("|") !==
-      "Game timeline|Player minutes|Lineup groups"
-  ) {
-    throw new Error(
-      `${route} does not expose the expected rotation views: ${JSON.stringify(structure)}`
-    );
-  }
-  if (
-    structure.laneCount !== 5 ||
-    structure.laneMinuteLabels.length !== 5 ||
-    structure.laneMinuteLabels.some((label) => label !== "40m") ||
-    structure.boundaryCount === 0 ||
-    structure.accessibleBoundaryCount !== structure.boundaryCount
-  ) {
-    throw new Error(
-      `${route} does not expose five complete, keyboard-operable timeline lanes: ${JSON.stringify(structure)}`
-    );
-  }
-  if (
-    !/200\s*\/\s*200/.test(structure.totalText) ||
-    !/5\s*[×x]\s*40/.test(structure.coverageText) ||
-    structure.planText !== "Ready" ||
-    structure.exactMinuteControlCount !== 1 ||
-    !structure.inspectorVisible
-  ) {
-    throw new Error(
-      `${route} does not communicate a complete, editable 200-minute plan: ${JSON.stringify(structure)}`
-    );
-  }
-  if (viewportWidth <= 1024 && !structure.compactSurfaceInsideViewport) {
-    throw new Error(`${route} rotation workspace escapes the compact viewport`);
-  }
-
-  const interaction = await evaluate<{
-    afterMinute: number;
-    beforeMinute: number;
-    notice: string;
-    playerMinutesRows: number;
-    saveEnabled: boolean;
+  const result = await evaluate<{
+    inside: boolean;
+    starters: string[];
     selectedChanged: boolean;
-    timelineRestored: boolean;
-    totalText: string;
-    undoEnabled: boolean;
+    projected: boolean;
+    groupAdded: boolean;
+    adjusted: boolean;
+    total: string;
+    canCommit: boolean;
   }>(
     window,
     `(async () => {
       const root = document.querySelector("[data-rotation-management-workspace]");
-      if (!(root instanceof HTMLElement)) {
-        throw new Error("Rotation management workspace is missing");
-      }
-      const settle = () =>
-        new Promise((resolve) =>
-          requestAnimationFrame(() => requestAnimationFrame(resolve))
-        );
-      const selectedName =
-        root.querySelector(".rotation-context__identity h2")?.textContent?.trim() ??
-        "";
-      const playerButton = [
-        ...root.querySelectorAll(".rotation-timeline__stint > button:first-child")
-      ].find(
-        (item) =>
-          item instanceof HTMLButtonElement &&
-          !(item.getAttribute("aria-label") ?? "").startsWith(selectedName + ",")
-      );
-      if (!(playerButton instanceof HTMLButtonElement)) {
-        throw new Error("No alternate timeline player was available");
-      }
-      playerButton.click();
+      if (!(root instanceof HTMLElement)) throw new Error("Rotation workspace is missing");
+      const rect = root.getBoundingClientRect();
+      const settle = () => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      const click = async (name) => {
+        const button = [...root.querySelectorAll("button")].find(b => b.textContent.trim() === name);
+        if (!button || button.disabled) throw new Error("Missing rotation control " + name);
+        button.click();
+        await settle();
+      };
+      const fill = async (input,value) => {
+        input.focus({ preventScroll: true });
+        Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,"value").set.call(input,value);
+        input.dispatchEvent(new Event("input",{ bubbles:true }));
+        await settle();
+        input.blur();
+        await settle();
+      };
+      const starters = [...root.querySelectorAll("select[aria-label^='Starting ']")].map(s => s.value);
+      const selected = () => root.querySelector(".rotation-context__identity h2")?.textContent;
+      const before = selected();
+      const row = [...root.querySelectorAll(".rp-ledger li")].find(item =>
+        item.querySelector("button[aria-pressed='false']") && Number(item.querySelector('input[type="number"]')?.value) > 1);
+      row.querySelector("button").click();
       await settle();
-      const changedName =
-        root.querySelector(".rotation-context__identity h2")?.textContent?.trim() ??
-        "";
-
-      const playerMinutesButton = [...root.querySelectorAll("button")].find(
-        (item) => item.textContent?.trim() === "Player minutes"
-      );
-      if (!(playerMinutesButton instanceof HTMLButtonElement)) {
-        throw new Error("Player minutes view is missing");
-      }
-      playerMinutesButton.click();
+      const selectedChanged = selected() !== before;
+      await click("Projected fives");
+      const projected = root.querySelector(".rp-fives > div") !== null;
+      await click("Plan");
+      await click("Add group");
+      await fill(root.querySelector(".rp-editor input[maxlength]"),"Guard duty");
+      const instruction = root.querySelector(".rp-editor select");
+      instruction.value = "anchor";
+      instruction.dispatchEvent(new Event("change",{bubbles:true}));
       await settle();
-      const playerMinutesRows = root.querySelectorAll(
-        ".rotation-ledger__rows > li"
-      ).length;
-      const timelineButton = [...root.querySelectorAll("button")].find(
-        (item) => item.textContent?.trim() === "Game timeline"
-      );
-      if (!(timelineButton instanceof HTMLButtonElement)) {
-        throw new Error("Game timeline view is missing");
-      }
-      timelineButton.click();
-      await settle();
-
-      const input = root.querySelector(
-        '.rotation-context input[type="number"][aria-label^="Exact minutes for"]'
-      );
-      if (!(input instanceof HTMLInputElement)) {
-        throw new Error("Exact-minute control is missing");
-      }
-      const beforeMinute = Number(input.value);
-      const requested = Math.max(Number(input.min || 0), beforeMinute - 1);
-      const valueSetter = Object.getOwnPropertyDescriptor(
-        HTMLInputElement.prototype,
-        "value"
-      )?.set;
-      valueSetter?.call(input, String(requested));
-      input.dispatchEvent(new Event("input", { bubbles: true }));
-      input.dispatchEvent(new Event("change", { bubbles: true }));
-      await settle();
-
-      const refreshedInput = root.querySelector(
-        '.rotation-context input[type="number"][aria-label^="Exact minutes for"]'
-      );
-      const totals = [...root.querySelectorAll(".rotation-workspace__totals > div")];
-      const totalText =
-        totals
-          .find(
-            (item) =>
-              item.querySelector("dt")?.textContent?.trim() === "Team minutes"
-          )
-          ?.querySelector("dd")
-          ?.textContent?.replace(/\\s+/g, " ").trim() ?? "";
-      const save = [...root.querySelectorAll("button")].find((item) =>
-        /^(Save rotation|Saving…|Saved)$/.test(item.textContent?.trim() ?? "")
-      );
-      const undo = [...root.querySelectorAll("button")].find(
-        (item) => item.textContent?.trim() === "Undo"
-      );
+      await click("Apply group");
+      const groupAdded = root.querySelector(".rp-group")?.textContent.includes("Guard duty") === true;
+      const target = root.querySelector('.rp-ledger li.is-selected input[type="number"]');
+      const previous = Number(target.value);
+      await fill(target,String(previous-1));
       return {
-        afterMinute:
-          refreshedInput instanceof HTMLInputElement
-            ? Number(refreshedInput.value)
-            : Number.NaN,
-        beforeMinute,
-        notice:
-          root
-            .querySelector(".rotation-workspace__notice")
-            ?.textContent?.replace(/\\s+/g, " ").trim() ?? "",
-        playerMinutesRows,
-        saveEnabled: save instanceof HTMLButtonElement && !save.disabled,
-        selectedChanged: changedName.length > 0 && changedName !== selectedName,
-        timelineRestored:
-          root
-            .querySelector(".rotation-workspace__views [aria-current='page']")
-            ?.textContent?.trim() === "Game timeline",
-        totalText,
-        undoEnabled: undo instanceof HTMLButtonElement && !undo.disabled
+        inside:rect.left>=-1 && rect.right<=innerWidth+1 && root.scrollWidth<=root.clientWidth+1,
+        starters, selectedChanged, projected, groupAdded,
+        adjusted:Number(target.value)===previous-1 && root.querySelector(".rp-feedback [role=status]").textContent.includes("-1"),
+        total:root.querySelector("[data-team-minutes]").textContent,
+        canCommit:["Save rotation","Undo"].every(name=>[...root.querySelectorAll("button")].some(b=>b.textContent.trim()===name&&!b.disabled))
       };
     })()`
   );
-
   if (
-    !interaction.selectedChanged ||
-    interaction.playerMinutesRows < 5 ||
-    !interaction.timelineRestored
+    !result.inside ||
+    result.starters.length !== 5 ||
+    new Set(result.starters).size !== 5 ||
+    !result.selectedChanged ||
+    !result.projected ||
+    !result.groupAdded ||
+    !result.adjusted ||
+    !/200\s*\/\s*200/.test(result.total) ||
+    !result.canCommit
   ) {
     throw new Error(
-      `${route} player selection or rotation-view flow failed: ${JSON.stringify(interaction)}`
-    );
-  }
-  if (
-    interaction.afterMinute !== interaction.beforeMinute - 1 ||
-    !/200\s*\/\s*200/.test(interaction.totalText) ||
-    !interaction.undoEnabled ||
-    !interaction.saveEnabled ||
-    interaction.notice.length === 0
-  ) {
-    throw new Error(
-      `${route} exact-minute edit did not preserve an actionable 200-minute plan: ${JSON.stringify(interaction)}`
+      `${route} rotation plan interaction failed at ${viewportWidth}px: ${JSON.stringify(result)}`
     );
   }
   console.log(
-    `verified ${route}: five-lane timeline · selected-player context · view round trip · atomic 200-minute edit`
+    `verified ${route}: five starters · projected groups · 200-minute transfer`
   );
 }
 
@@ -8133,18 +7960,18 @@ async function verifyMyTeamExperience(
   viewportWidth: number
 ): Promise<void> {
   await verifyCoreLoopSelectionArrival(window, route);
-  const usesTimelineWorkspace = await evaluate<boolean>(
+  const usesRotationWorkspace = await evaluate<boolean>(
     window,
     `document.querySelector("[data-rotation-management-workspace]") !== null`
   );
   await verifySelectedIdentityContrast(
     window,
     route,
-    usesTimelineWorkspace
+    usesRotationWorkspace
       ? ".rotation-context__identity h2"
       : ".roster-ledger-table tr.is-selected .player-identity__copy strong"
   );
-  if (usesTimelineWorkspace) {
+  if (usesRotationWorkspace) {
     await verifyRotationWorkspaceExperience(window, route, viewportWidth);
     return;
   }
@@ -9340,7 +9167,7 @@ async function run(): Promise<void> {
       height: 909,
       heading: "Rotation",
       label: "Rotation",
-      readyText: "Substitution map",
+      readyText: "Minute targets",
       route: "rotation",
       width: 1680
     },
@@ -9820,7 +9647,7 @@ async function run(): Promise<void> {
       height: 768,
       heading: "Rotation",
       label: "Rotation",
-      readyText: "Substitution map",
+      readyText: "Minute targets",
       route: "rotation-compact",
       width: 1024
     },

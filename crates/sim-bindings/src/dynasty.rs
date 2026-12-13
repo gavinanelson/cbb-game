@@ -42,8 +42,8 @@ use sim_world::{
     AuthoritativeSaveSnapshot, DynastyControlRecord, LeagueMemoryAuthority, LeagueMemoryEventKind,
     LeagueMemoryPage, OrchestrationCheckpointRecord, PersistenceError, PostseasonHistoryRecord,
     SaveStore, ScheduledGameResult, conference_standings, create_authoritative_save_snapshot,
-    generate_season_snapshot, rollover_basketball_snapshot, rollover_world_to_next_season,
-    solve_rotation,
+    generate_season_snapshot, repair_rotation, rollover_basketball_snapshot,
+    rollover_world_to_next_season,
 };
 
 use crate::live_game::build_authoritative_game_input;
@@ -256,6 +256,8 @@ struct LoadPostseasonHistoryRequest {
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 struct RequiredProgramRequest {
+    #[serde(default)]
+    include_lineups: bool,
     contract_version: u16,
     request_id: String,
     program_id: ProgramId,
@@ -317,6 +319,7 @@ struct UpdateRotationRequest {
     program_id: ProgramId,
     expected_revision: u64,
     assignments: Vec<RotationAssignmentInput>,
+    coaching: Option<sim_models::RotationCoaching>,
 }
 
 #[derive(Debug, Clone, Copy, Deserialize)]
@@ -758,16 +761,24 @@ fn execute(
             let (save, season) = load_save(&store)?;
             let control = load_dynasty_control(&store)?;
             let presentation = store.load_editor_pack_presentation()?;
+            let mut roster = build_roster(
+                &save,
+                &season,
+                &presentation.universe,
+                &request.program_id,
+                control,
+            )?;
+            if request.include_lineups {
+                roster.season_lineups = Some(crate::rotation_results::season_lineups(
+                    &store,
+                    &season,
+                    &request.program_id,
+                )?);
+            }
             encode(&GetProgramRosterResult {
                 contract_version: CONTRACT_VERSION,
                 request_id: request.request_id,
-                roster: build_roster(
-                    &save,
-                    &season,
-                    &presentation.universe,
-                    &request.program_id,
-                    control,
-                )?,
+                roster,
             })
         }
         DynastyCommand::UpdateProgramRotation {
@@ -779,6 +790,16 @@ fn execute(
                 request.contract_version,
                 &request.request_id,
             )?;
+            if request.assignments.len() > 32
+                || request.assignments.iter().any(|a| {
+                    a.position_minutes.len() > 5
+                        || a.position_minutes
+                            .iter()
+                            .any(|m| !(1..=40).contains(&m.minutes))
+                })
+            {
+                return Err(DynastyError::Validation);
+            }
             let assignments = request
                 .assignments
                 .into_iter()
@@ -801,12 +822,18 @@ fn execute(
                 })
                 .collect();
             let rotation = RotationPlan {
+                coaching: request.coaching,
                 schema_version: sim_models::ROTATION_SCHEMA_VERSION,
                 program_id: request.program_id.clone(),
                 regulation_minutes: 40,
                 assignments,
             };
             let mut store = SaveStore::open(database_path)?;
+            // A resumed game verifies its initial rotation against the save.
+            // Do not strand a live checkpoint by changing that input midgame.
+            if store.load_live_session_checkpoint()?.is_some() {
+                return Err(DynastyError::Conflict);
+            }
             let mut save = store.update_program_rotation(request.expected_revision, rotation)?;
             project_development_onto_save(&store, &mut save)?;
             let season = store
@@ -2335,9 +2362,13 @@ fn project_development_onto_save(
             .validate(&projected_roster, &basketball.players, &save.world.ruleset)
             .is_err()
         {
-            let projected_rotation =
-                solve_rotation(&projected_roster, &basketball.players, &save.world.ruleset)
-                    .map_err(|_| DynastyError::Validation)?;
+            let projected_rotation = repair_rotation(
+                rotation,
+                &projected_roster,
+                &basketball.players,
+                &save.world.ruleset,
+            )
+            .map_err(|_| DynastyError::Validation)?;
             let rotation = basketball
                 .rotations
                 .iter_mut()
@@ -3638,12 +3669,16 @@ struct RotationAssignmentView {
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 struct ProgramRosterView {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    season_lineups: Option<Vec<crate::rotation_results::SeasonLineup>>,
     summary: DynastySummary,
     program: ProgramView,
     basketball_revision: u64,
     regulation_minutes: u16,
     players: Vec<RosterPlayerView>,
     assignments: Vec<RotationAssignmentView>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    coaching: Option<sim_models::RotationCoaching>,
 }
 
 fn build_roster(
@@ -3707,10 +3742,12 @@ fn build_roster(
         })
         .collect();
     Ok(ProgramRosterView {
+        season_lineups: None,
         summary: build_summary(save, season, program_id, control),
         program,
         basketball_revision: save.basketball.revision,
         regulation_minutes: rotation.regulation_minutes,
+        coaching: rotation.coaching.clone(),
         players,
         assignments,
     })
@@ -5061,6 +5098,108 @@ mod tests {
             malformed.is_err(),
             "unknown request fields must fail closed"
         );
+    }
+
+    #[test]
+    fn rotation_coaching_survives_reopen_and_invalid_edits_are_atomic() {
+        use serde_json::json;
+        let dir = tempdir().unwrap();
+        let path = dir.path().join("rotation.sqlite");
+        let mut store = SaveStore::open(&path).unwrap();
+        store.create_generated_world(42, 2026).unwrap();
+        let save = store.load_authoritative_save_snapshot().unwrap();
+        let plan = &save.basketball.rotations[0];
+        assert!(
+            serde_json::to_value(plan)
+                .unwrap()
+                .get("coaching")
+                .is_none()
+        );
+        let mut starters = plan.opening_five().unwrap();
+        let (index, backup) = Position::ALL
+            .iter()
+            .enumerate()
+            .find_map(|(index, pos)| {
+                plan.assignments
+                    .iter()
+                    .find(|a| {
+                        !starters.contains(&a.player_id)
+                            && a.position_minutes.iter().any(|m| m.position == *pos)
+                    })
+                    .map(|a| (index, a.player_id.clone()))
+            })
+            .unwrap();
+        starters[index] = backup;
+        let group = json!({"name":"Second unit","playerIds": &starters[..3],
+            "priority":"high","kind":"together","targetMinutes":7});
+        let coaching = json!({"starters": starters, "groups":[group]});
+        let mut cmd = json!({"kind":"update-program-rotation","contractVersion":1,
+            "request":{"contractVersion":1,"requestId":"save-test","programId":plan.program_id,
+                "expectedRevision":save.basketball.revision,"coaching":coaching,
+                "assignments":plan.assignments.iter().map(|a|json!({"playerId":a.player_id,"positionMinutes":a.position_minutes})).collect::<Vec<_>>()}});
+        drop(store);
+        let result = execute(command(&cmd.to_string()), &path).unwrap();
+        assert_eq!(result["roster"]["coaching"], coaching);
+        assert!(matches!(
+            execute(command(&cmd.to_string()), &path),
+            Err(DynastyError::Conflict)
+        ));
+        cmd["request"]["expectedRevision"] = result["roster"]["basketballRevision"].clone();
+        cmd["request"]["coaching"]["starters"][1] = json!(starters[0]);
+        assert!(execute(command(&cmd.to_string()), &path).is_err());
+        cmd["request"]["coaching"] = coaching.clone();
+        cmd["request"]["coaching"]["groups"][0]["playerIds"][0] = json!("ply_99999999");
+        assert!(execute(command(&cmd.to_string()), &path).is_err());
+        let reopened = SaveStore::open(&path).unwrap();
+        let fresh = reopened.load_authoritative_save_snapshot().unwrap();
+        let season = reopened.load_season_snapshot().unwrap().unwrap();
+        let game = season
+            .schedule
+            .games
+            .iter()
+            .find(|g| g.home_program_id == plan.program_id || g.away_program_id == plan.program_id)
+            .unwrap();
+        let input = super::build_authoritative_game_input(&fresh, game).unwrap();
+        input.validate().unwrap();
+        let team = if input.home.program_id == plan.program_id {
+            input.home
+        } else {
+            input.away
+        };
+        assert_eq!(team.starters, starters);
+        assert_eq!(
+            serde_json::to_value(team.rotation.unwrap().coaching).unwrap(),
+            coaching
+        );
+        // A player outside the group leaves. The staff must cover the
+        // vacancy without discarding the coach's other instructions.
+        let mut roster = fresh
+            .basketball
+            .rosters
+            .iter()
+            .find(|r| r.program_id == plan.program_id)
+            .unwrap()
+            .clone();
+        roster.player_ids.retain(|id| id != &starters[4]);
+        let prior = fresh
+            .basketball
+            .rotations
+            .iter()
+            .find(|r| r.program_id == plan.program_id)
+            .unwrap();
+        let repaired = sim_world::repair_rotation(
+            prior,
+            &roster,
+            &fresh.basketball.players,
+            &fresh.world.ruleset,
+        )
+        .unwrap();
+        assert!(!repaired.opening_five().unwrap().contains(&starters[4]));
+        assert_eq!(
+            repaired.coaching.unwrap().groups,
+            prior.coaching.as_ref().unwrap().groups
+        );
+        assert_eq!(fresh.basketball.revision, save.basketball.revision + 1);
     }
 
     #[test]

@@ -27,7 +27,7 @@ use sim_world::{
     AuthoritativeSaveSnapshot, DetailedGameRecord, GamePlanRecord, GamePlanSelection,
     GamePlanStrategySource, LIVE_SESSION_CHECKPOINT_SCHEMA_VERSION, LiveSessionCheckpointRecord,
     OrchestrationCheckpointRecord, PersistenceError, SaveStore, create_authoritative_save_snapshot,
-    solve_rotation,
+    repair_rotation,
 };
 
 use crate::postseason_progress::{
@@ -1009,6 +1009,30 @@ fn resume_session(database_path: &Path, request: ResumeRequest) -> Result<Value,
             )?;
         }
     }
+    // Checkpoints written before coaching plans used the five largest minute
+    // allocations and the legacy fatigue engine. Reconstruct that input from
+    // the authoritative roster instead of trusting the checkpoint's starters.
+    for (current, saved) in [
+        (&mut context.input.home, &payload.input.home),
+        (&mut context.input.away, &payload.input.away),
+    ] {
+        if saved.rotation.is_none()
+            && current
+                .rotation
+                .as_ref()
+                .is_some_and(|r| r.coaching.is_none())
+        {
+            let mut assignments = current
+                .rotation
+                .take()
+                .ok_or(BoundaryError::Conflict)?
+                .assignments;
+            assignments.sort_by_key(|a| (std::cmp::Reverse(a.total_minutes), a.player_id.clone()));
+            for (slot, a) in current.starters.iter_mut().zip(assignments) {
+                *slot = a.player_id;
+            }
+        }
+    }
     if context.input != payload.input
         || context.game != payload.game
         || context.players != payload.players
@@ -1686,9 +1710,13 @@ pub(crate) fn load_competition_save(
             .validate(&projected_roster, &basketball.players, &save.world.ruleset)
             .is_err()
         {
-            let projected_rotation =
-                solve_rotation(&projected_roster, &basketball.players, &save.world.ruleset)
-                    .map_err(|_| BoundaryError::Validation)?;
+            let projected_rotation = repair_rotation(
+                rotation,
+                &projected_roster,
+                &basketball.players,
+                &save.world.ruleset,
+            )
+            .map_err(|_| BoundaryError::Validation)?;
             let rotation = basketball
                 .rotations
                 .iter_mut()
@@ -1920,32 +1948,11 @@ fn build_team(
     if !(7..=25).contains(&players.len()) {
         return Err(BoundaryError::Validation);
     }
-    let available = players
-        .iter()
-        .map(|player| player.id.clone())
-        .collect::<HashSet<_>>();
-    let mut starter_candidates = rotation
-        .assignments
-        .iter()
-        .filter(|assignment| available.contains(&assignment.player_id))
-        .collect::<Vec<_>>();
-    starter_candidates.sort_by(|left, right| {
-        right
-            .total_minutes
-            .cmp(&left.total_minutes)
-            .then_with(|| left.player_id.cmp(&right.player_id))
-    });
-    let starter_ids = starter_candidates
-        .into_iter()
-        .take(5)
-        .map(|assignment| assignment.player_id.clone())
-        .collect::<Vec<_>>();
-    let starters: [PlayerId; 5] = starter_ids
-        .try_into()
-        .map_err(|_| BoundaryError::Validation)?;
+    let starters = rotation.opening_five().ok_or(BoundaryError::Validation)?;
     let neutral = Scale100::new(50).map_err(|_| BoundaryError::Native)?;
     Ok(TeamBuild {
         input: GameTeamInput {
+            rotation: Some(rotation.clone()),
             program_id: program_id.clone(),
             players,
             starters,

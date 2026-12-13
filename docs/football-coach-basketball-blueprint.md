@@ -390,25 +390,15 @@ thin positions, and recruiting needs.
 
 ### Rotation
 
-The default weekly editor is the **minute allocation ledger** recommended in
-[`management-ux-concepts.md`](management-ux-concepts.md). It enforces the
-authoritative **200-minute** team constraint and supports exact entry,
-increment/decrement, lock, and an atomic auto-balance preview that names minute
-donors and recipients.
+Set starters, allocate exactly 200 target minutes and add named groups of two
+to five players. A coach can pair two guards, keep a scorer on the floor,
+stagger reserves, limit overlap or favor a closing group. Priorities influence
+substitutions alongside availability, fouls, matchups, fatigue and the score.
+A coach can still substitute manually in Live Coach.
 
-Two expert views share the same underlying rotation command:
-
-- **Game Flow:** five position tracks across a 40-minute regulation clock show
-  substitution timing, shared floor time, rest windows, and the closing unit.
-- **Lineup Groups:** named situational lineups—starters, closing, offense,
-  defense, press break, small, big—express coaching intent and derive expected
-  player minutes.
-
-Every edit previews legality, fatigue, positional coverage, morale/role effect,
-chemistry/familiarity, and affected top lineups. No change is authoritative
-until the owned command succeeds. Auto-set, drag/resize, and lineup projections
-must not imply support before their workflows and accessibility contracts are
-complete.
+Use the pair comparison and projected fives to inspect a draft. Save the
+validated plan as one command. Compare actual minutes and efficiency in Season
+results after playing games with possession data.
 
 ## Game-plan, practice, and playbook model
 
