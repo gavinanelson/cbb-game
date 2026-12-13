@@ -156,12 +156,14 @@ open races can continue through the regular season. Offers already charged
 by the older app show the guarantee year. They cannot be withdrawn or
 charged a second time against next year's budget.
 
-Swipe right across at least half the screen to go back one step. For
+Swipe right across at least a quarter of the screen to go back one step. For
 example, if you opened Roster from Home and tapped a player, the first
 swipe closes the profile, the next returns to Home and the next opens
 **Menu**. Tap **Menu** at the top right to open it immediately.
 
-You can start away from the edge. A table scrolled sideways gets the
+Start anywhere on the page and drag slowly to see the menu or page move
+with your finger. Pull back below a quarter of the screen before lifting to
+cancel. Drag the open menu either way to dismiss it. A table scrolled sideways gets the
 first swipe back to its opening columns. Android Back and the Back arrow
 follow the same steps through open details and previous pages.
 
