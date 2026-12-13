@@ -494,10 +494,11 @@ function RotationPlanEditor({
     () => (projection.ok ? projectedFives(projection.assignments, groups) : []),
     [projection, groups]
   );
+  const remaining = Math.abs(total - 200);
   const issue = gameInProgress
     ? "Resume and finish your current game before saving a new rotation."
     : total !== 200
-      ? `${total > 200 ? "Remove" : "Assign"} ${Math.abs(total - 200)} minutes before saving.`
+      ? `${total > 200 ? "Remove" : "Assign"} ${remaining} minute${remaining === 1 ? "" : "s"} before saving.`
       : !projection.ok
         ? (projection.failure.unmetPositions
             ?.map(

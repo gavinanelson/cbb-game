@@ -5900,3 +5900,25 @@ Separate work is bounded to the simulator and Rotation editor.
   and count. No blocking failure. Next run the remaining visual states and
   complete independent frozen-build certification. These local development
   runs do not replace acceptance manifests.
+
+### 2026-12-12 · Phone rotation and Auto-set (SYS-ROT, PAGE-003A)
+
+- Independent development review, product de7ea8d plus docs f4f22bb. No
+  tracked files edited. Ran the queued Electron harness in
+  `output/rotation-review/review.cjs` against the canonical Watch save.
+  Fingerprints and actions in `output/rotation-review/flow-GUe5M4/report.json`.
+  Auto-set, 199/201 blocks, five-player limit, three-player anchor, repeated
+  recommendation, manual change and cancelled confirmation passed. Committed
+  revision 0 → 1. Reopened at 390×812 after editing at 340×812. All 13 targets,
+  five starters, four groups and projections matched. No console, page or
+  network errors. First visible defect was singular minute grammar in the
+  budget warning. No review processes or ports remain. Next correct the copy
+  and verify on Android. Preflight only, no immutable run.
+- Independent follow-up on the same SYS-ROT / PAGE-003A source and binaries.
+  No tracked edits. `mac-queue game -- mise exec node@24.18.0 -- node
+  output/rotation-review/pair.cjs` exited zero. Swap, Undo, 12-minute shared
+  goal and Keep apart changed projected overlap from 18 to 0 and survived
+  relaunch. No console, page or network errors, running processes or ports.
+  `output/rotation-review/flow-DHqPkp/report.json` records the checks. The
+  first scratch attempt had an exact-label locator failure. No acceptance
+  claim. Next verify the singular budget warning and Android touch flow.
