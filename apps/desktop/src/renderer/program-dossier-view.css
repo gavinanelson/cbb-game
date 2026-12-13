@@ -259,11 +259,22 @@
   .ia-shell .program-dossier h2 {
     font-size: 18px;
   }
-  .scout-roster :is(td, th):first-child {
+  .ia-shell .program-dossier .scout-roster :is(td, th) {
+    padding: 0 4px;
+  }
+  .ia-shell .program-dossier .scout-roster :is(td, th):first-child {
     position: sticky;
     left: 0;
-    background: var(--dynasty-film-room);
     z-index: 1;
+    padding-left: 0;
+    min-width: clamp(154px, calc(100cqi - 156px), 225px);
+  }
+  /* Cover moving stats even when the shared table theme clears cell fills. */
+  .ia-shell .program-dossier .scout-roster td:first-child {
+    background: var(--dynasty-film-room) !important;
+  }
+  .ia-shell .program-dossier .scout-roster th:first-child {
+    background: var(--dynasty-clipboard) !important;
   }
 }
 
