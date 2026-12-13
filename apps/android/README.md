@@ -5,6 +5,24 @@ current Android System WebView. Install the signed APK, then open CBB Dynasty.
 The game runs on the phone. Its manifest requests no internet or shared
 storage permission. The Android file picker can use Drive when you are online.
 
+## Play on a phone
+
+To update, open the new APK in Downloads and choose **Update**. Keep the
+installed app and its data. If Android asks to uninstall the old app, cancel
+and export any dynasty you want to keep first.
+
+Home shows the next opponent. Tap **Advance to next game**, then **Choose
+how to play**. Pick **Instant** and **Simulate game** for a final and box
+score. Watch and Live coach advance in steps. Finish the session before
+switching devices.
+
+**Roster** shows starters and bench. Tap a name for the profile. **Edit
+minutes** opens a list where plus and minus reassign minutes between
+eligible players. Use **Undo** to reverse a change or **Save** to commit
+it before leaving the page. The top-right menu opens the other screens.
+Android Back closes a player profile or the menu first, then returns to
+the previous screen.
+
 ## Continue a dynasty
 
 1. Keep a separate copy of your last good save. Pick **Import dynasty** and

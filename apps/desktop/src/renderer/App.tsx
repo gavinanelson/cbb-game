@@ -110,7 +110,12 @@ import { PlayerDossierOverlay } from "./player-dossier-overlay.js";
 import { createPlayerSeasonStatisticsLoader } from "./player-season-statistics-loader.js";
 import { ProgramDirectoryView } from "./program-directory-view.js";
 import { ProgramDossierView } from "./program-dossier-view.js";
-import { PhoneNavigation, PhoneFilters, usePhone } from "./phone-navigation.js";
+import {
+  PhoneNavigation,
+  PhoneFilters,
+  usePhone,
+  usePhoneBack
+} from "./phone-navigation.js";
 import { ConferenceMark, ProgramMark } from "./program-mark.js";
 import "./program-overview-view.css";
 import { PregameFunnel, type PregamePlanState } from "./pregame-funnel.js";
@@ -1066,6 +1071,64 @@ function StandardPageHeader({
   copyOverride?:
     { description: string; kicker: string; title: string } | undefined;
 }): React.JSX.Element {
+  const phone = usePhone();
+  const selectedTab = tabs.find((tab) => tab.active);
+  if (phone && copyOverride === undefined && route !== "week-dashboard") {
+    const title =
+      route === "rotation"
+        ? "Minutes"
+        : route === "my-team" || route === "roster"
+          ? "Roster"
+          : route === "schedule"
+            ? "Schedule"
+            : route === "live-game"
+              ? "Game day"
+              : routeCopy[route].title;
+    const showSections =
+      tabs.length > 1 &&
+      !["my-team", "roster", "rotation", "schedule", "inbox-news"].includes(
+        route
+      );
+    return (
+      <header className="phone-title">
+        <h1
+          ref={headingRef}
+          tabIndex={-1}
+          id={tabId(route, selectedTab?.label ?? title)}
+        >
+          {title}
+        </h1>
+        {showSections && (
+          <select
+            aria-label="Change section"
+            value={route}
+            onChange={(event) => {
+              const target = tabs.find(
+                (tab) => tab.route === event.target.value
+              )?.route;
+              if (target) onNavigate(target);
+            }}
+          >
+            {tabs.map((tab) => (
+              <option key={tab.label} value={tab.route ?? route}>
+                {tab.label}
+              </option>
+            ))}
+          </select>
+        )}
+        {actions.map((action) => (
+          <button
+            key={action.label}
+            type="button"
+            onClick={action.onClick}
+            disabled={action.disabled}
+          >
+            {action.label}
+          </button>
+        ))}
+      </header>
+    );
+  }
   const copy =
     copyOverride ??
     (route === "week-dashboard" && weekDashboard !== undefined
@@ -1389,35 +1452,51 @@ export function WeekDashboardView({
             </>
           )}
         </section>
-        <section aria-labelledby="weekly-checklist-title">
-          <h2 id="weekly-checklist-title">Weekly checklist</h2>
-          {preparation.map(([route, title, detail]) => (
-            <button
-              type="button"
-              className="prep-row"
-              key={route}
-              onClick={() => go(route)}
-            >
-              <NavigationIcon name={route} />
-              <span>
-                <strong>{title}</strong>
-                <small>{detail}</small>
-              </span>
-              <span aria-hidden="true">›</span>
+        {phoneAdvance ? (
+          <nav aria-label="Team" className="phone-shortcuts">
+            <button type="button" onClick={() => go("my-team")}>
+              Roster
             </button>
-          ))}
-        </section>
+            <button type="button" onClick={() => go("rotation")}>
+              Minutes
+            </button>
+            <button type="button" onClick={() => go("game-plan")}>
+              Game plan
+            </button>
+          </nav>
+        ) : (
+          <section aria-labelledby="weekly-checklist-title">
+            <h2 id="weekly-checklist-title">Weekly checklist</h2>
+            {preparation.map(([route, title, detail]) => (
+              <button
+                type="button"
+                className="prep-row"
+                key={route}
+                onClick={() => go(route)}
+              >
+                <NavigationIcon name={route} />
+                <span>
+                  <strong>{title}</strong>
+                  <small>{detail}</small>
+                </span>
+                <span aria-hidden="true">›</span>
+              </button>
+            ))}
+          </section>
+        )}
       </div>
       <div className="today-side">
         <section aria-labelledby="results-schedule-title">
           <header>
-            <h2 id="results-schedule-title">Team results &amp; schedule</h2>
+            <h2 id="results-schedule-title">
+              {phoneAdvance ? "Schedule" : "Team results & schedule"}
+            </h2>
             <button
               type="button"
               aria-label="Full team schedule"
               onClick={() => go("schedule")}
             >
-              Full schedule →
+              {phoneAdvance ? "View all" : "Full schedule →"}
             </button>
           </header>
           <div className="week-list" role="region" aria-label="Season timeline">
@@ -1475,7 +1554,7 @@ export function WeekDashboardView({
             )}
           </div>
         </section>
-        {conference && (
+        {!phoneAdvance && conference && (
           <section
             className="today-standings"
             aria-label="Conference standings"
@@ -1693,6 +1772,7 @@ export function MyTeamView({
   authoritativeRoster?: ProgramRosterView;
   onSaveRotation?: (assignments: RotationAssignmentInput[]) => Promise<void>;
 }): React.JSX.Element {
+  const phone = usePhone();
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [rosterFilter, setRosterFilter] = useState<
     "all" | "guards" | "wings" | "bigs" | "available" | "review"
@@ -1918,203 +1998,265 @@ export function MyTeamView({
         }`}
         data-my-team-view
       >
-        <section aria-label="Roster overview" className="team-command-center">
-          <p className="sr-only" id="roster-identity-keyboard-help">
-            Use Up and Down Arrow to move between players, Home for the first
-            player, End for the last player, and Enter to open the selected
-            player.
-          </p>
-
-          <header className="roster-ledger-header">
-            <div>
-              <span className="section-kicker">Active roster</span>
-              <h2 id="roster-ledger-title">Personnel ledger</h2>
-              <p>
-                Compare role, availability, rating, and saved workload. Open a
-                player for the complete dossier.
-              </p>
-            </div>
-            <dl className="roster-ledger-summary">
-              <div>
-                <dt>Players</dt>
-                <dd>{teamRoster.length}</dd>
-              </div>
-              <div>
-                <dt>Available</dt>
-                <dd>{availableCount}</dd>
-              </div>
-              <div>
-                <dt>Status review</dt>
-                <dd>{reviewCount}</dd>
-              </div>
-              <div>
-                <dt>Minutes</dt>
-                <dd>{totalMinutes}/200</dd>
-              </div>
-            </dl>
-          </header>
-
-          <PhoneFilters
-            label={
-              rosterFilter === "all"
-                ? "Filter and sort"
-                : `Filter and sort · ${rosterFilter}`
-            }
-          >
-            <div className="roster-ledger-toolbar">
-              <div
-                aria-label="Filter roster"
-                className="roster-filter"
-                role="group"
+        {phone ? (
+          <section className="phone-roster" aria-label="Roster overview">
+            <div className="phone-roster-heading">
+              <span>
+                {teamRoster.length} players
+                {reviewCount > 0 ? ` · ${reviewCount} limited or out` : ""}
+              </span>
+              <button
+                type="button"
+                onClick={() =>
+                  dispatch({ type: "navigate", route: "rotation" })
+                }
               >
-                {(
-                  [
-                    ["all", "All"],
-                    ["guards", "Guards"],
-                    ["wings", "Wings"],
-                    ["bigs", "Bigs"],
-                    ["available", "Available"],
-                    ["review", "Status review"]
-                  ] as const
-                ).map(([value, label]) => (
-                  <button
-                    aria-pressed={rosterFilter === value}
-                    className={rosterFilter === value ? "is-active" : undefined}
-                    key={value}
-                    onClick={() => setRosterFilter(value)}
-                    type="button"
-                  >
-                    {label}
-                  </button>
-                ))}
-              </div>
-              <label className="roster-sort">
-                <span>Sort</span>
-                <select
-                  onChange={(event) =>
-                    setRosterSort(
-                      event.currentTarget.value as typeof rosterSort
-                    )
-                  }
-                  value={rosterSort}
-                >
-                  <option value="depth">Depth order</option>
-                  <option value="name">Player name</option>
-                  <option value="overall">Overall</option>
-                  <option value="minutes">Minutes</option>
-                </select>
-              </label>
+                Edit minutes
+              </button>
             </div>
-          </PhoneFilters>
-          <div className="roster-ledger-scroll">
-            <table
-              aria-labelledby="roster-ledger-title"
-              className="roster-ledger-table"
-            >
-              <caption className="sr-only">
-                Quartz Falls roster with depth role, availability, ratings, and
-                saved rotation minutes
-              </caption>
-              <thead>
-                <tr>
-                  <th scope="col">Player</th>
-                  <th scope="col">Pos</th>
-                  <th scope="col">Class</th>
-                  <th scope="col">Depth role</th>
-                  <th scope="col">Availability</th>
-                  <th scope="col">OVR</th>
-                  <th scope="col">Minutes</th>
-                </tr>
-              </thead>
-              <tbody>
-                {rosterLedgerRows.map(({ depthRole, minutes, player }) => {
-                  const selected = player.id === selectedPlayer.id;
-                  return (
-                    <tr
-                      className={selected ? "is-selected" : undefined}
+            {["Starters", "Bench"].map((group, index) => (
+              <section key={group}>
+                <h2>
+                  <span>{group}</span>
+                  <span>OVR</span>
+                  <span>Min</span>
+                </h2>
+                {rosterRows
+                  .filter(
+                    ({ player }) =>
+                      stableStarterIds.has(player.id) === (index === 0)
+                  )
+                  .toSorted((a, b) => b.minutes - a.minutes)
+                  .map(({ player, minutes }) => (
+                    <button
+                      type="button"
                       key={player.id}
+                      aria-haspopup="dialog"
+                      onClick={(event) =>
+                        openPlayerDrawer(player.id, event.currentTarget)
+                      }
                     >
-                      <th scope="row">
-                        <button
-                          aria-controls="player-detail-drawer"
-                          aria-current={selected ? "true" : undefined}
-                          aria-describedby="roster-identity-keyboard-help"
-                          aria-expanded={drawerOpen && selected}
-                          className="roster-player-button"
-                          onClick={(event) =>
-                            openPlayerDrawer(player.id, event.currentTarget)
-                          }
-                          onKeyDown={(event) =>
-                            handleRosterIdentityKeyDown(event, player.id)
-                          }
-                          ref={(element) => {
-                            if (element === null) {
-                              rosterButtonRefs.current.delete(player.id);
-                            } else {
-                              rosterButtonRefs.current.set(player.id, element);
-                            }
-                          }}
-                          type="button"
-                        >
-                          <PlayerIdentity
-                            appearance={player.appearance}
-                            badge={player.number}
-                            identityKey={player.id}
-                            name={player.name}
-                            variant="row"
-                          />
-                        </button>
-                      </th>
-                      <td>{player.position}</td>
-                      <td>{player.classYear}</td>
-                      <td>
-                        <span
-                          className={`depth-role depth-role--${depthRole.toLowerCase()}`}
-                        >
-                          {depthRole}
-                        </span>
-                      </td>
-                      <td>{player.availabilityLabel}</td>
-                      <td>
-                        <RatingBadge value={player.overall} />
-                      </td>
-                      <td>
-                        <span
-                          aria-label={`${player.name}, ${minutes} assigned minutes`}
-                          className="rotation-minute-read"
-                        >
-                          <strong>{minutes}</strong>
-                          <small>min</small>
-                        </span>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
+                      <span>
+                        <strong>{player.name}</strong>
+                        <small>
+                          {player.position} · {player.classYear} ·{" "}
+                          {player.availability === "eligible"
+                            ? player.height
+                            : player.availabilityLabel}
+                        </small>
+                      </span>
+                      <RatingBadge value={player.overall} />
+                      <span>{minutes}</span>
+                    </button>
+                  ))}
+              </section>
+            ))}
+          </section>
+        ) : (
+          <section aria-label="Roster overview" className="team-command-center">
+            <p className="sr-only" id="roster-identity-keyboard-help">
+              Use Up and Down Arrow to move between players, Home for the first
+              player, End for the last player, and Enter to open the selected
+              player.
+            </p>
 
-          <footer className="team-command-actions team-command-actions--roster">
-            <div className="team-command-actions__impact">
-              <span className="section-kicker">Rotation snapshot</span>
-              <strong>
-                {totalMinutes}/200 assigned · {starterMinutes} starter minutes
-              </strong>
-              <small>
-                This roster is read-only. Use Rotation to change starters,
-                substitution windows, or minutes.
-              </small>
-            </div>
-            <button
-              className="button button--secondary"
-              onClick={() => dispatch({ type: "navigate", route: "rotation" })}
-              type="button"
+            <header className="roster-ledger-header">
+              <div>
+                <span className="section-kicker">Active roster</span>
+                <h2 id="roster-ledger-title">Personnel ledger</h2>
+                <p>
+                  Compare role, availability, rating, and saved workload. Open a
+                  player for the complete dossier.
+                </p>
+              </div>
+              <dl className="roster-ledger-summary">
+                <div>
+                  <dt>Players</dt>
+                  <dd>{teamRoster.length}</dd>
+                </div>
+                <div>
+                  <dt>Available</dt>
+                  <dd>{availableCount}</dd>
+                </div>
+                <div>
+                  <dt>Status review</dt>
+                  <dd>{reviewCount}</dd>
+                </div>
+                <div>
+                  <dt>Minutes</dt>
+                  <dd>{totalMinutes}/200</dd>
+                </div>
+              </dl>
+            </header>
+
+            <PhoneFilters
+              label={
+                rosterFilter === "all"
+                  ? "Filter and sort"
+                  : `Filter and sort · ${rosterFilter}`
+              }
             >
-              Open Rotation editor
-            </button>
-          </footer>
-        </section>
+              <div className="roster-ledger-toolbar">
+                <div
+                  aria-label="Filter roster"
+                  className="roster-filter"
+                  role="group"
+                >
+                  {(
+                    [
+                      ["all", "All"],
+                      ["guards", "Guards"],
+                      ["wings", "Wings"],
+                      ["bigs", "Bigs"],
+                      ["available", "Available"],
+                      ["review", "Status review"]
+                    ] as const
+                  ).map(([value, label]) => (
+                    <button
+                      aria-pressed={rosterFilter === value}
+                      className={
+                        rosterFilter === value ? "is-active" : undefined
+                      }
+                      key={value}
+                      onClick={() => setRosterFilter(value)}
+                      type="button"
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+                <label className="roster-sort">
+                  <span>Sort</span>
+                  <select
+                    onChange={(event) =>
+                      setRosterSort(
+                        event.currentTarget.value as typeof rosterSort
+                      )
+                    }
+                    value={rosterSort}
+                  >
+                    <option value="depth">Depth order</option>
+                    <option value="name">Player name</option>
+                    <option value="overall">Overall</option>
+                    <option value="minutes">Minutes</option>
+                  </select>
+                </label>
+              </div>
+            </PhoneFilters>
+            <div className="roster-ledger-scroll">
+              <table
+                aria-labelledby="roster-ledger-title"
+                className="roster-ledger-table"
+              >
+                <caption className="sr-only">
+                  Quartz Falls roster with depth role, availability, ratings,
+                  and saved rotation minutes
+                </caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Player</th>
+                    <th scope="col">Pos</th>
+                    <th scope="col">Class</th>
+                    <th scope="col">Depth role</th>
+                    <th scope="col">Availability</th>
+                    <th scope="col">OVR</th>
+                    <th scope="col">Minutes</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {rosterLedgerRows.map(({ depthRole, minutes, player }) => {
+                    const selected = player.id === selectedPlayer.id;
+                    return (
+                      <tr
+                        className={selected ? "is-selected" : undefined}
+                        key={player.id}
+                      >
+                        <th scope="row">
+                          <button
+                            aria-controls="player-detail-drawer"
+                            aria-current={selected ? "true" : undefined}
+                            aria-describedby="roster-identity-keyboard-help"
+                            aria-expanded={drawerOpen && selected}
+                            className="roster-player-button"
+                            onClick={(event) =>
+                              openPlayerDrawer(player.id, event.currentTarget)
+                            }
+                            onKeyDown={(event) =>
+                              handleRosterIdentityKeyDown(event, player.id)
+                            }
+                            ref={(element) => {
+                              if (element === null) {
+                                rosterButtonRefs.current.delete(player.id);
+                              } else {
+                                rosterButtonRefs.current.set(
+                                  player.id,
+                                  element
+                                );
+                              }
+                            }}
+                            type="button"
+                          >
+                            <PlayerIdentity
+                              appearance={player.appearance}
+                              badge={player.number}
+                              identityKey={player.id}
+                              name={player.name}
+                              variant="row"
+                            />
+                          </button>
+                        </th>
+                        <td>{player.position}</td>
+                        <td>{player.classYear}</td>
+                        <td>
+                          <span
+                            className={`depth-role depth-role--${depthRole.toLowerCase()}`}
+                          >
+                            {depthRole}
+                          </span>
+                        </td>
+                        <td>{player.availabilityLabel}</td>
+                        <td>
+                          <RatingBadge value={player.overall} />
+                        </td>
+                        <td>
+                          <span
+                            aria-label={`${player.name}, ${minutes} assigned minutes`}
+                            className="rotation-minute-read"
+                          >
+                            <strong>{minutes}</strong>
+                            <small>min</small>
+                          </span>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
 
+            <footer className="team-command-actions team-command-actions--roster">
+              <div className="team-command-actions__impact">
+                <span className="section-kicker">Rotation snapshot</span>
+                <strong>
+                  {totalMinutes}/200 assigned · {starterMinutes} starter minutes
+                </strong>
+                <small>
+                  This roster is read-only. Use Rotation to change starters,
+                  substitution windows, or minutes.
+                </small>
+              </div>
+              <button
+                className="button button--secondary"
+                onClick={() =>
+                  dispatch({ type: "navigate", route: "rotation" })
+                }
+                type="button"
+              >
+                Open Rotation editor
+              </button>
+            </footer>
+          </section>
+        )}
         {drawerOpen && (
           <PlayerDossierOverlay
             dialogId="player-detail-drawer"
@@ -3161,43 +3303,48 @@ export function NewDynastyView({
           />
         </fieldset>
 
-        <div className="form-field">
-          <label htmlFor="universe-seed">League seed</label>
-          <div className="seed-input-row">
-            <input
-              aria-label="Deterministic universe seed"
-              aria-describedby={
-                seedError === undefined ? "seed-help" : "seed-help seed-error"
-              }
-              aria-invalid={seedError !== undefined}
-              id="universe-seed"
-              inputMode="numeric"
-              maxLength={20}
-              onChange={(event) =>
-                dispatch({ type: "set-seed", seed: event.currentTarget.value })
-              }
-              spellCheck={false}
-              type="text"
-              value={state.seedDraft}
-            />
-            <button
-              className="button button--primary"
-              disabled={seedError !== undefined}
-              onClick={() => dispatch({ type: "refresh-universe-preview" })}
-              type="button"
-            >
-              Apply seed
-            </button>
+        <PhoneFilters label="League seed">
+          <div className="form-field">
+            <label htmlFor="universe-seed">League seed</label>
+            <div className="seed-input-row">
+              <input
+                aria-label="Deterministic universe seed"
+                aria-describedby={
+                  seedError === undefined ? "seed-help" : "seed-help seed-error"
+                }
+                aria-invalid={seedError !== undefined}
+                id="universe-seed"
+                inputMode="numeric"
+                maxLength={20}
+                onChange={(event) =>
+                  dispatch({
+                    type: "set-seed",
+                    seed: event.currentTarget.value
+                  })
+                }
+                spellCheck={false}
+                type="text"
+                value={state.seedDraft}
+              />
+              <button
+                className="button button--primary"
+                disabled={seedError !== undefined}
+                onClick={() => dispatch({ type: "refresh-universe-preview" })}
+                type="button"
+              >
+                Apply seed
+              </button>
+            </div>
+            <small id="seed-help">
+              Reusing this seed creates the same league again.
+            </small>
+            {seedError !== undefined && (
+              <span className="field-error" id="seed-error" role="alert">
+                {seedError}
+              </span>
+            )}
           </div>
-          <small id="seed-help">
-            Reusing this seed creates the same league again.
-          </small>
-          {seedError !== undefined && (
-            <span className="field-error" id="seed-error" role="alert">
-              {seedError}
-            </span>
-          )}
-        </div>
+        </PhoneFilters>
 
         {state.setupNotice !== undefined && (
           <CommandStatus
@@ -4467,6 +4614,7 @@ export function App({
           route: "live-game"
         }
   );
+  usePhoneBack(state.route, (route) => dispatch({ type: "navigate", route }));
   const [dynastyRuntime, setDynastyRuntime] = useState<DynastyRuntimeState>(
     () => ({
       status: desktopApi() === undefined ? "demo" : "loading",
@@ -4519,6 +4667,7 @@ export function App({
   const workboardRef = useRef<HTMLElement>(null);
   const navigationRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const previousRoute = useRef<RouteId>(state.route);
+
   const didHydrate = useRef(false);
   const dynastyHydrationRequestToken = useRef(0);
   const gamePlanAuthorityGeneration = useRef(0);
@@ -6154,11 +6303,21 @@ export function App({
 
   useLayoutEffect(() => {
     if (previousRoute.current !== state.route) {
-      workboardRef.current?.scrollTo({ top: 0 });
+      workboardRef.current?.scrollTo({ top: 0, left: 0 });
       headingRef.current?.focus({ preventScroll: true });
       previousRoute.current = state.route;
     }
   }, [state.route]);
+
+  const gameScreen = liveGameRuntime.analytics
+    ? "final"
+    : liveGameRuntime.session
+      ? "live"
+      : "preview";
+  useLayoutEffect(() => {
+    if (isPhone && state.route === "live-game")
+      workboardRef.current?.scrollTo({ top: 0, left: 0 });
+  }, [gameScreen, isPhone, state.route]);
 
   function handleNavigationKeyDown(event: KeyboardEvent<HTMLElement>): void {
     if (

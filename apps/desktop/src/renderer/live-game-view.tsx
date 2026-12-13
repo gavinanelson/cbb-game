@@ -1,3 +1,4 @@
+import { usePhone } from "./phone-navigation.js";
 import type {
   GameAnalyticsView,
   GameExperienceMode,
@@ -320,6 +321,12 @@ function GameModePicker({
   mode: GameExperienceMode;
   onModeChange?: ((mode: GameExperienceMode) => void) | undefined;
 }): React.JSX.Element {
+  const phone = usePhone();
+  const hints = {
+    instant: "Go straight to the final score",
+    watch: "Follow each stretch of play",
+    liveCoach: "Make decisions at breaks"
+  };
   return (
     <fieldset className="live-game-mode-picker">
       <legend>Choose your game experience</legend>
@@ -344,7 +351,7 @@ function GameModePicker({
             <span className="experience-copy">
               <strong>{formatMode(option)}</strong>
               <small id={`live-game-mode-${option}-description`}>
-                {presentation.description}
+                {phone ? hints[option] : presentation.description}
               </small>
             </span>
             <span className="experience-note">{presentation.behavior}</span>
@@ -976,6 +983,11 @@ export function LiveGameSkeletonView({
   storedGameDestinationWitness,
   returnRoute
 }: LiveGameViewProps = {}): React.JSX.Element {
+  const phone = usePhone();
+  const [phoneSection, setPhoneSection] = useState<{
+    key: string;
+    section: string;
+  }>();
   const [discardRequested, setDiscardRequested] = useState(false);
   const discardTriggerRef = useRef<HTMLButtonElement | null>(null);
 
@@ -1227,7 +1239,9 @@ export function LiveGameSkeletonView({
                 ? "Starting session…"
                 : dueGameId === undefined
                   ? "Advance calendar to play"
-                  : `Start ${formatMode(runtime.mode)}`}
+                  : phone && runtime.mode === "instant"
+                    ? "Simulate game"
+                    : `Start ${formatMode(runtime.mode)}`}
             </button>
             {!isBusy && startUnavailableReason !== undefined ? (
               <p
@@ -1237,7 +1251,7 @@ export function LiveGameSkeletonView({
                 {startUnavailableReason}
               </p>
             ) : null}
-            {latestCompletedGameId !== undefined && (
+            {!phone && latestCompletedGameId !== undefined && (
               <button
                 className="button button--secondary"
                 disabled={isBusy}
@@ -1247,7 +1261,7 @@ export function LiveGameSkeletonView({
                 Open latest recap
               </button>
             )}
-            {onClose !== undefined && (
+            {(!phone || !dueGameId) && onClose !== undefined && (
               <button
                 className="button button--secondary"
                 disabled={isBusy}
@@ -1285,12 +1299,19 @@ export function LiveGameSkeletonView({
     );
   }
 
+  const sectionKey = game.gameId + (analytics ? "-final" : "-live");
+  const phoneSections = analytics
+    ? ["Box score", "Plays", "Shots"]
+    : ["Plays", "Lineups", "Shots"];
+  const activeSection =
+    phoneSection?.key === sectionKey ? phoneSection.section : phoneSections[0];
   return (
     <>
       <div
         aria-hidden={discardRequested ? true : undefined}
         aria-busy={isBusy}
         className="live-game-skeleton"
+        data-phone-section={phone ? activeSection : undefined}
         data-view={currentFlowStep}
         data-analytics-game-id={
           analyticsGameIdWitness ?? analytics?.game.gameId
@@ -1418,6 +1439,20 @@ export function LiveGameSkeletonView({
           </div>
         </section>
 
+        {phone && (
+          <nav className="phone-game-sections" aria-label="Game details">
+            {phoneSections.map((section) => (
+              <button
+                key={section}
+                type="button"
+                aria-pressed={section === activeSection}
+                onClick={() => setPhoneSection({ key: sectionKey, section })}
+              >
+                {section}
+              </button>
+            ))}
+          </nav>
+        )}
         <LiveGameFlowSpine
           currentStep={currentFlowStep}
           latestPlay={latestPlay}
@@ -1441,7 +1476,9 @@ export function LiveGameSkeletonView({
           </header>
           {playByPlay.length === 0 ? (
             <p className="fixture-disclaimer">
-              Start the game to reveal each possession.
+              {phone && session
+                ? "Advance to see the next plays."
+                : "Start the game to reveal each possession."}
             </p>
           ) : (
             <>
@@ -1779,7 +1816,9 @@ export function LiveGameSkeletonView({
             )}
           </div>
           <div className="game-controls-preview__actions">
-            {analytics !== undefined && <a href="#game-box-score">Box score</a>}
+            {!phone && analytics !== undefined && (
+              <a href="#game-box-score">Box score</a>
+            )}
             {session !== undefined && !session.persisted && (
               <>
                 {session.mode === "liveCoach" && !isGameFinal && (
@@ -1878,20 +1917,21 @@ export function LiveGameSkeletonView({
                 : "Cancel session"}
             </button>
           </div>
-          {!isPersistedFinal && (
-            <CommandStatus
-              className="live-game-command-status"
-              label={
-                runtime.status === "error"
-                  ? "Game action failed"
-                  : isBusy
-                    ? "Game action"
-                    : "Session state"
-              }
-              message={commandStatusMessage}
-              state={liveGameCommandState(runtime)}
-            />
-          )}
+          {!isPersistedFinal &&
+            (!phone || runtime.status === "error" || isBusy) && (
+              <CommandStatus
+                className="live-game-command-status"
+                label={
+                  runtime.status === "error"
+                    ? "Game action failed"
+                    : isBusy
+                      ? "Game action"
+                      : "Session state"
+                }
+                message={commandStatusMessage}
+                state={liveGameCommandState(runtime)}
+              />
+            )}
         </footer>
       </div>
       {discardRequested && (

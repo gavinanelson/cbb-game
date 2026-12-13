@@ -226,7 +226,13 @@ export function DynastyProgramPicker({
                   }`}
                   data-program-id={program.id}
                   key={program.id}
-                  onClick={() => setSelectedProgramId(program.id)}
+                  onClick={(event) => {
+                    setSelectedProgramId(program.id);
+                    if (phone) {
+                      confirmationTriggerRef.current = event.currentTarget;
+                      setConfirmationOpen(true);
+                    }
+                  }}
                   onKeyDown={(event) => {
                     if (
                       event.key !== "ArrowDown" &&
@@ -296,74 +302,76 @@ export function DynastyProgramPicker({
           </div>
         )}
 
-        <footer className="dynasty-program-picker__commit">
-          <div className="dynasty-program-picker__appointment">
-            <div className="dynasty-program-picker__appointment-link">
-              {selectedProgram === undefined ? (
-                <span className="dynasty-program-picker__program-credential is-empty">
-                  <span className="dynasty-program-picker__program-placeholder">
-                    ?
+        {!phone && (
+          <footer className="dynasty-program-picker__commit">
+            <div className="dynasty-program-picker__appointment">
+              <div className="dynasty-program-picker__appointment-link">
+                {selectedProgram === undefined ? (
+                  <span className="dynasty-program-picker__program-credential is-empty">
+                    <span className="dynasty-program-picker__program-placeholder">
+                      ?
+                    </span>
+                    <span>
+                      <strong>No program selected</strong>
+                      <small>Choose a card to complete the appointment</small>
+                    </span>
                   </span>
-                  <span>
-                    <strong>No program selected</strong>
-                    <small>Choose a card to complete the appointment</small>
+                ) : (
+                  <span className="dynasty-program-picker__program-credential">
+                    <ProgramMark
+                      className="dynasty-program-picker__selected-mark"
+                      displayName={selectedProgram.displayName}
+                      programId={selectedProgram.id}
+                    />
+                    <span>
+                      <strong>{selectedProgram.displayName}</strong>
+                      <small>
+                        {selectedProgram.locationName} ·{" "}
+                        {selectedProgram.conferenceName}
+                      </small>
+                    </span>
                   </span>
-                </span>
-              ) : (
-                <span className="dynasty-program-picker__program-credential">
-                  <ProgramMark
-                    className="dynasty-program-picker__selected-mark"
-                    displayName={selectedProgram.displayName}
-                    programId={selectedProgram.id}
-                  />
-                  <span>
-                    <strong>{selectedProgram.displayName}</strong>
-                    <small>
-                      {selectedProgram.locationName} ·{" "}
-                      {selectedProgram.conferenceName}
-                    </small>
-                  </span>
-                </span>
-              )}
+                )}
+              </div>
+              <CommandStatus
+                label={submitting ? "Signing appointment" : "League saved"}
+                message={
+                  submitting
+                    ? "Writing program control before opening the first week."
+                    : (message ?? "The league is saved.")
+                }
+                state={submitting ? "pending" : "saved"}
+              />
+              <p className="dynasty-program-picker__handoff">
+                <span>Next</span>
+                <strong>Week Dashboard</strong>
+                <small>
+                  {selectedProgram === undefined
+                    ? "Select a program to continue."
+                    : `${selectedProgram.shortName} opens with the current schedule, roster, and program state.`}
+                </small>
+              </p>
             </div>
-            <CommandStatus
-              label={submitting ? "Signing appointment" : "League saved"}
-              message={
-                submitting
-                  ? "Writing program control before opening the first week."
-                  : (message ?? "The league is saved.")
-              }
-              state={submitting ? "pending" : "saved"}
-            />
-            <p className="dynasty-program-picker__handoff">
-              <span>Next</span>
-              <strong>Week Dashboard</strong>
-              <small>
-                {selectedProgram === undefined
-                  ? "Select a program to continue."
-                  : `${selectedProgram.shortName} opens with the current schedule, roster, and program state.`}
-              </small>
-            </p>
-          </div>
-          <button
-            className="button button--primary"
-            disabled={selectedProgram === undefined || submitting}
-            onClick={(event) => {
-              confirmationTriggerRef.current = event.currentTarget;
-              setConfirmationOpen(true);
-            }}
-            ref={confirmationTriggerRef}
-            type="button"
-          >
-            {submitting
-              ? "Signing appointment…"
-              : selectedProgram === undefined
-                ? "Select a program"
-                : mode === "coach"
-                  ? `Sign with ${selectedProgram.shortName}`
-                  : `Accept ${selectedProgram.shortName} control`}
-          </button>
-        </footer>
+            <button
+              className="button button--primary"
+              disabled={selectedProgram === undefined || submitting}
+              onClick={(event) => {
+                confirmationTriggerRef.current = event.currentTarget;
+                setConfirmationOpen(true);
+              }}
+              ref={confirmationTriggerRef}
+              type="button"
+            >
+              {submitting
+                ? "Signing appointment…"
+                : selectedProgram === undefined
+                  ? "Select a program"
+                  : mode === "coach"
+                    ? `Sign with ${selectedProgram.shortName}`
+                    : `Accept ${selectedProgram.shortName} control`}
+            </button>
+          </footer>
+        )}
       </section>
       {confirmationOpen && selectedProgram !== undefined && (
         <CommandConfirmationDialog

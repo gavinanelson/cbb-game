@@ -1,4 +1,9 @@
-import { useRef, useSyncExternalStore, type ReactNode } from "react";
+import {
+  useLayoutEffect,
+  useRef,
+  useSyncExternalStore,
+  type ReactNode
+} from "react";
 import type { RouteId } from "./preview-model.js";
 
 const phone =
@@ -36,20 +41,76 @@ export function PhoneFilters({
   );
 }
 
+// Android dispatches the same back action as the toolbar. Modal dismissal
+// comes first so a swipe never navigates away from the underlying screen.
+export function usePhoneBack(
+  route: RouteId,
+  navigate: (route: RouteId) => void
+) {
+  const previous = useRef(route);
+  const stack = useRef<RouteId[]>([]);
+  const isPhone = usePhone();
+  useLayoutEffect(() => {
+    if (!isPhone) return;
+    const history = stack.current;
+    if (route === "week-dashboard") history.length = 0;
+    else if (route !== previous.current) {
+      const index = history.indexOf(route);
+      if (index >= 0) history.splice(index);
+      else history.push(previous.current);
+    }
+    previous.current = route;
+    function back(event: Event) {
+      const dialog = document.querySelector<HTMLDialogElement>("dialog[open]");
+      if (dialog) {
+        event.preventDefault();
+        if (dialog.dispatchEvent(new Event("cancel", { cancelable: true })))
+          dialog.close();
+        return;
+      }
+      const overlay = document.querySelector(
+        '[role="dialog"],[role="alertdialog"]'
+      );
+      if (overlay) {
+        event.preventDefault();
+        const target = overlay.contains(document.activeElement)
+          ? document.activeElement
+          : overlay;
+        target?.dispatchEvent(
+          new KeyboardEvent("keydown", {
+            key: "Escape",
+            bubbles: true,
+            cancelable: true
+          })
+        );
+        return;
+      }
+      if (route === "week-dashboard") return;
+      event.preventDefault();
+      navigate(history.at(-1) ?? "week-dashboard");
+    }
+    window.addEventListener("dynasty-back", back);
+    return () => window.removeEventListener("dynasty-back", back);
+  }, [isPhone, route, navigate]);
+}
+
 const destinations = [
   ["week-dashboard", "Home"],
   ["schedule", "Schedule"],
-  ["my-team", "Team"],
-  ["rotation", "Rotation"],
+  ["my-team", "Roster"],
+  ["rotation", "Minutes"],
   ["game-plan", "Game plan"],
-  ["practice-development", "Practice"],
   ["recruiting", "Recruiting"],
+  ["inbox-news", "Inbox"]
+] as const;
+const more = [
+  ["practice-development", "Practice"],
+  ["schemes", "Playbook"],
   ["program-overview", "Program"],
   ["league-overview", "League"],
+  ["standings", "Standings"],
   ["scores", "Scores"],
-  ["inbox-news", "Inbox"],
-  ["history", "History"],
-  ["settings", "Settings"]
+  ["history", "History"]
 ] as const;
 
 export function PhoneNavigation({
@@ -76,13 +137,67 @@ export function PhoneNavigation({
     dialog.current?.close();
     action();
   }
+  function link([route, label]: readonly [RouteId, string]) {
+    return (
+      <button
+        type="button"
+        key={route}
+        aria-current={active === route ? "page" : undefined}
+        onClick={() => choose(() => onNavigate(route))}
+      >
+        {label}
+      </button>
+    );
+  }
   return (
     <header className="phone-header">
+      {!home && (
+        <button
+          type="button"
+          aria-label="Back"
+          onClick={() =>
+            window.dispatchEvent(
+              new Event("dynasty-back", { cancelable: true })
+            )
+          }
+        >
+          <svg
+            width="24"
+            height="24"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M20 12H4m7-7-7 7 7 7" />
+          </svg>
+        </button>
+      )}
+      {home ? (
+        <strong>{program}</strong>
+      ) : (
+        <button
+          type="button"
+          aria-label="Home"
+          onClick={() => onNavigate("week-dashboard")}
+        >
+          {program}
+        </button>
+      )}
+      <span>{home ? season : null}</span>
       <button
         type="button"
         aria-label="Menu"
         aria-haspopup="dialog"
-        onClick={() => dialog.current?.showModal()}
+        onClick={() => {
+          const menu = dialog.current;
+          if (!menu) return;
+          menu.showModal();
+          menu.scrollTop = 0;
+        }}
       >
         <svg
           width="24"
@@ -90,26 +205,12 @@ export function PhoneNavigation({
           viewBox="0 0 24 24"
           fill="none"
           stroke="currentColor"
-          strokeWidth="1.7"
+          strokeWidth="1.8"
           strokeLinecap="round"
           aria-hidden="true"
         >
-          <path d="M3 6h18M3 12h18M3 18h12" />
+          <path d="M3 6h18M3 12h18M3 18h18" />
         </svg>
-      </button>
-      <button
-        type="button"
-        aria-label="Home"
-        onClick={() => onNavigate("week-dashboard")}
-      >
-        {program}
-      </button>
-      <button
-        type="button"
-        aria-label={home ? "Schedule" : "Return home"}
-        onClick={() => onNavigate(home ? "schedule" : "week-dashboard")}
-      >
-        {home ? season : "Home"}
       </button>
       <dialog ref={dialog} aria-label="Dynasty menu">
         <div>
@@ -127,16 +228,12 @@ export function PhoneNavigation({
             ) : null
           )}
         <nav aria-label="Phone navigation">
-          {destinations.map(([route, label]) => (
-            <button
-              type="button"
-              key={route}
-              aria-current={active === route ? "page" : undefined}
-              onClick={() => choose(() => onNavigate(route))}
-            >
-              {label}
-            </button>
-          ))}
+          {destinations.map(link)}
+          <details>
+            <summary>More</summary>
+            {more.map(link)}
+          </details>
+          {link(["settings", "Settings"])}
         </nav>
         {host && (
           <section aria-label="Save transfers">

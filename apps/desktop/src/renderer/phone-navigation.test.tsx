@@ -5,11 +5,14 @@ import { TouchCourt, resetTouch } from "./scrimmage/TouchCourt.js";
 
 afterEach(() => vi.unstubAllGlobals());
 
-function navigation(android?: { hasCopies: () => boolean }) {
+function navigation(
+  android?: { hasCopies: () => boolean },
+  active: "week-dashboard" | "my-team" = "week-dashboard"
+) {
   vi.stubGlobal("window", { CbbAndroid: android });
   return renderToStaticMarkup(
     <PhoneNavigation
-      active="week-dashboard"
+      active={active}
       actions={[{ label: "Resume game", onClick: () => undefined }]}
       program="Silver Harbor"
       season="2026 · Day 160"
@@ -29,6 +32,19 @@ describe("phone navigation", () => {
     expect(menu).toContain(">Game plan</button>");
     expect(menu).toContain(">Practice</button>");
     expect(menu).not.toContain("Export dynasty");
+  });
+
+  it("shows Back off Home and keeps secondary destinations in More", () => {
+    const [home] = navigation().split("<dialog ");
+    const [header, menu] = navigation(undefined, "my-team").split("<dialog ");
+    expect(home).not.toContain('aria-label="Back"');
+    expect(header).toContain('aria-label="Back"');
+    expect(menu).toContain('aria-current="page">Roster</button>');
+    const [primary, more] = menu!.split("<details>");
+    expect(primary).toContain(">Minutes</button>");
+    expect(primary).not.toContain(">History</button>");
+    expect(more).toContain("<summary>More</summary>");
+    expect(more).toContain(">History</button>");
   });
 
   it("only offers profile switching once there is a second copy", () => {

@@ -53,7 +53,11 @@ public final class MainActivity extends Activity {
         FrameLayout frame = new FrameLayout(this);
         frame.addView(web);
         setContentView(frame);
-        web.setBackgroundColor(0xff07111c);
+        web.setBackgroundColor(0xff10141c);
+        getWindow().setStatusBarColor(0xff10141c);
+        getWindow().setNavigationBarColor(0xff10141c);
+        frame.setBackgroundColor(0xff10141c);
+        web.setVerticalScrollBarEnabled(false);
         if (android.os.Build.VERSION.SDK_INT >= 35) {
             frame.setOnApplyWindowInsetsListener((view, insets) -> {
                 android.graphics.Insets bars = insets.getInsets(
@@ -97,6 +101,15 @@ public final class MainActivity extends Activity {
         });
         web.addJavascriptInterface(new Bridge(), "CbbAndroid");
         web.loadUrl(origin + "index.html");
+    }
+
+    // Let the visible dialog or route handle Back before backgrounding the game.
+    @Override public void onBackPressed() {
+        if (web == null) { super.onBackPressed(); return; }
+        web.evaluateJavascript("window.dispatchEvent(new Event('dynasty-back',{cancelable:true}))",
+            unhandled -> {
+                if ("true".equals(unhandled) && !isDestroyed()) moveTaskToBack(true);
+            });
     }
 
     private final class Bridge {

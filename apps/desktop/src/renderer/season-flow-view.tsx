@@ -1,4 +1,4 @@
-import { PhoneFilters } from "./phone-navigation.js";
+import { PhoneFilters, usePhone } from "./phone-navigation.js";
 import type {
   OffseasonDomainRef,
   OffseasonReview,
@@ -532,6 +532,7 @@ function GamesList({
   onOpenUpcomingGame?: (gameId: string) => void;
   onOpenResult?: (gameId: string) => void;
 }): React.JSX.Element {
+  const phone = usePhone();
   if (games.length === 0) {
     return (
       <p className="season-games-empty">
@@ -540,6 +541,46 @@ function GamesList({
             ? "No games have been completed this season."
             : "No games are currently scheduled.")}
       </p>
+    );
+  }
+  if (phone && kind === "schedule" && onOpenResult && onOpenUpcomingGame) {
+    return (
+      <ol className="phone-schedule">
+        {games.map((game) => {
+          const final = game.status === "final";
+          const date =
+            "dateLabel" in game && game.dateLabel
+              ? game.dateLabel
+              : `Day ${game.day}`;
+          return (
+            <li key={game.gameId}>
+              <button
+                type="button"
+                onClick={() =>
+                  (final ? onOpenResult : onOpenUpcomingGame)(game.gameId)
+                }
+              >
+                <ProgramMark
+                  decorative
+                  displayName={game.opponentName}
+                  programId={game.opponentProgramId}
+                />
+                <span>
+                  <strong>{game.opponentName}</strong>
+                  <small>
+                    {date} · {venueLabel(game.venue)}
+                    {"eventName" in game && game.eventName
+                      ? ` · ${game.eventName}`
+                      : ""}
+                  </small>
+                </span>
+                <span>{final ? formatDashboardResult(game) : null}</span>
+                <span aria-hidden="true">›</span>
+              </button>
+            </li>
+          );
+        })}
+      </ol>
     );
   }
   return (

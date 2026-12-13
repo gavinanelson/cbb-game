@@ -1,3 +1,4 @@
+import { usePhone } from "./phone-navigation.js";
 import type {
   ProgramRosterView,
   RotationAssignmentInput
@@ -596,6 +597,7 @@ export function RotationManagementWorkspace({
   authoritativeRoster,
   onSaveRotation
 }: RotationManagementWorkspaceProps): React.JSX.Element {
+  const phone = usePhone();
   const players = useMemo(
     () => workspacePlayers(authoritativeRoster),
     [authoritativeRoster]
@@ -1023,6 +1025,84 @@ export function RotationManagementWorkspace({
         tone: "warning"
       });
     }
+  }
+
+  if (phone) {
+    const saving = saveState === "saving";
+    return (
+      <section className="phone-minutes" aria-label="Rotation minutes">
+        <header>
+          <div>
+            <strong>{totalTeamMinutes} / 200 min</strong>
+            {history.length > 0 && (
+              <button type="button" disabled={saving} onClick={undo}>
+                Undo
+              </button>
+            )}
+            {isDirty && (
+              <button
+                type="button"
+                disabled={saving || issues.length > 0}
+                onClick={() => void save()}
+              >
+                {saving ? "Saving…" : "Save"}
+              </button>
+            )}
+          </div>
+          <p role="status">
+            {issues[0] ??
+              (saveState === "error"
+                ? notice.message
+                : saveState === "saved"
+                  ? "Minutes saved"
+                  : history.length > 0
+                    ? notice.message
+                    : "Minutes move automatically between eligible players.")}
+          </p>
+        </header>
+        {players
+          .toSorted(
+            (a, b) => (baselineTotals[b.id] ?? 0) - (baselineTotals[a.id] ?? 0)
+          )
+          .map((player) => {
+            const minutes = totals[player.id] ?? 0;
+            return (
+              <div key={player.id}>
+                <span>
+                  <strong>{player.name}</strong>
+                  <small>
+                    {player.position} ·{" "}
+                    {player.available
+                      ? player.classYear
+                      : player.availabilityLabel}
+                  </small>
+                </span>
+                {player.available && (
+                  <button
+                    type="button"
+                    aria-label={`Reduce ${player.name} minutes`}
+                    disabled={saving || minutes === 0}
+                    onClick={() => setExactMinutes(player.id, minutes - 1)}
+                  >
+                    −
+                  </button>
+                )}
+                <output aria-label={`${player.name} minutes`}>{minutes}</output>
+                {player.available && (
+                  <button
+                    type="button"
+                    aria-label={`Increase ${player.name} minutes`}
+                    disabled={saving || minutes >= player.maxMinutes}
+                    onClick={() => setExactMinutes(player.id, minutes + 1)}
+                  >
+                    +
+                  </button>
+                )}
+              </div>
+            );
+          })}
+      </section>
+    );
   }
 
   const activeLineups = [...segments]
