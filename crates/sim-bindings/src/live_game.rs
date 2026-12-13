@@ -3,7 +3,10 @@ use std::path::{Path, PathBuf};
 use std::sync::{Mutex, OnceLock};
 use std::time::{Duration, Instant};
 
-use napi::{Env, Result as NapiResult, Task, bindgen_prelude::AsyncTask};
+use crate::Result as BoundaryResult;
+#[cfg(not(target_os = "android"))]
+use napi::{Env, Task, bindgen_prelude::AsyncTask};
+#[cfg(not(target_os = "android"))]
 use napi_derive::napi;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
@@ -41,6 +44,7 @@ const SESSION_IDLE_TIMEOUT: Duration = Duration::from_secs(30 * 60);
 const FINISH_ADVANCE_LIMIT: usize = 2_000;
 const LIVE_SESSION_PAYLOAD_VERSION: u16 = 1;
 
+#[cfg(not(target_os = "android"))]
 #[napi(js_name = "executeLiveGameCommand")]
 pub fn execute_live_game_command(
     input_json: String,
@@ -52,33 +56,39 @@ pub fn execute_live_game_command(
     })
 }
 
+#[cfg(not(target_os = "android"))]
 pub struct ExecuteLiveGameTask {
     input_json: String,
     database_path: String,
 }
 
+#[cfg(not(target_os = "android"))]
 impl Task for ExecuteLiveGameTask {
     type Output = String;
     type JsValue = String;
 
-    fn compute(&mut self) -> NapiResult<Self::Output> {
-        validate_json_size(&self.input_json)?;
-        validate_database_path(&self.database_path)?;
-        let command = serde_json::from_str::<LiveBoundaryCommand>(&self.input_json)
-            .map_err(|error| boundary_error("Invalid live game command", error))?;
-        let response = match execute(command, Path::new(&self.database_path)) {
-            Ok(result) => NativeOutcome::success(result),
-            Err(error) => NativeOutcome::failure(error.code()),
-        };
-        let output = serde_json::to_string(&response)
-            .map_err(|error| boundary_error("Could not encode live game result", error))?;
-        validate_json_size(&output)?;
-        Ok(output)
+    fn compute(&mut self) -> BoundaryResult<Self::Output> {
+        run(&self.input_json, &self.database_path)
     }
 
-    fn resolve(&mut self, _env: Env, output: Self::Output) -> NapiResult<Self::JsValue> {
+    fn resolve(&mut self, _env: Env, output: Self::Output) -> BoundaryResult<Self::JsValue> {
         Ok(output)
     }
+}
+
+pub(crate) fn run(input_json: &str, database_path: &str) -> BoundaryResult<String> {
+    validate_json_size(input_json)?;
+    validate_database_path(database_path)?;
+    let command = serde_json::from_str::<LiveBoundaryCommand>(input_json)
+        .map_err(|error| boundary_error("Invalid live game command", error))?;
+    let response = match execute(command, Path::new(database_path)) {
+        Ok(result) => NativeOutcome::success(result),
+        Err(error) => NativeOutcome::failure(error.code()),
+    };
+    let output = serde_json::to_string(&response)
+        .map_err(|error| boundary_error("Could not encode live game result", error))?;
+    validate_json_size(&output)?;
+    Ok(output)
 }
 
 #[derive(Debug, Deserialize)]
@@ -731,7 +741,49 @@ fn start_session(database_path: &Path, request: StartRequest) -> Result<Value, B
     let lease =
         DatabaseLease::acquire_authorized(database_path).map_err(|_| BoundaryError::Conflict)?;
     let mut store = SaveStore::open(database_path)?;
-    if store.load_live_session_checkpoint()?.is_some() {
+    if let Some(checkpoint) = store.load_live_session_checkpoint()? {
+        #[cfg(target_os = "android")]
+        if checkpoint.game_id == request.game_id
+            && checkpoint.program_id == request.program_id.as_str()
+        {
+            // Android can discard just the activity or the whole process.
+            // A live registry entry must still match the durable checkpoint.
+            let key = RegistryKey {
+                database_path: database_path.to_path_buf(),
+                session_id: checkpoint.session_id.clone(),
+            };
+            {
+                let mut sessions = registry().lock().map_err(|_| BoundaryError::Native)?;
+                cleanup_expired(&mut sessions);
+                if let Some(record) = sessions.get_mut(&key) {
+                    let snapshot = record.session.snapshot()?;
+                    if snapshot.snapshot_digest != checkpoint.snapshot_digest
+                        || record.checkpoint_payload_digest.as_ref()
+                            != Some(&checkpoint.payload_digest)
+                    {
+                        return Err(BoundaryError::Conflict);
+                    }
+                    record.last_touched = Instant::now();
+                    return Ok(
+                        json!({"contractVersion":CONTRACT_VERSION,"requestId":request.request_id,
+                        "session":build_session_view(record,&snapshot)?,"events":[]}),
+                    );
+                }
+            }
+            drop(store);
+            drop(lease);
+            return resume_session(
+                database_path,
+                ResumeRequest {
+                    contract_version: request.contract_version,
+                    request_id: request.request_id,
+                    session_id: checkpoint.session_id,
+                    expected_snapshot_digest: checkpoint.snapshot_digest,
+                },
+            );
+        }
+        #[cfg(not(target_os = "android"))]
+        let _ = checkpoint;
         return Err(BoundaryError::Conflict);
     }
     let save = load_competition_save(&store)?;
@@ -2422,12 +2474,20 @@ fn build_analytics_view_from_parts(
     };
     let home = team_view(&record.result.home, home_metrics)?;
     let away = team_view(&record.result.away, away_metrics)?;
+    // Shot filters need the full clock even when the play feed is paginated.
+    let clocks: HashMap<_, _> = package
+        .play_by_play
+        .iter()
+        .map(|event| (event.event_sequence, event))
+        .collect();
     let shots = package
         .shot_chart
         .iter()
         .map(|shot| {
             json!({
                 "eventSequence": shot.event_sequence,
+                "period": clocks.get(&shot.event_sequence).map(|entry| entry.period),
+                "gameClockSeconds": clocks.get(&shot.event_sequence).map(|entry| entry.game_clock_seconds),
                 "possessionId": shot.possession_id,
                 "teamId": shot.team_id,
                 "playerId": shot.player_id,
@@ -2803,6 +2863,18 @@ mod tests {
         )
         .expect("implicit current analytics");
 
+        let shots = archived["analytics"]["shotChart"].as_array().unwrap();
+        assert!(
+            shots
+                .iter()
+                .any(|shot| shot["eventSequence"].as_u64().unwrap() > 40)
+        );
+        assert!(
+            shots
+                .iter()
+                .all(|shot| shot["period"].as_u64().is_some_and(|p| p > 0)
+                    && shot["gameClockSeconds"].is_u64())
+        );
         assert_eq!(archived["analytics"], prior_analytics);
         assert_eq!(current_explicit["analytics"], current_analytics);
         assert_eq!(current_implicit["analytics"], current_analytics);

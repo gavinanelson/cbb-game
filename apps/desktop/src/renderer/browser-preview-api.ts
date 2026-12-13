@@ -1,3 +1,5 @@
+import { invokeAndroid } from "./android-bridge.js";
+
 const PREVIEW_API_PATH = "/__cbb-preview-api";
 
 interface PreviewApiResponse {
@@ -37,6 +39,7 @@ async function readPreviewApiResponse(
 }
 
 async function invoke(method: string, request: unknown): Promise<unknown> {
+  if (window.CbbAndroid) return invokeAndroid(method, request);
   const headers: Record<string, string> = {
     "Content-Type": "application/json"
   };

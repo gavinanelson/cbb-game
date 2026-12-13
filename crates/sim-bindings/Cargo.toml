@@ -11,8 +11,6 @@ crate-type = ["cdylib"]
 
 [dependencies]
 blake3.workspace = true
-napi.workspace = true
-napi-derive.workspace = true
 rusqlite.workspace = true
 serde.workspace = true
 serde_json.workspace = true
@@ -27,6 +25,13 @@ sim-programs = { path = "../sim-programs" }
 sim-recruiting = { path = "../sim-recruiting" }
 sim-storage = { path = "../sim-storage" }
 sim-world = { path = "../sim-world" }
+
+[target.'cfg(not(target_os = "android"))'.dependencies]
+napi.workspace = true
+napi-derive.workspace = true
+
+[target.'cfg(target_os = "android")'.dependencies]
+jni = { version = "0.21.1", default-features = false }
 
 [build-dependencies]
 napi-build.workspace = true

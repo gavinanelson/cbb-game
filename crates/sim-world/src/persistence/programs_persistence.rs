@@ -663,6 +663,7 @@ fn persist_changed_entity_map<T: Serialize + PartialEq>(
 }
 
 pub(super) struct PreparedProgramsClockAdvance {
+    operation: &'static str,
     pub(super) previous: ProgramsAuthorityIndex,
     pub(super) next: ProgramsAuthorityIndex,
     state: ProgramsState,
@@ -793,6 +794,109 @@ struct InitialBuckets {
     security: EntityBuckets,
 }
 
+// A rotation is a Basketball revision, even though no player or clock changes.
+// Keep the Programs source, its audit chain and checkpoint in the same SQLite
+// transaction as the rotation. No calendar or coaching action is simulated.
+pub(super) fn bind_programs_rotation(
+    transaction: &Transaction<'_>,
+    before: &AuthoritativeSaveSnapshot,
+    basketball: &BasketballSnapshot,
+) -> Result<(), PersistenceError> {
+    let Some(row) = load_programs_index_row(transaction)? else {
+        return Ok(());
+    };
+    let previous = decode_programs_index(row)?;
+    let season = decode_season_record(
+        load_season_record(transaction)?.ok_or(PersistenceError::SeasonNotFound)?,
+        &before.world,
+    )?;
+    let prior =
+        load_orchestration_record(transaction)?.ok_or(PersistenceError::OrchestrationNotFound)?;
+    validate_orchestration_record(&prior, &before.world, &season)?;
+    validate_programs_source_witness(&previous.production_context, before, &season)?;
+    validate_programs_bucket_roots(transaction, &previous)?;
+    validate_programs_journal(transaction, Some(&previous))?;
+    let mut state = load_and_validate_programs_state(transaction, &previous)?;
+    let mut next = previous.clone();
+    let context = state
+        .production_context
+        .as_mut()
+        .ok_or(PersistenceError::ProgramsDigestMismatch)?;
+    context.source_basketball_revision = basketball.revision;
+    context.source_basketball_digest =
+        source_witness_digest(b"cbb-game/programs-source-basketball/v1\0", basketball)?;
+    context.payload_hash = production_context_payload_hash(context);
+    next.production_context = context.clone();
+    next.revision = previous
+        .revision
+        .checked_add(1)
+        .ok_or(PersistenceError::ProgramsRevisionConflict)?;
+    next.authoritative_digest = state
+        .authoritative_digest()
+        .map_err(|error| PersistenceError::InvalidProgramsState(error.to_string()))?;
+    let after = load_authoritative_save_snapshot(transaction)?;
+    next.orchestration_refs = build_orchestration_refs(transaction, &after, &season, &prior)?;
+    let request_id = format!("rotation-{}-{}", prior.sequence, basketball.revision);
+    let checkpoint = advance_programs_checkpoint(
+        &prior,
+        &request_id,
+        next.revision,
+        &next.authoritative_digest,
+        &next.simulation_version,
+    )?;
+    validate_next_recruiting_checkpoint(&checkpoint, &prior, &before.world, &season)?;
+    let prepared = PreparedProgramsClockAdvance {
+        operation: "update-rotation",
+        action_digest: domain_hash(
+            b"cbb-game/programs-rotation/v1\0",
+            next.production_context.source_basketball_digest.as_bytes(),
+        ),
+        request_hash: domain_hash(
+            b"cbb-game/programs-rotation-request/v1\0",
+            request_id.as_bytes(),
+        ),
+        previous,
+        next,
+        state,
+        changed_offers: Vec::new(),
+        result: ProgramsActionResult::Applied,
+    };
+    persist_programs_clock_advance(transaction, prepared, &request_id, &checkpoint)?;
+    replace_orchestration_checkpoint(transaction, &prior, &checkpoint)?;
+    Ok(())
+}
+
+// Earlier builds could commit minutes without advancing the Programs reference.
+// Accept that input for calendar repair only if the *exact* signed-off snapshot
+// can be reconstructed by restoring the controlled team's generated rotation.
+fn validate_clock_source(
+    previous: &ProgramsAuthorityIndex,
+    save: &AuthoritativeSaveSnapshot,
+    season: &SeasonSnapshot,
+) -> Result<(), PersistenceError> {
+    let context = &previous.production_context;
+    if context.source_basketball_revision >= save.basketball.revision {
+        return validate_programs_source_witness(context, save, season);
+    }
+    let mut original = save.clone();
+    let basketball = &mut original.basketball;
+    let roster = basketball
+        .rosters
+        .iter()
+        .find(|row| row.program_id.as_str() == previous.control.anchor_program_id)
+        .ok_or(PersistenceError::ProgramsDigestMismatch)?;
+    let rotation = basketball
+        .rotations
+        .iter_mut()
+        .find(|row| row.program_id == roster.program_id)
+        .ok_or(PersistenceError::ProgramsDigestMismatch)?;
+    *rotation = crate::solve_rotation(roster, &basketball.players, &save.world.ruleset)
+        .map_err(|_| PersistenceError::ProgramsDigestMismatch)?;
+    basketball.revision = context.source_basketball_revision;
+    original.basketball = original.basketball.canonicalize();
+    validate_programs_source_witness(context, &original, season)
+}
+
 pub(super) fn prepare_programs_clock_advance(
     transaction: &Transaction<'_>,
     save: &AuthoritativeSaveSnapshot,
@@ -806,7 +910,7 @@ pub(super) fn prepare_programs_clock_advance(
         return Ok(None);
     };
     let previous = decode_programs_index(row)?;
-    validate_programs_source_witness(&previous.production_context, save, season)?;
+    validate_clock_source(&previous, save, season)?;
     validate_programs_bucket_roots(transaction, &previous)?;
     let mut state = load_and_validate_programs_state(transaction, &previous)?;
     validate_programs_journal(transaction, Some(&previous))?;
@@ -864,6 +968,10 @@ pub(super) fn prepare_programs_clock_advance(
     next.authoritative_digest = state
         .authoritative_digest()
         .map_err(|error| PersistenceError::InvalidProgramsState(error.to_string()))?;
+    next.orchestration_refs.basketball = ProgramsDomainRef {
+        revision: save.basketball.revision,
+        digest: basketball_snapshot_digest(&save.basketball, &save.world)?,
+    };
     next.orchestration_refs.world = ProgramsDomainRef {
         revision: next_world.revision,
         digest: authoritative_world_digest(next_world)?,
@@ -883,6 +991,7 @@ pub(super) fn prepare_programs_clock_advance(
         .collect();
 
     Ok(Some(PreparedProgramsClockAdvance {
+        operation: "calendar-advance",
         previous,
         next,
         state,
@@ -899,7 +1008,7 @@ pub(super) fn persist_programs_clock_advance(
     request_id: &str,
     checkpoint: &OrchestrationCheckpointRecord,
 ) -> Result<ProgramsAuthorityIndex, PersistenceError> {
-    const OPERATION: &str = "calendar-advance";
+    let operation = prepared.operation;
     for offer_id in &prepared.changed_offers {
         let offer = prepared
             .state
@@ -922,7 +1031,7 @@ pub(super) fn persist_programs_clock_advance(
     prepared.next.audit_digest = journal_audit_digest(JournalAuditDigestInput {
         revision: prepared.next.revision,
         request_id,
-        operation: OPERATION,
+        operation,
         request_hash: &prepared.request_hash,
         action_digest: &prepared.action_digest,
         previous_state_digest: Some(&prepared.previous.authoritative_digest),
@@ -939,7 +1048,7 @@ pub(super) fn persist_programs_clock_advance(
         JournalInsert {
             revision: prepared.next.revision,
             request_id,
-            operation: OPERATION,
+            operation,
             request_hash: &prepared.request_hash,
             action_digest: &prepared.action_digest,
             previous_state_digest: Some(&prepared.previous.authoritative_digest),
@@ -1622,6 +1731,32 @@ fn advance_programs_checkpoint(
         return Err(PersistenceError::InvalidOrchestrationBoundary(
             "orchestration domain boundaries contain duplicate or malformed domains".to_owned(),
         ));
+    }
+    // An in-season mutation changes the Programs reference even though the
+    // clock stays on the same day. Keep its existing observation in sync.
+    let mut clock: BoundaryClock = serde_json::from_value(payload["clock"].clone())?;
+    if let Some(observation) = clock
+        .observations
+        .iter_mut()
+        .find(|item| item.domain == "programs")
+    {
+        observation.source_revision = programs_revision;
+        observation.source_digest = programs_digest.to_owned();
+        let bytes = serde_json::to_vec(&(
+            "cbb-dynasty/orchestrator-boundary/v1",
+            (
+                "season-clock",
+                clock.schema_version,
+                &clock.season_id,
+                clock.season_year,
+                clock.day,
+                &clock.world_phase,
+                &clock.workflow_phase,
+                &clock.observations,
+            ),
+        ))?;
+        clock.authoritative_digest = blake3::hash(&bytes).to_hex().to_string();
+        payload["clock"] = serde_json::to_value(clock)?;
     }
     let checkpoint_digest = canonical_orchestration_boundary_digest(&payload)?;
     payload
@@ -3998,6 +4133,54 @@ pub(super) mod tests {
             SaveStore::inspect_schema_version(&fixture.path).expect("schema version"),
             SAVE_SCHEMA_VERSION
         );
+    }
+
+    #[test]
+    fn rotation_save_rebinds_programs_atomically_and_reopens() {
+        let mut fixture = test_save(1298);
+        initialize(&mut fixture, false).expect("initialize programs");
+        let revision = fixture.basketball.revision;
+        let plan = fixture.basketball.rotations[0].clone();
+        let updated = fixture
+            .store
+            .update_program_rotation(revision, plan.clone())
+            .expect("commit minutes");
+        assert_eq!(updated.basketball.revision, revision + 1);
+        assert!(matches!(
+            fixture
+                .store
+                .update_program_rotation(revision, plan.clone()),
+            Err(PersistenceError::BasketballRevisionConflict)
+        ));
+        drop(fixture.store);
+        let mut store = SaveStore::open(&fixture.path).expect("reopen");
+        let index = store
+            .load_programs_projection()
+            .expect("validate projection")
+            .unwrap()
+            .index;
+        assert_eq!(
+            index.production_context.source_basketball_revision,
+            revision + 1
+        );
+        assert_eq!(index.orchestration_refs.basketball.revision, revision + 1);
+        assert_eq!(index.revision, 1);
+        assert_eq!(
+            store
+                .load_orchestration_checkpoint()
+                .unwrap()
+                .unwrap()
+                .sequence,
+            2
+        );
+        validate_programs_journal(&store.connection, Some(&index)).expect("audit");
+        store.connection.execute_batch("CREATE TRIGGER fail_rotation BEFORE INSERT ON programs_journal BEGIN SELECT RAISE(ABORT, 'test rollback'); END;").unwrap();
+        assert!(store.update_program_rotation(revision + 1, plan).is_err());
+        assert_eq!(
+            store.load_basketball_snapshot().unwrap().unwrap().revision,
+            revision + 1
+        );
+        assert_eq!(store.load_programs_index().unwrap().unwrap().revision, 1);
     }
 
     #[test]
