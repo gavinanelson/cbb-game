@@ -837,7 +837,7 @@ fn execute(
                 roster.scouting = Some(serde_json::json!({
                     "coach": coach, "seasons": seasons,
                     "boxScoreIds": store.load_detailed_game_ids(None)?,
-                    "marginRanks": [Some(7), Some(30), None].map(|days| margin_rank(&season, id, days)),
+                    "marginRanks": ([Some(7), Some(30), None].map(|days| margin_rank(&season, id, days))),
                     "school": school.map(|s| serde_json::json!({
                         "prestige": s.reputation.historical_prestige,
                         "facilities": s.facilities.values().map(|f| serde_json::json!({

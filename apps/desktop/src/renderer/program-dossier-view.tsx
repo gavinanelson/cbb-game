@@ -301,7 +301,8 @@ export function ProgramDossierView({
                         " in " +
                         s.conferenceName +
                         " · "}
-                    {s.games} games
+                    {s.games} games ·{" "}
+                    {record(s.conferenceWins, s.conferenceLosses)} in conference
                   </p>
                   {!onTab && (
                     <dl className="scout-rates">

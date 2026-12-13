@@ -109,6 +109,20 @@ describe("scouting a league opponent", () => {
     expect(rosterHtml.match(/data-player-id=/g)).toHaveLength(7);
     expect(rosterHtml).not.toContain("Edit rotation");
   });
+  it("goes back to Feed when scouting from recent results", () => {
+    const team = previewReducer(createInitialPreviewState(), {
+      type: "open-program-detail",
+      programId: "a",
+      returnRoute: "standings"
+    });
+    const opponent = previewReducer(team, {
+      type: "scout-opponent",
+      programId: "b"
+    });
+    expect(previewReducer(opponent, { type: "close-program-detail" })).toEqual(
+      team
+    );
+  });
   it("returns through opponent schedules before the directory", () => {
     let state = previewReducer(createInitialPreviewState(), {
       type: "open-program-detail",

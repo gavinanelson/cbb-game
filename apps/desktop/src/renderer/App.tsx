@@ -8755,7 +8755,7 @@ export function App({
                       !state.programTrail?.length
                         ? "Home"
                         : state.programTrail?.length
-                          ? "Schedule"
+                          ? state.programTrail.at(-1)!.tab
                           : state.programDetailReturnRoute === "league-overview"
                             ? "League"
                             : state.programDetailReturnRoute === "programs"

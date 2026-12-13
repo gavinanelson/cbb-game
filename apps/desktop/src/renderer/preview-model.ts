@@ -86,7 +86,7 @@ export interface PreviewState {
   programDetailProgramId?: string;
   programDetailReturnRoute?: RouteId;
   programTab?: ProgramTab;
-  programTrail?: string[];
+  programTrail?: { programId: string; tab: ProgramTab }[];
   selectedPlayerId: string;
   rotationMinutes: Record<string, string>;
   rotationNotice: string | undefined;
@@ -721,7 +721,10 @@ export function previewReducer(
             programTab: "Feed",
             programTrail: [
               ...(state.programTrail ?? []),
-              state.programDetailProgramId
+              {
+                programId: state.programDetailProgramId,
+                tab: state.programTab ?? "Feed"
+              }
             ]
           }
         : state;
@@ -730,8 +733,8 @@ export function previewReducer(
       if (parent)
         return {
           ...state,
-          programDetailProgramId: parent,
-          programTab: "Schedule",
+          programDetailProgramId: parent.programId,
+          programTab: parent.tab,
           programTrail: state.programTrail!.slice(0, -1)
         };
       const {
