@@ -129,10 +129,19 @@ are not equivalent.
 
 ### Phone menu and roster controls
 
-Tap Menu or swipe right across at least half the screen on any dynasty
-page to open the same scrolling sheet. The swipe can start away from the
-edge. Leave dialogs, form fields, minute bars and court controls alone.
-If a table has columns hidden to the left, a right swipe reveals them.
+Tap Menu to open the navigation sheet immediately. A one-finger right
+swipe across at least half the screen takes one Back step first. It can
+start away from the edge. Handle the open dialog or selector first, then
+the current editor, detail or box score subview, then the previous page.
+At Home with nothing open, the same swipe opens Menu. For example, from
+a prospect pitch, successive swipes return to the prospect, the recruiting
+board, its source page and eventually Menu. Back never submits an edit.
+Form fields, rotation minute bars and live court controls keep their own
+gestures. If a table has columns hidden to the left, a right swipe reveals
+them before navigating. In Rotation, close visible minute and starter
+controls before returning to an unfinished group on another tab. Only
+cancel the group when its editor is visible.
+
 Close and Android Back dismiss the menu and keep the current page. Season
 contains Home, Schedule and Inbox. Team contains Roster, Rotation, Game plan,
 Practice, Playbook and Recruiting. Program contains Program and Finances.
