@@ -4,10 +4,9 @@ Last updated: 2026-12-12
 
 Overall status: **IN PROGRESS — DO NOT CLAIM PLAYABLE OR POLISHED**
 
-**SYS-REC, REC-001 through REC-004, PAGE-004 — IN_PROGRESS.** Gavin
-redirected the recruiting work to the Android app. Integrating the offline
-phone client from #7 and checking the signed APK. Prior desktop results
-do not cover the phone flow.
+**SYS-REC, REC-001 through REC-004, PAGE-004 — IN_REVIEW.** Android
+0.11.0 development preflight is recorded [below](#android-recruiting-update).
+Physical phone checks and formal certification remain open.
 
 Canonical registry size: **87 task IDs**
 
@@ -116,11 +115,11 @@ ledger records execution state and immutable run links; it may not weaken them.
 | DEV-001 | P1 | TODO | — | — | Planning/allocation. |
 | DEV-002 | P1 | TODO | — | — | Resolution/outcomes. |
 | DEV-003 | P1 | TODO | — | — | Gameplay/rollover projection. |
-| SYS-REC | P1 | IN_REVIEW | recruiting 2c26 | c96c865d preflight below | Integration epic; child evidence required. |
-| REC-001 | P1 | IN_REVIEW | recruiting 2c26 | c96c865d preflight below | Discovery/dossier. |
-| REC-002 | P1 | IN_REVIEW | recruiting 2c26 | c96c865d preflight below | Board/scouting. |
-| REC-003 | P1 | IN_REVIEW | recruiting 2c26 | c96c865d preflight below | Offers/visits/resources. |
-| REC-004 | P1 | IN_REVIEW | recruiting 2c26 | c96c865d preflight below | Resolution/signing/reload. |
+| SYS-REC | P1 | IN_REVIEW | recruiting 2c26 | 6bb590b7 Android preflight below | Integration epic; child evidence required. |
+| REC-001 | P1 | IN_REVIEW | recruiting 2c26 | 6bb590b7 Android preflight below | Discovery/dossier. |
+| REC-002 | P1 | IN_REVIEW | recruiting 2c26 | 6bb590b7 Android preflight below | Board/scouting. |
+| REC-003 | P1 | IN_REVIEW | recruiting 2c26 | 6bb590b7 Android preflight below | Offers/visits/resources. |
+| REC-004 | P1 | IN_REVIEW | recruiting 2c26 | 6bb590b7 Android preflight below | Resolution/signing/reload. |
 | SYS-INBOX | P1 | TODO | — | — | — |
 | SYS-STAFF | P1 | TODO | — | — | Integration epic; child evidence required. |
 | STAFF-001 | P1 | TODO | — | — | Projection/responsibilities. |
@@ -147,7 +146,7 @@ ledger records execution state and immutable run links; it may not weaken them.
 | PAGE-003A | P1 | TODO | — | — | My Team/Rotation. |
 | PAGE-003B | P1 | TODO | — | — | Strategy/Game Plan/Schemes. |
 | PAGE-003C | P1 | TODO | — | — | Practice/Development. |
-| PAGE-004 | P1 | IN_REVIEW | recruiting 2c26 | c96c865d preflight below | Recruiting. |
+| PAGE-004 | P1 | IN_REVIEW | recruiting 2c26 | 6bb590b7 Android preflight below | Recruiting. |
 | PAGE-005 | P1 | TODO | — | — | Program-page integration epic. |
 | PAGE-005A | P1 | TODO | — | — | Overview/Staff/Career. |
 | PAGE-005B | P1 | TODO | — | — | Facilities/Finance. |
@@ -5915,9 +5914,9 @@ postdate packaging. No acceptance credit transfers between builds.
   `output/recruiting/reviewer-c96c/{report.json,selected.png,terms.png,reopened-enrolled.png}`.
   This confirms the preflight fixes. Formal acceptance remains outstanding.
 
-### Android recruiting update — SYS-REC, REC-001–004, PAGE-004
+### Android recruiting update
 
-- IN_PROGRESS. Independent read-only review on the merged candidate
+- First attempt. Independent read-only review on the merged candidate
   32a9a30f (0.10.0) inspected recruiting-view, phone-recruiting, the
   dossier, native-methods, Android bridge, JNI, signing windows, calendar
   cutoff, offer handling and test coverage. No reviewer edits, commands
@@ -5952,3 +5951,35 @@ postdate packaging. No acceptance credit transfers between builds.
   Closed the emulator. First Review showed zero movement because prior
   standings were absent. Next verify contrast and capture the opening
   standings before the first action on the old phone save.
+- IN_REVIEW. SYS-REC, REC-001–004 and PAGE-004 Android 0.11.0 code 12,
+  SHA-256 6bb590b7ca709a59c3cd9071d4d21cb5f7f12a4a242c22e756450245cfb5aa8b.
+  Source 64a9c7e, identical tree c9c35b5 including the Android squash on
+  main. Five coaching tests passed, including the old JUCO race, restored
+  visit, opening score and fixed deadline. Rustfmt, TypeScript checks and
+  signed ARM64 packaging passed. On Android 15 offline at 390×812, used
+  mac-queue game -- bash output/mobile/emu-final.sh on a fresh isolated
+  copy of code 10. Installed with adb install -r. Sent the ten-point
+  assistant pitch to Warren, advanced to day 183, searched Review with
+  the software keyboard, dismissed it with Back and confirmed the visit.
+  Review gained 81 points, matching the exported 5,436 → 5,517 scores.
+  SQLite integrity and foreign keys passed. One unchanged $93,900
+  guarantee, saved pitch, and one completed visit survived. Relaunch
+  showed Visited. Found #1090 outside the first page, added him and
+  revealed three priorities for five points. Pitch text was readable.
+  See output/mobile/Phone-{Trey,Visit,Completed,Return,Scout}.png,
+  final-check.txt and errors.log. WebView logged missing cache directories
+  during startup. No application exception. Emulator-5588 exited 0.
+- Independent review used the same signed package offline at 340×812
+  with mac-queue game -- bash output/mobile/check3/emu.sh. No tracked edits
+  or first failing step. Upgraded code 10 in place and scouted Darius Price.
+  Head coach pitch improved standing from #8 to #4. Sent the edited
+  $87,000 starter offer for 24–34 minutes and relaunched. Confirmed #2,
+  $3,821,750 available, Warren's separate guarantee and a readable Pitch
+  action. Advanced to day 183, returned to Review and verified 100 points
+  available, +1,044 for Price, standing #3 and an actionable Warren visit.
+  See output/mobile/check3/{pitched,confirm,restartOffers,reviewPrice,
+  warren26}.png and diagnostics.txt. No fatal, console, ANR or panic
+  matches. Exited 0, ports 5594–5595 closed. No acceptance run IDs or
+  manifests for development preflight. Next run physical-device and
+  full visual checks, then certify signing through rollover independently
+  on a frozen build. The separate game-loop blockers remain open.
