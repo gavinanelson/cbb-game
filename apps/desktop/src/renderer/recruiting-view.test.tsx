@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import type { ProgramRosterView, RecruitingProspectView } from "@cbb/contracts";
+import { advice, leadText, offerError, recap } from "./recruiting-dossier.js";
+import type {
+  RecruitingBoardView,
+  ProgramRosterView,
+  RecruitingProspectView
+} from "@cbb/contracts";
 
 import {
   RecruitingRequestCoordinator,
@@ -94,22 +99,24 @@ describe("Recruiting renderer request safety", () => {
       },
       {
         commitmentStatus: "Signed",
+        committedTo: { id: "home" },
         onBoard: true,
         position: "PG"
       },
       {
         commitmentStatus: "Firm verbal",
+        committedTo: { id: "rival" },
         onBoard: false,
         position: "C"
       }
     ] as RecruitingProspectView[];
 
-    expect(recruitingClassConstruction(prospects)).toEqual([
+    expect(recruitingClassConstruction(prospects, "home")).toEqual([
       { boardCount: 2, commitmentCount: 1, poolCount: 2, position: "PG" },
       { boardCount: 0, commitmentCount: 0, poolCount: 0, position: "SG" },
       { boardCount: 0, commitmentCount: 0, poolCount: 0, position: "SF" },
       { boardCount: 0, commitmentCount: 0, poolCount: 0, position: "PF" },
-      { boardCount: 0, commitmentCount: 1, poolCount: 1, position: "C" }
+      { boardCount: 0, commitmentCount: 0, poolCount: 1, position: "C" }
     ]);
   });
 
@@ -126,15 +133,16 @@ describe("Recruiting renderer request safety", () => {
     } as unknown as RecruitingProspectView;
     const committed = {
       commitmentStatus: "Signed",
+      committedTo: { id: "home" },
       completedVisits: [],
       scheduledVisits: []
     } as unknown as RecruitingProspectView;
 
-    expect(recruitingDeskMatches(open, "board")).toBe(true);
-    expect(recruitingDeskMatches(open, "visits")).toBe(false);
-    expect(recruitingDeskMatches(visiting, "visits")).toBe(true);
-    expect(recruitingDeskMatches(open, "commitments")).toBe(false);
-    expect(recruitingDeskMatches(committed, "commitments")).toBe(true);
+    expect(recruitingDeskMatches(open, "board", "home")).toBe(true);
+    expect(recruitingDeskMatches(open, "visits", "home")).toBe(false);
+    expect(recruitingDeskMatches(visiting, "visits", "home")).toBe(true);
+    expect(recruitingDeskMatches(open, "commitments", "home")).toBe(false);
+    expect(recruitingDeskMatches(committed, "commitments", "home")).toBe(true);
   });
 
   it("labels roster coverage without inventing a scholarship target", () => {
@@ -182,7 +190,7 @@ describe("Recruiting renderer request safety", () => {
       label: "Deadline reached",
       weeksRemaining: 0
     });
-    expect(recruitingDeadlineSummary(4, "international").deadlineWeek).toBe(15);
+    expect(recruitingDeadlineSummary(4, "international").deadlineWeek).toBe(10);
   });
 
   it("uses one stable red-to-orange-to-green evaluation scale", () => {
@@ -203,5 +211,75 @@ describe("Recruiting renderer request safety", () => {
     ]);
     expect(recruitingRatingBand(-10)).toBe("liability");
     expect(recruitingRatingBand(120)).toBe("elite");
+  });
+});
+
+describe("Coaching decisions", () => {
+  const b = { week: 4, program: { id: "ours" } } as RecruitingBoardView;
+  const p = {
+    standing: 2,
+    interestScore: 810,
+    topSchools: [{ score: 880 }, { score: 810 }],
+    scheduledVisits: [],
+    onBoard: true,
+    commitmentStatus: "Finalist",
+    change: {
+      week: 4,
+      previousStanding: 4,
+      standing: 2,
+      previousScore: 711,
+      score: 810,
+      before: "Finalist",
+      after: "Finalist",
+      previouslyOurs: false
+    }
+  } as unknown as RecruitingProspectView;
+  it("keeps a signing deadline from the save and flags last-chance offers", () => {
+    expect(recruitingDeadlineSummary(4, "high-school", 41).weeksRemaining).toBe(
+      37
+    );
+    expect(
+      recruitingDeadlineSummary(4, "transfer-portal", 0).weeksRemaining
+    ).toBe(0);
+    expect(advice(p, b, 5)).toMatch(/offer/);
+    expect(
+      advice(
+        {
+          ...p,
+          scheduledVisits: [{ visitId: "v", week: 4, status: "scheduled" }]
+        },
+        b,
+        5
+      )
+    ).toMatch(/visit/);
+  });
+  it("separates the current race from the prior weekly close", () => {
+    expect(leadText(p)).toBe("70 behind");
+    expect(leadText({ ...p, standing: 1, interestScore: 942 })).toBe(
+      "132 ahead"
+    );
+    expect(recap(p, b)).toBe("Up 2 to #2 · +99 pts");
+    expect(
+      recap(
+        {
+          ...p,
+          change: { ...p.change!, after: "Soft verbal" },
+          committedTo: { ...b.program, id: "other", shortName: "Oregon" }
+        },
+        b
+      )
+    ).toContain("Soft verbal · Oregon");
+  });
+  it("uses cents and valid promises before submitting an offer", () => {
+    const draft = {
+      role: "starter" as const,
+      low: 18,
+      high: 30,
+      cents: 7250000
+    };
+    expect(offerError(draft, 7250000)).toBeUndefined();
+    expect(offerError(draft, 7249999)).toMatch(/NIL/);
+    expect(offerError({ ...draft, low: 31 }, 7250000)).toMatch(/minutes/);
+    expect(offerError({ ...draft, high: 41 }, 7250000)).toMatch(/minutes/);
   });
 });

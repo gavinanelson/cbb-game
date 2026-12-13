@@ -71,6 +71,69 @@ describe("v1 simulation contracts", () => {
     ).toThrow();
   });
 
+  it("preserves class filters, coaching decisions and resource cancellations through IPC", () => {
+    const read = {
+      contractVersion: CONTRACT_VERSION,
+      requestId: "class-query-001"
+    };
+    const change = {
+      ...read,
+      playerId: "player-001",
+      expectedRevision: 4,
+      expectedDigest: "a".repeat(64),
+      expectedCheckpointDigest: "b".repeat(64),
+      checkpointAction: "continue"
+    };
+    const parse = (kind: string, request: unknown) =>
+      recruitingCommandSchema.safeParse({
+        kind,
+        contractVersion: CONTRACT_VERSION,
+        databasePath: "/tmp/cbb.sqlite",
+        request
+      });
+    const query = {
+      search: "Lee",
+      position: "PG",
+      pool: "transfer-portal",
+      desk: "targets",
+      sort: "interest",
+      focus: "player-001"
+    };
+    const pitch = { coach: "assistant", theme: "development" };
+    for (const [kind, request] of [
+      ["load-recruiting-board", { ...read, query, limit: 20 }],
+      ["allocate-attention", { ...change, points: 10, pitch }],
+      ["complete-visit", { ...change, visitId: "visit-001", cancel: true }],
+      [
+        "request-offer",
+        {
+          ...change,
+          withdraw: true,
+          expectedEconomyRevision: 3,
+          expectedEconomyDigest: "c".repeat(64)
+        }
+      ]
+    ] as const) {
+      expect(parse(kind, request)).toMatchObject({
+        success: true,
+        data: { request }
+      });
+    }
+    expect(
+      parse("load-recruiting-board", {
+        ...read,
+        query: { ...query, sort: "hidden-talent" }
+      }).success
+    ).toBe(false);
+    expect(
+      parse("allocate-attention", {
+        ...change,
+        points: 10,
+        pitch: { ...pitch, coach: "unknown" }
+      }).success
+    ).toBe(false);
+  });
+
   it("accepts the commit, sign, and enroll recruiting lifecycle commands", () => {
     const base = {
       contractVersion: CONTRACT_VERSION,

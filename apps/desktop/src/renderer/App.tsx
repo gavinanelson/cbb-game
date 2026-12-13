@@ -4738,18 +4738,19 @@ export function App({
   const leagueMemoryPageRequests = useRef(
     new Map<string, Promise<LeagueMemoryPage>>()
   );
-  async function hydrateDynasty(): Promise<boolean> {
+  async function hydrateDynasty(background = false): Promise<boolean> {
     const api = desktopApi();
     if (api === undefined) {
       return false;
     }
     const requestToken = dynastyHydrationRequestToken.current + 1;
     dynastyHydrationRequestToken.current = requestToken;
-    setDynastyRuntime((current) => ({
-      ...current,
-      status: "loading",
-      message: "Loading your dynasty…"
-    }));
+    if (!background)
+      setDynastyRuntime((current) => ({
+        ...current,
+        status: "loading",
+        message: "Loading your dynasty…"
+      }));
     try {
       const summaryResult = await api.loadDynastySummary({
         contractVersion: CONTRACT_VERSION,
@@ -7744,6 +7745,8 @@ export function App({
             {state.route === "recruiting" &&
               (runtimeIsDemo || runtimeIsReady ? (
                 <RecruitingView
+                  onAdvance={() => void hydrateDynasty(true)}
+                  calendarDay={dynastyRuntime.dashboard?.summary.day}
                   programId={activeProgram?.id}
                   {...(dynastyRuntime.roster === undefined
                     ? {}

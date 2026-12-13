@@ -75,6 +75,11 @@ pub fn execute_production_recruiting_week(
         .filter(|agreement| agreement.status == AgreementStatus::Active)
         .map(|agreement| agreement.player_id.clone())
         .collect::<BTreeSet<_>>();
+    let players = basketball
+        .players
+        .iter()
+        .map(|player| (&player.id, player))
+        .collect::<BTreeMap<_, _>>();
     let mut actions = Vec::new();
     let mut ai_programs_planned = 0_u32;
     let mut ai_attention_actions = 0_u32;
@@ -100,6 +105,7 @@ pub fn execute_production_recruiting_week(
             program_id,
             vacancy_target,
             &active_agreement_players,
+            &players,
         )?;
         let plan = planner
             .plan(&snapshot)
@@ -139,61 +145,10 @@ pub fn execute_production_recruiting_week(
         }
     }
 
-    let before_commitments = recruiting
-        .prospects
-        .iter()
-        .map(|(prospect_id, recruitment)| (prospect_id.clone(), recruitment.commitment.clone()))
-        .collect::<BTreeMap<_, _>>();
     let recruiting_outcome = advance_production_recruiting_week(recruiting, actions)
         .map_err(|error| invalid(error.to_string()))?;
-    let mut economy_actions = Vec::new();
-    for (prospect_id, recruitment) in &recruiting.prospects {
-        let program_id = match &recruitment.commitment {
-            CommitmentState::Signed { program_id, .. }
-            | CommitmentState::Enrolled { program_id, .. }
-                if !matches!(
-                    before_commitments.get(prospect_id),
-                    Some(CommitmentState::Signed { .. } | CommitmentState::Enrolled { .. })
-                ) =>
-            {
-                program_id
-            }
-            _ => continue,
-        };
-        if economy.agreements.values().any(|agreement| {
-            agreement.player_id == *prospect_id
-                && agreement.program_id == *program_id
-                && agreement.status == AgreementStatus::Active
-        }) {
-            continue;
-        }
-        let courtship = recruitment.courtships.get(program_id).ok_or_else(|| {
-            invalid(format!(
-                "signed prospect {prospect_id} has no winning courtship"
-            ))
-        })?;
-        let offer = courtship
-            .offer
-            .as_ref()
-            .ok_or_else(|| invalid(format!("signed prospect {prospect_id} has no funded offer")))?;
-        economy_actions.push(EconomyAction::SignAgreement {
-            agreement: economy_agreement(
-                prospect_id,
-                program_id,
-                context.season_year.saturating_add(1),
-                offer,
-            )?,
-            purpose: BudgetPurpose::Acquisition,
-        });
-    }
-    let economy_agreements_signed = u32::try_from(economy_actions.len()).unwrap_or(u32::MAX);
-    economy
-        .apply_plan(&EconomyPlan {
-            schema_version: sim_economy::ECONOMY_SCHEMA_VERSION,
-            actions: economy_actions,
-        })
-        .map_err(|error| invalid(error.to_string()))?;
-
+    let economy_agreements_signed =
+        settle_signings(recruiting, economy, &active_agreement_players)?;
     Ok(ProductionRecruitingWeekOutcome {
         recruiting: recruiting_outcome,
         ai_programs_planned,
@@ -201,6 +156,82 @@ pub fn execute_production_recruiting_week(
         ai_offer_actions,
         economy_agreements_signed,
     })
+}
+
+fn settle_signings(
+    recruiting: &RecruitingState,
+    economy: &mut EconomyState,
+    active_agreement_players: &BTreeSet<String>,
+) -> Result<u32, ProductionRecruitingAiError> {
+    // Pending user terms reserve budget only. Return the funds for unsuccessful
+    // bids and use the original multi-year terms for winning bids.
+    let mut economy_actions = Vec::new();
+    let mut accepted = BTreeMap::new();
+    for offer in economy
+        .agreements
+        .values()
+        .filter(|offer| offer.status == AgreementStatus::Offered)
+    {
+        let Some(recruitment) = recruiting.prospects.get(&offer.player_id) else {
+            continue;
+        };
+        if recruiting.week < recruiting.signing_week(recruitment.prospect.pool)
+            && !matches!(
+                recruitment.commitment,
+                CommitmentState::Signed { .. } | CommitmentState::Enrolled { .. }
+            )
+        {
+            continue;
+        }
+        economy_actions.push(EconomyAction::WithdrawRecruitingOffer {
+            program_id: offer.program_id.clone(),
+            player_id: offer.player_id.clone(),
+        });
+        if recruitment.commitment.committed_program() == Some(offer.program_id.as_str()) {
+            accepted.insert(&offer.player_id, offer);
+        }
+    }
+    let mut economy_agreements_signed = 0_u32;
+    for (prospect_id, recruitment) in &recruiting.prospects {
+        let program_id = match &recruitment.commitment {
+            CommitmentState::Signed { program_id, .. }
+            | CommitmentState::Enrolled { program_id, .. } => program_id,
+            _ => continue,
+        };
+        if active_agreement_players.contains(prospect_id) {
+            continue;
+        }
+        let agreement = if let Some(offer) = accepted.get(prospect_id) {
+            (*offer).clone()
+        } else {
+            let offer = recruitment
+                .courtships
+                .get(program_id)
+                .and_then(|courtship| courtship.offer.as_ref())
+                .ok_or_else(|| {
+                    invalid(format!("signed prospect {prospect_id} has no funded offer"))
+                })?;
+            economy_agreement(
+                prospect_id,
+                program_id,
+                economy.current_season.saturating_add(1),
+                offer,
+            )?
+        };
+        economy_actions.push(EconomyAction::SignAgreement {
+            agreement,
+            purpose: BudgetPurpose::Acquisition,
+        });
+        economy_agreements_signed = economy_agreements_signed.saturating_add(1);
+    }
+    economy
+        .apply_plan(&EconomyPlan {
+            schema_version: sim_economy::ECONOMY_SCHEMA_VERSION,
+            actions: economy_actions,
+        })
+        .map_err(|error| invalid(error.to_string()))?;
+
+    Ok(economy_agreements_signed)
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -213,6 +244,7 @@ fn production_ai_snapshot(
     program_id: &str,
     vacancy_target: u8,
     active_agreement_players: &BTreeSet<String>,
+    players: &BTreeMap<&sim_models::PlayerId, &sim_models::Player>,
 ) -> Result<sim_ai::AiBoundarySnapshot, ProductionRecruitingAiError> {
     let program_index = world
         .universe
@@ -225,11 +257,6 @@ fn production_ai_snapshot(
         .iter()
         .find(|roster| roster.program_id.as_str() == program_id)
         .ok_or_else(|| invalid(format!("AI program {program_id} has no roster")))?;
-    let players = basketball
-        .players
-        .iter()
-        .map(|player| (&player.id, player))
-        .collect::<BTreeMap<_, _>>();
     let coach = basketball
         .coaches
         .iter()
@@ -379,7 +406,8 @@ fn production_ai_snapshot(
                 };
                 if recruitment.commitment.committed_program() == Some(program_id) {
                     (committed.saturating_add(1), offered)
-                } else if recruitment.commitment.committed_program().is_none()
+                } else if recruiting.week < recruiting.signing_week(recruitment.prospect.pool)
+                    && recruitment.commitment.committed_program().is_none()
                     && recruitment
                         .courtships
                         .get(program_id)
@@ -390,13 +418,8 @@ fn production_ai_snapshot(
                     (committed, offered)
                 }
             });
-    snapshot.recruiting.attention_available = board.weekly_attention_budget.saturating_sub(
-        board
-            .entries
-            .values()
-            .map(|entry| entry.attention_this_week)
-            .fold(0_u16, u16::saturating_add),
-    );
+    // The plan is applied after AdvanceWeek has replenished all attention.
+    snapshot.recruiting.attention_available = board.weekly_attention_budget;
     snapshot.recruiting.active_offer_slots = vacancy_target;
     snapshot.recruiting.used_offer_slots = u8::try_from(
         signed_or_committed
@@ -407,7 +430,16 @@ fn production_ai_snapshot(
     snapshot.recruiting.candidates = board
         .entries
         .values()
-        .filter(|entry| entry.active)
+        .filter(|entry| {
+            entry.active
+                && recruiting
+                    .prospects
+                    .get(&entry.prospect_id)
+                    .is_some_and(|recruitment| {
+                        recruiting.week < recruiting.signing_week(recruitment.prospect.pool)
+                            && recruitment.commitment.committed_program().is_none()
+                    })
+        })
         .map(|entry| {
             let recruitment = recruiting
                 .prospects
@@ -451,12 +483,7 @@ fn production_ai_snapshot(
                             account_id: "collective".to_owned(),
                             amount_cents: requested,
                         }],
-                        valid_through_day: recruitment
-                            .prospect
-                            .pool
-                            .profile()
-                            .cycle_length
-                            .div_ceil(7),
+                        valid_through_day: recruiting.signing_week(recruitment.prospect.pool),
                         affordable_at_quote_time: true,
                         includes_all_guarantees: true,
                         source_domain_version: "sim-economy/production-v1".to_owned(),
@@ -498,7 +525,7 @@ fn production_ai_snapshot(
                     sim_recruiting::BoardPriority::Backup => 10,
                     sim_recruiting::BoardPriority::Watch => 8,
                 },
-                deadline_day: recruitment.prospect.pool.profile().cycle_length.div_ceil(7),
+                deadline_day: recruiting.signing_week(recruitment.prospect.pool),
                 offer_quote_id,
                 fallback_rank: recruitment.prospect.public_composite.national_rank,
                 already_committed,
@@ -627,6 +654,70 @@ mod tests {
     use super::{economy_agreement, execute_production_recruiting_week, recruiting_offer};
 
     #[test]
+    fn only_the_winning_bid_becomes_a_liability() {
+        use sim_economy::{EconomyRules, EconomyState, canonical_program, dollars};
+        use sim_recruiting::{RecruitingAction, as06_compensation_led_soft_fixture};
+
+        let mut fixture = as06_compensation_led_soft_fixture().expect("competing bids");
+        let mut economy = EconomyState::new("recruiting-test", 1, 2026, EconomyRules::default());
+        for school in [
+            &fixture.incumbent_program_id,
+            &fixture.challenger_program_id,
+        ] {
+            economy
+                .apply_action(EconomyAction::AddProgram {
+                    program: canonical_program(school, 2026, dollars(1_000_000)).unwrap(),
+                })
+                .unwrap();
+            let offer = fixture.state.prospects[&fixture.prospect_id].courtships[school]
+                .offer
+                .as_ref()
+                .unwrap();
+            let mut agreement =
+                economy_agreement(&fixture.prospect_id, school, 2027, offer).unwrap();
+            agreement.terms.institutional_annual.push(100_000);
+            agreement.terms.collective_annual.push(200_000);
+            economy
+                .apply_action(EconomyAction::ReserveRecruitingOffer { agreement })
+                .unwrap();
+        }
+        assert_eq!(
+            super::settle_signings(&fixture.state, &mut economy, &Default::default()).unwrap(),
+            0
+        );
+        assert!(
+            economy
+                .agreements
+                .values()
+                .all(|offer| offer.status == AgreementStatus::Offered)
+        );
+        let loser = economy.programs[&fixture.challenger_program_id].clone();
+        fixture
+            .state
+            .apply_action(RecruitingAction::Sign {
+                prospect_id: fixture.prospect_id,
+            })
+            .unwrap();
+        assert_eq!(
+            super::settle_signings(&fixture.state, &mut economy, &Default::default()).unwrap(),
+            1
+        );
+        assert_eq!(economy.programs[&fixture.challenger_program_id], loser);
+        assert_eq!(
+            economy
+                .recruiting_budget(&fixture.challenger_program_id)
+                .unwrap()
+                .1,
+            0
+        );
+        assert_eq!(economy.agreements.len(), 1);
+        let winner = economy.agreements.values().next().unwrap();
+        assert_eq!(winner.program_id, fixture.incumbent_program_id);
+        assert_eq!(winner.status, AgreementStatus::Active);
+        assert_eq!(winner.terms.collective_annual, [75_000, 200_000]);
+    }
+
+    #[test]
     #[ignore = "release-only two-season full-universe recruiting and roster soak"]
     fn two_season_full_universe_recruiting_is_deterministic_and_roster_exact() {
         let world = create_generated_world(42, 2026).expect("world");
@@ -736,7 +827,7 @@ mod tests {
         assert_eq!(recruiting, deterministic_recruiting);
         assert_eq!(economy, deterministic_economy);
 
-        for _ in 1..16 {
+        for _ in 1..=recruiting.signing_week(RecruitingPool::HighSchool) {
             execute_production_recruiting_week(
                 &mut recruiting,
                 &mut economy,
@@ -784,7 +875,7 @@ mod tests {
             .values()
             .map(|vacancies| usize::from(*vacancies))
             .sum::<usize>();
-        for _ in 0..16 {
+        for _ in 0..=recruiting_2027.signing_week(RecruitingPool::HighSchool) {
             execute_production_recruiting_week(
                 &mut recruiting_2027,
                 &mut economy_2027,

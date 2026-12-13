@@ -1,19 +1,48 @@
+import {
+  PhoneDecisions,
+  PhoneEditor,
+  type Editor
+} from "./phone-recruiting-decisions.js";
 import type {
+  RecruitingBoardQuery as Query,
   RecruitingBoardView,
   RecruitingProspectView as Prospect
 } from "@cbb/contracts";
 import { useLayoutEffect, useRef, useState } from "react";
-import { ProgramMark } from "./program-mark.js";
+import {
+  money,
+  recap,
+  leadText,
+  signed,
+  owner,
+  RecruitingReport,
+  type RecruitAction,
+  poolName as pools
+} from "./recruiting-dossier.js";
 import { RatingBadge } from "./data-grammar.js";
 
-const pools = {
-  "high-school": "High school",
-  "transfer-portal": "Transfer",
-  "junior-college": "JUCO",
-  international: "International"
-};
-const tabs = ["Targets", "Class", "Visits", "Offers", "Commits"] as const;
-type Tab = (typeof tabs)[number];
+const tabs = {
+  targets: "Targets",
+  board: "Class",
+  visits: "Visits",
+  offers: "Offers",
+  commitments: "Commits",
+  recap: "Review"
+} as const;
+const sorts = {
+  Rank: "rank",
+  OVR: "overall",
+  School: "standing",
+  Pts: "points"
+} as const;
+export function phoneSort(query: Query, column: keyof typeof sorts): Query {
+  const sort = sorts[column];
+  return {
+    ...query,
+    sort,
+    reverse: query.sort === sort ? !query.reverse : false
+  };
+}
 const priorities = {
   "must-have": "Must have",
   priority: "Priority",
@@ -21,68 +50,24 @@ const priorities = {
   watch: "Watch"
 };
 const columns = ["Rank", "OVR", "School", "Pts"] as const;
-type Sort = (typeof columns)[number];
+
 const grade = (n: number) => Math.round(n / 10);
 const height = (inches: number) =>
   Math.floor(inches / 12) + "′" + (inches % 12) + "″";
 const name = (p: Prospect) => p.firstName + " " + p.lastName;
 const rating = (p: Prospect) =>
   grade(p.overallLow) + "–" + grade(p.overallHigh);
-export function phoneProspects(
-  prospects: Prospect[],
-  tab: Tab,
-  query: string,
-  position: string,
-  pool: string,
-  sort: Sort,
-  asc: boolean,
-  programId?: string
-) {
-  const needle = query.trim().toLowerCase();
-  const value = (p: Prospect) =>
-    ({
-      Rank: p.nationalRank,
-      OVR: p.overallEstimate,
-      School: p.standing,
-      Pts: p.attentionThisWeek
-    })[sort];
-  return prospects
-    .filter((p) => {
-      if (tab === "Offers" && !p.hasOffer) return false;
-      if (tab === "Commits" && programId && p.committedProgramId !== programId)
-        return false;
-      if (tab === "Targets" && !p.onBoard) return false;
-      if (
-        tab === "Visits" &&
-        !p.scheduledVisits.length &&
-        !p.completedVisits.length
-      )
-        return false;
-      if (
-        tab === "Commits" &&
-        !["Soft verbal", "Firm verbal", "Signed", "Enrolled"].includes(
-          p.commitmentStatus
-        )
-      )
-        return false;
-      return (
-        (!position || p.position === position) &&
-        (!pool || p.pool === pool) &&
-        (!needle ||
-          [name(p), p.archetype, p.originRegion, p.nationalRank]
-            .join(" ")
-            .toLowerCase()
-            .includes(needle))
-      );
-    })
-    .sort(
-      (a, b) =>
-        (asc ? 1 : -1) * (value(a) - value(b)) ||
-        a.nationalRank - b.nationalRank
-    );
-}
-type Action = (trigger: HTMLButtonElement) => void;
 type Props = {
+  deadline: number;
+  act: (action: RecruitAction) => void;
+  query: Query;
+  search: string;
+  setSearch: (value: string) => void;
+  filter: (q: Query) => void;
+  more: () => void;
+  offset: number;
+  canAdvance: boolean;
+  openSpots: number | undefined;
   board: RecruitingBoardView;
   prospects: Prospect[];
   selected: Prospect | undefined;
@@ -95,28 +80,13 @@ type Props = {
   needs: string[];
   initialize: () => void;
   reload: () => void;
-  add: () => void;
-  remove: Action;
-  scout: () => void;
-  allocate: () => void;
-  prioritize: (priority: Prospect["priority"]) => void;
-  visit: Action;
-  offer: Action;
-  advance: Action;
+  advance: () => void;
 };
-const batch = 40;
 function region(label: string) {
   return label
     .split("-")
     .map((word) => word.slice(0, 1).toUpperCase() + word.slice(1))
     .join(" ");
-}
-function actionNote(message: string) {
-  if (message === "Allocating five attention saved.") return "5 points spent";
-  if (message === "Scouting prospect saved.") return "Scouting report updated";
-  if (message.endsWith("saved.")) return "Saved";
-  if (message.startsWith("Recruiting budget prepared")) return "Budget ready";
-  return "";
 }
 export function PhoneRecruiting(props: Props) {
   const {
@@ -131,16 +101,26 @@ export function PhoneRecruiting(props: Props) {
     coverage,
     needs
   } = props;
-  const [tab, setTab] = useState<Tab>("Targets");
-  const [query, setQuery] = useState("");
-  const [position, setPosition] = useState("");
-  const [pool, setPool] = useState("");
-  const [limit, setLimit] = useState(batch);
-  const [order, setOrder] = useState<{ key: Sort; asc: boolean }>({
-    key: "Rank",
-    asc: true
-  });
+  const { query: q, search: query, filter, setSearch } = props;
+  const { position = "", pool = "", desk = "board" } = q;
+  const tab = tabs[desk];
+  const total = b.matchingCount ?? b.totalProspectCount;
+  const switchTab = (desk: keyof typeof tabs) => {
+    setSearch("");
+    filter({
+      desk,
+      sort:
+        desk === "targets"
+          ? "priority"
+          : desk === "visits"
+            ? "deadline"
+            : "rank"
+    });
+  };
+  const [editor, setEditor] = useState<Editor>();
   const root = useRef<HTMLElement>(null);
+  useLayoutEffect(() => setEditor(undefined), [p?.playerId, b.revision]);
+
   const last = useRef<{ id: string; scroll: number } | undefined>(undefined);
   const selectedId = p?.playerId;
   useLayoutEffect(() => {
@@ -160,21 +140,10 @@ export function PhoneRecruiting(props: Props) {
       row?.focus({ preventScroll: true });
       last.current = undefined;
     }
-  }, [selectedId]);
-  const loading = prospects.length < b.totalProspectCount;
-  const list = phoneProspects(
-    prospects,
-    tab,
-    query,
-    position,
-    pool,
-    order.key,
-    order.asc,
-    b.program.id
-  );
+  }, [selectedId, editor]);
   const feedback = (
     <div role="status" className="board-feedback">
-      {busy || error ? message : actionNote(message)}
+      {error || !message.startsWith("Recruiting board loaded") ? message : ""}
       {error && (
         <button type="button" onClick={props.reload}>
           Reload board
@@ -182,19 +151,11 @@ export function PhoneRecruiting(props: Props) {
       )}
     </div>
   );
-  const upcoming =
-    p?.scheduledVisits.find((v) => v.week <= b.week) ?? p?.scheduledVisits[0];
   const budget = (
     <button type="button" disabled={busy} onClick={props.initialize}>
       Set up recruiting budget
     </button>
   );
-  const reset = () => {
-    setPosition("");
-    setPool("");
-    setQuery("");
-    setLimit(batch);
-  };
   return (
     <section
       ref={root}
@@ -202,7 +163,18 @@ export function PhoneRecruiting(props: Props) {
       aria-label="Recruiting board"
       aria-busy={busy}
     >
-      {p ? (
+      {p && editor ? (
+        <PhoneEditor
+          p={p}
+          b={b}
+          deadline={props.deadline}
+          busy={busy}
+          act={props.act}
+          editor={editor}
+          back={() => setEditor(undefined)}
+          feedback={busy || error ? feedback : null}
+        />
+      ) : p ? (
         <article className="phone-prospect">
           <div className="list-between">
             <button
@@ -238,219 +210,125 @@ export function PhoneRecruiting(props: Props) {
           </div>
           <div className="prospect-stats">
             <div>
-              <strong>{rating(p)}</strong>
-              <small>OVR range</small>
-            </div>
-            <div>
-              <strong>{p.scoutingConfidence}%</strong>
-              <small>Confidence</small>
-            </div>
-            <div>
               <strong>#{p.standing}</strong>
-              <small>Your school</small>
+              <small>{leadText(p)}</small>
+            </div>
+            <div>
+              <strong>{p.commitmentStatus}</strong>
+              <small>{owner(p, b) ?? "Status"}</small>
+            </div>
+            <div>
+              <strong>
+                {signed(p)
+                  ? "Final"
+                  : props.deadline <= b.week
+                    ? "Closed"
+                    : "W" + props.deadline}
+              </strong>
+              <small>Signing</small>
             </div>
           </div>
-          {coverage && (
-            <p>
-              {coverage.currentCount} {p.position} on roster ·{" "}
-              {coverage.seniorCount}{" "}
-              {coverage.seniorCount === 1 ? "senior" : "seniors"}
-            </p>
+          {props.query.desk === "recap" && !!p.change?.week && (
+            <p>{recap(p, b)}</p>
           )}
           <div className="prospect-receipt">{feedback}</div>
-          {!p.onBoard && p.hasOffer && <p>Offer sent · {p.commitmentStatus}</p>}
-          {!p.onBoard ? (
-            <>
-              <button
-                type="button"
-                className="list-primary"
-                disabled={busy}
-                onClick={props.add}
-              >
-                Add to targets
-              </button>
-              <p>
-                Target this player to scout, spend attention or plan a visit.
-              </p>
-            </>
-          ) : (
-            <>
-              <div className="list-between">
-                <h3>Week {b.week}</h3>
-                <label>
-                  Priority{" "}
-                  <select
-                    aria-label="Target priority"
-                    value={p.priority}
-                    disabled={busy}
-                    onChange={(e) =>
-                      props.prioritize(e.target.value as Prospect["priority"])
-                    }
-                  >
-                    {Object.entries(priorities).map(([k, v]) => (
-                      <option key={k} value={k}>
-                        {v}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-              </div>
-              <div className="list-between">
-                <span>
-                  {p.attentionThisWeek} points spent · {b.attentionRemaining}{" "}
-                  left
-                </span>
-                {b.attentionRemaining >= 5 && (
-                  <button
-                    type="button"
-                    disabled={busy}
-                    onClick={props.allocate}
-                  >
-                    Spend 5 pts
-                  </button>
-                )}
-              </div>
-              <div className="list-between">
-                <span>
-                  {p.stars}★ · {pools[p.pool]}
-                </span>
-                <button type="button" disabled={busy} onClick={props.scout}>
-                  Scout player
-                </button>
-              </div>
-              <div className="list-between">
-                <span>
-                  {upcoming
-                    ? "Visit · Week " + upcoming.week
-                    : b.visitsRemaining + " visits left"}
-                </span>
-                {upcoming && upcoming.week > b.week ? (
-                  <span>Scheduled</span>
-                ) : (
-                  (upcoming || b.visitsRemaining > 0) && (
-                    <button
-                      type="button"
-                      disabled={busy}
-                      onClick={(e) => props.visit(e.currentTarget)}
-                    >
-                      {upcoming ? "Complete visit" : "Invite to campus"}
-                    </button>
-                  )
-                )}
-              </div>
-              {p.completedVisits.map((v) => (
-                <small key={v.visitId}>Visited in week {v.week}</small>
-              ))}
-              <div className="list-between">
-                <span>
-                  {p.commitmentStatus}
-                  {p.committedProgramId
-                    ? p.committedProgramId === b.program.id
-                      ? " · Your team"
-                      : " · Another school"
-                    : ""}
-                </span>
-                {p.hasOffer ? (
-                  <strong>Offer sent</strong>
-                ) : p.committedProgramId ? null : budgetReady ? (
-                  <button
-                    type="button"
-                    disabled={busy}
-                    onClick={(e) => props.offer(e.currentTarget)}
-                  >
-                    Review offer
-                  </button>
-                ) : (
-                  budget
-                )}
-              </div>
-            </>
-          )}
-          <div className="list-between">
-            <h3>Top schools</h3>
-            <small>Interest score</small>
-          </div>
-          {p.topSchools.map((s, i) => (
-            <div className="school-race" key={s.programId}>
-              <span>{i + 1}</span>
-              <ProgramMark
-                decorative
-                displayName={s.programName}
-                programId={s.programId}
-              />
-              <span>
-                {s.programName}
-                {s.programId === b.program.id ? " · You" : ""}
-              </span>
-              <span>{s.score}</span>
+          {!budgetReady && budget}
+          <PhoneDecisions
+            p={p}
+            b={b}
+            deadline={props.deadline}
+            busy={busy}
+            act={props.act}
+            edit={setEditor}
+            openSpots={props.openSpots}
+          />
+          <div className="rc-details">
+            <h3>Scouting report</h3>
+            <div className="rc-line">
+              <span>{rating(p)} OVR</span>
+              <span>{p.scoutingConfidence}% confidence</span>
             </div>
-          ))}
-          <h3>What matters to {p.firstName}</h3>
-          <p>{p.topPriorities.join(" · ")}</p>
-          {p.onBoard && (
-            <button
-              type="button"
-              disabled={busy}
-              onClick={(e) => props.remove(e.currentTarget)}
-            >
-              Remove from targets
-            </button>
-          )}
+            {coverage && (
+              <small>
+                {coverage.currentCount} {p.position} on roster ·{" "}
+                {coverage.seniorCount}{" "}
+                {coverage.seniorCount === 1 ? "senior" : "seniors"}
+              </small>
+            )}
+            <RecruitingReport
+              b={b}
+              p={p}
+              busy={busy}
+              act={props.act}
+              closed={signed(p) || props.deadline <= b.week}
+              phone
+            />
+          </div>
         </article>
       ) : (
         <>
-          <div className="list-between class-week">
-            <strong>Week {b.week}</strong>
-            <span>
-              {b.attentionRemaining} attention pts · {b.visitsRemaining} visits
-              left
-            </span>
+          <div className="phone-week">
+            <div>
+              <strong>Week {b.week}</strong>
+              <small>{props.openSpots ?? "—"} openings</small>
+            </div>
+            <div>
+              <strong>{b.attentionRemaining}</strong>
+              <small>Points left</small>
+            </div>
+            <div>
+              <strong>{b.visitsRemaining}</strong>
+              <small>Visits left</small>
+            </div>
           </div>
-          {needs.length > 0 && <small>Seniors at {needs.join(", ")}</small>}
-          {!budgetReady ? (
+          {needs.length > 0 && <small>Needs · {needs.join("  ·  ")}</small>}
+          {budgetReady ? (
+            <small>
+              {b.seasonYear + 1} NIL · {money(b.availableCents ?? 0)} left ·{" "}
+              {money(b.reservedCents ?? 0)} reserved
+            </small>
+          ) : (
             budget
-          ) : b.phase === "offseason" ? (
-            <button
-              type="button"
-              disabled={busy}
-              onClick={(e) => props.advance(e.currentTarget)}
-            >
-              Advance recruiting week
+          )}
+          {budgetReady && props.canAdvance && (
+            <button type="button" disabled={busy} onClick={props.advance}>
+              Advance recruiting week ›
             </button>
-          ) : null}
-          {feedback}
+          )}
           <nav className="list-tabs" aria-label="Recruiting lists">
-            {tabs.map((t) => (
+            {(Object.keys(tabs) as Array<keyof typeof tabs>).map((key) => (
               <button
-                key={t}
+                key={key}
                 type="button"
-                aria-pressed={tab === t}
-                onClick={() => {
-                  setTab(t);
-                  reset();
-                }}
+                disabled={busy}
+                aria-pressed={desk === key}
+                onClick={() => switchTab(key)}
               >
-                {t}
+                {tabs[key]}
               </button>
             ))}
           </nav>
+          {feedback}
           <div className="class-search">
             <input
               type="search"
+              maxLength={100}
               aria-label="Search prospects"
               placeholder="Find a recruit"
               value={query}
               onChange={(e) => {
-                setQuery(e.target.value);
-                setLimit(batch);
+                setSearch(e.target.value);
               }}
             />
             <select
+              disabled={busy}
               aria-label="Position"
               value={position}
               onChange={(e) => {
-                setPosition(e.target.value);
-                setLimit(batch);
+                filter({
+                  ...q,
+                  position: (e.target.value as Query["position"]) || undefined
+                });
               }}
             >
               <option value="">Pos</option>
@@ -459,11 +337,14 @@ export function PhoneRecruiting(props: Props) {
               ))}
             </select>
             <select
+              disabled={busy}
               aria-label="Recruit pool"
               value={pool}
               onChange={(e) => {
-                setPool(e.target.value);
-                setLimit(batch);
+                filter({
+                  ...q,
+                  pool: (e.target.value as Query["pool"]) || undefined
+                });
               }}
             >
               <option value="">All pools</option>
@@ -475,41 +356,41 @@ export function PhoneRecruiting(props: Props) {
             </select>
           </div>
           <small className="board-count">
-            {list.length}{" "}
-            {list.length === 1
-              ? tab === "Class"
-                ? "prospect"
-                : tab.toLowerCase().slice(0, -1)
-              : tab === "Class"
-                ? "prospects"
-                : tab.toLowerCase()}
-            {loading
-              ? " · Loaded " + prospects.length + " of " + b.totalProspectCount
-              : " · Your rank among schools"}
+            {total} {total === 1 ? "prospect" : "prospects"} ·{" "}
+            {desk === "targets"
+              ? "Tap a player to plan your next move"
+              : desk === "board"
+                ? "Tap a player to scout and recruit"
+                : desk === "recap" && !props.canAdvance
+                  ? "Advance the calendar for results"
+                  : "You = school rank · Pts = spent"}
           </small>
+          {props.offset > 0 && (
+            <button disabled={busy} onClick={() => filter(q)}>
+              Back to first results
+            </button>
+          )}
           <div className="list-columns recruit-line">
             {columns.map((k) => (
               <button
                 type="button"
                 key={k}
-                aria-pressed={order.key === k}
-                onClick={() =>
-                  setOrder({
-                    key: k,
-                    asc:
-                      k === order.key
-                        ? !order.asc
-                        : k === "Rank" || k === "School"
-                  })
-                }
+                disabled={busy}
+                aria-pressed={q.sort === sorts[k]}
+                onClick={() => filter(phoneSort(q, k))}
               >
                 {k === "Rank" ? "National rank" : k === "School" ? "You" : k}
-                {k === order.key ? (order.asc ? "↑" : "↓") : ""}
+                {q.sort === sorts[k]
+                  ? (k === "Rank" || k === "School") !== !!q.reverse
+                    ? "↑"
+                    : "↓"
+                  : ""}
               </button>
             ))}
           </div>
-          {list.slice(0, limit).map((r) => (
+          {prospects.map((r) => (
             <button
+              disabled={busy}
               className="list-person recruit-line"
               data-prospect={r.playerId}
               key={r.playerId}
@@ -528,15 +409,25 @@ export function PhoneRecruiting(props: Props) {
                   <strong>{name(r)}</strong>
                   <small>
                     {r.position} ·{" "}
-                    {tab === "Visits"
-                      ? r.scheduledVisits.length
-                        ? "Week " + r.scheduledVisits[0]?.week
-                        : "Visited"
-                      : tab === "Commits" || tab === "Offers"
-                        ? r.commitmentStatus
-                        : tab === "Targets"
-                          ? priorities[r.priority] + " · " + r.stars + "★"
-                          : pools[r.pool] + (r.onBoard ? " · Target" : "")}
+                    {tab === "Review"
+                      ? recap(r, b)
+                      : tab === "Visits"
+                        ? r.scheduledVisits.length
+                          ? "Week " + r.scheduledVisits[0]?.week
+                          : "Visited"
+                        : tab === "Offers" && r.offer
+                          ? money(r.offer.annualCents) +
+                            (r.offer.guaranteedSeason
+                              ? " guaranteed"
+                              : " reserved")
+                          : tab === "Commits" || tab === "Offers"
+                            ? r.commitmentStatus
+                            : tab === "Targets"
+                              ? priorities[r.priority] +
+                                " · " +
+                                (r.committedTo?.shortName ??
+                                  "W" + r.signingWeek)
+                              : pools[r.pool] + (r.onBoard ? " · Target" : "")}
                   </small>
                 </span>
               </span>
@@ -550,32 +441,36 @@ export function PhoneRecruiting(props: Props) {
               <span>{r.attentionThisWeek}</span>
             </button>
           ))}
-          {list.length > limit && (
-            <button type="button" onClick={() => setLimit(limit + batch)}>
-              Show more ({list.length - limit})
+          {b.nextCursor && (
+            <button type="button" disabled={busy} onClick={props.more}>
+              Show more ({total - props.offset - prospects.length})
             </button>
           )}
-          {!list.length && !loading && (
+          {!prospects.length && !busy && (
             <>
               <p>
                 {query || pool || position
                   ? "No matches for these filters."
-                  : tab === "Visits"
-                    ? "Invite a target to campus to start your visit list."
-                    : tab === "Offers"
-                      ? "Review a target’s offer to see the cost and playing time before you send it."
-                      : tab === "Commits"
-                        ? "Your verbal commitments and signings will appear here."
-                        : "Find players in the class to build your target list."}
+                  : tab === "Review"
+                    ? "Advance a week to see what changed for your targets."
+                    : tab === "Visits"
+                      ? "Invite a target to campus to start your visit list."
+                      : tab === "Offers"
+                        ? "Review a target’s offer to see the cost and playing time before you send it."
+                        : tab === "Commits"
+                          ? "Your verbal commitments and signings will appear here."
+                          : "Find players in the class to build your target list."}
               </p>
               <button
                 type="button"
                 onClick={() => {
-                  if (!query && !pool && !position)
-                    setTab(
-                      tab === "Visits" || tab === "Offers" ? "Targets" : "Class"
-                    );
-                  reset();
+                  switchTab(
+                    query || pool || position
+                      ? desk
+                      : tab === "Visits" || tab === "Offers"
+                        ? "targets"
+                        : "board"
+                  );
                 }}
               >
                 {query || pool || position

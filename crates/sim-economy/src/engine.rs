@@ -106,6 +106,13 @@ pub enum EconomyAction {
     AdvanceSeason {
         season: Season,
     },
+    ReserveRecruitingOffer {
+        agreement: PlayerCompensationAgreement,
+    },
+    WithdrawRecruitingOffer {
+        program_id: String,
+        player_id: String,
+    },
     SignAgreement {
         agreement: PlayerCompensationAgreement,
         purpose: BudgetPurpose,
@@ -597,6 +604,49 @@ impl EconomyState {
         Ok(results)
     }
 
+    /// Spendable collective funds and outstanding offers for the incoming class, in cents.
+    pub fn recruiting_budget(&self, program_id: &str) -> Result<(Money, Money), EconomyError> {
+        let incoming = self
+            .current_season
+            .checked_add(1)
+            .ok_or(EconomyError::MoneyOverflow)?;
+        let available = self
+            .affordability(
+                program_id,
+                incoming,
+                ResourceSource::Collective,
+                BudgetPurpose::Acquisition,
+                0,
+            )?
+            .available;
+        Ok((
+            available,
+            self.recruiting_reserved(program_id, incoming, ResourceSource::Collective)?,
+        ))
+    }
+
+    fn recruiting_reserved(
+        &self,
+        program_id: &str,
+        season: Season,
+        source: ResourceSource,
+    ) -> Result<Money, EconomyError> {
+        self.agreements
+            .values()
+            .filter(|offer| {
+                offer.status == AgreementStatus::Offered && offer.program_id == program_id
+            })
+            .filter_map(|offer| {
+                let year = usize::from(season.checked_sub(offer.start_season)?);
+                match source {
+                    ResourceSource::Institutional => offer.terms.institutional_annual.get(year),
+                    ResourceSource::Collective => offer.terms.collective_annual.get(year),
+                    ResourceSource::Operating => None,
+                }
+            })
+            .try_fold(0, |total, amount| checked_add(total, *amount))
+    }
+
     pub fn affordability(
         &self,
         program_id: &str,
@@ -641,6 +691,10 @@ impl EconomyState {
                 source,
                 self.rules.incoming_buyout_counts_against_institutional_cap,
             )?,
+        )?;
+        let charged = checked_add(
+            charged,
+            self.recruiting_reserved(program_id, season, source)?,
         )?;
         let protected_reserve = match purpose {
             BudgetPurpose::Acquisition => budget.retention_reserve.min(allocation),
@@ -813,6 +867,46 @@ impl EconomyState {
                 self.advance_season(season)?;
                 Ok(EconomyActionResult::Applied)
             }
+            EconomyAction::ReserveRecruitingOffer { agreement } => {
+                if self.current_season.checked_add(1) != Some(agreement.start_season)
+                    || self.agreements.values().any(|existing| {
+                        existing.status == AgreementStatus::Offered
+                            && existing.player_id == agreement.player_id
+                            && existing.program_id == agreement.program_id
+                    })
+                {
+                    return Err(EconomyError::InvalidTransition(
+                        "recruiting requires one pending offer per school for the incoming class"
+                            .to_owned(),
+                    ));
+                }
+                self.validate_new_agreement(&agreement, BudgetPurpose::Acquisition)?;
+                // Offered terms reduce spendable funds, but only signing creates a liability.
+                self.agreements.insert(agreement.id.clone(), agreement);
+                Ok(EconomyActionResult::Applied)
+            }
+            EconomyAction::WithdrawRecruitingOffer {
+                program_id,
+                player_id,
+            } => {
+                let id = self
+                    .agreements
+                    .values()
+                    .find(|agreement| {
+                        agreement.status == AgreementStatus::Offered
+                            && agreement.player_id == player_id
+                            && agreement.program_id == program_id
+                    })
+                    .ok_or_else(|| {
+                        EconomyError::InvalidTransition(
+                            "no pending recruiting offer for this program and player".to_owned(),
+                        )
+                    })?
+                    .id
+                    .clone();
+                self.agreements.remove(&id);
+                Ok(EconomyActionResult::Applied)
+            }
             EconomyAction::SignAgreement { agreement, purpose } => {
                 self.sign_agreement(agreement, purpose)?;
                 Ok(EconomyActionResult::Applied)
@@ -945,16 +1039,16 @@ impl EconomyState {
         Ok(())
     }
 
-    fn sign_agreement(
-        &mut self,
-        mut agreement: PlayerCompensationAgreement,
+    fn validate_new_agreement(
+        &self,
+        agreement: &PlayerCompensationAgreement,
         purpose: BudgetPurpose,
     ) -> Result<(), EconomyError> {
-        validate_agreement(&agreement)?;
+        validate_agreement(agreement)?;
         if self.agreements.contains_key(&agreement.id) {
             return Err(EconomyError::Duplicate {
                 kind: "agreement",
-                id: agreement.id,
+                id: agreement.id.clone(),
             });
         }
         if agreement.status != AgreementStatus::Offered {
@@ -975,7 +1069,7 @@ impl EconomyState {
             )));
         }
         if !self.programs.contains_key(&agreement.program_id) {
-            return Err(EconomyError::ProgramNotFound(agreement.program_id));
+            return Err(EconomyError::ProgramNotFound(agreement.program_id.clone()));
         }
         for year_index in 0..agreement.terms.term_years() {
             let season = agreement
@@ -996,6 +1090,15 @@ impl EconomyState {
             }
         }
 
+        Ok(())
+    }
+
+    fn sign_agreement(
+        &mut self,
+        mut agreement: PlayerCompensationAgreement,
+        purpose: BudgetPurpose,
+    ) -> Result<(), EconomyError> {
+        self.validate_new_agreement(&agreement, purpose)?;
         let institutional_total =
             checked_sum(agreement.terms.institutional_annual.iter().copied())?;
         let collective_total = checked_sum(agreement.terms.collective_annual.iter().copied())?;
@@ -2521,6 +2624,12 @@ impl EconomyState {
     }
 
     fn validate_cap_reconciliation(&self) -> Result<(), EconomyError> {
+        let pending_programs = self
+            .agreements
+            .values()
+            .filter(|agreement| agreement.status == AgreementStatus::Offered)
+            .map(|agreement| agreement.program_id.as_str())
+            .collect::<BTreeSet<_>>();
         for program in self.programs.values() {
             let mut ids = BTreeSet::new();
             for charge in &program.cap_charges {
@@ -2560,6 +2669,14 @@ impl EconomyState {
                             self.rules.incoming_buyout_counts_against_institutional_cap,
                         )?,
                     )?;
+                    let charged = if pending_programs.contains(program.program_id.as_str()) {
+                        checked_add(
+                            charged,
+                            self.recruiting_reserved(&program.program_id, budget.season, source)?,
+                        )?
+                    } else {
+                        charged
+                    };
                     if charged > allocation {
                         return Err(EconomyError::InvalidModel(format!(
                             "program {} {:?} charges {} exceed {} allocation {}",

@@ -2,6 +2,7 @@
 
 pub mod ai;
 pub mod engine;
+mod fit;
 pub mod fixtures;
 pub mod models;
 pub mod production;

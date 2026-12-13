@@ -347,12 +347,6 @@ pub fn as09_signed_lock_fixture() -> Result<CanonicalRecruitingFixture, Recruiti
     )?;
     apply(
         &mut state,
-        RecruitingAction::Sign {
-            prospect_id: "as09-forward".to_owned(),
-        },
-    )?;
-    apply(
-        &mut state,
         RecruitingAction::AllocateAttention {
             program_id: "challenger".to_owned(),
             prospect_id: "as09-forward".to_owned(),
@@ -380,6 +374,12 @@ pub fn as09_signed_lock_fixture() -> Result<CanonicalRecruitingFixture, Recruiti
                 ExpectedRole::FeaturedStarter,
                 vec![],
             ),
+        },
+    )?;
+    apply(
+        &mut state,
+        RecruitingAction::Sign {
+            prospect_id: "as09-forward".to_owned(),
         },
     )?;
     Ok(CanonicalRecruitingFixture {

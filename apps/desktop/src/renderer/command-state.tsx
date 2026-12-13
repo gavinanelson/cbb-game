@@ -118,6 +118,7 @@ export function CommandConfirmationDialog({
   busy = false,
   cancelButtonRef,
   cancelLabel = "Keep current state",
+  kicker = "Confirm irreversible change",
   confirmLabel,
   description,
   onCancel,
@@ -129,6 +130,7 @@ export function CommandConfirmationDialog({
   busy?: boolean | undefined;
   cancelButtonRef?: RefObject<HTMLButtonElement | null> | undefined;
   cancelLabel?: string | undefined;
+  kicker?: string | undefined;
   confirmLabel: string;
   description: string;
   onCancel: () => void;
@@ -206,7 +208,7 @@ export function CommandConfirmationDialog({
           !
         </span>
         <div className="command-confirmation__copy">
-          <span className="section-kicker">Confirm irreversible change</span>
+          <span className="section-kicker">{kicker}</span>
           <h2 id={titleId}>{title}</h2>
           <p id={descriptionId}>{description}</p>
         </div>
