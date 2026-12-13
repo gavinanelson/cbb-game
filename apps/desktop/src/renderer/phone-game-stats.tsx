@@ -1,3 +1,4 @@
+import { PlusMinus } from "./data-grammar.js";
 import { GameStory } from "./game-story.js";
 import { CharacterAvatar } from "./identity-system.js";
 import type { GameAnalyticsView } from "@cbb/contracts";
@@ -26,7 +27,6 @@ export interface PhoneShot {
   period: number | null | undefined;
   clock: number | null | undefined;
 }
-const signed = (n: number) => (n > 0 ? `+${n}` : String(n));
 const clock = (n: number) =>
   `${Math.floor(n / 60)}:${String(n % 60).padStart(2, "0")}`;
 const percent = (made: number, tried: number) =>
@@ -38,7 +38,7 @@ type Column = {
   title: string;
   name: string;
   value: (p: Player) => number | null;
-  text?: (p: Player) => string;
+  render?: (p: Player) => ReactNode;
 };
 function shooting(
   title: string,
@@ -52,13 +52,13 @@ function shooting(
       title,
       name: name + " made and attempted",
       value: made,
-      text: (p) => `${made(p)}–${tried(p)}`
+      render: (p) => `${made(p)}–${tried(p)}`
     },
     {
       title: title + "%",
       name: name + " percentage",
       value: rate,
-      text: (p) => pct(rate(p))
+      render: (p) => pct(rate(p))
     }
   ];
 }
@@ -74,13 +74,13 @@ const columns: Column[] = [
     title: "+/−",
     name: "Plus minus",
     value: (p) => p.plusMinus,
-    text: (p) => signed(p.plusMinus)
+    render: (p) => <PlusMinus value={p.plusMinus} />
   },
   {
     title: "MIN",
     name: "Minutes",
     value: (p) => p.minutesSeconds,
-    text: (p) => clock(p.minutesSeconds)
+    render: (p) => clock(p.minutesSeconds)
   },
   ...shooting(
     "FG",
@@ -122,7 +122,7 @@ const columns: Column[] = [
     title: "eFG%",
     name: "Effective field goal percentage",
     value: (p) => (p.fieldGoalsAttempted ? p.effectiveFieldGoalPermille : null),
-    text: (p) =>
+    render: (p) =>
       pct(p.fieldGoalsAttempted ? p.effectiveFieldGoalPermille / 10 : null)
   },
   {
@@ -132,7 +132,7 @@ const columns: Column[] = [
       p.fieldGoalsAttempted + p.freeThrowsAttempted
         ? p.trueShootingPermille
         : null,
-    text: (p) =>
+    render: (p) =>
       pct(
         p.fieldGoalsAttempted + p.freeThrowsAttempted
           ? p.trueShootingPermille / 10
@@ -199,7 +199,7 @@ function CompactLine({
   onPlayer: (id: string) => void;
 }) {
   const p = player;
-  const stats = team
+  const stats: [string, ReactNode, string?][] = team
     ? [
         [
           "FG",
@@ -229,7 +229,7 @@ function CompactLine({
         ["REB", p.offensiveRebounds + p.defensiveRebounds],
         ["AST", p.assists],
         ["TO", p.turnovers],
-        ["+/−", signed(p.plusMinus)],
+        ["+/−", <PlusMinus value={p.plusMinus} />],
         ["FG", p.fieldGoalsMade + "/" + p.fieldGoalsAttempted]
       ];
   const body = (
@@ -356,7 +356,7 @@ function Box({
         </th>
         {columns.map((c) => (
           <td key={c.title}>
-            {p.minutesSeconds === 0 ? "—" : (c.text?.(p) ?? c.value(p))}
+            {p.minutesSeconds === 0 ? "—" : (c.render?.(p) ?? c.value(p))}
           </td>
         ))}
       </tr>
@@ -470,7 +470,7 @@ export function StatLine({
   values,
   headline = false
 }: {
-  values: [string, string | number][];
+  values: [string, ReactNode][];
   headline?: boolean;
 }) {
   return (
@@ -495,7 +495,7 @@ function GamePerformance({ player }: { player: Player }) {
           ["PTS", player.points],
           ["REB", player.offensiveRebounds + player.defensiveRebounds],
           ["AST", player.assists],
-          ["+ / −", signed(player.plusMinus)]
+          ["+ / −", <PlusMinus value={player.plusMinus} />]
         ]}
       />
       <StatLine

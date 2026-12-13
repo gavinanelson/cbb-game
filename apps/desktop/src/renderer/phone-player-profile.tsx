@@ -11,7 +11,7 @@ import {
   type WeekDashboard
 } from "@cbb/contracts";
 import { useEffect, useRef, useState } from "react";
-import { RatingBadge } from "./data-grammar.js";
+import { PlusMinus, RatingBadge } from "./data-grammar.js";
 import { PlayerGameDetail, StatLine } from "./phone-game-stats.js";
 import type {
   PlayerSeasonStatisticsRow,
@@ -347,10 +347,7 @@ export function PhonePlayerProfile({
                         <span>{p.points}</span>
                         <span>{p.offensiveRebounds + p.defensiveRebounds}</span>
                         <span>{p.assists}</span>
-                        <span>
-                          {p.plusMinus > 0 ? "+" : ""}
-                          {p.plusMinus}
-                        </span>
+                        <PlusMinus value={p.plusMinus} />
                       </>
                     ) : (
                       <span className="profile-dnp">Did not play</span>

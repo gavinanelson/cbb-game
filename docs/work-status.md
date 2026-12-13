@@ -171,6 +171,26 @@ acceptance manifests. Once storage recovers, check mac-queue status and
 storage, then resume the mobile saved-game start check (LOOP-002) before
 integrating simulation stops, Watch playback, recruiting and history.
 
+### Quadrant records and active team tabs
+
+PAGE-006C and UX-003 IN_REVIEW on b777a00. Gavin clarified the marked
+header. The selected school's regular-season team sheet now supplies Quad 1,
+2 and 3 win–loss records in place of all three scoring-margin ranks.
+The four team tabs and recap selection use color and type weight without
+any orange edge or underline. Changes cover the roster projection, shared
+contract, program header, CSS, tests and phone guide. No migration.
+Earlier screenshots and ranking descriptions below are historical.
+
+- Local preflight under output/scouting. Native dev, contracts, renderer and
+  Electron builds passed along with 185 focused tests, 59 contract tests,
+  typecheck and formatting. Lint passed with existing warnings (quad-*.log).
+- Integrated 667891d with the plus/minus profile and game changes.
+  Renderer build, 190 tests and typecheck passed (quad-*40.log).
+  Next check an opponent after finals, all four team tabs and the opening
+  and March team sheets in the native dynasty test. Include the new native
+  projection and renderer together in the combined phone build. Physical
+  phone verification and independent certification still pending.
+
 ### Straight dividers and complete controls
 
 UX-003 and PAGE-006C border follow-up IN_REVIEW on b767390, integrating
@@ -307,6 +327,33 @@ player drill-down. Keep controlled team management separate. No certification.
   Used the dynasty summary independently and preserved the school on recap
   return in App and game-navigation-state. Reviewer ran rg, sed, git diff and
   git diff --check (clean). Next verify Android and score-only vs detailed finals.
+
+### Signed plus/minus colors
+
+UX-005 and PAGE-002 follow-up IN_REVIEW on 97fca81. Root owns shared
+stat formatting, phone game stats and player log, desktop box score and tests.
+Green positive, red negative and neutral zero with signs preserved.
+
+- On 48e59f1, 57 focused Vitest cases and desktop typecheck passed.
+  See output/plus-minus/merged.log. Focused lint and formatting passed.
+  Chromium fixture preflight in output/plus-minus/1797175956226 and
+  ui5.log. At 390×812 and 340×812, selected both teams and sorted the
+  full box by plus/minus. At 390×812 tapped a recent game into Performance.
+  Checked computed colors through all five desktop sizes. No console,
+  page or request errors. No acceptance manifests or changes to saves.
+- Electron pr:screenshots on 97fca81 stopped before the box score.
+  Open latest recap requests game-visual-1 while the fixture returns
+  game-visual-2 (live-game-recap-identity-mismatch, electron.log).
+  Used isolated component previews instead. Next check a saved final
+  through Schedule, both teams, sorting and a player's recent game on the
+  combined Android build and packaged desktop. Zoom and full acceptance
+  remain open.
+
+- Independent plus_review on 97fca81 vs f991a9d, read-only. All player
+  plus/minus paths covered, no blocking findings. git diff --check and
+  35 focused Vitest cases passed with two workers. No edits, runtime,
+  evidence IDs, processes or ports. Next verify player details and recent
+  games on the combined phone build and check desktop independently.
 
 ### Phone game recap and box scores
 
