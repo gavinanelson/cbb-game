@@ -13,8 +13,8 @@ authoritative for how the game organizes and explains management decisions.
 
 Design for touch on a phone first. For example, a coach should be able to
 tap a player, change minutes, see who gains or loses time, and save the
-rotation. On desktop, use the extra space to show the timeline and those
-consequences together.
+rotation. On desktop, use the extra space to show minute targets, group
+priorities and the projected overlap together.
 
 ### Visual reset directive
 

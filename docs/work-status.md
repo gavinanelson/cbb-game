@@ -5912,6 +5912,30 @@ Separate work is bounded to the simulator and Rotation editor.
   output/rotation in careers-before.log, careers-generate.log,
   careers-after.log, careers-clippy.log and soak-after.log. No processes or
   ports remain from this correction. Next check the updated PR head.
+- SYS-ROT / PAGE-003A PR #8 base refresh. Merged f8e3ff9 into the rotation
+  branch. No native mobile target exists in this checkout. Used packaged
+  Electron with Chromium touch emulation at 390×812 and 340×812, isolated
+  Day 160 copies and the production save bridge. The initial pass found
+  narrow minute buttons and hidden deltas. Increased the button targets,
+  restored the per-player change and corrected the single-group confirmation.
+  app.asar SHA256 45efcc5dc6569ad41d992ad87ae51738472c5d1f9707d21961439b38d86d7e82.
+  The mac-queue game phone.cjs runs touch-390-ZANJ8U and touch-340-XTe1J5
+  under output/rotation exercised minute edits, groups, projected positions,
+  save confirmation and a complete quit/reopen. Buttons measured 90×44 and
+  74×44 CSS pixels. Both workspaces fit their containers. Selects and name
+  entry used automation. On-screen keyboard occlusion, native pickers, system
+  bars and mobile behavior remain unverified. No mobile acceptance credit.
+  On desktop, typecheck, 447 tests and packaging passed. Repeated the three
+  packaged modes in run-instant-zRX35e, run-watch-QNL5a3 and
+  run-live-coach-AMjaUk with the same verified scores, substitutions and
+  40-minute totals. The new head requires fresh CI.
+- SYS-ROT / PAGE-003A independent phone-width preflight on the same
+  45efcc5d package. No source edits, open processes or ports. Separate
+  mac-queue game phone.cjs runs touch-390-oM6QNE and touch-340-fS6xDM
+  produced identical saved plans, visible changed minutes, confirmed
+  group priorities, clean logs and no horizontal overflow. The 44-pixel
+  height applies to the step buttons. Number fields and selects visually
+  remain more compact. Next verify touch on a mobile runtime when available.
 
 ### 2026-12-12 · Phone rotation and Auto-set (SYS-ROT, PAGE-003A)
 
