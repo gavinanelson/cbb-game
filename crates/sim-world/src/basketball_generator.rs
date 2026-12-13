@@ -246,6 +246,14 @@ pub fn rollover_basketball_snapshot(
                 normalize_generic_newcomer_eligibility(&mut newcomer);
                 if let Some(prospect) = recruits.next() {
                     materialize_recruit(&mut newcomer, prospect)?;
+                    if let Some(role) = recruiting
+                        .and_then(|cycle| cycle.prospects.get(&prospect.id))
+                        .and_then(|race| race.courtships.get(roster.program_id.as_str()))
+                        .and_then(|school| school.offer.as_ref())
+                        .and_then(|offer| offer.court_role)
+                    {
+                        apply_recruited_role(&mut newcomer.tendencies, role)?;
+                    }
                     newcomer_records.push(BasketballNewcomerRecord {
                         player_id: newcomer.id.clone(),
                         program_id: roster.program_id.clone(),
@@ -532,6 +540,63 @@ fn materialize_recruit(
             status: EligibilityStatus::Eligible,
         },
     };
+    Ok(())
+}
+
+// Change how the newcomer plays, never his skill ratings. Blend with personal
+// tendencies so two recruits with the same job still make different decisions.
+fn apply_recruited_role(
+    t: &mut sim_models::PlayerTendencies,
+    role: sim_recruiting::CourtRole,
+) -> Result<(), BasketballGenerationError> {
+    use sim_recruiting::CourtRole::*;
+    let lean = |current: Scale100, target: u16| {
+        Scale100::new(((u16::from(current.value()) + target * 3) / 4) as u8)
+    };
+    match role {
+        LeadGuard => {
+            t.usage = lean(t.usage, 85)?;
+            t.pick_and_roll_handler = lean(t.pick_and_roll_handler, 95)?;
+            t.pass_versus_shoot = lean(t.pass_versus_shoot, 90)?;
+        }
+        CornerShooter => {
+            t.three_point_frequency = lean(t.three_point_frequency, 98)?;
+            t.catch_and_shoot = lean(t.catch_and_shoot, 98)?;
+            t.drive_frequency = lean(t.drive_frequency, 15)?;
+            t.rim_frequency = lean(t.rim_frequency, 15)?;
+            t.midrange_frequency = lean(t.midrange_frequency, 10)?;
+        }
+        ShotCreator => {
+            t.usage = lean(t.usage, 95)?;
+            t.isolation_frequency = lean(t.isolation_frequency, 90)?;
+            t.pull_up = lean(t.pull_up, 90)?;
+        }
+        Slasher => {
+            t.drive_frequency = lean(t.drive_frequency, 95)?;
+            t.rim_frequency = lean(t.rim_frequency, 95)?;
+            t.transition_aggression = lean(t.transition_aggression, 90)?;
+        }
+        WingStopper => {
+            t.on_ball_pressure = lean(t.on_ball_pressure, 95)?;
+            t.usage = lean(t.usage, 35)?;
+            t.transition_aggression = lean(t.transition_aggression, 80)?;
+        }
+        StretchBig => {
+            t.three_point_frequency = lean(t.three_point_frequency, 85)?;
+            t.pick_and_roll_screener = lean(t.pick_and_roll_screener, 90)?;
+            t.catch_and_shoot = lean(t.catch_and_shoot, 85)?;
+        }
+        RollMan => {
+            t.pick_and_roll_screener = lean(t.pick_and_roll_screener, 98)?;
+            t.rim_frequency = lean(t.rim_frequency, 95)?;
+            t.three_point_frequency = lean(t.three_point_frequency, 5)?;
+        }
+        PaintAnchor => {
+            t.rebounding_commitment = lean(t.rebounding_commitment, 98)?;
+            t.post_up_frequency = lean(t.post_up_frequency, 90)?;
+            t.rim_frequency = lean(t.rim_frequency, 95)?;
+        }
+    }
     Ok(())
 }
 
@@ -1260,6 +1325,18 @@ mod tests {
             .canonical_player_id
             .clone()
             .expect("recruit player id");
+        let mut offer = sim_recruiting::canonical_offer(
+            program_id.as_str(),
+            10_000_000,
+            sim_recruiting::ExpectedRole::Rotation,
+            vec![],
+        );
+        offer.court_role = Some(sim_recruiting::CourtRole::CornerShooter);
+        recruitment
+            .courtships
+            .get_mut(program_id.as_str())
+            .unwrap()
+            .offer = Some(offer);
         recruitment.commitment = CommitmentState::Enrolled {
             program_id: program_id.to_string(),
             enrolled_season: 2027,
@@ -1286,6 +1363,10 @@ mod tests {
             rolled.players.iter().any(|player| player.id == recruit_id),
             "enrolled recruit must reach the destination roster"
         );
+        let shooter = rolled.players.iter().find(|p| p.id == recruit_id).unwrap();
+        assert!(shooter.tendencies.three_point_frequency.value() >= 73);
+        assert!(shooter.tendencies.catch_and_shoot.value() >= 73);
+        assert!(shooter.tendencies.rim_frequency.value() <= 36);
         let fallback_newcomers = rolled
             .players
             .iter()

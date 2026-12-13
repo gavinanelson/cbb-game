@@ -135,8 +135,18 @@ pub fn execute_production_recruiting_week(
                         .get(&quote_id)
                         .ok_or_else(|| invalid("AI recruiting offer quote disappeared"))?;
                     actions.push(RecruitingAction::SubmitOffer {
+                        offer: {
+                            let mut offer = recruiting_offer(program_id, quote)?;
+                            offer.court_role = Some(
+                                context.role_options(
+                                    &recruiting.prospects[&prospect_id].prospect,
+                                    program_id,
+                                )[0]
+                                .0,
+                            );
+                            offer
+                        },
                         prospect_id,
-                        offer: recruiting_offer(program_id, quote)?,
                     });
                     ai_offer_actions = ai_offer_actions.saturating_add(1);
                 }
@@ -369,6 +379,31 @@ fn production_ai_snapshot(
         account.available_uncommitted_cents = 0;
         account.already_reserved_cents = 0;
     }
+    let board = recruiting
+        .boards
+        .get(program_id)
+        .ok_or_else(|| invalid(format!("AI program {program_id} has no recruiting board")))?;
+    // CPU bids settle in Economy at signing. Hold back all live guarantees
+    // across weeks and pools so simultaneous wins cannot overdraw the account.
+    let outstanding = board
+        .entries
+        .keys()
+        .filter_map(|id| {
+            let race = recruiting.prospects.get(id)?;
+            if recruiting.week >= recruiting.signing_week(race.prospect.pool)
+                || active_agreement_players.contains(id)
+                || matches!(
+                    race.commitment,
+                    CommitmentState::Signed { .. } | CommitmentState::Enrolled { .. }
+                )
+            {
+                return None;
+            }
+            let offer = race.courtships.get(program_id)?.offer.as_ref()?;
+            Some(offer.compensation.collective_guarantee_annual)
+        })
+        .fold(0u64, u64::saturating_add);
+    let reserved = i64::try_from(outstanding).unwrap_or(i64::MAX);
     let collective_available = economy
         .affordability(
             program_id,
@@ -378,7 +413,9 @@ fn production_ai_snapshot(
             0,
         )
         .map_err(|error| invalid(error.to_string()))?
-        .available;
+        .available
+        .saturating_sub(reserved)
+        .max(0);
     snapshot
         .resources
         .accounts
@@ -386,16 +423,12 @@ fn production_ai_snapshot(
         .and_modify(|account| {
             account.kind = ResourceAccountKind::Collective;
             account.available_uncommitted_cents = collective_available;
-            account.already_reserved_cents = 0;
+            account.already_reserved_cents = reserved;
         });
     snapshot.resources.minimum_reserve_cents = 0;
     snapshot.resources.endorsement_opportunity_estimate_cents = 0;
     snapshot.resources.quotes.clear();
 
-    let board = recruiting
-        .boards
-        .get(program_id)
-        .ok_or_else(|| invalid(format!("AI program {program_id} has no recruiting board")))?;
     let (signed_or_committed, open_offers) =
         board
             .entries
@@ -460,9 +493,8 @@ fn production_ai_snapshot(
                 "ai-recruit-{}",
                 stable_suffix(program_id, &entry.prospect_id, season.season_year)
             );
-            let requested = i64::from(recruitment.prospect.public_composite.public_grade)
-                .saturating_mul(10_000);
-            let affordable = requested <= collective_available;
+            let requested = (recruitment.prospect.market_cents() as i64).min(collective_available);
+            let affordable = requested >= recruitment.prospect.minimum_cents() as i64;
             let offer_quote_id = (courtship.offer.is_none()
                 && affordable
                 && !already_committed
@@ -548,6 +580,7 @@ fn recruiting_offer(
         roster_place: true,
         funded_roster: true,
         expected_role: ExpectedRole::Rotation,
+        court_role: None,
         playing_time_low: 12,
         playing_time_high: 24,
         compensation: CompensationOfferTerms {
@@ -774,7 +807,9 @@ mod tests {
             schema_version: sim_ai::AI_SCHEMA_VERSION,
             id: "controlled-recruiting-quote".to_owned(),
             purpose: "recruiting-acquisition".to_owned(),
-            current_due_cents: 1_000_000,
+            current_due_cents: recruiting.prospects[&controlled_prospect_id]
+                .prospect
+                .minimum_cents() as i64,
             future_guaranteed_cents: 0,
             buyout_due_cents: 0,
             endorsement_estimate_cents: 0,

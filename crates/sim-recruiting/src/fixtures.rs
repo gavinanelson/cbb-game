@@ -78,6 +78,7 @@ pub fn canonical_offer(
         roster_place: true,
         funded_roster: true,
         expected_role,
+        court_role: None,
         playing_time_low: 22,
         playing_time_high: 32,
         compensation: CompensationOfferTerms {

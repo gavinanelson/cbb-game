@@ -284,6 +284,8 @@ struct OfferTermsInput {
     collective_annual: Vec<i64>,
     estimated_independent_endorsement: u64,
     expected_role: ExpectedRole,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    court_role: Option<sim_recruiting::CourtRole>,
     playing_time_low: u16,
     playing_time_high: u16,
     purpose: BudgetPurpose,
@@ -1523,7 +1525,8 @@ fn funded_offer_terms(
     start_season: u16,
 ) -> Result<(RecruitingOffer, PlayerCompensationAgreement), RecruitingBoundaryError> {
     use sim_recruiting::{PromiseImportance, PromiseKind, PromiseStatus, RecruitingPromise};
-    if offer.purpose != BudgetPurpose::Acquisition
+    if !offer.guaranteed
+        || offer.purpose != BudgetPurpose::Acquisition
         || offer.institutional_annual.is_empty()
         || offer.institutional_annual.len() != offer.collective_annual.len()
         || offer.institutional_annual.len() > usize::from(u8::MAX)
@@ -1573,6 +1576,7 @@ fn funded_offer_terms(
         roster_place: true,
         funded_roster: true,
         expected_role: offer.expected_role,
+        court_role: offer.court_role,
         playing_time_low: offer.playing_time_low,
         playing_time_high: offer.playing_time_high,
         compensation: CompensationOfferTerms {
@@ -1944,6 +1948,11 @@ struct RecruitingProspectView {
     position_rank: u16,
     stars: u8,
     public_grade: u16,
+    market_cents: u64,
+    minimum_cents: u64,
+    role_options: [(sim_recruiting::CourtRole, i32); 8],
+    #[serde(skip_serializing_if = "Option::is_none")]
+    offense: Option<sim_models::OffensiveSystem>,
     overall_low: u16,
     overall_high: u16,
     overall_estimate: u16,
@@ -2007,6 +2016,8 @@ struct OfferView {
     pending: bool,
     annual_cents: u64,
     role: ExpectedRole,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    court_role: Option<sim_recruiting::CourtRole>,
     low: u16,
     high: u16,
 }
@@ -2390,6 +2401,7 @@ fn build_board_page(
                     pending: pending.contains(prospect.id.as_str()),
                     annual_cents: offer.compensation.guaranteed_annual(),
                     role: offer.expected_role,
+                    court_role: offer.court_role,
                     low: offer.playing_time_low,
                     high: offer.playing_time_high,
                 }),
@@ -2424,6 +2436,10 @@ fn build_board_page(
                 position_rank: prospect.public_composite.position_rank,
                 stars: prospect.public_composite.stars,
                 public_grade: prospect.public_composite.public_grade,
+                market_cents: prospect.market_cents(),
+                minimum_cents: prospect.minimum_cents(),
+                role_options: context.role_options(prospect, user),
+                offense: context.offenses.get(user).copied(),
                 overall_low: low,
                 overall_high: high,
                 overall_estimate: estimate,
@@ -3648,6 +3664,7 @@ mod tests {
                     "institutionalAnnual": [annual, annual],
                     "collectiveAnnual": [annual / 2, annual / 2],
                     "estimatedIndependentEndorsement": 2_500_000,
+                    "courtRole": "corner-shooter",
                     "expectedRole": "starter",
                     "playingTimeLow": 24,
                     "playingTimeHigh": 32,
@@ -3665,13 +3682,23 @@ mod tests {
             request
         };
 
+        let low = build_offer(
+            mutation_request(loaded_board, "atomic-offer-below-floor", "continue"),
+            &active_ids[0],
+            "agreement-low",
+            economy_revision,
+            &economy_digest,
+            100,
+        );
+        assert!(run_result(&path, "request-offer", low).is_err());
+        // The same recruiting and economy revisions must still be usable.
         let applied_request = build_offer(
             mutation_request(loaded_board, "atomic-offer-apply", "continue"),
             &active_ids[0],
             "agreement-atomic-1",
             economy_revision,
             &economy_digest,
-            5_000_000,
+            170_000_000,
         );
         let applied = run(&path, "request-offer", applied_request.clone());
         assert_eq!(applied["status"], json!("applied"));
@@ -3681,10 +3708,10 @@ mod tests {
             json!(loaded_board["revision"].as_u64().expect("revision") + 1)
         );
 
-        assert_eq!(board(&applied)["reservedCents"], 2_500_000);
+        assert_eq!(board(&applied)["reservedCents"], 85_000_000);
         assert_eq!(
             board(&applied)["availableCents"].as_i64().unwrap(),
-            loaded_board["availableCents"].as_i64().unwrap() - 2_500_000
+            loaded_board["availableCents"].as_i64().unwrap() - 85_000_000
         );
         let prospect = |result: &Value| {
             board(result)["prospects"]
@@ -3696,13 +3723,22 @@ mod tests {
                 .clone()
         };
         assert_eq!(prospect(&applied)["hasOffer"], json!(true));
+        assert_eq!(prospect(&applied)["offer"]["courtRole"], "corner-shooter");
+        assert_eq!(
+            prospect(&applied)["marketCents"].as_u64(),
+            prospect(&applied)["minimumCents"].as_u64().map(|m| m * 2)
+        );
+        assert_eq!(
+            prospect(&applied)["roleOptions"].as_array().unwrap().len(),
+            8
+        );
         assert!(prospect(&applied).get("committedProgramId").is_none());
         let replay = run(&path, "request-offer", applied_request.clone());
         assert_eq!(replay["idempotentReplay"], json!(true));
         assert_eq!(board(&replay), board(&applied));
 
         let mut changed_replay = applied_request;
-        changed_replay["offer"]["institutionalAnnual"] = json!([5_500_000, 5_000_000]);
+        changed_replay["offer"]["institutionalAnnual"] = json!([175_000_000, 170_000_000]);
         assert!(matches!(
             run_result(&path, "request-offer", changed_replay),
             Err(RecruitingBoundaryError::Conflict)
@@ -3772,9 +3808,12 @@ mod tests {
         let terms = row.offer.as_ref().unwrap();
         assert!(!terms.pending);
         assert_eq!(terms.guaranteed_season, Some(2026));
-        assert_eq!(terms.annual_cents, 7_500_000);
+        assert_eq!(terms.annual_cents, 255_000_000);
 
-        assert_eq!(economy.recruiting_budget(&program_id).unwrap().1, 2_500_000);
+        assert_eq!(
+            economy.recruiting_budget(&program_id).unwrap().1,
+            85_000_000
+        );
         assert_eq!(
             recruiting.prospects[&active_ids[0]].courtships[&program_id]
                 .promises
@@ -3794,7 +3833,7 @@ mod tests {
             "agreement-atomic-cancel",
             economy_revision,
             &economy_digest,
-            4_000_000,
+            170_000_000,
         );
         let cancelled = run(&path, "request-offer", cancelled_request);
         assert_eq!(cancelled["status"], json!("cancelled"));
@@ -3807,7 +3846,7 @@ mod tests {
             "agreement-atomic-stale-economy",
             economy_revision.saturating_sub(1),
             &stale_economy_digest,
-            4_000_000,
+            170_000_000,
         );
         assert!(matches!(
             run_result(&path, "request-offer", stale_economy_request),
@@ -3879,7 +3918,7 @@ mod tests {
             "agreement-atomic-1",
             released.revision,
             &released.authoritative_digest().unwrap(),
-            5_000_000,
+            170_000_000,
         );
         let reapplied = run(&path, "request-offer", reoffer);
         let mut commit_request = with_player(

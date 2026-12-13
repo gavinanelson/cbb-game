@@ -34,7 +34,31 @@ export const roles: Record<Role, string> = {
   starter: "Starter",
   "featured-starter": "Featured starter"
 };
+type CourtRole = NonNullable<NonNullable<Prospect["offer"]>["courtRole"]>;
+export const courtRoles: Record<CourtRole, [string, string]> = {
+  "lead-guard": ["Lead guard", "Run pick-and-rolls and set up teammates."],
+  "corner-shooter": [
+    "Corner shooter",
+    "Space the floor for catch-and-shoot threes."
+  ],
+  "shot-creator": [
+    "Shot creator",
+    "Take more touches, isolations and pull-ups."
+  ],
+  slasher: ["Slasher", "Drive to the rim and attack in transition."],
+  "wing-stopper": [
+    "Wing stopper",
+    "Pressure the ball and run the break with fewer touches."
+  ],
+  "stretch-big": ["Stretch big", "Set screens and step out for threes."],
+  "roll-man": [
+    "Roll man",
+    "Screen for the ball handler and finish at the rim."
+  ],
+  "paint-anchor": ["Paint anchor", "Work the post and crash the glass."]
+};
 export type OfferDraft = {
+  courtRole: CourtRole;
   role: Role;
   low: number;
   high: number;
@@ -113,7 +137,73 @@ export function advice(p: Prospect, b: Board, deadline: number) {
         (p.topPriorities[0] ?? "your program").toLowerCase() +
         " to close the gap.";
 }
-export function offerError(draft: OfferDraft, available: number) {
+export function MarketValue({ p }: { p: Prospect }) {
+  return (
+    <span className="nil-market">
+      Market {money(p.marketCents)} · 50% minimum {money(p.minimumCents)}
+      {p.offer?.pending && p.offer.annualCents < p.minimumCents && (
+        <strong>
+          {" "}
+          · Below minimum. Withdraw and raise the offer to compete.
+        </strong>
+      )}
+    </span>
+  );
+}
+export function nilImpact(p: Prospect, cents: number) {
+  if (!Number.isSafeInteger(cents) || !p.marketCents) return "";
+  if (cents < p.minimumCents) return "Below 50% · Won’t sign";
+  const points = Math.min(1250, Math.floor((cents * 1000) / p.marketCents));
+  return (
+    "+" +
+    points.toLocaleString("en-US") +
+    " NIL pts" +
+    (points === 1250 ? " (max)" : "")
+  );
+}
+export function CourtRolePicker({
+  p,
+  value,
+  onChange
+}: {
+  p: Prospect;
+  value: CourtRole;
+  onChange: (role: CourtRole) => void;
+}) {
+  const options = p.roleOptions;
+  const scheme = p.offense?.replace(/([A-Z])/g, " $1").toLowerCase();
+  return (
+    <>
+      <label className="decision-setting">
+        On court
+        <select
+          value={value}
+          onChange={(e) => onChange(e.target.value as CourtRole)}
+        >
+          {options
+            ? options.map(([role, points]) => (
+                <option key={role} value={role}>
+                  {courtRoles[role][0]} · +{points}
+                </option>
+              ))
+            : Object.entries(courtRoles).map(([role, [label]]) => (
+                <option key={role} value={role}>
+                  {label}
+                </option>
+              ))}
+        </select>
+      </label>
+      <small>
+        {courtRoles[value][1]} Fit points reflect {p.position}, {p.archetype}
+        {scheme ? " and your " + scheme + " offense" : ""}.
+      </small>
+    </>
+  );
+}
+export function offerError(
+  draft: Omit<OfferDraft, "courtRole">,
+  available: number
+) {
   if (!Number.isSafeInteger(draft.cents) || draft.cents < 0)
     return "Enter a nonnegative NIL amount.";
   if (draft.cents > available) return "This offer exceeds your available NIL.";
@@ -127,10 +217,13 @@ export function offerError(draft: OfferDraft, available: number) {
     return "Use a valid minutes range from 0 to 40.";
   return undefined;
 }
-export function recruitingTerms(publicGrade: number) {
-  const starter = publicGrade >= 850;
+export function recruitingTerms(
+  p: Pick<Prospect, "publicGrade" | "marketCents" | "roleOptions">
+) {
+  const starter = p.publicGrade >= 850;
   return {
-    collectiveAnnual: [publicGrade * 10_000] as const,
+    courtRole: p.roleOptions?.[0]?.[0] ?? "lead-guard",
+    collectiveAnnual: [p.marketCents] as const,
     expectedRole: starter ? ("starter" as const) : ("rotation" as const),
     playingTimeLow: starter ? 24 : 12,
     playingTimeHigh: starter ? 34 : 24
@@ -143,6 +236,13 @@ export function offerConflict(p: Prospect, b: Board, draft: OfferDraft) {
   const plan = b.classPlan?.find((row) => row.position === p.position);
   return (
     offerError(draft, available) ??
+    (draft.cents < p.minimumCents
+      ? available < p.minimumCents
+        ? "Free up NIL to reach the " + money(p.minimumCents) + " minimum."
+        : "Offer at least " +
+          money(p.minimumCents) +
+          " (50% of market) to sign."
+      : undefined) ??
     (plan?.starterPromised &&
     (role === "starter" || role === "featured-starter")
       ? "You already promised a starting role at " + p.position + "."
@@ -165,7 +265,8 @@ function OfferEditor({
   b: Board;
   submit: (a: RecruitAction) => void;
 }) {
-  const defaults = recruitingTerms(p.publicGrade);
+  const defaults = recruitingTerms(p);
+  const [courtRole, setCourtRole] = useState<CourtRole>(defaults.courtRole);
   const [role, setRole] = useState<Role>(defaults.expectedRole);
   const [amount, setAmount] = useState(
     String(defaults.collectiveAnnual[0] / 100)
@@ -174,6 +275,7 @@ function OfferEditor({
   const [high, setHigh] = useState(String(defaults.playingTimeHigh));
   const draft = {
     role,
+    courtRole,
     cents: amount === "" ? NaN : Number(amount) * 100,
     low: low === "" ? NaN : Number(low),
     high: high === "" ? NaN : Number(high)
@@ -189,6 +291,8 @@ function OfferEditor({
       }}
     >
       <strong>One-year offer · {b.seasonYear + 1}</strong>
+      <MarketValue p={p} />
+      <small aria-live="polite">{nilImpact(p, draft.cents)}</small>
       <div className="rc-pair">
         <label>
           Annual NIL ($)
@@ -201,7 +305,7 @@ function OfferEditor({
           />
         </label>
         <label>
-          Promised role
+          Lineup role
           <select
             value={role}
             onChange={(e) => setRole(e.target.value as Role)}
@@ -214,6 +318,7 @@ function OfferEditor({
           </select>
         </label>
       </div>
+      <CourtRolePicker p={p} value={courtRole} onChange={setCourtRole} />
       <div className="rc-pair">
         <label>
           Minimum minutes
@@ -368,6 +473,7 @@ export function Dossier({
                 : "Signs W" + deadline}
           </span>
         </div>
+        {editor !== "offer" && <MarketValue p={p} />}
         <p>{advice(p, b, deadline)}</p>
         <fieldset disabled={busy} className="rc-actions">
           {!closed && !p.onBoard && (
@@ -549,14 +655,19 @@ export function Dossier({
                       : "Prior offer"}{" "}
                 · {money(offer.annualCents)}
                 <small>
-                  {roles[offer.role]} · {offer.low}–{offer.high} min
+                  {roles[offer.role]}
+                  {offer.courtRole &&
+                    " · " + courtRoles[offer.courtRole][0]} · {offer.low}–
+                  {offer.high} min
                 </small>
               </span>
-              {offer.pending && !ours && !closed && (
-                <button onClick={() => act({ kind: "withdraw" })}>
-                  Withdraw
-                </button>
-              )}
+              {offer.pending &&
+                (!ours || offer.annualCents < p.minimumCents) &&
+                !closed && (
+                  <button onClick={() => act({ kind: "withdraw" })}>
+                    Withdraw
+                  </button>
+                )}
             </div>
           )}
         </fieldset>
@@ -633,8 +744,9 @@ export function RecruitingReport({
         </div>
       ))}
       <p>
-        Points reflect fit, pitches, relationships and visits. Winning requires
-        an offer and a roster opening.
+        Points reflect NIL, role fit, pitches, relationships and visits. Every
+        school needs a roster opening and at least 50% of market value to sign.
+        A points lead alone may not flip a verbal commitment.
       </p>
       {p.pitch && (
         <p>

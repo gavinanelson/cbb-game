@@ -6,6 +6,10 @@ import type {
 } from "@cbb/contracts";
 import {
   coachFor,
+  courtRoles,
+  CourtRolePicker,
+  MarketValue,
+  nilImpact,
   fullName,
   money,
   offerConflict,
@@ -214,14 +218,18 @@ export function PhoneDecisions({
                   ? "agreed"
                   : "prior offer"}
             <small>
-              {roles[offer.role]} · {offer.low}–{offer.high} min
+              {roles[offer.role]}
+              {offer.courtRole && " · " + courtRoles[offer.courtRole][0]} ·{" "}
+              {offer.low}–{offer.high} min
             </small>
           </span>
-          {offer.pending && !ours && open && (
-            <button type="button" onClick={() => act({ kind: "withdraw" })}>
-              Withdraw
-            </button>
-          )}
+          {offer.pending &&
+            (!ours || offer.annualCents < p.minimumCents) &&
+            open && (
+              <button type="button" onClick={() => act({ kind: "withdraw" })}>
+                Withdraw
+              </button>
+            )}
         </div>
       )}
     </fieldset>
@@ -275,12 +283,14 @@ function MinuteControl({
 }
 
 function PhoneOffer({ p, b, act }: Context) {
-  const terms = recruitingTerms(p.publicGrade);
+  const terms = recruitingTerms(p);
   const available = b.availableCents ?? 0;
+  const floor = p.minimumCents;
   const limit = adjustNil(available, 0, available);
   const initial = adjustNil(terms.collectiveAnnual[0], 0, available);
   const [draft, update] = useState<OfferDraft>({
     role: terms.expectedRole,
+    courtRole: terms.courtRole,
     cents: initial,
     low: terms.playingTimeLow,
     high: terms.playingTimeHigh
@@ -289,19 +299,20 @@ function PhoneOffer({ p, b, act }: Context) {
   const error = offerConflict(p, b, draft);
   const set = (change: Partial<OfferDraft>) =>
     update((prev) => ({ ...prev, ...change }));
-  const scale = Math.min(
-    limit,
-    Math.max(20000000, Math.ceil(cents / 10000000) * 10000000)
-  );
+  const scale = Math.min(limit, Math.max(p.marketCents * 1.5, cents));
+  const step = p.marketCents >= 100_000_000 ? 10_000 : 1_000;
   return (
     <>
       <div className="nil-amount">
-        <span>Annual NIL · {b.seasonYear + 1}</span>
+        <MarketValue p={p} />
         <output aria-live="polite" aria-label="Annual NIL">
           {money(cents)}
         </output>
+        <span aria-live="polite">
+          {b.seasonYear + 1} · {nilImpact(p, cents)}
+        </span>
         <div className="nil-adjust">
-          {[-10000, -1000, 1000, 10000].map((by) => (
+          {[-10 * step, -step, step, 10 * step].map((by) => (
             <button
               type="button"
               key={by}
@@ -324,13 +335,22 @@ function PhoneOffer({ p, b, act }: Context) {
           aria-valuetext={money(cents)}
           min={0}
           max={scale}
-          step={10000}
+          step={50000}
           disabled={!limit}
           value={cents}
           onChange={(e) => set({ cents: Number(e.target.value) })}
         />
         <div className="nil-left">
           <span>{money(available - cents)} left</span>
+          {floor <= limit && cents !== floor && (
+            <button
+              type="button"
+              aria-label={"Set minimum NIL of " + money(floor)}
+              onClick={() => set({ cents: floor })}
+            >
+              Minimum
+            </button>
+          )}
           {cents !== initial && (
             <button type="button" onClick={() => set({ cents: initial })}>
               Reset
@@ -339,7 +359,7 @@ function PhoneOffer({ p, b, act }: Context) {
         </div>
       </div>
       <label className="decision-setting">
-        Role
+        Lineup
         <select
           value={role}
           onChange={(e) => set({ role: e.target.value as OfferDraft["role"] })}
@@ -351,6 +371,11 @@ function PhoneOffer({ p, b, act }: Context) {
           ))}
         </select>
       </label>
+      <CourtRolePicker
+        p={p}
+        value={draft.courtRole}
+        onChange={(courtRole) => set({ courtRole })}
+      />
       <MinuteControl
         label="Minimum minutes"
         value={low}

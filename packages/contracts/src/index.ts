@@ -783,6 +783,16 @@ const economyMoneyArraySchema = z
   .array(z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER))
   .min(1)
   .max(8);
+const courtRoleSchema = z.enum([
+  "lead-guard",
+  "corner-shooter",
+  "shot-creator",
+  "slasher",
+  "wing-stopper",
+  "stretch-big",
+  "roll-man",
+  "paint-anchor"
+]);
 export const recruitingOfferTermsInputSchema = z
   .object({
     agreementId: boundaryIdSchema.max(64),
@@ -793,6 +803,7 @@ export const recruitingOfferTermsInputSchema = z
       .int()
       .nonnegative()
       .max(Number.MAX_SAFE_INTEGER),
+    courtRole: courtRoleSchema.optional(),
     expectedRole: z.enum([
       "reserve",
       "rotation",
@@ -2252,6 +2263,13 @@ export const recruitingProspectViewSchema = z
     positionRank: z.number().int().positive().max(2_500),
     stars: z.number().int().min(1).max(5),
     publicGrade: z.number().int().min(0).max(1_000),
+    marketCents: z.number().int().positive(),
+    minimumCents: z.number().int().positive(),
+    roleOptions: z
+      .array(z.tuple([courtRoleSchema, z.number().int().min(0).max(750)]))
+      .length(8)
+      .optional(),
+    offense: z.string().max(32).optional(),
     overallLow: z.number().int().min(0).max(1_000),
     overallHigh: z.number().int().min(0).max(1_000),
     overallEstimate: z.number().int().min(0).max(1_000),
@@ -2277,6 +2295,7 @@ export const recruitingProspectViewSchema = z
       .object({
         annualCents: z.number().int().nonnegative(),
         role: recruitingOfferTermsInputSchema.shape.expectedRole,
+        courtRole: courtRoleSchema.optional(),
         low: z.number().int().min(0).max(40),
         high: z.number().int().min(0).max(40),
         guaranteedSeason: z.number().int().positive().optional(),
