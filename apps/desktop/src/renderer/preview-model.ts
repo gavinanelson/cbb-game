@@ -708,7 +708,7 @@ export function previewReducer(
         route: "program-detail",
         programDetailProgramId: action.programId,
         programTrail: [],
-        programTab: action.tab ?? "Summary",
+        programTab: action.tab ?? "Feed",
         programDetailReturnRoute: action.returnRoute
       };
     case "program-tab":
@@ -718,7 +718,7 @@ export function previewReducer(
         ? {
             ...state,
             programDetailProgramId: action.programId,
-            programTab: "Summary",
+            programTab: "Feed",
             programTrail: [
               ...(state.programTrail ?? []),
               state.programDetailProgramId

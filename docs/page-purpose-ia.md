@@ -210,7 +210,7 @@ SETTINGS                      /settings
 - **Game recap:** `/games/:gameId/{summary,box-score,play-by-play,impact}`.
 - **Player:** `/players/:playerId/{overview,stats,game-log,ratings,history}`.
 - **Prospect:** `/prospects/:prospectId/{overview,scouting,recruitment,visits}`.
-- **Program:** `/programs/:programId/{summary,roster,schedule,coaches,school,history}`.
+- **Program:** `/programs/:programId/{feed,schedule,plays,players,school,coaches,history}`.
 - **Coach:** `/coaches/:coachId/{overview,skills,contract,career}`.
 - **New Dynasty:** onboarding only; it yields into Home after creation and
   control selection.
@@ -790,15 +790,19 @@ The staff chooses substitutions during play. Live Coach allows manual changes.
 
 | Control | Result |
 | --- | --- |
-| Home opponent, League team name or mark, Programs school | Open that school’s Summary. Read-only scouting never switches control. |
+| Home opponent, League team name or mark, Programs school | Open that school’s Feed. Read-only scouting never switches control. |
 | Search programs, Conference, Sort by | Match school, location, conference or arena. Combine with conference and sort by school, media rank or wins. Clear filters or Show all programs resets search and conference. |
-| Roster in the directory, Full roster on Summary | Open that team's roster with the projected five first. |
-| Summary, Roster, Schedule, Coaches, School, History | Stay with the same program. Show its rates and projected starters, players, games, head coach, arena and facilities, or current and archived seasons. |
+| Roster in the directory, Full roster on Feed | Open that team's roster with the projected five first. |
+| Feed, Schedule, Plays, Players | Stay with the same program. See scoring ranks, recent margins, starters and games. Open play logs from detailed games and browse the roster. |
+| View bio, School, Coaches, History, Team feed | Review the arena and facilities, head coach and archived records or return to the feed. The season shortcut opens History. |
+| Compare, comparison school, Close comparison | Compare season scoring and record to another program. |
+| Splits, Hide splits | Show home, away and neutral records and average margins. |
+| Play log game, Earlier plays, Later plays | Open a saved log or move through it by 100 plays.  |
 | All, Guards, Wings, Bigs | Filter primary positions. Shooting guards appear with guards and wings. |
 | OVR, PPG, RPG, APG, MPG | Sort descending, then reverse. Missing statistics stay last. Show lineup restores the rotation order. |
 | Player name or portrait | Open the exact profile with skills, position ratings and any recorded production. Close returns to the same roster and sort. No development or rotation changes. |
 | Head coach | Open the school’s Coaches page with the coach's preferred systems and abilities. |
-| Schedule opponent, final | Open that opponent’s Summary or the exact recorded box score. Simulated scores without detailed game data are labeled Score only. They contribute to the team record and do not contribute to player averages. |
+| Schedule opponent, final | Open that opponent’s Feed or the exact recorded box score. Simulated scores without detailed game data are labeled Score only. They contribute to the team record and do not contribute to player averages. |
 | Back, Android Back | Close the player, retrace opponent schedules, then return to the source. The directory, standings and rankings retain filters and scroll within the session. |
 | Retry | Request the selected school’s data again after a failed read. |
 

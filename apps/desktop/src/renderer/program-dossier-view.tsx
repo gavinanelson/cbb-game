@@ -1,3 +1,4 @@
+import { Feed, Plays, ordinal, seasonLabel, streak } from "./program-feed.js";
 import { CharacterAvatar } from "./identity-system.js";
 import { RatingBadge } from "./data-grammar.js";
 import {
@@ -13,6 +14,7 @@ import "./program-dossier-view.css";
 
 export interface ProgramDossierViewProps {
   seasonSummary?: LeagueSnapshotView["summary"] | undefined;
+  programs?: readonly ProgramView[];
   tab?: ProgramTab | undefined;
   onTab?: ((tab: ProgramTab) => void) | undefined;
   onOpponent?: (id: string) => void;
@@ -121,7 +123,8 @@ export function ProgramDossierView({
   onViewSchedule,
   program,
   sourceLabel = "Programs",
-  tab = "Summary",
+  programs = [],
+  tab = "Feed",
   onTab,
   onOpponent,
   onFinal
@@ -139,13 +142,17 @@ export function ProgramDossierView({
         (a, b) => a.day - b.day
       )
     : [];
-  const summary = tab === "Summary";
+  const summary = tab === "Feed";
+  const bio = tab === "School" || tab === "Coaches" || tab === "History";
+  const run = streak(schedule?.recentGames ?? []);
+  const ranks = roster?.scouting?.marginRanks;
+  const needsGames = summary || tab === "Schedule" || tab === "Plays";
   const failed =
-    tab === "Schedule"
-      ? schedule === null
-      : roster === null || ((summary || tab === "Roster") && stats === null);
+    (needsGames && schedule === null) ||
+    roster === null ||
+    ((summary || tab === "Players") && stats === null);
   const loading =
-    tab === "Schedule" ? schedule === undefined : roster === undefined;
+    (needsGames && schedule === undefined) || roster === undefined;
   const season = seasonSummary?.seasonYear;
   return (
     <article
@@ -160,7 +167,18 @@ export function ProgramDossierView({
         <button type="button" onClick={onBack}>
           ← Back to {sourceLabel}
         </button>
-        <span>{season ?? "Current"} season</span>
+        {onTab && season ? (
+          <button
+            type="button"
+            className="scout-season"
+            aria-label="Season history"
+            onClick={() => onTab("History")}
+          >
+            {seasonLabel(season)} ▾
+          </button>
+        ) : (
+          <span>{season ?? "Current"} season</span>
+        )}
       </nav>
       <header
         className={"scout-team" + (controlled ? " is-user-affiliated" : "")}
@@ -172,16 +190,23 @@ export function ProgramDossierView({
           className="scout-mark"
         />
         <div>
-          <span>
-            {s.conferenceName}
-            {controlled ? " · Your team" : ""}
-          </span>
           <h1 id="program-dossier-title">{program.displayName}</h1>
           <p>
-            {record(s.wins, s.losses)} overall ·{" "}
-            {record(s.conferenceWins, s.conferenceLosses)} conf.
-            {s.mediaRank ? " · #" + s.mediaRank + " media" : ""}
+            {record(s.wins, s.losses)}
+            {run && " · " + run} ·{" "}
+            {s.games && s.conferenceSeed ? ordinal(s.conferenceSeed) + " " : ""}
+            {s.conferenceName}
+            {controlled ? " · Your team" : ""}
           </p>
+          {onTab && (
+            <button
+              type="button"
+              className="scout-bio"
+              onClick={() => onTab(bio ? "Feed" : "School")}
+            >
+              {bio ? "Team feed" : "View bio"} ›
+            </button>
+          )}
         </div>
         {onViewSchedule && (
           <button type="button" onClick={onViewSchedule}>
@@ -190,23 +215,37 @@ export function ProgramDossierView({
         )}
       </header>
       {onTab && (
-        <nav className="scout-tabs" aria-label="Program pages">
-          {programTabs.map((t) => (
-            <button
-              key={t}
-              type="button"
-              aria-current={tab === t ? "page" : undefined}
-              onClick={() => onTab(t)}
-            >
-              {t}
-            </button>
-          ))}
-        </nav>
+        <>
+          <dl
+            className="scout-ranks"
+            aria-label="National rank by average scoring margin"
+          >
+            {["7-day", "30-day", "Season"].map((label, index) => (
+              <div key={label}>
+                <dd>{ordinal(ranks?.[index])}</dd>
+                <dt>{label}</dt>
+              </div>
+            ))}
+          </dl>
+          <p className="scout-rank-note">National rank by scoring margin</p>
+          <nav className="scout-tabs" aria-label="Program pages">
+            {(bio ? programTabs.slice(4) : programTabs.slice(0, 4)).map((t) => (
+              <button
+                key={t}
+                type="button"
+                aria-current={tab === t ? "page" : undefined}
+                onClick={() => onTab(t)}
+              >
+                {t}
+              </button>
+            ))}
+          </nav>
+        </>
       )}
       {failed && (
         <p role="alert">
           Couldn’t load{" "}
-          {tab === "Schedule"
+          {schedule === null && needsGames
             ? "schedule"
             : roster === null
               ? "program details"
@@ -218,89 +257,113 @@ export function ProgramDossierView({
         </p>
       )}
       {onTab && loading && <p role="status">Loading {tab.toLowerCase()}…</p>}
+      {tab === "Plays" && schedule && roster?.scouting && (
+        <Plays schedule={schedule} ids={roster.scouting.boxScoreIds} />
+      )}
       {summary && (
         <div className="scout-summary">
-          <section>
-            <h2>Season at a glance</h2>
-            {s.games === undefined ? (
-              <p>
-                No current standings row — no record or scoring rate has been
-                inferred.
-              </p>
-            ) : (
-              <>
-                <p>
-                  {s.conferenceSeed &&
-                    "#" + s.conferenceSeed + " in " + s.conferenceName + " · "}
-                  {s.games} games
-                </p>
-                <dl className="scout-rates">
-                  {[
-                    ["Scored", decimal(s.offense)],
-                    ["Allowed", decimal(s.defense)],
-                    ["Margin", decimal(s.margin, true)]
-                  ].map(([label, value]) => (
-                    <div key={label}>
-                      <dt>{label} / G</dt>
-                      <dd>{value}</dd>
-                    </div>
-                  ))}
-                </dl>
-              </>
-            )}
-            <dl className="scout-facts">
-              <div>
-                <dt>Media poll</dt>
-                <dd>{rank(s.mediaRank)}</dd>
-              </div>
-              <div>
-                <dt>Coaches poll</dt>
-                <dd>{rank(s.coachesRank)}</dd>
-              </div>
-              <div>
-                <dt>Analytics</dt>
-                <dd>{rank(s.analyticsRank)}</dd>
-              </div>
-              <div>
-                <dt>Tournament résumé</dt>
-                <dd>{rank(s.resumeRank)}</dd>
-              </div>
-              {coach && (
-                <div>
-                  <dt>Head coach</dt>
-                  <dd>
-                    <button type="button" onClick={() => onTab?.("Coaches")}>
-                      {coach.name}
-                    </button>
-                  </dd>
-                </div>
-              )}
-              <div>
-                <dt>Home court</dt>
-                <dd>
-                  {program.arenaName} ·{" "}
-                  {program.arenaCapacity.toLocaleString("en-US")}
-                </dd>
-              </div>
-            </dl>
-          </section>
-          {roster && (
-            <ScoutingRoster
-              summary
-              roster={roster}
+          {onTab && onOpponent && onFinal && (
+            <Feed
+              program={program}
+              programs={programs}
+              league={league}
               stats={stats ?? undefined}
               schedule={schedule ?? undefined}
-              onRoster={() => onTab?.("Roster")}
+              roster={roster ?? undefined}
+              activeProgramId={activeProgramId}
+              onOpponent={onOpponent}
+              onFinal={onFinal}
             />
           )}
+          <div>
+            {roster && (
+              <ScoutingRoster
+                summary
+                roster={roster}
+                stats={stats ?? undefined}
+                schedule={schedule ?? undefined}
+                onRoster={() => onTab?.("Players")}
+              />
+            )}
+            <section className="scout-overview">
+              <h2>Season at a glance</h2>
+              {s.games === undefined ? (
+                <p>
+                  No current standings row — no record or scoring rate has been
+                  inferred.
+                </p>
+              ) : (
+                <>
+                  <p>
+                    {s.conferenceSeed &&
+                      "#" +
+                        s.conferenceSeed +
+                        " in " +
+                        s.conferenceName +
+                        " · "}
+                    {s.games} games
+                  </p>
+                  {!onTab && (
+                    <dl className="scout-rates">
+                      {[
+                        ["Scored", decimal(s.offense)],
+                        ["Allowed", decimal(s.defense)],
+                        ["Margin", decimal(s.margin, true)]
+                      ].map(([label, value]) => (
+                        <div key={label}>
+                          <dt>{label} / G</dt>
+                          <dd>{value}</dd>
+                        </div>
+                      ))}
+                    </dl>
+                  )}
+                </>
+              )}
+              <dl className="scout-facts">
+                <div>
+                  <dt>Media poll</dt>
+                  <dd>{rank(s.mediaRank)}</dd>
+                </div>
+                <div>
+                  <dt>Coaches poll</dt>
+                  <dd>{rank(s.coachesRank)}</dd>
+                </div>
+                <div>
+                  <dt>Analytics</dt>
+                  <dd>{rank(s.analyticsRank)}</dd>
+                </div>
+                <div>
+                  <dt>Tournament résumé</dt>
+                  <dd>{rank(s.resumeRank)}</dd>
+                </div>
+                {coach && (
+                  <div>
+                    <dt>Head coach</dt>
+                    <dd>
+                      <button type="button" onClick={() => onTab?.("Coaches")}>
+                        {coach.name}
+                      </button>
+                    </dd>
+                  </div>
+                )}
+                <div>
+                  <dt>Home court</dt>
+                  <dd>
+                    {program.arenaName} ·{" "}
+                    {program.arenaCapacity.toLocaleString("en-US")}
+                  </dd>
+                </div>
+              </dl>
+            </section>
+          </div>
         </div>
       )}
-      {tab === "Roster" && roster && (
+      {tab === "Players" && roster && (
         <ScoutingRoster
           roster={roster}
           stats={stats ?? undefined}
           schedule={schedule ?? undefined}
-          onRoster={() => onTab?.("Roster")}
+          onRoster={() => onTab?.("Players")}
         />
       )}
       {tab === "Schedule" && schedule && (

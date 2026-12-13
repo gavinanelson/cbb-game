@@ -266,3 +266,196 @@
     z-index: 1;
   }
 }
+
+/* The program header and all four feed destinations share one baseline. */
+.ia-shell .program-dossier .scout-season {
+  color: var(--dynasty-film-room);
+  background: var(--dynasty-info);
+  font-weight: 700;
+  padding-inline: 16px;
+  text-align: center;
+  border-radius: 22px;
+}
+.ia-shell .scout-team .scout-mark {
+  width: clamp(62px, 16cqi, 84px);
+}
+.ia-shell .program-dossier .scout-bio {
+  font-weight: 650;
+  font-size: 14px;
+}
+.scout-team {
+  padding-bottom: 4px;
+}
+.scout-ranks {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  text-align: center;
+  padding: 8px 0;
+  border: 1px solid var(--dynasty-rule-soft);
+  border-radius: var(--dynasty-radius-panel);
+}
+.scout-ranks div + div {
+  border-inline-start: 1px solid var(--dynasty-rule-soft);
+}
+.scout-ranks dd {
+  font-size: 20px;
+  font-weight: 700;
+}
+.ia-shell .program-dossier .scout-ranks dt {
+  color: var(--dynasty-info);
+  font-size: 11px;
+  text-transform: uppercase;
+  font-weight: 650;
+}
+.ia-shell .program-dossier .scout-rank-note {
+  font-size: 12px;
+  text-align: center;
+  margin: 4px 0 8px;
+}
+.ia-shell .program-dossier .scout-tabs {
+  display: flex;
+  gap: 0;
+  margin-bottom: 8px;
+}
+.ia-shell .program-dossier .scout-tabs button {
+  flex: 1;
+  min-width: 0;
+  border-radius: 0;
+  padding: 0 2px;
+  font-size: clamp(13px, 4cqi, 16px);
+  font-weight: 650;
+}
+.ia-shell .program-dossier .scout-tabs button[aria-current] {
+  background: none;
+  border-bottom: 2px solid var(--dynasty-info);
+}
+.scout-overview {
+  margin-top: 20px;
+}
+.ia-shell .team-feed :is(.scout-section-title h2, h3, .feed-margins h2) {
+  color: var(--dynasty-chalk-muted);
+  font-size: 16px;
+}
+.team-feed h3 {
+  text-align: center;
+  margin: 12px 0 4px;
+}
+.feed-line {
+  display: flex;
+  text-align: center;
+  justify-content: space-evenly;
+  gap: 4px;
+}
+.feed-line div {
+  min-width: 0;
+  flex: 1;
+}
+.ia-shell .program-dossier .feed-line dt {
+  font-size: 12px;
+}
+.feed-line dd {
+  font-size: clamp(16px, 4.5cqi, 20px);
+  font-weight: 700;
+}
+.feed-line dd + dd {
+  font-size: 13px;
+  color: var(--dynasty-info);
+}
+.ia-shell .program-dossier .team-feed p {
+  font-size: 12px;
+  text-align: center;
+  margin-block: 8px;
+}
+.ia-shell .program-dossier .team-feed .feed-splits {
+  display: block;
+  border-radius: 22px;
+  width: 100%;
+  margin: 14px 0;
+  text-align: center;
+  background: var(--dynasty-info);
+  color: var(--dynasty-film-room);
+  font-weight: 700;
+}
+.team-feed select {
+  width: 100%;
+  max-width: 100%;
+  min-height: 44px;
+  margin: 8px 0;
+  font: inherit;
+  color: inherit;
+  background: var(--surface-secondary);
+  border: 1px solid var(--dynasty-rule-soft);
+  border-radius: var(--dynasty-radius-control);
+}
+.feed-bars {
+  display: grid;
+  grid-template-columns: repeat(9, minmax(0, 1fr));
+  gap: 4px;
+  text-align: center;
+  margin-top: 12px;
+}
+.feed-bars strong,
+.ia-shell .program-dossier .feed-bars small {
+  display: block;
+  font-size: clamp(10px, 3cqi, 12px);
+  color: var(--dynasty-chalk-muted);
+}
+.feed-bar {
+  position: relative;
+  height: 128px;
+  margin-bottom: 6px;
+}
+.feed-bar b,
+.feed-bar i {
+  position: absolute;
+  left: 0;
+  width: 100%;
+}
+.feed-bar b {
+  font-size: 12px;
+}
+.feed-bar i {
+  background: var(--dynasty-info);
+  border-radius: 4px;
+}
+.feed-margins {
+  border-block: 1px solid var(--dynasty-rule-soft);
+  margin-block: 12px;
+  padding-block: 12px;
+}
+.feed-result,
+.feed-play {
+  display: grid;
+  align-items: center;
+  gap: 8px;
+  border-bottom: 1px solid var(--dynasty-rule-soft);
+  padding: 8px 0;
+  font-size: 14px;
+}
+.feed-result {
+  grid-template-columns: 1fr auto minmax(66px, auto);
+  text-align: center;
+}
+.feed-result .team-mark {
+  width: 36px;
+  height: 36px;
+  flex: none;
+  justify-self: center;
+}
+.ia-shell .program-dossier .feed-result button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  text-align: left;
+  font-weight: 600;
+}
+.ia-shell .program-dossier .feed-result small {
+  display: block;
+  font-size: 12px;
+}
+.feed-play {
+  grid-template-columns: 80px 1fr;
+}
+.feed-play span {
+  color: var(--dynasty-chalk-muted);
+}

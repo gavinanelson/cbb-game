@@ -191,7 +191,7 @@ const eventTermLabels: Readonly<Record<string, string>> = {
   Rim: "rim"
 };
 
-function formatGameEventDescription(
+export function formatGameEventDescription(
   description: string,
   game: GameAnalyticsView["game"] | undefined,
   playerNames: ReadonlyMap<string, string>

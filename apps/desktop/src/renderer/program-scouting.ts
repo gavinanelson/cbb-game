@@ -16,9 +16,10 @@ import {
 } from "./rotation-plan.js";
 
 export const programTabs = [
-  "Summary",
-  "Roster",
+  "Feed",
   "Schedule",
+  "Plays",
+  "Players",
   "Coaches",
   "School",
   "History"

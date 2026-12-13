@@ -23,8 +23,12 @@ basketball orange.
 
 To scout your next opponent, tap its name on Home. For any other school,
 open **Menu → Programs**. Search by school, city, conference or arena, then
-tap a school or go straight to **Roster**. The program pages show projected
-starters, schedules, coaching preferences, facilities and past seasons.
+tap a school or go straight to **Roster**. **Feed** shows the team's streak,
+recent scoring margins and projected starters. The three ranks use average
+scoring margin over seven days, 30 days and the regular season. Tap
+**Compare** for a second school or **Splits** for home and road results.
+**Players** opens the roster. **View bio** opens the school, coaching staff
+and past seasons. **Plays** lists events for games with a saved play log.
 Tap a player to see ratings. Player averages cover games with saved box
 scores. **Score only** means the game counts in the team record but has no
 player box score. Back returns to the same list. Scouting never switches teams.

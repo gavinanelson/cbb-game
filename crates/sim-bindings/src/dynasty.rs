@@ -837,6 +837,7 @@ fn execute(
                 roster.scouting = Some(serde_json::json!({
                     "coach": coach, "seasons": seasons,
                     "boxScoreIds": store.load_detailed_game_ids(None)?,
+                    "marginRanks": [Some(7), Some(30), None].map(|days| margin_rank(&season, id, days)),
                     "school": school.map(|s| serde_json::json!({
                         "prestige": s.reputation.historical_prestige,
                         "facilities": s.facilities.values().map(|f| serde_json::json!({
@@ -3159,6 +3160,37 @@ fn build_bracket_view(
     value
 }
 
+/// National average scoring margin among teams with a final in the window.
+/// Compare fractions directly so teams tied on margin receive the same rank.
+fn margin_rank(season: &SeasonSnapshot, id: &ProgramId, days: Option<u16>) -> Option<usize> {
+    let mut records = BTreeMap::new();
+    for game in &season.schedule.games {
+        if game.status != GameStatus::Final
+            || game.day > season.current_day
+            || days.is_some_and(|length| season.current_day - game.day >= length)
+        {
+            continue;
+        }
+        let Some(score) = &game.result else { continue };
+        let margin = i64::from(score.home_score) - i64::from(score.away_score);
+        for (team, diff) in [
+            (&game.home_program_id, margin),
+            (&game.away_program_id, -margin),
+        ] {
+            let entry = records.entry(team).or_insert((0_i64, 0_i64));
+            entry.0 += diff;
+            entry.1 += 1;
+        }
+    }
+    let &(total, games) = records.get(id)?;
+    Some(
+        1 + records
+            .values()
+            .filter(|&&(points, count)| points * games > total * count)
+            .count(),
+    )
+}
+
 fn scouting_season(archive: &SeasonArchive, id: &ProgramId) -> Option<serde_json::Value> {
     let record = archive.aggregates.iter().find(|r| &r.program_id == id)?;
     let field = &archive.national_bracket;
@@ -4289,6 +4321,10 @@ mod tests {
             created["summary"]["authoritativeDigest"]
         );
         assert!(team["scouting"]["coach"]["name"].is_string());
+        assert_eq!(
+            team["scouting"]["marginRanks"],
+            serde_json::json!([null, null, null])
+        );
         assert!(
             team["scouting"]["boxScoreIds"]
                 .as_array()

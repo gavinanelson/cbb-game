@@ -5044,10 +5044,7 @@ export function App({
     state.route === "program-detail" ||
     (state.route === "live-game" && gameSourceRoute === "program-detail");
   const leagueSource = scouting ? state.programDetailReturnRoute : state.route;
-  function openSchool(
-    programId: string,
-    tab: "Summary" | "Roster" = "Summary"
-  ) {
+  function openSchool(programId: string, tab: "Feed" | "Players" = "Feed") {
     leagueScroll.current = workboardRef.current?.scrollTop ?? 0;
     dispatch({
       type: "open-program-detail",
@@ -8693,7 +8690,7 @@ export function App({
                       activeProgramId={activeProgram?.id}
                       onSelectProgram={openSchool}
                       league={dynastyRuntime.league}
-                      onRoster={(id) => openSchool(id, "Roster")}
+                      onRoster={(id) => openSchool(id, "Players")}
                       programs={dynastyRuntime.programs}
                     />
                   ) : (
@@ -8727,6 +8724,7 @@ export function App({
                 ) : (
                   <ProgramDossierView
                     key={programDetailProgram.id}
+                    programs={dynastyRuntime.programs}
                     seasonSummary={dynastyRuntime.summary}
                     tab={state.programTab}
                     onTab={

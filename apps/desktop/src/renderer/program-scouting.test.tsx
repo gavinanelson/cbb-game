@@ -1,3 +1,4 @@
+import { ordinal, recentMargins, streak } from "./program-feed.js";
 import { describe, it, expect } from "vitest";
 import type { ProgramRosterView } from "@cbb/contracts";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -29,6 +30,27 @@ const roster = {
   }))
 } as unknown as ProgramRosterView;
 describe("scouting a league opponent", () => {
+  it("orders differentials by game day and computes the current streak without future games", () => {
+    const games = [
+      { day: 3, teamScore: 82, opponentScore: 80 },
+      { day: 5 },
+      { day: 1, teamScore: 64, opponentScore: 72 },
+      { day: 2, teamScore: 70, opponentScore: 60 }
+    ] as Parameters<typeof streak>[0];
+    expect(recentMargins(games).map((row) => row.diff)).toEqual([-8, 10, 2]);
+    expect(streak(games)).toBe("W2");
+    expect(streak([])).toBe("");
+    expect([1, 2, 3, 11, 12, 13, 21, null].map(ordinal)).toEqual([
+      "1st",
+      "2nd",
+      "3rd",
+      "11th",
+      "12th",
+      "13th",
+      "21st",
+      "—"
+    ]);
+  });
   it("shows the saved starters and keeps missing stats out of both sort directions", () => {
     const line = {
       program: { programId: roster.program.id },
@@ -66,7 +88,7 @@ describe("scouting a league opponent", () => {
         .slice(0, 3)
     ).toEqual([0, 8, undefined]);
   });
-  it("renders all six pages and a read-only roster with exact player identities", () => {
+  it("renders the four team tabs and a read-only roster with exact player identities", () => {
     const html = renderToStaticMarkup(
       <ProgramDossierView
         program={roster.program}
@@ -74,7 +96,7 @@ describe("scouting a league opponent", () => {
         onBack={() => {}}
       />
     );
-    for (const tab of programTabs)
+    for (const tab of programTabs.slice(0, 4))
       expect(html).toContain(">" + tab + "</button>");
     const rosterHtml = renderToStaticMarkup(
       <ScoutingRoster
@@ -92,13 +114,13 @@ describe("scouting a league opponent", () => {
       type: "open-program-detail",
       programId: "a",
       returnRoute: "programs",
-      tab: "Roster"
+      tab: "Players"
     });
-    expect(state.programTab).toBe("Roster");
+    expect(state.programTab).toBe("Players");
     for (const programId of ["b", "c"]) {
       state = previewReducer(state, { type: "program-tab", tab: "Schedule" });
       state = previewReducer(state, { type: "scout-opponent", programId });
-      expect(state.programTab).toBe("Summary");
+      expect(state.programTab).toBe("Feed");
     }
     for (const id of ["b", "a"]) {
       state = previewReducer(state, { type: "close-program-detail" });

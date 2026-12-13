@@ -1623,6 +1623,7 @@ const scoutingRating = z.number().int().min(25).max(99);
 const programScoutingSchema = z
   .object({
     boxScoreIds: z.array(boundaryIdSchema).max(32768),
+    marginRanks: z.array(z.number().int().min(1).max(512).nullable()).length(3),
     coach: z
       .object({
         id: boundaryIdSchema,
