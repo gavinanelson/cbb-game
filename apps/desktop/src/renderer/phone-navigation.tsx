@@ -43,8 +43,12 @@ export function PhoneFilters({
   );
 }
 
-// Android dispatches the same back action as the toolbar. Modal dismissal
-// comes first so a swipe never navigates away from the underlying screen.
+// Android uses the same cancelable event. A handler consumes exactly one
+// step by preventing the default, leaving the caller to handle the root.
+function requestBack() {
+  return !window.dispatchEvent(new Event("dynasty-back", { cancelable: true }));
+}
+
 export function usePhoneBack(
   route: RouteId,
   navigate: (route: RouteId) => void
@@ -87,20 +91,21 @@ export function usePhoneBack(
         );
         return;
       }
-      const cancelGroup = document.querySelector<HTMLButtonElement>(
-        ".rp-editor button[type=button]"
-      );
-      if (cancelGroup) {
+      // Rotation keeps the group form mounted across tabs. Back must never
+      // click Cancel in a hidden tab or discard its unfinished draft.
+      const detail =
+        document.querySelector<HTMLButtonElement>(
+          '[data-prospect-back], .rp-identity[aria-expanded="true"]:not([hidden] *)'
+        ) ??
+        document.querySelector<HTMLButtonElement>(
+          '.rp-starter-toggle[aria-expanded="true"]'
+        ) ??
+        document.querySelector<HTMLButtonElement>(
+          "[data-return-to-group], .rp-editor button[type=button]:not([hidden] *)"
+        );
+      if (detail) {
         event.preventDefault();
-        cancelGroup.click();
-        return;
-      }
-      const prospect = document.querySelector<HTMLButtonElement>(
-        "[data-prospect-back]"
-      );
-      if (prospect) {
-        event.preventDefault();
-        prospect.click();
+        detail.click();
         return;
       }
       const box = document.querySelector<HTMLButtonElement>(
@@ -155,12 +160,12 @@ function openMenu(menu: HTMLDialogElement | null) {
   menu.scrollTop = 0;
 }
 
-function useMenuSwipe(
+function useBackSwipe(
   active: RouteId,
   dialog: React.RefObject<HTMLDialogElement | null>
 ) {
   useLayoutEffect(() => {
-    let start: Touch | undefined;
+    let start: { touch: Touch; overlay: Element | null } | undefined;
     const modal = 'dialog[open], [role="dialog"], [role="alertdialog"]';
     function begin(event: TouchEvent) {
       start = undefined;
@@ -170,8 +175,7 @@ function useMenuSwipe(
         !(target instanceof Element) ||
         target.closest(
           'input, textarea, select, [contenteditable], [role="slider"], .rp-minute-bar, .touch-court'
-        ) ||
-        document.querySelector(modal)
+        )
       )
         return;
 
@@ -180,24 +184,25 @@ function useMenuSwipe(
       for (let el: Element | null = target; el; el = el.parentElement) {
         if (el.scrollLeft > 0) return;
       }
-      start = event.touches[0];
+      const touch = event.touches[0];
+      if (touch) start = { touch, overlay: document.querySelector(modal) };
     }
     function cancel() {
       start = undefined;
     }
     function finish(event: TouchEvent) {
-      const from = start;
+      const gesture = start;
       cancel();
+      if (!gesture) return;
+      const { touch: from, overlay } = gesture;
       const to = event.changedTouches[0];
-      if (!from || !to || from.identifier !== to.identifier) return;
+      if (!to || from.identifier !== to.identifier) return;
       const dx = to.clientX - from.clientX;
       const dy = Math.abs(to.clientY - from.clientY);
-      if (
-        dx >= window.innerWidth / 2 &&
-        dx >= 2 * dy &&
-        !document.querySelector(modal)
-      )
-        openMenu(dialog.current);
+      if (dx < window.innerWidth / 2 || dx < 2 * dy) return;
+      // A dialog that closed during the drag already used this gesture.
+      if (document.querySelector(modal) !== overlay) return;
+      if (!requestBack() && !overlay) openMenu(dialog.current);
     }
     // Passive touch events let the WebView scroll normally, even when
     // it cancels pointer events as soon as a pan begins.
@@ -230,8 +235,8 @@ export function PhoneNavigation({
   season: string;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
-  useMenuSwipe(active, dialog);
   const notes = useRef<HTMLDialogElement>(null);
+  useBackSwipe(active, dialog);
   const host = window.CbbAndroid;
   const [version] = useState(() => host?.installedVersion());
   const home = active === "week-dashboard";
@@ -254,15 +259,7 @@ export function PhoneNavigation({
   return (
     <header className="phone-header">
       {!home && (
-        <button
-          type="button"
-          aria-label="Back"
-          onClick={() =>
-            window.dispatchEvent(
-              new Event("dynasty-back", { cancelable: true })
-            )
-          }
-        >
+        <button type="button" aria-label="Back" onClick={requestBack}>
           <svg
             width="24"
             height="24"
