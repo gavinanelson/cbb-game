@@ -6483,3 +6483,26 @@ IN_REVIEW, signed ARM64 SHA-256
   closed. Development preflight only. Next verify the integrated package
   independently, including physical touch, high zoom and all game modes.
   No new acceptance manifest or change to the open game-loop P0.
+
+### 2026-12-13 · Rotation and recruiting integration (SYS-ROT, PAGE-003A)
+
+- IN_REVIEW. Integrated af583e6 (#10) at a59c4da. Preserved both work
+  histories. Android 0.12.1 (14) supersedes rotation 0.10.1 (12) and
+  recruiting 0.12.0 (13). Signed ARM64 APK SHA-256
+  `3cdbe043f5b7e7835fc7b6e510c5d10812d1698f19d0a2a8d7e4e1ce3bc3cc52`.
+- Installed over build 12 on the offline Android 15 emulator at 390×812.
+  Retained the Day 160 Pine Grove final (51–60). Dragged Ari from 35 to
+  33, saw Caleb go from 25 to 27, saved and cold-started. Both targets,
+  200 minutes and all three groups persisted. Auto-set kept the groups
+  and Undo restored 33/27. Opened Recruiting with 36 prospects. No crash
+  log entries. See `output/rotation/recur-{home,drag2,reopen,groups,auto,undo,board}-small.png`.
+- Queued Android build, 568 Vitest and 132 Node checks, formatting,
+  lint (warnings) and typechecks passed. See `output/rotation/recruit-merge-build.log`.
+- Rebuilt the Mac native module and Electron entry points. Instant finished
+  60–54 with one recorded final, the saved plan in the game input and
+  200 player-minutes on reload. No console, page or network errors. See
+  `output/rotation/run-instant-lcVCgD/{report,verified}.json`. Reviewed the
+  1680 rotation fixture. Processes and ports closed. Development preflight
+  only. Next check CI and independently verify the integrated package,
+  including physical touch, high zoom and all modes. No new acceptance
+  manifest or change to the open game-loop P0.
