@@ -282,8 +282,8 @@ controller and independent acceptance checks above remain outstanding.
   concurrent gameplay checkout. Their diagnostic handoffs and ownership
   are unchanged. No historical package or acceptance runs exist here.
 - REAL-01 (root, IN_PROGRESS) owns data, creation, rosters and integration.
-  REAL-02 (schedule, IN_PROGRESS) owns regular-season fixtures and validation.
-  REAL-03 (postseason, IN_PROGRESS) owns postseason brackets and selection.
+  REAL-02 (schedule, IN_REVIEW) owns regular-season fixtures and validation.
+  REAL-03 (postseason, IN_REVIEW) owns postseason brackets and selection.
   Reproduce with a new 2026–27 dynasty, select Auburn, inspect roster, SEC
   and schedule, reopen from SQLite and exercise tournament progression.
   Independent review pending. Preserve fictional saves and test fixtures.
@@ -308,6 +308,13 @@ controller and independent acceptance checks above remain outstanding.
   Auburn dates. Review found the Advance path skipped to day 364 and winless
   rankings sorted by ID. Next verify the new checkpoint, journal reload and
   published preseason polls on the integrated build.
+- REAL-01/02/03 independent recheck of `0570f8b` and weekly poll changes.
+  No writes, sessions, ports or acceptance runs. All 50 opening poll positions
+  and vote totals matched the source. The 397 unique logos, SHA-256 digests,
+  school names and IDs, and league keys matched across source and dist. The
+  day-287 SQL handoff and pending dashboard were confirmed in source. A stale
+  ready message still used the checkpoint day, now corrected to use the game
+  date. Next verify the integrated package and its reopened schedule.
 
 
 ### 2026-12-12 — GitHub and T3 setup

@@ -29,3 +29,10 @@
   display: flex;
   align-items: center;
 }
+
+.today-standings .team-mark {
+  width: 20px;
+  height: 20px;
+  margin-inline-end: 7px;
+  vertical-align: middle;
+}

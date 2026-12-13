@@ -1492,6 +1492,13 @@ export function WeekDashboardView({
                         className={owned ? "is-user-affiliated" : undefined}
                       >
                         <th scope="row">
+                          <ProgramMark
+                            decorative
+                            displayName={
+                              school?.displayName ?? program.displayName
+                            }
+                            programId={item.programId}
+                          />
                           {school?.shortName ?? program.shortName}{" "}
                           {owned && <small>Your team</small>}
                         </th>
@@ -4567,7 +4574,7 @@ export function App({
       setDynastyRuntime((current) => ({
         ...current,
         status: "ready",
-        summary: summaryResult.summary,
+        summary: dashboardResult.dashboard.summary,
         dashboard: dashboardResult.dashboard,
         message: "Dynasty ready. Loading the remaining workspaces…"
       }));
@@ -5358,7 +5365,7 @@ export function App({
       const stopMessage =
         result.stoppedFor === "scheduled-game" ||
         result.stoppedFor === "postseason-game"
-          ? `Day ${result.toDay} · Your next game is ready.`
+          ? `${result.dashboard.nextGame?.dateLabel ?? `Day ${result.dashboard.summary.day}`} · Your next game is ready.`
           : `Advanced to day ${result.toDay}; stopped for ${result.stoppedFor.replaceAll("-", " ")}.`;
       setCalendarAction({
         status: "idle",
@@ -6535,6 +6542,12 @@ export function App({
                   )}
                 </div>
                 <small>
+                  {seasonSummary && activeProgram && (
+                    <ConferenceMark
+                      conferenceId={activeProgram.conferenceId}
+                      name={activeProgram.conferenceName}
+                    />
+                  )}
                   {seasonSummary === undefined
                     ? "Choose a program"
                     : activeProgram?.conferenceName}

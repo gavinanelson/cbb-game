@@ -1046,7 +1046,7 @@ export const weekDashboardSchema = z
     conferenceLosses: z.number().int().nonnegative().max(100),
     rank: z.number().int().min(1).max(512).optional(),
     nextGame: scheduledGameViewSchema.optional(),
-    recentGames: z.array(scheduledGameViewSchema).max(40),
+    recentGames: z.array(scheduledGameViewSchema).max(64),
     upcomingGames: z.array(scheduledGameViewSchema).max(40),
     advanceBlockedByGameId: boundaryIdSchema.optional()
   })

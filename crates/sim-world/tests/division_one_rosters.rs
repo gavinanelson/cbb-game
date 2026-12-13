@@ -123,4 +123,12 @@ fn opening_polls_survive_calendar_advances_until_tipoff() {
     let advanced = sim_world::plan_season_advance(&world, &season, 160, |_| false).unwrap();
     assert_eq!(&advanced.season.rankings.polls, before);
     assert_eq!(advanced.season.rankings.as_of_day, 160);
+    let opener = season.schedule.games.iter().min_by_key(|g| g.day).unwrap();
+    let first = sim_world::plan_season_advance(&world, &season, opener.day, |_| false).unwrap();
+    let played =
+        sim_world::record_game_result(&first.season, &first.world, &opener.id, 81, 69).unwrap();
+    assert_eq!(&played.rankings.polls, before);
+    let monday =
+        sim_world::plan_season_advance(&first.world, &played, 168 - opener.day, |_| false).unwrap();
+    assert_ne!(monday.season.rankings.polls, *before);
 }

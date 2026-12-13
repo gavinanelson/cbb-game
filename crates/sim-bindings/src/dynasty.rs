@@ -3324,12 +3324,27 @@ fn saved_dashboard(
         && record.controlled_program_id == program_id.as_str()
     {
         let progress = progress_from_record(&record, save, season)?;
-        if let Some(pending) = progress
-            .pending_game
-            .as_ref()
-            .filter(|game| game.result.is_none())
-        {
-            project_tournament_game(&mut dashboard, save, season, program_id, pending)?;
+        if save.world.ruleset.id.as_str() == sim_world::DIVISION_ONE_RULESET {
+            for (kind, game) in progress.controlled_finals(save)? {
+                project_tournament_game(&mut dashboard, save, program_id, kind, &game)?;
+            }
+        }
+        if let Some(pending) = &progress.pending_game {
+            let mut game = pending.scheduled_game(&season.season_id);
+            if let Some(result) = &pending.result {
+                game.status = GameStatus::Final;
+                game.result = Some(sim_models::GameResult {
+                    home_score: result.home_score,
+                    away_score: result.away_score,
+                });
+            }
+            project_tournament_game(
+                &mut dashboard,
+                save,
+                program_id,
+                pending.tournament_kind,
+                &game,
+            )?;
         } else if progress.phase == crate::postseason_progress::PostseasonPhase::OffseasonReview
             && save.world.ruleset.id.as_str() == sim_world::DIVISION_ONE_RULESET
         {
@@ -3351,14 +3366,13 @@ fn saved_dashboard(
 fn project_tournament_game(
     dashboard: &mut WeekDashboard,
     save: &AuthoritativeSaveSnapshot,
-    season: &SeasonSnapshot,
     program_id: &ProgramId,
-    pending: &PendingPostseasonGame,
+    kind: PendingTournamentKind,
+    scheduled: &sim_models::ScheduledGame,
 ) -> Result<(), DynastyError> {
-    let scheduled = pending.scheduled_game(&season.season_id);
-    let mut game = build_game_view(save, &scheduled, program_id)?;
+    let mut game = build_game_view(save, scheduled, program_id)?;
     let division_one = save.world.ruleset.id.as_str() == sim_world::DIVISION_ONE_RULESET;
-    game.event_name = Some(match pending.tournament_kind {
+    game.event_name = Some(match kind {
         PendingTournamentKind::Conference => "Conference tournament",
         PendingTournamentKind::National if division_one => "March Madness",
         PendingTournamentKind::National => "National tournament",
@@ -3366,10 +3380,19 @@ fn project_tournament_game(
     });
     if division_one {
         dashboard.summary.day = game.day;
-        dashboard.summary.phase = match pending.tournament_kind {
+        dashboard.summary.phase = match kind {
             PendingTournamentKind::Conference => SeasonPhase::ConferenceTournament,
             _ => SeasonPhase::NationalPostseason,
         };
+    }
+    if let (Some(scored), Some(allowed)) = (game.team_score, game.opponent_score) {
+        if scored > allowed {
+            dashboard.wins += 1;
+        } else {
+            dashboard.losses += 1;
+        }
+        dashboard.recent_games.insert(0, game);
+        return Ok(());
     }
     dashboard.advance_blocked_by_game_id = Some(game.game_id.clone());
     dashboard.next_game = Some(game.clone());
@@ -3995,8 +4018,23 @@ mod tests {
                         super::load_dynasty_control(&store).unwrap(),
                     )
                     .unwrap();
-                    super::project_tournament_game(&mut dashboard, &save, &season, &id, game)
-                        .unwrap();
+                    for (kind, prior) in next.controlled_finals(&save).unwrap() {
+                        super::project_tournament_game(&mut dashboard, &save, &id, kind, &prior)
+                            .unwrap();
+                    }
+                    assert_eq!(
+                        dashboard.recent_games.len(),
+                        usize::from(dashboard.wins + dashboard.losses)
+                    );
+                    assert_eq!(dashboard.conference_wins + dashboard.conference_losses, 18);
+                    super::project_tournament_game(
+                        &mut dashboard,
+                        &save,
+                        &id,
+                        game.tournament_kind,
+                        &game.scheduled_game(&season.season_id),
+                    )
+                    .unwrap();
                     assert_eq!(dashboard.summary.day, game.day);
                     assert_eq!(dashboard.upcoming_games.len(), 1);
                     assert_eq!(
