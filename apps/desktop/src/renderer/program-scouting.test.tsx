@@ -98,6 +98,9 @@ describe("scouting a league opponent", () => {
     );
     for (const tab of programTabs.slice(0, 4))
       expect(html).toContain(">" + tab + "</button>");
+    expect(html).toContain('aria-current="page">Feed</button>');
+    expect(html).not.toContain("National rank by scoring margin");
+    expect(html).not.toContain("Quad 1");
     const rosterHtml = renderToStaticMarkup(
       <ScoutingRoster
         roster={roster}

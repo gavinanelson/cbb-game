@@ -19,7 +19,17 @@ describe("public schedule", () => {
       venue: "away"
     };
     load.mockReturnValue({
-      roster: { scouting: { boxScoreIds: ["detailed"] } },
+      roster: {
+        scouting: {
+          boxScoreIds: ["detailed"],
+          quadrants: [
+            [1, 0],
+            [0, 1],
+            [0, 0],
+            [0, 0]
+          ]
+        }
+      },
       schedule: {
         recentGames: [
           {
@@ -50,6 +60,10 @@ describe("public schedule", () => {
         onOpponent={vi.fn()}
       />
     );
+    expect(markup).toContain("<dt>Quad 1</dt><dd>1–0</dd>");
+    expect(markup).toContain("<dt>Quad 2</dt><dd>0–1</dd>");
+    expect(markup).toContain("<dt>Quad 3</dt><dd>0–0</dd>");
+    expect(markup).not.toContain("Quad 4");
     expect(markup).toContain(">W 81–70</button>");
     expect(markup).toContain("L 74–76<small>Score only</small>");
     expect(markup).not.toContain("L 74–76</button>");

@@ -82,23 +82,35 @@
 .scout-section-title > span {
   flex-shrink: 0;
 }
-.scout-tabs {
-  gap: 8px;
-  border-block: 1px solid var(--dynasty-rule-soft);
-  margin-bottom: 20px;
+.ia-shell .program-dossier .scout-tabs {
+  gap: 0;
+  margin-bottom: 8px;
 }
-.ia-shell .program-dossier :is(.scout-tabs, .scout-controls) button {
+.ia-shell .program-dossier .scout-tabs button {
+  flex: 1;
+  min-width: 0;
+  border-radius: 0;
+  padding: 0 2px;
+  text-align: center;
+  color: var(--dynasty-chalk-muted);
+  font-size: clamp(13px, 4cqi, 16px);
+  font-weight: 500;
+  text-decoration: none;
+}
+.ia-shell .program-dossier .scout-tabs button:hover {
+  color: var(--dynasty-chalk);
+}
+.ia-shell .program-dossier .scout-tabs button[aria-current] {
+  color: var(--dynasty-info);
+  font-weight: 750;
+}
+.ia-shell .program-dossier .scout-controls button {
   padding: 0 12px;
   text-align: center;
   color: var(--dynasty-chalk-muted);
   font-size: 15px;
 }
-.ia-shell
-  .program-dossier
-  :is(
-    .scout-tabs button[aria-current],
-    .scout-controls button[aria-pressed="true"]
-  ) {
+.ia-shell .program-dossier .scout-controls button[aria-pressed="true"] {
   font-weight: 700;
   color: var(--dynasty-info);
   background: color-mix(in srgb, var(--dynasty-info) 10%, transparent);
@@ -227,16 +239,11 @@
     grid-template-columns: 1fr;
     gap: 16px;
   }
-  .scout-tabs {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 0;
-  }
   .scout-controls {
     gap: 0;
     justify-content: space-between;
   }
-  .ia-shell .program-dossier :is(.scout-tabs, .scout-controls) button {
+  .ia-shell .program-dossier .scout-controls button {
     padding: 0 6px;
     font-size: 14px;
   }
@@ -297,44 +304,20 @@
 .scout-team {
   padding-bottom: 4px;
 }
-.scout-ranks {
+.scout-quadrants {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
+  padding: 6px 0 12px;
   text-align: center;
-  padding: 8px 0;
 }
-.scout-ranks dd {
+.ia-shell .program-dossier .scout-quadrants dt {
+  font-size: 13px;
+  font-weight: 500;
+}
+.scout-quadrants dd {
   font-size: 20px;
   font-weight: 700;
-}
-.ia-shell .program-dossier .scout-ranks dt {
-  color: var(--dynasty-info);
-  font-size: 11px;
-  text-transform: uppercase;
-  font-weight: 650;
-}
-.ia-shell .program-dossier .scout-rank-note {
-  font-size: 12px;
-  text-align: center;
-  margin: 4px 0 8px;
-}
-.ia-shell .program-dossier .scout-tabs {
-  display: flex;
-  gap: 0;
-  margin-bottom: 8px;
-}
-.ia-shell .program-dossier .scout-tabs button {
-  flex: 1;
-  min-width: 0;
-  border-radius: 0;
-  padding: 0 2px;
-  font-size: clamp(13px, 4cqi, 16px);
-  font-weight: 650;
-}
-.ia-shell .program-dossier .scout-tabs button[aria-current] {
-  background: none;
-  text-decoration: underline;
-  text-underline-offset: 5px;
+  line-height: 1.4;
 }
 .scout-overview {
   margin-top: 20px;

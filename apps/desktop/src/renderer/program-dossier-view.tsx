@@ -145,7 +145,7 @@ export function ProgramDossierView({
   const summary = tab === "Feed";
   const bio = tab === "School" || tab === "Coaches" || tab === "History";
   const run = streak(schedule?.recentGames ?? []);
-  const ranks = roster?.scouting?.marginRanks;
+  const quadrants = roster?.scouting?.quadrants;
   const needsGames = summary || tab === "Schedule" || tab === "Plays";
   const failed =
     (needsGames && schedule === null) ||
@@ -214,33 +214,32 @@ export function ProgramDossierView({
           </button>
         )}
       </header>
+      {onTab && quadrants && (
+        <dl
+          className="scout-quadrants"
+          aria-label="Regular-season quadrant records"
+        >
+          {quadrants.slice(0, 3).map(([wins, losses], index) => (
+            <div key={index}>
+              <dt>Quad {index + 1}</dt>
+              <dd>{record(wins, losses)}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
       {onTab && (
-        <>
-          <dl
-            className="scout-ranks"
-            aria-label="National rank by average scoring margin"
-          >
-            {["7-day", "30-day", "Season"].map((label, index) => (
-              <div key={label}>
-                <dd>{ordinal(ranks?.[index])}</dd>
-                <dt>{label}</dt>
-              </div>
-            ))}
-          </dl>
-          <p className="scout-rank-note">National rank by scoring margin</p>
-          <nav className="scout-tabs" aria-label="Program pages">
-            {(bio ? programTabs.slice(4) : programTabs.slice(0, 4)).map((t) => (
-              <button
-                key={t}
-                type="button"
-                aria-current={tab === t ? "page" : undefined}
-                onClick={() => onTab(t)}
-              >
-                {t}
-              </button>
-            ))}
-          </nav>
-        </>
+        <nav className="scout-tabs" aria-label="Program pages">
+          {(bio ? programTabs.slice(4) : programTabs.slice(0, 4)).map((t) => (
+            <button
+              key={t}
+              type="button"
+              aria-current={tab === t ? "page" : undefined}
+              onClick={() => onTab(t)}
+            >
+              {t}
+            </button>
+          ))}
+        </nav>
       )}
       {failed && (
         <p role="alert">

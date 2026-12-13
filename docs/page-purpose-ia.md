@@ -838,7 +838,7 @@ The staff chooses substitutions during play. Live Coach allows manual changes.
 | Home opponent, League team name or mark, Programs school | Open that school’s Feed. Read-only scouting never switches control. |
 | Search programs, Conference, Sort by | Match school, location, conference or arena. Combine with conference and sort by school, media rank or wins. Clear filters or Show all programs resets search and conference. |
 | Roster in the directory, Full roster on Feed | Open that team's roster with the projected five first. |
-| Feed, Schedule, Plays, Players | Stay with the same program. See scoring ranks, recent margins, starters and games. Open play logs from detailed games and browse the roster. |
+| Feed, Schedule, Plays, Players | Stay with the same program. Read the selected school’s Quad 1, 2 and 3 records from its current regular-season team sheet. See recent margins, starters and games. Open play logs from detailed games and browse the roster. |
 | View bio, School, Coaches, History, Team feed | Review the arena and facilities, head coach and archived records or return to the feed. The season shortcut opens History. |
 | Compare, comparison school, Close comparison | Compare season scoring and record to another program. |
 | Splits, Hide splits | Show home, away and neutral records and average margins. |

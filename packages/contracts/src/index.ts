@@ -1283,9 +1283,10 @@ const winLoss = z.tuple([
   z.number().int().nonnegative(),
   z.number().int().nonnegative()
 ]);
+const quadrantRecords = z.tuple([winLoss, winLoss, winLoss, winLoss]);
 const sheetEvidence = z
   .object({
-    quadrants: z.tuple([winLoss, winLoss, winLoss, winLoss]),
+    quadrants: quadrantRecords,
     awayNeutral: winLoss,
     powerRank: z.number().int().positive(),
     scheduleRank: z.number().int().positive(),
@@ -1632,7 +1633,7 @@ const scoutingRating = z.number().int().min(25).max(99);
 const programScoutingSchema = z
   .object({
     boxScoreIds: z.array(boundaryIdSchema).max(32768),
-    marginRanks: z.array(z.number().int().min(1).max(512).nullable()).length(3),
+    quadrants: quadrantRecords.nullish(),
     coach: z
       .object({
         id: boundaryIdSchema,

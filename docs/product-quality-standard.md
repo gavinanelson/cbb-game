@@ -171,7 +171,8 @@ Pass conditions:
   hairline between adjacent items when needed. The divider ends squarely.
   Never apply a radius to a divider or double it across neighboring rows.
   Keep a selected team identifiable by a full-row tint and text. Indicate
-  active tabs with label color, weight or a text underline.
+  active tabs with label color and heavier type. Keep the entire tab free
+  of accent lines, including underlines. Preserve keyboard focus rings.
 - Check computed styles at phone and desktop widths. A shared button rule
   must never force a radius on every row, cell or tab that accepts a tap.
 - A neutral 1px vertical separator is allowed only when it spans the full
