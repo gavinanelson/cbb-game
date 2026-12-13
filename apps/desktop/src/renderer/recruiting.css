@@ -821,3 +821,147 @@
   background: transparent;
   font-weight: 600;
 }
+
+.ia-shell .workboard .rc-class-plan {
+  container: roster-plan / inline-size;
+  color: var(--dynasty-chalk);
+  line-height: 1.4;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+  & h2 {
+    font-size: 21px;
+    margin: 12px 0 2px;
+    letter-spacing: -0.025em;
+  }
+  & h3 {
+    font-size: 16px;
+    margin: 24px 0 0;
+    padding-bottom: 8px;
+  }
+  & table {
+    width: 100%;
+    table-layout: fixed;
+    border-collapse: collapse;
+    margin: 14px 0 6px;
+    font-size: 14px;
+  }
+  & :is(th, td) {
+    text-align: center;
+    height: auto;
+    padding: 6px 0;
+    font-weight: 400;
+    font-size: 14px;
+    border-bottom: 0;
+  }
+  & thead th, & tbody tr:last-child :is(th,td) {
+    font-weight: 650;
+  }
+  & th:first-child {
+    text-align: left;
+    width: 28%;
+  }
+  & tr, & .rc-incumbent, & .rc-plan-target {
+    border: 0;
+    border-top: 1px solid var(--dynasty-rule-soft);
+    border-radius: 0;
+  }
+  & .rc-incumbent {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+    padding: 14px 0;
+  }
+  & .rc-plan-name, & .rc-plan-target, & .rc-plan-actions {
+    display: flex;
+    justify-content: space-between;
+    gap: 6px 12px;
+    align-items: center;
+    flex-wrap: wrap;
+    overflow-wrap: anywhere;
+  }
+  & .rc-plan-name > strong {
+    font-size: 17px;
+    font-weight: 600;
+  }
+  & .rc-plan-actions {
+    margin-top: 4px;
+  }
+  & .rc-plan-actions button, & .rc-plan-target {
+    text-align: left;
+    background: transparent;
+    color: var(--dynasty-info);
+    font-size: 14px;
+    padding: 6px 0;
+    min-height: 44px;
+    font-weight: 550;
+  }
+  & .rc-plan-target {
+    width: 100%;
+    color: var(--dynasty-chalk);
+  }
+  & .rc-plan-target > span:last-child {
+    color: var(--dynasty-chalk-muted);
+    font-weight: 400;
+  }
+  & .rc-plan-target small { margin-top: 1px; }
+  @container roster-plan (min-width: 650px) {
+    & .rc-incumbent {
+      grid-template-columns: minmax(240px, 2fr) minmax(310px, 3fr);
+      gap: 48px;
+    }
+    & .rc-plan-target:first-child { border: 0; padding-top: 0; }
+    & .rc-plan-actions { justify-content: start; gap: 24px; }
+  }
+}
+.ia-shell .workboard .rc-replace {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+  font-size: 14px;
+  margin: 10px 0;
+}
+.ia-shell .workboard :is(.rc-replace, .rc-plan-actions) select {
+  color: var(--dynasty-chalk);
+  background: var(--dynasty-clipboard);
+  font-size: 14px;
+  padding: 6px 8px;
+  min-width: 0;
+  min-height: 44px;
+  border-radius: var(--dynasty-radius-control);
+  border: 1px solid var(--dynasty-rule);
+  text-overflow: ellipsis;
+}
+.ia-shell .workboard .rc-plan-actions select {
+  width: min(100%, 144px);
+}
+.ia-shell .workboard .rc-school strong {
+  overflow-wrap: anywhere;
+}
+.ia-shell .workboard .rc-queued { margin: 6px 0; }
+.ia-shell .workboard .rc-queued strong { color: var(--dynasty-chalk); }
+.ia-shell .workboard .phone-class .list-tabs.rc-with-plan {
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 0;
+  margin: 8px 0;
+  & button {
+    grid-column: span 4;
+    min-height: 44px;
+    padding-inline: 0;
+    font-size: clamp(13px, 3.6vw, 16px);
+  }
+  & button:nth-child(n + 4) {
+    grid-column: span 3;
+  }
+}
+.ia-shell .workboard .rc-class-plan :is(.rc-plan-name, .rc-plan-target) .rating-badge {
+  display: inline-flex;
+}
+.ia-shell .workboard .rc-class-plan .rating-badge small {
+  display: none;
+}
+.ia-shell .workboard .rc-class-plan th {
+  background: transparent !important;
+  text-transform: none;
+  letter-spacing: normal;
+}

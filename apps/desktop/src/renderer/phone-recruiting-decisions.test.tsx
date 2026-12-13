@@ -252,7 +252,7 @@ describe("touch recruiting", () => {
     expect(markup.match(/aria-expanded="true"/g)).toHaveLength(1);
     expect(markup).toContain('aria-controls="race-new-player"');
     expect(markup).toContain("Recruiting race");
-    expect(markup).toContain("190 behind vs Ohio");
+    expect(markup).toContain("Ohio · Est. 600–649");
     expect(expand({ ...row, commitmentStatus: "Finalist" })).toContain(
       "Finalist"
     );

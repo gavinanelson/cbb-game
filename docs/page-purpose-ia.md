@@ -470,11 +470,12 @@ dates and game links usable. Neither action changes dynasty data.
 
 | Control | Result |
 | --- | --- |
-| Prospect row | Expand one race at a time. Show leading schools, offers and interest scores, including the controlled program at its actual rank. Tap again or go Back to collapse. |
+| Prospect row | Expand one race at a time. Show leading schools and offers, our settled interest and rank, pending pitch gains and estimated rival interest in 50-point ranges. Tap again or go Back to collapse. |
 | Add to targets | Save the selected off-board recruit. Open, off board keeps the adjacent player in view. |
 | Scout player | Spend five points once. Show saved scouting and weekly points on the same row. |
 | Pitch, Schedule visit, Make offer | Open the selected recruit’s editor. Keep costs, eligibility, confirmation and cancellation behavior from the full profile. |
 | Complete visit | Resolve the selected visit when due. |
+| Replacing | On a target, choose a roster player by ID. Select Unassigned to remove the link. Changes save immediately. |
 | Full profile | Open the same prospect’s report, priority controls, offer details and visit management. Back returns to the expanded row. |
 
 #### Class discovery and opening targets
@@ -503,6 +504,12 @@ dates and game links usable. Neither action changes dynasty data.
   decimal grade show public evaluation. Estimated OVR reflects present
   ability on the roster scale, using only a public projection until
   scouted. See [class calibration](recruiting-calibration.md).
+
+Pitch attention comes out of the weekly budget on submission. Interest from
+all of this week’s pitches posts once at the weekly reset, after prior gains
+fade and before decisions. The Review list shows the net change. Scouting
+spends attention immediately and adds no interest. Offers and visits keep
+their own timing. Earlier saves retain interest already credited.
 
 #### Annual market values
 
@@ -551,6 +558,19 @@ not represent a player's actual contracts or a whole roster budget.
 - **Data:** roster class years/eligibility/transfer/draft risk, commitments,
   projected roles, positional minutes, board prospects, class limits.
 - **Location:** Recruiting / Class Plan; cross-linked from Team/Roster.
+
+#### Class Plan controls
+
+| Control | Result |
+| --- | --- |
+| Class Plan beside Targets | Show next season’s roster by position and group current players by outlook. Portal risk is the staff estimate of entering the portal. A known decision takes precedence. |
+| Assign target | Choose an active target to cover a specific player. Repeat for backups. The plan includes targets outside the current page and filters. Changing priority keeps the link. Removing a target clears it. |
+| Replacement or unassigned prospect row | Open that exact prospect on the Class list. |
+| Find prospects | Open unassigned off-board prospects at the incumbent’s position sorted by interest. Use + Target, then Replacing to save the link. |
+
+Only commitments change incoming depth. At-risk players remain in the
+projection until a departure is confirmed. Several backup options for one
+player create no extra openings, offers or commitments.
 
 ### Recruiting · Visits
 

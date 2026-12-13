@@ -21,7 +21,8 @@ describe("Recruiting race", () => {
   it("connects the last chance to the real competitor and a same-position search", () => {
     expect(raceRead(player, board)).toEqual({
       title: "Final week to recruit",
-      detail: "Troy leads you by 100. You still need an offer.",
+      detail:
+        "Troy ranks ahead of you (est. 850–899). You still need an offer.",
       alternatives: true
     });
     expect(alternativesFor(player)).toEqual({
@@ -43,7 +44,7 @@ describe("Recruiting race", () => {
       board
     );
     expect(read.detail).toContain(
-      "You lead Troy by 20. Troy holds the verbal."
+      "You rank ahead of Troy (est. 850–899). Troy holds the verbal."
     );
   });
   it("never infers a rival's offer or unscouted reason for a signing", () => {
@@ -61,7 +62,7 @@ describe("Recruiting race", () => {
       pending: false
     } as const;
     expect(raceRead({ ...signed, offer }, board).detail).toMatch(
-      /100 points ahead/
+      /estimated 850–899 interest/
     );
     expect(
       raceRead({ ...signed, offer, committedTo: board.program }, board)

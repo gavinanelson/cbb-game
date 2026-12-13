@@ -372,6 +372,8 @@ pub struct BoardEntry {
     pub prospect_id: String,
     pub priority: BoardPriority,
     pub active: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub replacement_for: Option<String>,
     pub attention_this_week: u16,
     pub total_attention: u32,
 }
@@ -536,8 +538,18 @@ pub struct RecruitingWeekChange {
     pub commitment: CommitmentState,
 }
 
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub(crate) struct PendingAttention {
+    pub momentum: Score,
+    pub relationship: Score,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ProgramCourtship {
+    // Older saves already applied their attention. Never infer a pending
+    // increase from points spent or the last pitch on those saves.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(crate) pending_attention: Option<PendingAttention>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub last_pitch: Option<RecruitingPitch>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -566,6 +578,7 @@ impl ProgramCourtship {
     pub fn new(program_id: impl Into<String>, fit: InterestVector) -> Self {
         Self {
             program_id: program_id.into(),
+            pending_attention: None,
             last_pitch: None,
             last_week: None,
             pre_offer_fit: None,

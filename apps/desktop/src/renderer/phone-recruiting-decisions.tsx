@@ -515,7 +515,7 @@ export function PhoneEditor(
                   The{" "}
                   {coachFor(theme) === "assistant" ? "assistant" : "head coach"}{" "}
                   is strongest on {topics[theme].toLowerCase()}. Returns taper
-                  after 10 points.
+                  after 10 points. Interest posts at week’s end.
                 </p>
                 <button
                   type="button"

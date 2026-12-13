@@ -4,7 +4,65 @@ Last updated: 2026-12-13
 
 Overall status: **IN PROGRESS — DO NOT CLAIM PLAYABLE OR POLISHED**
 
-**SYS-REC, REC-001 through REC-004, PAGE-004 — IN_REVIEW.** [Class depth, freshman production, NIL funding and mobile recruiting](#recruiting-balance-and-discovery) on 4b22f2d. Earlier preflight is historical. See
+### Recruiting class planning and weekly points
+
+SYS-REC, REC-001 through REC-004 and PAGE-004 IN_REVIEW on
+t3/recruiting-planning-quality-life from e186077. Phone-first roster outlook,
+replacement groups, pending pitch impact and opponent estimates. Root owns
+shared contracts, recruiting bindings, integration and preflight. Prior results
+below remain historical. No Android release requested.
+
+SYS-REC, REC-001–004, PAGE-004 points handoff on e186077 plus
+sim-recruiting diff 7f43b3905944. engine.rs, models.rs, production.rs
+and tests/coaching.rs cover queued interest, prior-save digest and removal.
+cargo test -p sim-recruiting passed 27, Clippy, formatting and diff clean.
+No failure, ports, active jobs or acceptance IDs. Next check board bindings,
+phone layout and real relaunch.
+
+SYS-REC and PAGE-004 outlook handoff on e186077 plus sim-bindings
+recruiting/outlook.rs and sim-careers production.rs and engine.rs.
+Two initial recruiting::outlook tests, formatting and diff checks passed.
+No failed step, live process, port or acceptance run. Next rerun binding
+suite with pressure labels and persisted Careers reopen assertions.
+
+Independent development review for SYS-REC, REC-001–004 and PAGE-004
+on 7ddc53c plus d5f92dc8dc4b. No edits, processes, ports or acceptance IDs.
+First failure in source review was inactive signees in the assignment list.
+A second issue kept First page focused on a later recruit. Both corrected.
+Recruiting renderer 31 tests, contracts 27 tests and git diff --check passed.
+Next exercise the exact target and reload, check search and paging and review
+phone layouts. Reuse the roster read only across matching checkpoints.
+
+Root preflight on 7ddc53c plus these edits, native-dev c5b4bc5d3048,
+renderer recruiting-view-0KT7uj4E and index-BBBtpC9m. Evidence in
+output/recruiting-plan. No certification manifest or PASS. Zephyr Springs,
+recruiting-week seed 3003006, isolated development Electron profile.
+
+- first.log and relaunch.log show two targets for Darius A. Alden,
+  10 points spent on Zaire Zhou, 5,284 settled and +428 pending after
+  quitting and reopening. Third assignment saved in 1.32s after skipping
+  the extra list reload. Initial saves took 10s and 32s. Filtered search
+  took 1.23s. These single timings do not certify performance.
+- Advance recruiting week through the visible confirmation yielded 5,712
+  and 100/100 attention. final.log rechecked Week 1 after process restart,
+  all three links for the same guard, no queued interest, and desktop
+  navigation to the exact #32 target then First page. No console, request
+  or page errors. First run viewport reset during capture. Use final/
+  for the 390 and 340 phone layouts, five desktop sizes and four emulated
+  scales. Viewport review only. Each run retained separately.
+- Nine recruiting binding tests passed in bindings.log including invalid
+  roster IDs, grouped links on a one-player page, clearing a link, private
+  rival scores, legacy reads, portal decisions and Careers reopen. Desktop
+  build, type checks and 31 focused recruiting tests passed.
+- ts.log passed 686 Vitest cases and four native staging checks. Strict
+  Clippy passed for sim-careers, sim-bindings and sim-recruiting. The
+  1280x800 Recruiting fixture passed paging, focus and confirmation
+  checks in fixture.log. All preflight processes closed.
+- Next verify touch selection, Back, week reset and upgrade on Android in
+  the combined wave, then independent packaged search-to-sign and relaunch
+  on one fingerprint. No release or phone download change.
+
+**Earlier SYS-REC, REC-001 through REC-004, PAGE-004 — IN_REVIEW.** [Class depth, freshman production, NIL funding and mobile recruiting](#recruiting-balance-and-discovery) on 4b22f2d. Earlier preflight is historical. See
 [Weekly recruiting reminders](#weekly-recruiting-reminders),
 [NIL and on-court roles](#nil-and-on-court-roles) and the earlier
 [Android 0.12.0 decision flow](#android-recruiting-decision-flow).

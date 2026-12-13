@@ -205,6 +205,58 @@ pub fn initialize_production_careers(
     Ok(state)
 }
 
+/// Preview the same staff estimates as initialization, using only the supplied
+/// roster from a validated save. This snapshot has no persistence authority.
+pub fn preview_roster_careers(
+    world: &WorldSnapshot,
+    basketball: &BasketballSnapshot,
+    roster: &sim_models::ProgramRoster,
+) -> Result<CareersState, ProductionCareersError> {
+    let id = &roster.program_id;
+    let program = world
+        .universe
+        .programs
+        .iter()
+        .find(|program| &program.id == id)
+        .ok_or_else(|| ProductionCareersError::ProgramNotFound(id.to_string()))?;
+    let coach = basketball
+        .coaches
+        .iter()
+        .find(|coach| coach.id == roster.head_coach_id)
+        .ok_or_else(|| ProductionCareersError::CoachNotFound(id.to_string()))?;
+    let rotation = basketball
+        .rotations
+        .iter()
+        .find(|rotation| &rotation.program_id == id)
+        .ok_or_else(|| {
+            ProductionCareersError::InvalidSource(format!("missing rotation for {id}"))
+        })?;
+    let mut state = CareersState::new(
+        PRODUCTION_SIMULATION_VERSION,
+        production_seed(world, basketball),
+        world.calendar.day_of_season,
+        production_calendar(world.ruleset.scheduling.season_length_days)?,
+    )?;
+    state.program_history.insert(id.to_string(), Vec::new());
+    let members = roster.player_ids.iter().collect::<BTreeSet<_>>();
+    for player in basketball
+        .players
+        .iter()
+        .filter(|p| members.contains(&p.id))
+    {
+        let career =
+            production_player(player, id.as_str(), &program.location_name, coach, rotation);
+        state.players.insert(player.id.to_string(), career);
+    }
+    if state.players.len() != roster.player_ids.len() {
+        return Err(ProductionCareersError::InvalidSource(format!(
+            "incomplete roster for {id}"
+        )));
+    }
+    state.validate()?;
+    Ok(state)
+}
+
 pub fn rollover_production_careers(
     current: &CareersState,
     current_world: &WorldSnapshot,

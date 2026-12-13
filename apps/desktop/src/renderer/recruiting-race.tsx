@@ -5,21 +5,25 @@ import type {
 } from "@cbb/contracts";
 import { signed } from "./recruiting-week.js";
 
+export function rivalRange(score: number) {
+  const low = Math.floor(score / 50) * 50;
+  return low.toLocaleString("en-US") + "–" + (low + 49).toLocaleString("en-US");
+}
+
 // Interest, offer eligibility and the signed decision are separate facts.
 // A weekly score is not a probability or a record of the deciding factor.
 export function raceRead(p: Prospect, b: Board) {
   const school = p.committedTo;
   const ours = school?.id === b.program.id;
   const rival = p.topSchools.find((s) => s.programId !== b.program.id);
-  const gap = rival ? p.interestScore - rival.score : 0;
-  const margin = Math.abs(gap).toLocaleString("en-US");
   const standing = !rival
     ? "No other schools listed."
-    : gap === 0
-      ? "Level with " + rival.programName + " on interest."
-      : gap > 0
-        ? "You lead " + rival.programName + " by " + margin + "."
-        : rival.programName + " leads you by " + margin + ".";
+    : (p.standing === 1
+        ? "You rank ahead of " + rival.programName
+        : rival.programName + " ranks ahead of you") +
+      " (est. " +
+      rivalRange(rival.score) +
+      ").";
   const left = p.signingWeek === undefined ? undefined : p.signingWeek - b.week;
   const final = signed(p);
   const title = final
@@ -38,7 +42,7 @@ export function raceRead(p: Prospect, b: Board) {
   let detail = standing;
   if (final) {
     const winner = p.topSchools.find((s) => s.programId === school?.id);
-    const difference = winner ? winner.score - p.interestScore : 0;
+
     if (ours)
       detail = p.offer
         ? "Offered " +
@@ -52,12 +56,12 @@ export function raceRead(p: Prospect, b: Board) {
         "No offer from your program is on file. Interest alone can’t secure a signing.";
     else if (p.offer.annualCents < p.minimumCents)
       detail = "Your offer fell below the signing minimum.";
-    else if (winner && difference > 0)
+    else if (winner)
       detail =
         winner.programName +
-        " ranks " +
-        difference.toLocaleString("en-US") +
-        " points ahead on interest.";
+        " finished at an estimated " +
+        rivalRange(winner.score) +
+        " interest points.";
     else
       detail =
         "A points lead can’t guarantee a flip. Offers, roster openings and existing commitments also count.";

@@ -4,7 +4,7 @@ import {
   priorities,
   shortMoney
 } from "./recruiting-activity.js";
-import { RecruitingRace } from "./recruiting-race.js";
+import { RecruitingRace, rivalRange } from "./recruiting-race.js";
 import { CharacterAvatar } from "./identity-system.js";
 import {
   boardReminder,
@@ -23,7 +23,14 @@ import type {
   RecruitingBoardView,
   RecruitingProspectView as Prospect
 } from "@cbb/contracts";
-import { useLayoutEffect, useRef, useState } from "react";
+import { plannedFor, ReplacementPicker } from "./recruiting-plan.js";
+import {
+  Fragment,
+  type ReactNode,
+  useLayoutEffect,
+  useRef,
+  useState
+} from "react";
 import {
   money,
   MarketValue,
@@ -74,6 +81,8 @@ type Props = {
   budgetReady: boolean;
   coverage: { currentCount: number; seniorCount: number } | undefined;
   needs: string[];
+  classPlan?: ReactNode;
+  togglePlan?: () => void;
   initialize: () => void;
   reload: () => void;
   advance: () => void;
@@ -91,6 +100,7 @@ function ProspectSummary({
   openSpots: number | undefined;
   closed: boolean;
 }) {
+  const replacing = plannedFor(b, r.playerId);
   const reminder = targetReminder(r, b, openSpots);
   const rival =
     !closed && r.topSchools.find((s) => s.programId !== b.program.id);
@@ -173,11 +183,27 @@ function ProspectSummary({
         ) : null}
         <span className="rc-player-line rc-competition">
           <span>
-            You <b>#{r.standing}</b> · {leadText(r)}
-            {rival && <> vs {rival.programName}</>}
+            You{" "}
+            <b>
+              #{r.standing} · {r.interestScore.toLocaleString("en-US")}
+            </b>
+            {!!r.pendingInterest && (
+              <b> · +{r.pendingInterest} at week’s end</b>
+            )}
           </span>
           {stage && <b>{stage}</b>}
         </span>
+        {rival && (
+          <span>
+            {rival.programName} · Est. {rivalRange(rival.score)}
+          </span>
+        )}
+        {replacing && (
+          <span>
+            For {replacing.position} · {replacing.firstName}{" "}
+            {replacing.lastName}
+          </span>
+        )}
         {status && <span>{status}</span>}
         {reminder && reminder !== status && reminder !== "Visit due" && (
           <b className="rc-due">{reminder}</b>
@@ -209,6 +235,7 @@ export function PhoneRecruiting(props: Props) {
     commitments: b.classPlan?.reduce((sum, row) => sum + row.commitments, 0)
   };
   const tab = tabs[desk];
+  const atRisk = b.outlook?.filter((p) => p.status === "uncertain").length ?? 0;
   const total = b.matchingCount ?? b.totalProspectCount;
   const { switchTab } = props;
   const [editor, setEditor] = useState<Editor>();
@@ -456,7 +483,12 @@ export function PhoneRecruiting(props: Props) {
           <div role="status" className="rc-reminder">
             {boardReminder(b)}
           </div>
-          {needs.length > 0 && <small>Needs · {needs.join("  ·  ")}</small>}
+          {!props.classPlan && (needs.length > 0 || atRisk > 0) && (
+            <small>
+              {needs.length ? "Needs · " + needs.join("  ·  ") : ""}
+              {atRisk > 0 && (needs.length ? " · " : "") + atRisk + " at risk"}
+            </small>
+          )}
           {budgetReady ? (
             <small>
               {b.seasonYear + 1} NIL · {money(b.availableCents ?? 0)} left ·{" "}
@@ -470,197 +502,227 @@ export function PhoneRecruiting(props: Props) {
               Advance recruiting week ›
             </button>
           )}
-          <nav className="list-tabs" aria-label="Recruiting lists">
+          <nav
+            className={"list-tabs" + (b.outlook?.length ? " rc-with-plan" : "")}
+            aria-label="Recruiting lists"
+          >
             {(Object.keys(tabs) as Array<keyof typeof tabs>).map((key) => (
-              <button
-                key={key}
-                type="button"
-                disabled={busy}
-                aria-pressed={desk === key}
-                onClick={() => switchTab(key)}
-              >
-                {tabs[key]}
-                {counts[key] !== undefined &&
-                  " " + counts[key].toLocaleString("en-US")}
-              </button>
-            ))}
-          </nav>
-          {!p && feedback}
-          <details className="rc-filter-disclosure">
-            <summary>
-              Search, filter &amp; sort
-              {hasFilters(q) || query ? " · active" : ""}
-            </summary>
-            <RecruitingFilters
-              phone
-              query={q}
-              search={query}
-              setSearch={setSearch}
-              filter={filter}
-              busy={busy}
-              budgetReady={budgetReady}
-            />
-          </details>
-          <div className="rc-result-line">
-            <small aria-live="polite">
-              {total.toLocaleString("en-US")}{" "}
-              {total === 1 ? "prospect" : "prospects"}
-            </small>
-            {desk === "board" && !q.race && (
-              <button
-                type="button"
-                disabled={busy}
-                onClick={() => filter({ ...q, race: "recommended" })}
-              >
-                Recommended
-              </button>
-            )}
-            {hasFilters(q) && (
-              <button
-                type="button"
-                disabled={busy}
-                onClick={() => {
-                  setSearch("");
-                  filter({ desk, sort: q.sort, reverse: q.reverse });
-                }}
-              >
-                Clear filters
-              </button>
-            )}
-            {props.offset > 0 && (
-              <button disabled={busy} onClick={() => filter(q)}>
-                First page
-              </button>
-            )}
-          </div>
-          {prospects.map((r) => {
-            const closed =
-              signed(r) ||
-              (r.signingWeek !== undefined && b.week >= r.signingWeek);
-            const expanded = selectedId === r.playerId;
-            const panelId = "race-" + r.playerId;
-            return (
-              <article key={r.playerId} className="rc-player">
+              <Fragment key={key}>
                 <button
                   type="button"
-                  className="rc-player-open"
                   disabled={busy}
-                  data-prospect={r.playerId}
-                  data-prospect-back={expanded ? "" : undefined}
-                  aria-expanded={expanded}
-                  aria-controls={expanded ? panelId : undefined}
-                  onClick={() => select(expanded ? undefined : r.playerId)}
+                  aria-pressed={!props.classPlan && desk === key}
+                  onClick={() => switchTab(key)}
                 >
-                  <ProspectSummary
-                    {...{ r, b, desk, closed }}
-                    openSpots={props.openSpots}
-                  />
+                  {tabs[key]}
+                  {counts[key] !== undefined &&
+                    " " + counts[key].toLocaleString("en-US")}
                 </button>
-                {desk === "board" && !r.onBoard && !closed && !expanded && (
+                {key === "targets" && !!b.outlook?.length && (
                   <button
                     type="button"
-                    className="rc-add"
-                    aria-label={"Add " + name(r) + " to targets"}
                     disabled={busy}
-                    onClick={(e) => {
-                      const row = e.currentTarget
-                        .closest("article")
-                        ?.querySelector("[data-prospect]");
-                      if (row) rememberRow(r.playerId, row);
-                      target(r);
-                    }}
+                    aria-pressed={!!props.classPlan}
+                    onClick={props.togglePlan}
                   >
-                    + Target
+                    Class Plan
                   </button>
                 )}
-                {expanded && (
-                  <div className="rc-expanded" id={panelId}>
-                    <ActionSlots p={r} board={b} />
-                    <div className="rc-player-line">
-                      <span>
-                        {r.position} #{r.positionRank} · {pools[r.pool]} ·{" "}
-                        {r.archetype}
-                      </span>
-                      <span className="rc-grade">
-                        {"★".repeat(r.stars)} {(r.publicGrade / 10).toFixed(1)}
-                      </span>
-                    </div>
-                    <div className="rc-player-line">
-                      <span>NIL ask {money(r.marketCents)}</span>
-                      <span>
-                        {closed ? "Closed" : "Signs W" + props.deadline}
-                      </span>
-                    </div>
-                    <RaceStandings p={r} b={b} closed={closed} />
-                    {feedback}
-                    {!closed && !budgetReady && budget}
-                    <PhoneDecisions
-                      compact
-                      p={r}
-                      b={b}
-                      deadline={props.deadline}
-                      busy={busy}
-                      openSpots={props.openSpots}
-                      act={(action) => {
-                        rememberExpanded();
-                        act(action);
-                      }}
-                      edit={(key) => {
-                        rememberExpanded();
-                        setEditor(key);
-                      }}
-                    />
-                    <button
-                      className="rc-profile-link"
-                      type="button"
-                      disabled={busy}
-                      onClick={() => {
-                        rememberExpanded();
-                        setProfile(true);
-                      }}
-                    >
-                      Full profile <span aria-hidden="true">›</span>
-                    </button>
-                  </div>
-                )}
-              </article>
-            );
-          })}
-          {b.nextCursor && (
-            <button type="button" disabled={busy} onClick={props.more}>
-              Show more ({total - props.offset - prospects.length})
-            </button>
-          )}
-          {!prospects.length && !busy && (
+              </Fragment>
+            ))}
+          </nav>
+          {(!p || !!props.classPlan) && feedback}
+          {props.classPlan ?? (
             <>
-              <p>
-                {hasFilters(q)
-                  ? "No matches for these filters."
-                  : tab === "Review"
-                    ? "Advance a week to see what changed for your targets."
-                    : tab === "Visits"
-                      ? "Invite a target to campus to start your visit list."
-                      : tab === "Offers"
-                        ? "Review a target’s offer to see the cost and playing time before you send it."
-                        : tab === "Commits"
-                          ? "Your verbal commitments and signings will appear here."
-                          : desk === "board"
-                            ? "No players in this class yet."
-                            : "Find players in the class to build your target list."}
-              </p>
-              {!hasFilters(q) && desk !== "board" && (
-                <button
-                  type="button"
-                  onClick={() =>
-                    switchTab(
-                      tab === "Visits" || tab === "Offers" ? "targets" : "board"
-                    )
-                  }
-                >
-                  {tab === "Visits" || tab === "Offers"
-                    ? "View targets"
-                    : "Explore class"}
+              <details className="rc-filter-disclosure">
+                <summary>
+                  Search, filter &amp; sort
+                  {hasFilters(q) || query ? " · active" : ""}
+                </summary>
+                <RecruitingFilters
+                  phone
+                  query={q}
+                  search={query}
+                  setSearch={setSearch}
+                  filter={filter}
+                  busy={busy}
+                  budgetReady={budgetReady}
+                />
+              </details>
+              <div className="rc-result-line">
+                <small aria-live="polite">
+                  {total.toLocaleString("en-US")}{" "}
+                  {total === 1 ? "prospect" : "prospects"}
+                </small>
+                {desk === "board" && !q.race && (
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => filter({ ...q, race: "recommended" })}
+                  >
+                    Recommended
+                  </button>
+                )}
+                {hasFilters(q) && (
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => {
+                      setSearch("");
+                      filter({ desk, sort: q.sort, reverse: q.reverse });
+                    }}
+                  >
+                    Clear filters
+                  </button>
+                )}
+                {props.offset > 0 && (
+                  <button disabled={busy} onClick={() => filter(q)}>
+                    First page
+                  </button>
+                )}
+              </div>
+              {prospects.map((r) => {
+                const closed =
+                  signed(r) ||
+                  (r.signingWeek !== undefined && b.week >= r.signingWeek);
+                const expanded = selectedId === r.playerId;
+                const panelId = "race-" + r.playerId;
+                return (
+                  <article key={r.playerId} className="rc-player">
+                    <button
+                      type="button"
+                      className="rc-player-open"
+                      disabled={busy}
+                      data-prospect={r.playerId}
+                      data-prospect-back={expanded ? "" : undefined}
+                      aria-expanded={expanded}
+                      aria-controls={expanded ? panelId : undefined}
+                      onClick={() => select(expanded ? undefined : r.playerId)}
+                    >
+                      <ProspectSummary
+                        {...{ r, b, desk, closed }}
+                        openSpots={props.openSpots}
+                      />
+                    </button>
+                    {desk === "board" && !r.onBoard && !closed && !expanded && (
+                      <button
+                        type="button"
+                        className="rc-add"
+                        aria-label={"Add " + name(r) + " to targets"}
+                        disabled={busy}
+                        onClick={(e) => {
+                          const row = e.currentTarget
+                            .closest("article")
+                            ?.querySelector("[data-prospect]");
+                          if (row) rememberRow(r.playerId, row);
+                          target(r);
+                        }}
+                      >
+                        + Target
+                      </button>
+                    )}
+                    {expanded && (
+                      <div className="rc-expanded" id={panelId}>
+                        <ActionSlots p={r} board={b} />
+                        <div className="rc-player-line">
+                          <span>
+                            {r.position} #{r.positionRank} · {pools[r.pool]} ·{" "}
+                            {r.archetype}
+                          </span>
+                          <span className="rc-grade">
+                            {"★".repeat(r.stars)}{" "}
+                            {(r.publicGrade / 10).toFixed(1)}
+                          </span>
+                        </div>
+                        <div className="rc-player-line">
+                          <span>NIL ask {money(r.marketCents)}</span>
+                          <span>
+                            {closed ? "Closed" : "Signs W" + props.deadline}
+                          </span>
+                        </div>
+                        <RaceStandings p={r} b={b} closed={closed} />
+                        <ReplacementPicker
+                          p={r}
+                          b={b}
+                          busy={busy}
+                          save={(playerId) => {
+                            rememberExpanded();
+                            act({ kind: "replace", playerId });
+                          }}
+                        />
+                        {feedback}
+                        {!closed && !budgetReady && budget}
+                        <PhoneDecisions
+                          compact
+                          p={r}
+                          b={b}
+                          deadline={props.deadline}
+                          busy={busy}
+                          openSpots={props.openSpots}
+                          act={(action) => {
+                            rememberExpanded();
+                            act(action);
+                          }}
+                          edit={(key) => {
+                            rememberExpanded();
+                            setEditor(key);
+                          }}
+                        />
+                        <button
+                          className="rc-profile-link"
+                          type="button"
+                          disabled={busy}
+                          onClick={() => {
+                            rememberExpanded();
+                            setProfile(true);
+                          }}
+                        >
+                          Full profile <span aria-hidden="true">›</span>
+                        </button>
+                      </div>
+                    )}
+                  </article>
+                );
+              })}
+              {b.nextCursor && (
+                <button type="button" disabled={busy} onClick={props.more}>
+                  Show more ({total - props.offset - prospects.length})
                 </button>
+              )}
+              {!prospects.length && !busy && (
+                <>
+                  <p>
+                    {hasFilters(q)
+                      ? "No matches for these filters."
+                      : tab === "Review"
+                        ? "Advance a week to see what changed for your targets."
+                        : tab === "Visits"
+                          ? "Invite a target to campus to start your visit list."
+                          : tab === "Offers"
+                            ? "Review a target’s offer to see the cost and playing time before you send it."
+                            : tab === "Commits"
+                              ? "Your verbal commitments and signings will appear here."
+                              : desk === "board"
+                                ? "No players in this class yet."
+                                : "Find players in the class to build your target list."}
+                  </p>
+                  {!hasFilters(q) && desk !== "board" && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        switchTab(
+                          tab === "Visits" || tab === "Offers"
+                            ? "targets"
+                            : "board"
+                        )
+                      }
+                    >
+                      {tab === "Visits" || tab === "Offers"
+                        ? "View targets"
+                        : "Explore class"}
+                    </button>
+                  )}
+                </>
               )}
             </>
           )}

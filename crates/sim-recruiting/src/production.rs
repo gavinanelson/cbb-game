@@ -516,6 +516,7 @@ fn initialize_production_recruiting_with_vacancies(
                         prospect_id: player_id.to_string(),
                         priority: initial_priority(index, prospect_count),
                         active,
+                        replacement_for: None,
                         attention_this_week: 0,
                         total_attention: 0,
                     },
