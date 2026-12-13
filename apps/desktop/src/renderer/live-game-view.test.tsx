@@ -1,3 +1,8 @@
+import {
+  PhoneGameStats,
+  sortedPlayers,
+  filterShots
+} from "./phone-game-stats.js";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
@@ -744,5 +749,75 @@ describe("Live game player identity", () => {
     expect(recap.events).toEqual([]);
     expect(liveGameFlowStep(recap)).toBe("recap");
     expect(recap.message).toContain("Review the official box score");
+  });
+});
+
+describe("phone game stats", () => {
+  it("sorts signed margins and free throw rates numerically, keeping no attempts last", () => {
+    const [a, b, c] = finalBoxScore("home-program");
+    const rows = [
+      { ...a!, plusMinus: -11, freeThrowsMade: 0, freeThrowsAttempted: 0 },
+      { ...b!, plusMinus: 2, freeThrowsMade: 1, freeThrowsAttempted: 2 },
+      { ...c!, plusMinus: 10, freeThrowsMade: 9, freeThrowsAttempted: 10 }
+    ];
+    const sort = (title: string, ascending = false) =>
+      sortedPlayers(rows, { title, ascending }).map((row) => row.plusMinus);
+    expect(sort("+/−")).toEqual([10, 2, -11]);
+    expect(sort("+/−", true)).toEqual([-11, 2, 10]);
+    expect(sort("FT%")).toEqual([10, 2, -11]);
+    expect(sort("FT%", true)).toEqual([2, 10, -11]);
+    expect(rows[0]?.plusMinus).toBe(-11);
+  });
+  it("combines shooter, overtime, zone and result without losing event identity", () => {
+    const point = {
+      sequence: 1,
+      teamId: "home-program",
+      xTenths: 5,
+      yTenths: 40,
+      made: false,
+      playerId: "one",
+      clock: 54,
+      period: 3,
+      zone: "rim" as const
+    };
+    const shots = [
+      point,
+      { ...point, sequence: 2, playerId: "two" },
+      { ...point, sequence: 3, period: 2 },
+      { ...point, sequence: 4, made: true },
+      { ...point, sequence: 5, zone: "midrange" as const }
+    ];
+    expect(
+      filterShots(shots, {
+        player: "one",
+        period: 3,
+        zone: "rim",
+        outcome: "missed"
+      })
+    ).toEqual([point]);
+    expect(
+      filterShots(shots, { player: "", period: 0, zone: "", outcome: "all" })
+    ).toEqual(shots);
+  });
+  it("opens on the controlled side with totals, real shooting splits and per-player shots", () => {
+    const analytics = completedRuntime.analytics!;
+    const markup = renderToStaticMarkup(
+      <PhoneGameStats
+        game={analytics.game}
+        analytics={analytics}
+        controlled="away-program"
+        shots={[]}
+        names={new Map()}
+        section="Box score"
+        onSection={() => undefined}
+        nav={null}
+      />
+    );
+    expect(markup).toContain("Away player stats");
+    expect(markup).toContain("See Player 8 shots");
+    expect(markup).toContain("28–35");
+    expect(markup).toContain("80.0%");
+    expect(markup).toContain(">+7<");
+    expect(markup).toContain("Sort by Plus minus");
   });
 });

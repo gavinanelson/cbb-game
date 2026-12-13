@@ -85,6 +85,15 @@ export function usePhoneBack(
         );
         return;
       }
+      const box = document.querySelector<HTMLButtonElement>(
+        '.phone-stats[data-final="true"] [data-section="Box score"][aria-pressed="false"]'
+      );
+      if (box) {
+        event.preventDefault();
+        box.click();
+        box.scrollIntoView({ block: "nearest" });
+        return;
+      }
       if (route === "week-dashboard") return;
       event.preventDefault();
       navigate(history.at(-1) ?? "week-dashboard");

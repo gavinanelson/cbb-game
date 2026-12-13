@@ -4269,6 +4269,8 @@ const teamGameAnalyticsViewSchema = z
 
 const shotChartPointViewSchema = z
   .object({
+    period: z.number().int().positive().max(20).nullish(),
+    gameClockSeconds: z.number().int().nonnegative().max(7_200).nullish(),
     eventSequence: z.number().int().nonnegative().max(20_000),
     possessionId: z.number().int().positive().max(1_000),
     teamId: boundaryIdSchema.max(64),

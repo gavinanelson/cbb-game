@@ -1,3 +1,4 @@
+import { PhoneGameStats } from "./phone-game-stats.js";
 import { usePhone } from "./phone-navigation.js";
 import type {
   GameAnalyticsView,
@@ -1080,6 +1081,9 @@ export function LiveGameSkeletonView({
           )
           .map((event) => ({
             sequence: event.sequence,
+            playerId: event.playerId,
+            period: event.period,
+            clock: event.gameClockSeconds,
             xTenths: event.xTenths ?? 0,
             yTenths: event.yTenths ?? 0,
             made: event.made === true,
@@ -1087,6 +1091,10 @@ export function LiveGameSkeletonView({
           }))
       : (analytics?.shotChart ?? []).map((shot) => ({
           sequence: shot.eventSequence,
+          playerId: shot.playerId,
+          period: shot.period,
+          clock: shot.gameClockSeconds,
+          zone: shot.zone,
           xTenths: shot.xTenths,
           yTenths: shot.yTenths,
           made: shot.made,
@@ -1329,6 +1337,7 @@ export function LiveGameSkeletonView({
           aria-label="Game score"
           aria-live="polite"
           className="game-scoreboard"
+          hidden={phone && !!analytics}
           data-game-id={game.gameId}
           data-game-state={
             isPersistedFinal
@@ -1438,18 +1447,35 @@ export function LiveGameSkeletonView({
         </section>
 
         {phone && (
-          <nav className="phone-game-sections" aria-label="Game details">
-            {phoneSections.map((section) => (
-              <button
-                key={section}
-                type="button"
-                aria-pressed={section === activeSection}
-                onClick={() => setPhoneSection({ key: sectionKey, section })}
-              >
-                {section}
-              </button>
-            ))}
-          </nav>
+          <PhoneGameStats
+            key={sectionKey}
+            game={game}
+            analytics={analytics}
+            controlled={controlledProgramId}
+            shots={shots}
+            names={playerNames}
+            section={activeSection}
+            onSection={(section) =>
+              setPhoneSection({ key: sectionKey, section })
+            }
+            nav={
+              <nav className="phone-game-sections" aria-label="Game details">
+                {phoneSections.map((section) => (
+                  <button
+                    key={section}
+                    type="button"
+                    data-section={section}
+                    aria-pressed={section === activeSection}
+                    onClick={() =>
+                      setPhoneSection({ key: sectionKey, section })
+                    }
+                  >
+                    {section}
+                  </button>
+                ))}
+              </nav>
+            }
+          />
         )}
         <LiveGameFlowSpine
           currentStep={currentFlowStep}
@@ -1515,48 +1541,50 @@ export function LiveGameSkeletonView({
           )}
         </section>
 
-        <section className="game-panel gamecast-preview">
-          <header className="live-game-panel-heading">
-            <div>
-              <span className="section-kicker">Court / gamecast</span>
-              <h2>{isGameFinal ? "Shot chart" : "Live shot chart"}</h2>
-            </div>
-            <small>
-              {shots.filter((shot) => shot.made).length}/{shots.length} made
-            </small>
-          </header>
-          <HalfCourtShotMap
-            game={game}
-            possessionTeamId={possessionTeamId}
-            shots={shots}
-          />
-          <dl>
-            <div>
-              <dt>{analytics === undefined ? "Possessions" : "FG"}</dt>
-              <dd>
-                {analytics === undefined
-                  ? `${session?.home.possessions ?? 0} / ${session?.away.possessions ?? 0}`
-                  : `${homeTotals?.fieldGoals} / ${awayTotals?.fieldGoals}`}
-              </dd>
-            </div>
-            <div>
-              <dt>{analytics === undefined ? "Team fouls" : "Turnovers"}</dt>
-              <dd>
-                {analytics === undefined
-                  ? `${session?.home.currentPeriodFouls ?? 0} / ${session?.away.currentPeriodFouls ?? 0}`
-                  : `${homeTotals?.turnovers} / ${awayTotals?.turnovers}`}
-              </dd>
-            </div>
-            <div>
-              <dt>{analytics === undefined ? "Shot clock" : "Rebounds"}</dt>
-              <dd>
-                {analytics === undefined
-                  ? `${session?.shotClockSeconds ?? 0}s`
-                  : `${homeTotals?.rebounds} / ${awayTotals?.rebounds}`}
-              </dd>
-            </div>
-          </dl>
-        </section>
+        {!phone && (
+          <section className="game-panel gamecast-preview">
+            <header className="live-game-panel-heading">
+              <div>
+                <span className="section-kicker">Court / gamecast</span>
+                <h2>{isGameFinal ? "Shot chart" : "Live shot chart"}</h2>
+              </div>
+              <small>
+                {shots.filter((shot) => shot.made).length}/{shots.length} made
+              </small>
+            </header>
+            <HalfCourtShotMap
+              game={game}
+              possessionTeamId={possessionTeamId}
+              shots={shots}
+            />
+            <dl>
+              <div>
+                <dt>{analytics === undefined ? "Possessions" : "FG"}</dt>
+                <dd>
+                  {analytics === undefined
+                    ? `${session?.home.possessions ?? 0} / ${session?.away.possessions ?? 0}`
+                    : `${homeTotals?.fieldGoals} / ${awayTotals?.fieldGoals}`}
+                </dd>
+              </div>
+              <div>
+                <dt>{analytics === undefined ? "Team fouls" : "Turnovers"}</dt>
+                <dd>
+                  {analytics === undefined
+                    ? `${session?.home.currentPeriodFouls ?? 0} / ${session?.away.currentPeriodFouls ?? 0}`
+                    : `${homeTotals?.turnovers} / ${awayTotals?.turnovers}`}
+                </dd>
+              </div>
+              <div>
+                <dt>{analytics === undefined ? "Shot clock" : "Rebounds"}</dt>
+                <dd>
+                  {analytics === undefined
+                    ? `${session?.shotClockSeconds ?? 0}s`
+                    : `${homeTotals?.rebounds} / ${awayTotals?.rebounds}`}
+                </dd>
+              </div>
+            </dl>
+          </section>
+        )}
 
         <aside className="game-panel game-context-preview">
           <header className="live-game-panel-heading">
@@ -1756,7 +1784,9 @@ export function LiveGameSkeletonView({
           )}
         </aside>
 
-        {analytics !== undefined && <GameBoxScore analytics={analytics} />}
+        {!phone && analytics !== undefined && (
+          <GameBoxScore analytics={analytics} />
+        )}
 
         <footer
           className="game-controls-preview"

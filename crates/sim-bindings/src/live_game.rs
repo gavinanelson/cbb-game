@@ -2407,12 +2407,20 @@ fn build_analytics_view_from_parts(
     };
     let home = team_view(&record.result.home, home_metrics)?;
     let away = team_view(&record.result.away, away_metrics)?;
+    // Shot filters need the full clock even when the play feed is paginated.
+    let clocks: HashMap<_, _> = package
+        .play_by_play
+        .iter()
+        .map(|event| (event.event_sequence, event))
+        .collect();
     let shots = package
         .shot_chart
         .iter()
         .map(|shot| {
             json!({
                 "eventSequence": shot.event_sequence,
+                "period": clocks.get(&shot.event_sequence).map(|entry| entry.period),
+                "gameClockSeconds": clocks.get(&shot.event_sequence).map(|entry| entry.game_clock_seconds),
                 "possessionId": shot.possession_id,
                 "teamId": shot.team_id,
                 "playerId": shot.player_id,
@@ -2788,6 +2796,18 @@ mod tests {
         )
         .expect("implicit current analytics");
 
+        let shots = archived["analytics"]["shotChart"].as_array().unwrap();
+        assert!(
+            shots
+                .iter()
+                .any(|shot| shot["eventSequence"].as_u64().unwrap() > 40)
+        );
+        assert!(
+            shots
+                .iter()
+                .all(|shot| shot["period"].as_u64().is_some_and(|p| p > 0)
+                    && shot["gameClockSeconds"].is_u64())
+        );
         assert_eq!(archived["analytics"], prior_analytics);
         assert_eq!(current_explicit["analytics"], current_analytics);
         assert_eq!(current_implicit["analytics"], current_analytics);
