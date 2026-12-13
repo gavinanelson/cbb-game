@@ -5366,9 +5366,46 @@ Append one entry per orchestration session. Do not overwrite prior entries.
 
 ### Android offline port — 2026-12-12
 
-- IN_PROGRESS, Android rotation and recruiting follow-up to d155512.
-  Recheck grouping and season ranks, saved minutes, class discovery and
-  exact prospect actions on the isolated offline profile.
+- IN_REVIEW, mobile lineup and recruiting after d155512. a0b8161 added
+  ranked season statistics, role groups, position-compatible swaps and
+  searchable, progressively loaded recruiting lists. Integrated bcb6774
+  in 0ff7ee1. Android 15 ARM64 emulator, airplane mode, isolated Auburn,
+  Day 177. Signed preflight 2422fd6f at 390 and 340 logical pixels.
+  Swapped Kimble (12) and Pettiford (39), saved all 200 minutes and
+  reopened with Kimble starting. Searched a class of 2,018 recruits on
+  the earlier dace620d candidate, added No. 123 Trey Warren and set
+  a week 26 visit. After update, spent five points and scouted him to
+  84% confidence, requested the reviewed $93,900 offer and checked the
+  same player after restart. The offer still looked actionable.
+- dd5ec9f exposes saved offer and commitment ownership, splits Offers from
+  Commits, and switches the phone palette and native bars to black. APK
+  63217e6fcae93cf628712c03758f83dd334dc3802c191312867c780b6bc2ef61.
+  The offer test covered application, replay, rollback and commitment.
+  Rustfmt, focused lint, sim-bindings Clippy, 367 renderer tests and both
+  TypeScript checks passed. See output/mobile/{offer9,black9}.log.
+  Confirmed the same rotation, week 26 visit, five points, 84% confidence
+  and Offer sent for Warren. Advanced to Rutgers and played Instant
+  offline. One 65–66 loss and the 3–3 record survived a process restart.
+  Reviewed output/mobile/Black-{Roster,Ranking,Profile,Minutes,Targets,
+  Narrow,Recruit,Class,Final}.png. Each capture measured RGB 0/0/0 as
+  the dominant color in the status bar, header, workspace and system
+  navigation bar. Android still displayed a white launch screen.
+- IN_REVIEW, signed 0.9.0 code 10, with an explicit Android splash color,
+  SHA-256 a34cdc6aa6f4cc6fa0f82fc2436069f96e2e8e8cc65b9d6bbeaa7a7fb368845f.
+  Only the resource table and signatures differ from 63217e6f. The
+  owner-only Drive file matches this digest. Installed over the previous
+  emulator build. Black cold launch verified, Day 178 and Rutgers result
+  retained. Ranked by OVR and PTS, checked the saved starters and bench,
+  opened Warren in Offers and spent five more points. The full class
+  remained loaded. Reopened the exact report at ten points after restart.
+  Reviewed output/mobile/{Launch-Final9,Restart-Final9,Roster-Depth,
+  Roster-Overall,Roster-Season,Roster-Minutes,Recruit-Targets,Recruit-Class,
+  Recruit-Report-Final}.png. Black background and bars verified. No fatal
+  exception or console error in the filtered log. Picker export9.sqlite
+  passed integrity and foreign key checks and retained all five prior game
+  digests plus the new result. Emulator closed. Development preflight only,
+  no acceptance manifest. Next independently reproduce update, lineup swap,
+  offer, game and export on hardware. The full visual matrix remains open.
 
 - IN_REVIEW, /root owns the Android host, renderer adaptation and shared
   command boundary. Independent review pending. User priority is offline
