@@ -6117,3 +6117,38 @@ Separate work is bounded to the simulator and Rotation editor.
   Instant game through the edited plan and cold start, 60–54 on the same
   renderer, `output/rotation/run-instant-xdmFxd/verified.json`. Next review
   desktop selection and sign the final Android renderer.
+- Root final development check for the control revision. Removed the
+  remaining desktop row fill and section box. The 1680 fixture caught
+  omitted save consequences. Restored the wording about replacing the saved
+  rotation and 200 regulation minutes. `npm run pr:screenshots --
+  premium-rotations-1680.png` passed under mac-queue game, screenshot
+  reviewed. Product 29122f0, test-only follow-up bf21356. The real Electron
+  Instant flow `output/rotation/run-instant-co9f9V` verified the 60–54
+  result, committed plan and 200 player-minutes after restart. Reviewed
+  matrix.png at five sizes and four CSS zoom levels. The shell header still
+  clips at high zoom. No console, page or network failures in this flow.
+- Reused the queued native build after renderer-only changes, then signed
+  Android 0.10.1 (12) with `mac-queue build` and apps/android/build.sh.
+  `output/mobile/CBB-Dynasty.apk` SHA-256
+  `1ecb2fc5b70f2e73371c0e2ebdde640827c9c478f7a1db7759b5871c0e2794dc`.
+  Used `mac-queue game -- bash output/rotation/update.sh` on offline
+  Android 15 ARM64. Retained the 51–60 final. Verified 35 → 31 by drag,
+  automatic transfer to Caleb, numeric keyboard entry of 34, three
+  checked bench players for Second unit, confirm, quit and restart.
+  Targets 34/26 and all three groups survived. Auto-set kept the groups.
+  Reviewed at 390×812 and 340×740. Empty crash log. See
+  `output/rotation/rotation12-{target,drag,entered,group,selected,reopen,restored,small}.png`.
+  PR #12 has three reviewed phone captures at screenshot commit 54591e7.
+- Final tests in `output/rotation/revised-final.log` passed 560 Vitest,
+  132 Node verification, native staging and traceability tests, Prettier,
+  lint (warnings) and workspace typechecks. The first broad Vitest command
+  also collected Node suites, so reran with separate runners. Extra suites
+  exposed stale checks on main f36da8d. Updated the relevant My Team test
+  to check saved roster minutes and editing in Rotation. Five other fixture
+  checks (Careers, authorization, game, recap, offseason) and five registry
+  checks including missing acceptance manifests reproduce against main.
+  See baseline-fixture.log, updated-fixture.log and baseline-quality.log
+  under output/rotation. No test processes or ports remain. SYS-ROT and
+  PAGE-003A remain IN_REVIEW. Next run the independent packaged acceptance
+  matrix, physical phone review and high-zoom check. These preflight runs
+  do not certify the game-loop P0 or replace immutable acceptance evidence.
