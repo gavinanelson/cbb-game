@@ -47,9 +47,7 @@
   text-decoration: underline;
 }
 .today .next-game-panel {
-  padding: 20px 24px 24px;
-  background: var(--dynasty-scouting-desk);
-  border-radius: var(--dynasty-radius-panel);
+  padding: 0 0 8px;
 }
 .next-game-panel header {
   border-bottom: 1px solid var(--dynasty-rule-soft);
@@ -124,7 +122,7 @@
 }
 .prep-row svg,
 .prep-row > span:last-child {
-  color: var(--dynasty-info);
+  color: var(--dynasty-chalk-faint);
 }
 .prep-row > span:last-child {
   font-size: 20px;

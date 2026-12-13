@@ -31,8 +31,7 @@ literal reproduction of its art, wording, names, or assets.
 - **Domain:** scouting report, recruiting board, rotation card, coach clipboard,
   box score, possession log, shot chart, practice plan, bracket, media guide,
   record book, booster ledger.
-- **Color world:** lacquered navy, charcoal equipment cases, scoreboard ivory,
-  chalk white, hardwood amber, rim orange, action blue, result red, performance
+- **Color world:** black, charcoal, chalk white, rim orange, result red, performance
   green, ranking gold.
 - **Signature:** every workspace has a compact **coach's strip** between its
   header and work surface. It names the current phase or opponent, the one
@@ -43,8 +42,8 @@ literal reproduction of its art, wording, names, or assets.
   comparison board, bracket, court, or timeline shaped by the page's job.
 - **Reject 25 equal sidebar links:** replace them with seven stable workspaces
   and local tabs.
-- **Reject decorative sports color:** use program color for identity, blue for
-  interaction, and red/orange/green only when they encode status or rating.
+- **Reject decorative sports color:** use program color for identity, orange for
+  interactive text and white for the primary action. See [DESIGN.md](../DESIGN.md).
 
 The user's direction already confirms this product direction: structure and
 page purpose come before embellishment; statistics and ratings must share a
@@ -127,6 +126,19 @@ are not equivalent.
   content of a destination.
 
 ## Target navigation
+
+### Phone menu and roster controls
+
+Menu opens one scrolling sheet. Close and Android Back dismiss it. Season
+contains Home, Schedule and Inbox. Team contains Roster, Rotation, Game plan,
+Practice, Playbook and Recruiting. Program contains Program and Finances.
+League contains League, Standings, Scores and History. Settings and the
+device's save actions follow. Each destination closes the menu and opens
+its named route. The current route carries a check and an accessible current
+state. On desktop, Player, OVR and Minutes sort the roster and reverse on
+repeat. Show lineup restores the saved groups without clearing the filter.
+
+### Desktop navigation
 
 Only seven workspaces remain persistently visible. The current leaf `RouteId`s
 can stay temporarily for migration and tests, but they must be grouped by the

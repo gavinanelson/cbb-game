@@ -1,21 +1,28 @@
 :root {
   color-scheme: dark;
-  --dynasty-film-room: #10141d;
-  --dynasty-navigation: #161c28;
-  --dynasty-scouting-desk: #1a2130;
-  --dynasty-clipboard: #242e41;
-  --dynasty-clipboard-hover: #303e55;
-  --dynasty-input: #111823;
-  --dynasty-rule: #364155;
-  --dynasty-rule-soft: rgb(173 194 226 / 15%);
-  --dynasty-rule-dotted: rgb(173 194 226 / 28%);
-  --dynasty-chalk: #f4f7ff;
-  --dynasty-chalk-muted: #bdc8db;
-  --dynasty-chalk-faint: #98a8c1;
-  --dynasty-game-plan: #3064ce;
-  --dynasty-game-plan-hover: #2759ba;
-  --dynasty-game-plan-soft: rgb(88 149 255 / 17%);
-  --dynasty-info: #99c1ff;
+  /* One palette for the WebView and Electron. The canvas stays black
+     behind open sections. Reserve the lighter grays for raised controls. */
+  --dynasty-film-room: #000;
+  --dynasty-navigation: var(--dynasty-film-room);
+  --dynasty-scouting-desk: #101010;
+  --dynasty-clipboard: #191919;
+  --dynasty-dugout: var(--dynasty-scouting-desk);
+  --dynasty-row-hover: var(--dynasty-clipboard-hover);
+  --dynasty-font-display: var(--dynasty-font-ui);
+  --dynasty-clipboard-hover: #292929;
+  --dynasty-input: var(--dynasty-film-room);
+  --dynasty-rule: #494949;
+  --dynasty-rule-soft: #303030;
+  --dynasty-rule-dotted: var(--dynasty-rule);
+  --dynasty-field-edge: #787878;
+  --dynasty-chalk: #fff;
+  --dynasty-chalk-muted: #cecece;
+  --dynasty-chalk-faint: #b6b6b6;
+  --dynasty-game-plan: var(--dynasty-chalk);
+  --dynasty-on-action: var(--dynasty-film-room);
+  --dynasty-game-plan-hover: #dedede;
+  --dynasty-game-plan-soft: #202020;
+  --dynasty-info: #ffad70;
   --dynasty-current-week: var(--dynasty-info);
   --dynasty-current-week-soft: var(--dynasty-game-plan-soft);
   --dynasty-advance: var(--dynasty-game-plan);
@@ -43,7 +50,14 @@
   --text-primary: var(--dynasty-chalk);
   --text-secondary: var(--dynasty-chalk-muted);
   --text-tertiary: var(--dynasty-chalk-faint);
-  --interactive: var(--dynasty-game-plan);
+  --interactive: var(--dynasty-info);
+  --signal-orange-hover: var(--dynasty-chalk);
+  --signal-orange-soft: var(--dynasty-game-plan-soft);
+  --signal-blue-soft: var(--dynasty-game-plan-soft);
+  --signal-info: var(--dynasty-info);
+  --radius-control: var(--dynasty-radius-control);
+  --radius-card: var(--dynasty-radius-panel);
+  --radius-hero: var(--dynasty-radius-dialog);
   --signal-orange: var(--dynasty-current-week);
   --signal-green: var(--dynasty-success);
   --signal-yellow: var(--dynasty-warning);
@@ -56,6 +70,8 @@
   --arena-rule-strong: var(--dynasty-rule);
   --arena-text: var(--dynasty-chalk);
   --arena-muted: var(--dynasty-chalk-muted);
+  --font-interface: var(--dynasty-font-ui);
+  --font-data: var(--dynasty-font-data);
   --font-display: var(--dynasty-font-ui);
   --font-body: var(--dynasty-font-ui);
 }
@@ -109,7 +125,7 @@ body,
 }
 
 .ia-shell .section-kicker {
-  color: var(--dynasty-current-week);
+  color: var(--dynasty-chalk-muted);
   font-family: var(--dynasty-font-ui);
   font-size: 0.72rem;
   font-weight: 650;
@@ -118,7 +134,7 @@ body,
 }
 
 .ia-shell :focus-visible {
-  outline: 2px solid #8fb1ef !important;
+  outline: 2px solid var(--dynasty-info) !important;
   outline-offset: 2px;
 }
 
@@ -141,7 +157,7 @@ body,
   color: var(--dynasty-chalk);
   background: var(--dynasty-clipboard) !important;
   background-image: none !important;
-  border: 1px solid var(--dynasty-rule);
+  border: 0;
   border-radius: var(--dynasty-radius-control);
   box-shadow: none !important;
   font-family: var(--dynasty-font-ui);
@@ -158,7 +174,7 @@ body,
 .ia-shell .game-controls-preview button:hover:not(:disabled) {
   color: #fff;
   background: var(--dynasty-clipboard-hover) !important;
-  border-color: #65798c;
+  border-color: var(--dynasty-rule);
 }
 
 .ia-shell .button--primary,
@@ -167,9 +183,9 @@ body,
 .ia-shell .recruiting-action--primary,
 .ia-shell .recovery-confirm-button,
 .ia-shell .programs-offer-action {
-  color: #fff;
+  color: var(--dynasty-on-action);
   background: var(--dynasty-game-plan) !important;
-  border-color: #7096e1;
+  border-color: transparent;
 }
 
 .ia-shell .button--primary:hover:not(:disabled),
@@ -198,8 +214,9 @@ body,
   width: 38px;
   min-width: 38px;
   padding: 0;
-  background: var(--dynasty-game-plan) !important;
-  border-color: #7096e1;
+  background: transparent !important;
+  color: var(--dynasty-chalk);
+  border-color: transparent;
   border-radius: var(--dynasty-radius-control);
 }
 
@@ -212,8 +229,8 @@ body,
 .ia-shell button:disabled,
 .ia-shell .button--disabled {
   color: var(--dynasty-chalk-faint) !important;
-  background: #293541 !important;
-  border-color: #394855 !important;
+  background: var(--dynasty-clipboard) !important;
+  border-color: var(--dynasty-rule) !important;
   opacity: 0.72;
 }
 
@@ -225,7 +242,7 @@ body,
   color: var(--dynasty-chalk);
   background: var(--dynasty-input) !important;
   background-image: none !important;
-  border: 1px solid #4a5d70;
+  border: 1px solid var(--dynasty-field-edge);
   border-radius: var(--dynasty-radius-control);
   box-shadow: none !important;
   font-size: 0.86rem;
@@ -238,19 +255,19 @@ body,
 
 .ia-shell input::placeholder,
 .ia-shell textarea::placeholder {
-  color: #778899;
+  color: var(--dynasty-chalk-faint);
 }
 
 .ia-shell input:hover,
 .ia-shell select:hover,
 .ia-shell textarea:hover {
-  border-color: #647a8e;
+  border-color: var(--dynasty-field-edge);
 }
 
 .ia-shell input:focus,
 .ia-shell select:focus,
 .ia-shell textarea:focus {
-  border-color: #7d9fe2;
+  border-color: var(--dynasty-info);
 }
 
 .ia-shell label,
@@ -300,9 +317,9 @@ body,
     .development-roster
   ) {
   color: var(--dynasty-chalk);
-  background: var(--dynasty-scouting-desk) !important;
+  background: transparent !important;
   background-image: none !important;
-  border: 1px solid var(--dynasty-rule);
+  border: 0;
   border-radius: var(--dynasty-radius-panel);
   box-shadow: none !important;
 }
@@ -337,9 +354,9 @@ body,
     .development-plan,
     .development-latest
   ) {
-  background: var(--dynasty-clipboard) !important;
+  background: transparent !important;
   background-image: none !important;
-  border: 1px solid var(--dynasty-rule-soft);
+  border: 0;
   border-radius: var(--dynasty-radius-panel);
   box-shadow: none !important;
 }
@@ -407,9 +424,9 @@ body,
     .recovery-notice
   ) {
   color: var(--dynasty-chalk-muted);
-  background: #2b3947 !important;
+  background: var(--dynasty-clipboard) !important;
   background-image: none !important;
-  border: 1px solid var(--dynasty-rule);
+  border: 0;
   border-radius: var(--dynasty-radius-control);
   box-shadow: none !important;
   font-family: var(--dynasty-font-ui);
@@ -419,7 +436,9 @@ body,
 }
 
 .ia-shell :is(.status-flag, .preview-flag) {
-  border-radius: 999px;
+  background: transparent !important;
+  border: 0;
+  padding-inline: 0;
 }
 
 .ia-shell .status-flag--success,
@@ -442,8 +461,7 @@ body,
 }
 
 .ia-shell .status-flag--info {
-  color: #bed2f7;
-  border-color: rgba(121, 164, 239, 0.55);
+  color: var(--dynasty-chalk-muted);
 }
 
 /* Tables and compact comparison ledgers */
@@ -455,8 +473,8 @@ body,
 .ia-shell .editor-pack-table-scroll,
 .ia-shell .player-statistics__table-shell {
   overflow: auto;
-  background: var(--dynasty-scouting-desk) !important;
-  border: 1px solid var(--dynasty-rule);
+  background: transparent !important;
+  border: 0;
   border-radius: var(--dynasty-radius-panel);
   box-shadow: none !important;
 }
@@ -496,7 +514,7 @@ body,
   height: 40px;
   padding: 9px 11px;
   color: var(--dynasty-chalk-muted);
-  background: #1a2530 !important;
+  background: var(--dynasty-clipboard) !important;
   border: 0;
   border-bottom: 1px solid var(--dynasty-rule);
   font-family: var(--dynasty-font-ui);
@@ -597,7 +615,7 @@ body,
 }
 
 .ia-shell .pregame-funnel__steps {
-  background: #1c2732 !important;
+  background: var(--dynasty-clipboard) !important;
 }
 
 .ia-shell .pregame-step {
@@ -611,13 +629,14 @@ body,
 .ia-shell .pregame-step[aria-current="step"],
 .ia-shell .pregame-step.is-active {
   background: var(--dynasty-current-week-soft) !important;
-  box-shadow: inset 0 -2px var(--dynasty-current-week) !important;
+  box-shadow: none !important;
+  font-weight: 700;
 }
 
 .ia-shell .pregame-step__icon {
   width: 28px;
   height: 28px;
-  color: #fff;
+  color: var(--dynasty-on-action);
   background: var(--dynasty-game-plan) !important;
   border: 0;
   border-radius: 7px;
@@ -639,7 +658,7 @@ body,
 .ia-shell .pregame-funnel__boundary {
   padding: 9px 15px;
   color: var(--dynasty-chalk-muted);
-  background: #1a2530 !important;
+  background: var(--dynasty-clipboard) !important;
   border-top: 1px solid var(--dynasty-rule-soft);
   font-size: 0.76rem;
 }
@@ -691,7 +710,7 @@ body,
 .ia-shell .fixture-count,
 .ia-shell .rank-stamp,
 .ia-shell .season-score-index__count {
-  color: var(--dynasty-current-week);
+  color: var(--dynasty-chalk-muted);
   font-family: var(--dynasty-font-data);
 }
 
@@ -715,7 +734,7 @@ body,
 
 .ia-shell .season-flow-step-icon,
 .ia-shell .season-games-journey-icons > span {
-  color: #fff;
+  color: var(--dynasty-on-action);
   background: var(--dynasty-game-plan) !important;
   border: 0;
   border-radius: 7px;
@@ -724,9 +743,9 @@ body,
 
 .ia-shell .season-flow-cta,
 .ia-shell .season-flow-panel__action .button--primary {
-  color: #08150b;
+  color: var(--dynasty-on-action);
   background: var(--dynasty-advance) !important;
-  border-color: #79df8b;
+  border-color: transparent;
 }
 
 /* Recruiting: ledger first, readable list-detail */
@@ -790,7 +809,7 @@ body,
 .ia-shell .recruiting-controls {
   gap: 8px;
   padding: 14px;
-  background: #1b2631 !important;
+  background: var(--dynasty-clipboard) !important;
   border-bottom: 1px solid var(--dynasty-rule-soft);
 }
 
@@ -817,7 +836,7 @@ body,
 .ia-shell .recruiting-meter,
 .ia-shell .recruiting-scorebar progress {
   overflow: hidden;
-  background: #121c25 !important;
+  background: var(--dynasty-clipboard) !important;
   border-radius: 999px;
   box-shadow: none !important;
 }
@@ -876,7 +895,7 @@ body,
 .ia-shell .rotation-ledger__rows > button:hover,
 .ia-shell .rotation-player-picker button:hover {
   background: var(--dynasty-clipboard-hover) !important;
-  border-color: #5b6f82;
+  border-color: var(--dynasty-rule);
 }
 
 .ia-shell .rotation-player-card__select[aria-pressed="true"],
@@ -907,25 +926,23 @@ body,
 .ia-shell .rotation-minute-stepper,
 .ia-shell .strategy-tabs,
 .ia-shell .strategy-scope-selector {
-  padding: 4px;
-  background: var(--dynasty-navigation) !important;
-  border: 1px solid var(--dynasty-rule-soft);
-  border-radius: 11px;
+  padding: 0;
+  background: transparent !important;
+  border: 0;
 }
 
 .ia-shell .rotation-workspace__views button[aria-selected="true"],
 .ia-shell .strategy-tabs button[aria-selected="true"],
 .ia-shell .strategy-scope-selector button[aria-pressed="true"] {
-  color: #201706;
-  background: var(--dynasty-current-week) !important;
-  border-color: var(--dynasty-current-week);
+  color: var(--dynasty-current-week);
+  font-weight: 700;
 }
 
 .ia-shell .rotation-timeline__track {
   min-height: 34px;
-  background: #17212b !important;
+  background: var(--dynasty-clipboard) !important;
   background-image: none !important;
-  border: 1px solid #415263;
+  border: 1px solid var(--dynasty-rule);
   border-radius: 9px;
   box-shadow: none !important;
 }
@@ -934,7 +951,7 @@ body,
 .ia-shell .rotation-timeline__boundary {
   background: var(--dynasty-game-plan) !important;
   background-image: none !important;
-  border-color: #7597dc;
+  border-color: var(--dynasty-info);
   box-shadow: none !important;
 }
 
@@ -990,7 +1007,7 @@ body,
 
 .ia-shell .strategy-emphasis__ticks button,
 .ia-shell .strategy-priorities__calls button {
-  background: #18232d !important;
+  background: var(--dynasty-clipboard) !important;
   background-image: none !important;
   border: 1px solid var(--dynasty-rule);
   border-radius: 8px;
@@ -999,14 +1016,14 @@ body,
 
 .ia-shell .strategy-emphasis__ticks button[aria-pressed="true"],
 .ia-shell .strategy-priorities__calls button[aria-pressed="true"] {
-  color: #fff;
+  color: var(--dynasty-on-action);
   background: var(--dynasty-game-plan) !important;
-  border-color: #7899df;
+  border-color: var(--dynasty-info);
 }
 
 .ia-shell .strategy-clear-confirmation {
   color: var(--dynasty-chalk);
-  background: #283542 !important;
+  background: var(--dynasty-clipboard) !important;
   background-image: none !important;
   border: 1px solid var(--dynasty-warning);
   border-radius: 12px;
@@ -1049,7 +1066,7 @@ body,
 .ia-shell .game-scoreboard__clock strong,
 .ia-shell .game-scoreboard__shot-clock,
 .ia-shell .game-scoreboard__winner {
-  color: var(--dynasty-current-week);
+  color: var(--dynasty-chalk-muted);
   font-family: var(--dynasty-font-data);
 }
 
@@ -1070,7 +1087,7 @@ body,
 .ia-shell .live-game-mode-picker > button:hover,
 .ia-shell .game-mode-card:hover {
   background: var(--dynasty-clipboard-hover) !important;
-  border-color: #63798c;
+  border-color: var(--dynasty-rule);
 }
 
 .ia-shell .live-game-mode-picker > button[aria-pressed="true"],
@@ -1103,9 +1120,9 @@ body,
 }
 
 .ia-shell .live-game-control-primary {
-  color: #08150b;
+  color: var(--dynasty-on-action);
   background: var(--dynasty-advance) !important;
-  border-color: #79df8b;
+  border-color: transparent;
 }
 
 /* League, program, history, and statistics */
@@ -1133,9 +1150,9 @@ body,
 .ia-shell .recovery-hero,
 .ia-shell .editor-pack-hero {
   color: var(--dynasty-chalk);
-  background: var(--dynasty-scouting-desk) !important;
+  background: transparent !important;
   background-image: none !important;
-  border: 1px solid var(--dynasty-rule);
+  border: 0;
   border-radius: var(--dynasty-radius-panel);
   box-shadow: none !important;
 }
@@ -1163,11 +1180,12 @@ body,
 .ia-shell .economy-driver-strip > *,
 .ia-shell .development-evaluation-grid > *,
 .ia-shell .recovery-hero__metrics > * {
-  background: var(--dynasty-clipboard) !important;
+  background: transparent !important;
   background-image: none !important;
-  border: 1px solid var(--dynasty-rule-soft);
+  border: 0;
   border-radius: var(--dynasty-radius-control);
   box-shadow: none !important;
+  border-bottom: 1px solid var(--dynasty-rule-soft);
 }
 
 .ia-shell .program-directory__grid,
@@ -1187,17 +1205,18 @@ body,
 .ia-shell .careers-decision-lane,
 .ia-shell .development-decision-list > * {
   color: var(--dynasty-chalk);
-  background: var(--dynasty-scouting-desk) !important;
+  background: transparent !important;
   background-image: none !important;
-  border: 1px solid var(--dynasty-rule);
+  border: 0;
   border-radius: var(--dynasty-radius-panel);
   box-shadow: none !important;
+  border-bottom: 1px solid var(--dynasty-rule-soft);
 }
 
 .ia-shell .program-directory-card:hover,
 .ia-shell .programs-coach-card:hover {
   background: var(--dynasty-clipboard) !important;
-  border-color: #64798d;
+  border-color: var(--dynasty-rule);
 }
 
 .ia-shell .program-directory-card__controlled,
@@ -1254,9 +1273,9 @@ body,
 .ia-shell .editor-pack-diagnostics,
 .ia-shell .editor-pack-changes,
 .ia-shell .editor-pack-rules {
-  background: var(--dynasty-clipboard) !important;
+  background: transparent !important;
   background-image: none !important;
-  border: 1px solid var(--dynasty-rule-soft);
+  border: 0;
   border-radius: var(--dynasty-radius-control);
   box-shadow: none !important;
 }
@@ -1273,7 +1292,7 @@ body,
 .ia-shell .recovery-dialog-layer,
 .ia-shell .modal-layer,
 .ia-shell .dialog-layer {
-  background: rgba(8, 13, 18, 0.72) !important;
+  background: rgb(0 0 0 / 72%) !important;
   background-image: none !important;
   backdrop-filter: blur(4px);
 }
@@ -1284,7 +1303,7 @@ body,
   color: var(--dynasty-chalk);
   background: var(--dynasty-scouting-desk) !important;
   background-image: none !important;
-  border: 1px solid #53687c;
+  border: 1px solid var(--dynasty-rule);
   border-radius: var(--dynasty-radius-dialog);
   box-shadow: none !important;
 }

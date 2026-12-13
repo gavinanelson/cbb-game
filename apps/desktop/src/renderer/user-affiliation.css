@@ -1,14 +1,9 @@
-/*
- * Broadcast blue answers “where is my team?” with a complete surface tint.
- * It deliberately avoids the old single-edge accent treatment: affiliation
- * must read as row state, not decoration.
- */
-
+/* Keep the team cue on the entire row and its identity label. */
 :root {
-  --your-team-ink: #8bd7f7;
-  --your-team-stripe: #48b9e8;
-  --your-team-surface: rgba(72, 185, 232, 0.1);
-  --your-team-surface-strong: rgba(72, 185, 232, 0.16);
+  --your-team-ink: var(--dynasty-chalk);
+  --your-team-stripe: var(--dynasty-info);
+  --your-team-surface: var(--dynasty-game-plan-soft);
+  --your-team-surface-strong: var(--dynasty-clipboard-hover);
 }
 
 .ia-shell .user-affiliation-legend {
@@ -61,13 +56,12 @@
 }
 
 .ia-shell .player-statistics__table tbody tr.is-user-affiliated.is-selected {
-  box-shadow: inset 0 0 0 1px var(--your-team-stripe) !important;
+  box-shadow: none !important;
 }
 
 .ia-shell .league-memory-scores .league-score-ledger > li.is-user-affiliated {
   background: var(--your-team-surface) !important;
-  box-shadow: inset 0 0 0 1px
-    color-mix(in srgb, var(--your-team-stripe) 52%, transparent);
+  box-shadow: none;
 }
 
 .ia-shell
@@ -83,8 +77,7 @@
 
 .ia-shell .bracket-team.is-user-affiliated {
   background: var(--your-team-surface-strong) !important;
-  box-shadow: inset 0 0 0 1px
-    color-mix(in srgb, var(--your-team-stripe) 58%, transparent);
+  box-shadow: none;
 }
 
 .ia-shell .bracket-team.is-user-affiliated :is(strong, small) {
@@ -101,8 +94,7 @@
     .ranking-list > li
   ).is-user-affiliated {
   background: var(--your-team-surface) !important;
-  box-shadow: inset 0 0 0 1px
-    color-mix(in srgb, var(--your-team-stripe) 52%, transparent);
+  box-shadow: none;
 }
 
 .ia-shell
@@ -129,8 +121,7 @@
 .ia-shell .schedule-row--result:hover,
 .ia-shell .schedule-row--result:focus-visible {
   background: var(--your-team-surface) !important;
-  box-shadow: inset 0 0 0 1px
-    color-mix(in srgb, var(--your-team-stripe) 52%, transparent);
+  box-shadow: none;
 }
 
 .ia-shell .schedule-row--result:focus-visible {

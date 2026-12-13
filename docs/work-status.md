@@ -20,6 +20,80 @@ stable scope and acceptance criteria. Only the root orchestrator updates task
 states after reviewing evidence. At session start, any existing `IN_PROGRESS`
 or `INTERRUPTED` task must be audited and resumed before unrelated work begins.
 
+### Shared phone and desktop interface
+
+UX-002 through UX-006 and PAGE-003A, shared interface subset IN_REVIEW.
+Mobile feedback and source threads are in [DESIGN.md](../DESIGN.md).
+The renderer changes cover the shared theme, shell, route controls, phone
+menu, roster, rotation tabs, recruiting, Schedule and scrimmage controls.
+No change to simulation, save formats or the separate gesture work.
+Development preflight only. No acceptance ID. Earlier captures are historical.
+
+- Android 15 ARM64, WebView 124, isolated emulator and Alabama A&M
+  program director save on day 0, Nov 9 at DePaul. At 390×816 and 340×816
+  on 75d57a6, opened the grouped menu, dismissed with Android Back, scrolled
+  to transfers, compared the starting five and bench, sorted by OVR, opened
+  Recruiting and Rotation, and initialized Practice through its visible
+  prerequisite. Development eventually showed the player board. Emulator
+  boot timed out once. One app restart stayed black over a minute and
+  another stalled at launch. A retry and in-place reinstall both restored
+  the matchup. See local output/design/{emulator*.log,android-diagnostics.log,
+  pending.png,updated.png,phone-final-practice.png}. Chromium logged DNS,
+  WebView and graphics warnings. Startup reliability remains open.
+- Electron with native development bindings and a separate real dynasty.
+  First launch timed out, see output/design/electron.sample. Retry on
+  75d57a6 reached Home, Team, Schedule, Recruiting and the Practice
+  prerequisite. Game Plan was observed loading only. Guards filter survived
+  reversing Minutes and Show lineup. Arrow Down, Enter and Escape opened
+  and closed Sami Pissis. The drawer showed Rotation for a starter. At
+  150% the minutes column needed horizontal scrolling. Fixed both in
+  App.tsx and home-team-polish.css. Removed the remaining Rotation stripe,
+  boxed position and schedule filters, and win/loss score colors.
+- Candidate 8ea496f on e09061a. Android 0.13.0 SHA-256
+  188012beec8223656b80a7ddf2566cd538529ea926a6b4aa4b88d0bb1073ef5d.
+  npm run typecheck, lint:ts (existing warnings), format:ts:check, test:ts
+  (583 Vitest, four staging) and 120 verification tests passed.
+  Native dev and ARM64 builds passed. The shared emulator SDK lacks the
+  Android 36 compiler platform. Packaging passed with the installed build
+  SDK. Local logs in output/design/{build,recheck,package-final}.log.
+- Electron relaunch on 8ea496f restored the same day and opponent. Repeated
+  roster sorting, filtering and keyboard selection. Sami Pissis now shows
+  Starter and 40 minutes in both views. Reviewed roster at 1280×720,
+  1280×800, 1440×900, 1680×1050 and 1920×1080, and 100/125/150/200%
+  at 1280×800. At 150% the table fits 738 CSS pixels. At 200% it uses the
+  phone roster. Checked Home, Schedule and the populated Recruiting board.
+  No recorded console, page or request errors. See local output/design/
+  relaunch.log, desktop-errors-*.json, final-desktop-*.png, final-player.png,
+  final-zoom-*.png and final-<width>-<height>.png.
+- On the first 8ea496f update attempt the emulator stayed offline for
+  five minutes before install. Stopped that AVD. The sample includes
+  pending disk writes. See output/design/{emulator-final.log,avd-final.sample}.
+  Retry on the same AVD booted in 44 seconds. Applied 8ea496f over the
+  previous install and opened the same save. At 390×816 used Menu, Android
+  Back, Roster and Sami Pissis (Starter, 40 min). At 340×816 sorted by OVR,
+  opened Rotation and Recruiting, force-stopped the app and reopened the
+  same day and matchup. See output/design/final-{menu,roster,phone-player,
+  ovr,rotation,class,relaunch}.png. WebView logged cache creation and
+  variations seed errors in output/design/android-last-diagnostics.log.
+- npm run pr:screenshots hit a Vite startup timeout. Retry passed Home,
+  Team and Schedule. Reviewed the three previews separately from real
+  save captures. See output/design/fixtures-{final,retry}.log. All owned
+  game sessions and ports closed.
+- UX-002–006 and PAGE-003A independent static review, 2f6c545 + initial
+  diff dd976011. Source inspection and git diff --check passed for roster
+  grouping and keyboard order.
+  No files changed by reviewer, no runtime, ports or acceptance ID.
+  Schedule's nested CTA label retained white on white in interface-contract.css.
+  Switched it to inherit and added a visual-system source assertion.
+  Same review also found competing white ink on Recruiting's advance
+  control in editorial-ui.css. Removed obsolete fills and foregrounds.
+  The same review found legacy selected stripes in Strategy and Development.
+  Added both to the shared tab rule. Rechecked Schedule and Recruiting above.
+- Next, independently repeat the menu, roster and profile checks on a
+  physical phone and on packaged desktop. Complete the remaining route,
+  loading, error, long-name, accessibility and interaction checks on a
+  frozen build. Keep the existing due-game Play P0 open.
+
 ### Home poll updates
 
 PAGE-001 weekly updates subset IN_REVIEW. Home owner, 0a16ae9 on
@@ -284,12 +358,12 @@ ledger records execution state and immutable run links; it may not weaken them.
 | FND-004 | P0 | PASS | /root/fnd004_real_interaction_harness | /root/fnd004_independent_review | [Final producer](../artifacts/acceptance/FND-004/5feddd0f7a3cd39625be167b049e6982c9d98d8988f930af05197287c2dbd7ef/producer-20260804t083112489z/manifest.json) (`c3515f00…`) + [independent certification](../artifacts/acceptance/FND-004/1ef95fd0d10c1e5c7a9eb7d385519889e779f2b1ffcb89cdd76a4c76c3312af9/independent-review-certification-20260804t084632z/manifest.json) (`d5fd3ae4…`). The packaged visible-control harness independently passes R/P/C/A/F/M and catches the reported Play defect in all three modes; the isolated due-game control starts and finishes Pine Grove 53–47. `productFlowVerdict` remains `FAIL`; P0-GAME-START stays open. |
 | FND-005 | P0 | PASS | /root/fnd005_registry_validator | /root/fnd005_final_independent_review | [Third producer](../artifacts/acceptance/FND-005/dcb204849a9fe320a9d40a80223bba8406e24970ab612c55744c949e8ca83171/producer-20260804t104013091z/manifest.json) (`93d3303a…`) + [independent PASS](../artifacts/acceptance/FND-005/318caf0c0795c07076399fde03ae8a4cb10c945aed9966d578edd7f822b40cd5/independent-review-20260804t105857z/manifest.json) (`6efdf75b…`). The native schema-v2 registry/validator/fingerprint/status prerequisite independently passes. Product P0/gaps and FND-006 remain open. |
 | FND-006 | P0 | TODO | — | pending | Resume the six diagnosed Game Plan and Rotation explanations after the P0 gameplay paths. Prior Settings lifecycle diagnostics remain historical. |
-| UX-001 | P1 | IN_REVIEW | /root | /root/design_review | Development candidate only. See design handoff, full matrix pending. |
-| UX-002 | P1 | IN_REVIEW | /root | /root/design_review | Development candidate only. See design handoff, full matrix pending. |
-| UX-003 | P1 | IN_REVIEW | /root | /root/design_review | Development candidate only. See design handoff, full matrix pending. |
-| UX-004 | P1 | IN_REVIEW | /root | /root/design_review | Development candidate only. See design handoff, full matrix pending. |
-| UX-005 | P1 | IN_REVIEW | /root | /root/design_review | Development candidate only. See design handoff, full matrix pending. |
-| UX-006 | P1 | IN_REVIEW | /root | /root/design_review | Development candidate only. See design handoff, full matrix pending. |
+| UX-001 | P1 | IN_REVIEW | /root | /root/design_review | See [shared interface](#shared-phone-and-desktop-interface). Full matrix pending. |
+| UX-002 | P1 | IN_REVIEW | /root | /root/design_review | See [shared interface](#shared-phone-and-desktop-interface). Full matrix pending. |
+| UX-003 | P1 | IN_REVIEW | /root | /root/design_review | See [shared interface](#shared-phone-and-desktop-interface). Full matrix pending. |
+| UX-004 | P1 | IN_REVIEW | /root | /root/design_review | See [shared interface](#shared-phone-and-desktop-interface). Full matrix pending. |
+| UX-005 | P1 | IN_REVIEW | /root | /root/design_review | See [shared interface](#shared-phone-and-desktop-interface). Full matrix pending. |
+| UX-006 | P1 | IN_REVIEW | /root | /root/design_review | See [shared interface](#shared-phone-and-desktop-interface). Full matrix pending. |
 | PERF-001 | P1 | TODO | — | — | Early performance baseline/instrumentation. |
 | LOOP-001 | P0 | PASS | /root | /root/fnd005_final_independent_review | [Producer](../artifacts/acceptance/LOOP-001/9b04ba9fefd63ca9117e9b737de2975b50c2ea81e36e3218a33d6f241196ea29/producer-20260804t113209000z/manifest.json) (`0c1c6951…`) + [current independent recertification](../artifacts/acceptance/LOOP-001/e72a19b8f3b66987e0d30b91791f4eb80f6ebe521c13a68fef70e17584806b27/independent-review-recert-20260804t121110z/manifest.json) (`5cc493a0…`). Bounded diagnosis PASS only; P0-GAME-START, completion/finalization, LOOP-002–005, and the Instant result-stack overlap remain open. |
 | LOOP-002 | P0 | REVERIFY | /root | pending | Recheck the integrated shell and session lifecycle. Historical launch evidence on one frozen package: Home/Schedule entry, Instant/Watch/Live Coach Start, precise disabled reasons, stale-selection rejection, zero duplicate starts, and clean diagnostics/process teardown. Completion and finalization remain open in LOOP-003 through LOOP-005. |
@@ -336,7 +410,7 @@ ledger records execution state and immutable run links; it may not weaken them.
 | PAGE-001 | P1 | TODO | Home | [Poll updates](#home-poll-updates) | Weekly updates in review. Remaining Home/Inbox dependencies open. |
 | PAGE-002 | P1 | TODO | — | — | Pregame/Gamecast/recap. |
 | PAGE-003 | P1 | TODO | — | — | Team-page integration epic. |
-| PAGE-003A | P1 | IN_REVIEW | /root | pending | Phone rotation editor and group controls in preflight. Full visual review pending. |
+| PAGE-003A | P1 | IN_REVIEW | /root | pending | Phone rotation editor and group controls in preflight. See [shared interface](#shared-phone-and-desktop-interface). |
 | PAGE-003B | P1 | TODO | — | — | Strategy/Game Plan/Schemes. |
 | PAGE-003C | P1 | TODO | — | — | Practice/Development. |
 | PAGE-004 | P1 | IN_REVIEW | recruiting balance | [preflight](#recruiting-balance-and-discovery) | Recruiting. |

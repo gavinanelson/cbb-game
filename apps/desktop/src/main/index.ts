@@ -249,7 +249,7 @@ function createMainWindow(developmentUrl?: string): BrowserWindow {
     height: 900,
     minWidth: 960,
     minHeight: 680,
-    backgroundColor: "#10212b",
+    backgroundColor: "#000000",
     show: false,
     webPreferences: {
       contextIsolation: true,

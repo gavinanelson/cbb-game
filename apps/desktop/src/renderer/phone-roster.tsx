@@ -12,7 +12,12 @@ const pages = {
 } as const;
 type Page = keyof typeof pages;
 type Column = (typeof pages)[Page][number];
-const groups = ["Starters", "Bench", "Reserves", "Unavailable"] as const;
+export const rosterGroups = [
+  "Starters",
+  "Bench",
+  "Reserves",
+  "Unavailable"
+] as const;
 const percentage = (made: number, attempted: number) =>
   attempted ? (100 * made) / attempted : undefined;
 
@@ -33,11 +38,22 @@ export function rosterNumbers(row: Row, stats?: PlayerSeasonStatisticsRow) {
     "FT%": s && percentage(s.freeThrowsMade, s.freeThrowsAttempted)
   };
 }
-export function rosterGroup(row: Row, starters: ReadonlySet<string>) {
+export function rosterGroup(
+  row: Row,
+  starters: ReadonlySet<string>
+): (typeof rosterGroups)[number] {
   if (row.player.availability === "ineligible") return "Unavailable";
   if (starters.has(row.player.id)) return "Starters";
   return row.minutes > 0 ? "Bench" : "Reserves";
 }
+export function compareLineup(a: Row, b: Row) {
+  return (
+    b.minutes - a.minutes ||
+    b.player.overall - a.player.overall ||
+    a.player.name.localeCompare(b.player.name)
+  );
+}
+
 export function compareStat(
   a: number | undefined,
   b: number | undefined,
@@ -91,12 +107,10 @@ export function PhoneRoster({
       .sort(
         (a, b) =>
           compareStat(a.values[key], b.values[key], order?.asc ?? false) ||
-          b.player.overall - a.player.overall ||
-          b.minutes - a.minutes ||
-          a.player.name.localeCompare(b.player.name)
+          compareLineup(a, b)
       );
     return grouped
-      ? groups.map((label) => ({
+      ? rosterGroups.map((label) => ({
           label,
           list: ranked.filter((r) => r.group === label)
         }))
