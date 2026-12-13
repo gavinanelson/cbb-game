@@ -1,3 +1,12 @@
+import {
+  ProgramGames,
+  Results,
+  SeasonBests,
+  TrophyCase,
+  programHistory,
+  titleLeaders,
+  SelectionResult
+} from "./dynasty-history.js";
 import type {
   HistoryIndexView,
   HistorySeasonDetail,
@@ -17,6 +26,7 @@ import {
   NationalTournamentView,
   routeTabNextIndex,
   SeasonReceipt,
+  SeasonHonors,
   TournamentBracketView
 } from "./postseason-history-view.js";
 
@@ -469,5 +479,208 @@ describe("connected postseason and history routes", () => {
     expect(markup).not.toContain(
       `<strong>${transition.nationalChampionProgramId}</strong>`
     );
+  });
+});
+
+describe("History pages", () => {
+  it("keeps the current season and other jobs out of a program’s archived totals", () => {
+    const last = historyIndex.seasons[1]!;
+    const seasons = [
+      ...historyIndex.seasons,
+      {
+        ...last,
+        seasonId: "2024",
+        seasonYear: 2024,
+        championProgramId: activeProgram.id,
+        controlledProgram: { programId: activeProgram.id, wins: 29, losses: 4 }
+      },
+      {
+        ...last,
+        seasonId: "2023",
+        seasonYear: 2023,
+        controlledProgram: {
+          programId: demoLeaguePrograms[1]!.id,
+          wins: 35,
+          losses: 0
+        }
+      }
+    ];
+    expect(programHistory(seasons, activeProgram.id)).toMatchObject({
+      wins: 56,
+      losses: 12,
+      titles: 1,
+      seasons: 2,
+      best: { seasonYear: 2024 }
+    });
+    expect(titleLeaders(seasons)).toEqual([
+      [demoLeaguePrograms[1]!.id, [2025, 2023]],
+      [activeProgram.id, [2024]]
+    ]);
+    const trophies = renderToStaticMarkup(
+      <TrophyCase
+        dashboard={dashboard}
+        archives={seasons.filter((s) => s.status === "archived")}
+        program={activeProgram}
+        programs={demoLeaguePrograms}
+        scope="program"
+        choose={vi.fn()}
+      />
+    );
+    expect(trophies).toContain("20-win season");
+    expect(trophies).toContain("Reached");
+    expect(trophies).toContain("8 to go");
+    expect(trophies).toContain("National champion");
+    expect(trophies).toContain("2024");
+    expect(trophies).not.toContain("2023");
+    expect(trophies).not.toContain("Secondary champion");
+  });
+  it("presents year-specific awards without attributing an unaffiliated coach to the user", () => {
+    const awards = (scope: "program" | "national") =>
+      renderToStaticMarkup(
+        <SeasonHonors
+          page="Awards"
+          year={2025}
+          scope={scope}
+          detail={archivedSeason}
+          onNational={vi.fn()}
+          programs={demoLeaguePrograms}
+        />
+      );
+    expect(awards("national")).toContain("Robin Hayes");
+    expect(awards("program")).not.toContain("Robin Hayes");
+    expect(awards("program")).toContain("See national awards");
+  });
+  it("only opens detailed program finals in the national list", () => {
+    const others = demoLeaguePrograms.filter((p) => p.id !== activeProgram.id);
+    const game = {
+      id: "cpu",
+      home: others[0]!.id,
+      away: others[1]!.id,
+      homeScore: 70,
+      awayScore: 66,
+      season: dashboard.summary.seasonId,
+      note: "Day 1"
+    };
+    const html = renderToStaticMarkup(
+      <Results
+        scope="national"
+        dashboard={dashboard}
+        games={[game, { ...game, id: "ours", away: activeProgram.id }]}
+        programs={demoLeaguePrograms}
+        programId={activeProgram.id}
+        onOpenGame={vi.fn()}
+      />
+    );
+    expect(html).toContain('<div class="book-row book-final">');
+    expect(html.match(/<button class="book-row book-final"/g)).toHaveLength(1);
+  });
+
+  it("derives close games and team bests only from scored finals in the selected year", () => {
+    const first = archivedSeason.games[0]!;
+    const detail = {
+      ...archivedSeason,
+      games: [
+        first,
+        {
+          ...first,
+          id: "loss",
+          teamScore: 65,
+          opponentScore: 70,
+          result: "loss" as const
+        },
+        { ...first, id: "won", teamScore: 88, opponentScore: 84 },
+        {
+          ...first,
+          id: "unplayed",
+          status: "scheduled" as const,
+          teamScore: 100
+        }
+      ]
+    };
+    const props = {
+      dashboard,
+      detail,
+      programs: demoLeaguePrograms,
+      onOpenGame: vi.fn()
+    };
+    const games = renderToStaticMarkup(
+      <ProgramGames {...props} programId={activeProgram.id} />
+    );
+    expect(games).toContain("1–1 in games decided by five or fewer points");
+    expect(games).not.toContain(">100<");
+    expect(games).toContain("Within 5");
+    const best = renderToStaticMarkup(<SeasonBests {...props} />);
+    expect(best).toContain("Most points");
+    expect(best).toContain("88–84");
+    expect(best).toContain("76–70");
+    expect(best).not.toContain("78–72");
+  });
+  it("distinguishes committee order from seed and shows the first matchup even if rounds arrive out of order", () => {
+    const field = tournament.bracket!;
+    const firstRival = demoLeaguePrograms[2]!;
+    const markup = renderToStaticMarkup(
+      <SelectionResult
+        tournament={{
+          ...tournament,
+          bracket: {
+            ...field,
+            regions: [
+              {
+                ...field.regions[0]!,
+                slots: [{ seed: 11, programId: activeProgram.id }]
+              }
+            ],
+            rounds: [
+              ...field.rounds,
+              { id: "opening", label: "Opening round", order: 1 }
+            ],
+            games: [
+              ...field.games,
+              {
+                id: "earlier",
+                roundId: "opening",
+                status: "scheduled",
+                slotOrder: 0,
+                homeProgramId: firstRival.id,
+                awayProgramId: activeProgram.id
+              }
+            ]
+          }
+        }}
+        program={activeProgram}
+        programs={demoLeaguePrograms}
+        open={vi.fn()}
+        bracket={vi.fn()}
+      />
+    );
+    expect(markup).toContain("No. 11 seed · East");
+    expect(markup).toContain("Committee rank #1");
+    expect(markup).toContain("Opening round");
+    expect(markup).toContain(firstRival.displayName);
+    expect(markup).not.toContain("National final");
+  });
+  it("never presents a projected or unpublished field as a selection result", () => {
+    const render = (view: TournamentHistoryView) =>
+      renderToStaticMarkup(
+        <SelectionResult
+          tournament={view}
+          programs={demoLeaguePrograms}
+          program={activeProgram}
+          open={vi.fn()}
+          bracket={vi.fn()}
+        />
+      );
+    expect(render({ ...tournament, selectionSnapshot: undefined })).toBe("");
+    expect(render({ ...tournament, bracket: undefined })).toBe("");
+    const out = render({
+      ...tournament,
+      selectionSnapshot: {
+        ...tournament.selectionSnapshot!,
+        entries: [tournament.selectionSnapshot!.entries[1]!]
+      },
+      bracket: { ...tournament.bracket!, regions: [], games: [] }
+    });
+    expect(out).toContain("missed the national field");
+    expect(out).not.toContain("seed");
   });
 });

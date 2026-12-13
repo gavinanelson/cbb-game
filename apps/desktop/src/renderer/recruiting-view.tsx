@@ -1,3 +1,4 @@
+import { alternativesFor } from "./recruiting-race.js";
 import {
   boardReminder,
   recruitingLists,
@@ -1093,10 +1094,14 @@ export function RecruitingView({
       }
     />
   );
+  function findAlternatives() {
+    if (selected) switchDesk("board", alternativesFor(selected));
+  }
   if (phone)
     return (
       <>
         <PhoneRecruiting
+          findAlternatives={findAlternatives}
           switchTab={switchDesk}
           board={board}
           prospects={filtered}
@@ -1556,6 +1561,7 @@ export function RecruitingView({
           </div>
           {selected && (
             <Dossier
+              findAlternatives={findAlternatives}
               key={selected.playerId + "-" + board.week}
               p={selected}
               b={board}

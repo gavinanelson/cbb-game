@@ -622,3 +622,21 @@
     flex: none;
   }
 }
+
+.ia-shell .workboard .rc-race-read {
+  font-size: 14px;
+  line-height: 1.4;
+  margin: 10px 0;
+}
+.ia-shell .workboard .rc-race-read p {
+  margin: 2px 0 0;
+  color: var(--dynasty-chalk-muted);
+  font-size: inherit;
+}
+.ia-shell .workboard .rc-race-read button {
+  min-height: 44px;
+  padding: 0;
+  color: var(--interactive);
+  background: transparent;
+  font-weight: 600;
+}

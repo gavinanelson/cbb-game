@@ -1,0 +1,37 @@
+.ia-shell .live-game-skeleton .watch-playback [role="group"] {
+  display: grid;
+  grid-template-columns: minmax(68px, 1fr) repeat(4, minmax(44px, 0.5fr));
+  gap: 4px;
+  align-items: center;
+}
+.ia-shell .live-game-skeleton .watch-playback button {
+  padding: 8px 0;
+  min-height: 44px;
+  border: 0;
+  border-radius: var(--game-radius, 12px);
+  background: transparent;
+  color: var(--dynasty-chalk-muted);
+  font: 500 16px/1.25 var(--dynasty-font-ui);
+}
+.ia-shell .live-game-skeleton .watch-playback button[aria-pressed="true"] {
+  color: var(--dynasty-info);
+  font-weight: 700;
+}
+.ia-shell .live-game-skeleton .watch-playback .watch-toggle {
+  background: var(--dynasty-game-plan);
+  color: var(--dynasty-on-action);
+  font-weight: 650;
+}
+.ia-shell .live-game-skeleton .watch-playback small {
+  display: block;
+  margin-top: 6px;
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--dynasty-chalk-muted);
+}
+.ia-shell .live-game-skeleton .game-controls-preview__actions .watch-step {
+  grid-column: 1 / -1;
+  color: var(--dynasty-info);
+  background: transparent;
+  border: none;
+}
