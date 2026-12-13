@@ -503,6 +503,24 @@ not represent a player's actual contracts or a whole roster budget.
   agreement/transfer/draft signals.
 - **Location:** Team / Roster. It displays minutes but does not edit them.
 
+#### Player profile controls
+
+Tap a roster row to open that player. The generated portrait follows the
+player ID from recruiting through signing and changes of school. It is
+decorative beside a name and has no separate tap target.
+
+- On phones, tap a recent opponent for that game's line and shot chart.
+  Back returns to the player. Back again restores the sorted roster.
+- Expand Conditioning for stamina, fatigue and workload. The position
+  ratings show the saved minute allocation beneath each position.
+- With a saved Practice plan, expand Skill ratings for the player's
+  strongest skills first or Development for potential, training, morale,
+  trust, role satisfaction and transfer risk.
+- Expand Season totals & efficiency after a recorded appearance to compare
+  per-game production with totals. A dash means there is no denominator.
+  Tap any open heading again to collapse it. Desktop supports Enter and
+  Space on the same headings and Escape to return to the roster.
+
 ### Team · Rotation
 
 The coach selects five starters, allocates 200 target minutes and gives
