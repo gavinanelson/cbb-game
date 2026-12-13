@@ -28,6 +28,17 @@ guide, page inventory, tests and visual/packaged readiness checks. Source
 output/hierarchy/verified, earlier attempts in output/hierarchy and
 output/hierarchy/final. No acceptance manifests. All owned games closed.
 
+- Integrated the one-step swipe navigation from df83ba9 at 38f532f.
+  Retested on the signed Android 0.13.0 APK SHA-256
+  2a64ad790cea884bab50f4a717f677c9a0547a7ea06a9fb5f89bc2687e6f6ecf.
+  Android 15 ARM64 emulator, Alabama A&M day 0, 390 px. Scouted West
+  Florida, opened DePaul from Inbox, swiped right once and returned to
+  Inbox. Selected Samuel Onu in Practice and confirmed his saved 64.
+  See output/hierarchy/sync/{later,inbox,next,returned,selected}.png.
+  Chromium touch regression, 610 Vitest, 4 staging and 120 verification
+  tests, typecheck, formatting, lint and both builds succeeded (touch.log
+  and check.log). Emulator closed. Earlier visual matrix remains preflight
+  on 824715e. Independent runtime and packaged checks are still pending.
 - Signed Android 0.13.0, API 35 ARM64 emulator, WebView 124. APK SHA-256
   cf5d288241c3fb3b9272e74d3c2f966e6028d40e0fad8f88112a2c39eb7779be.
   Isolated Alabama A&M 2026 day 0 at 390 and 340 logical pixels. Chose
