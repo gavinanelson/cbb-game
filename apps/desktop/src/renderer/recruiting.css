@@ -223,6 +223,9 @@
   letter-spacing: 0;
   text-transform: none;
 }
+.rc-office .rc-table tbody tr:has(button:enabled) {
+  cursor: pointer;
+}
 .rc-office .rc-table tbody tr:hover {
   background: var(--dynasty-scouting-desk);
 }

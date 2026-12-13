@@ -1393,6 +1393,9 @@ export function RecruitingView({
                       <tr
                         key={p.playerId}
                         className={current ? "is-selected" : undefined}
+                        onClick={
+                          busy ? undefined : () => setSelectedId(p.playerId)
+                        }
                       >
                         <td>{p.nationalRank}</td>
                         <th scope="row">
@@ -1403,7 +1406,6 @@ export function RecruitingView({
                             }}
                             className="recruiting-prospect-identity"
                             aria-current={current ? "true" : undefined}
-                            onClick={() => setSelectedId(p.playerId)}
                             onKeyDown={(e) => rowKeyDown(e, i, p)}
                           >
                             <PlayerIdentity
