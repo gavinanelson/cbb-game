@@ -138,7 +138,10 @@ a prospect pitch, successive swipes return to the prospect, the recruiting
 board, its source page and eventually Menu. Back never submits an edit.
 Form fields, rotation minute bars and live court controls keep their own
 gestures. If a table has columns hidden to the left, a right swipe reveals
-them before navigating.
+them before navigating. In Rotation, close visible minute and starter
+controls before returning to an unfinished group on another tab. Only
+cancel the group when its editor is visible.
+
 Close and Android Back dismiss the menu and keep the current page. Season
 contains Home, Schedule and Inbox. Team contains Roster, Rotation, Game plan,
 Practice, Playbook and Recruiting. Program contains Program and Finances.

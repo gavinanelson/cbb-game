@@ -22,7 +22,45 @@ or `INTERRUPTED` task must be audited and resumed before unrelated work begins.
 
 ### Swipe back before opening the menu
 
-UX-004 follow-up IN_PROGRESS after c682b7e from 24d2209. Root updated
+UX-004 follow-up IN_REVIEW on e72169e after integrating 3ec6290.
+Root corrected hidden group handling in phone-navigation.tsx and
+rotation-management-workspace.tsx and added the actual Rotation editor
+to the touch regression. Development preflight under output/back/final.
+
+- Signed APK 0.13.0 SHA-256
+  8342ca4a92d3d44cddff9d5665694cbb49d9b1f005d11e70d7deb6f15ceeaf8e.
+  Android 15 ARM64, restored Alabama A&M day 0, 390 px. Created an
+  unfinished Second unit group, switched to Minutes, opened Sami Pissis.
+  Swipe closed his editor. Next swipe restored the named group and both
+  selections. Further swipes canceled the visible draft and returned to
+  Roster. See named, expanded, folded, restored, canceled and back-roster
+  PNGs and commands.log.
+- One Android input timeout during James Graham III profile loading.
+  See stall.log, trace.txt, profile, from-player, back-home, root-menu,
+  waited and retry-* PNGs. WebView native wait and elevated I/O pressure
+  at capture. Cause unconfirmed. After cold relaunch swipes returned to
+  Roster, Home and Menu. Repeated profile navigation from Rotation and
+  at 340 px without another timeout. See loaded, player-roster,
+  roster-home, home-menu, second-* and narrow-* PNGs. Emulator closed.
+- 22 focused tests, typecheck and lint passed with existing warnings in
+  tests.log. Chromium regression now fills the group name, checks both
+  steps and cancels the visible draft. Initial locator matched two Minutes
+  buttons. Renamed the dummy button and passed in gesture2.log. Reviewed
+  Electron exhibition screenshots across five sizes and 100–200% zoom,
+  Enter opened Menu at 200%. Standalone CSP warning, no failed requests.
+  Rotation fixture passed. See desktop-*, desktop.log and fixture.log.
+  Electron closed.
+
+Independent swipe_check on e72169e, same APK digest, mac-queue game
+with final/reviewer/phone.sh exited 0. At 390 px swiped above Sami's
+bar to close his minutes, swiped again to restore BlueLine and both
+players, then canceled the visible group. See final/reviewer/{expanded,
+after-one,after-two,cancelled}.png and logcat.log. System JavaBinder
+exception and WebView seed warning. No game ANR or crash. No tracked
+reviewer edits. Emulator 5596 closed. Next for UX-004 is to check the
+profile loading stall on hardware and verify the packaged desktop app.
+
+Earlier preflight on c682b7e from 24d2209. Root updated
 phone-navigation.tsx, scripts/phone-navigation.test.mjs, the phone menu
 inventory and Android guide. This supersedes PR 27's direct swipe to Menu.
 Development preflight under output/back. No acceptance manifests.
@@ -55,7 +93,7 @@ Development preflight under output/back. No acceptance manifests.
   his minutes. See reviewer/{editing,minutes,expanded,after-one}.png.
   Same APK, mac-queue game with reviewer/phone.sh exited 0. Emulator
   closed. WebView seed and cache errors, no game ANR. No reviewer edits.
-  Root to prioritize the visible editor and restore the draft on return.
+  Fixed on e72169e as recorded above.
 
 ### Swipe right to open the dynasty menu
 
