@@ -28,7 +28,8 @@ even on the same date. The simulation has no official NCAA NET feed.
 
 ### Home and saved data
 
-- Keep reading the same four 25-entry arrays from
+- Home's `WeekDashboard.pollSchedule` and League use the same
+  `weekly_poll_days` calendar. Keep reading the same four 25-entry arrays from
   `loadLeagueSnapshot().league.polls`. The keys are `media`, `coaches`,
   `analytics` and `tournamentResume`. For the Home headline use Media.
   The controlled team's absence means unranked.
@@ -108,3 +109,28 @@ These controls are read-only. Check the preseason, Dec 1, midseason,
 conference games before and after a controlled final, and reveal on a
 reopened save. Confirm all 76 unique entrants and the eight cut-line
 teams. Legacy generated and fixture leagues retain their older boards.
+
+### Season checks
+
+Run the detailed simulation under the shared build queue with
+`cargo test --profile native-dev -p sim-bindings --lib simulated_slates_keep -- --ignored --nocapture`.
+It generates fresh rosters and schedules for each seed and plays the games
+with the detailed engine, including newly determined invitational games.
+The following preflight used revision 0dfcfb3. At each checkpoint the sum of
+program wins matched the number of finals (1,355, 3,426 and 5,471 per seed).
+Each field had 32 automatic and 44 at-large entrants, including 24 in the
+opening round. The entries below give the national résumé position and
+record of the last at-large team in and first team out.
+
+| Save seed | Day 190, in / out | Day 242, in / out | Day 286, in / out |
+| --- | --- | --- | --- |
+| 42 | #62 (7–2) / #64 (7–1) | #60 (14–3) / #63 (15–5) | #66 (17–12) / #67 (20–12) |
+| 2026 | #59 (8–1) / #61 (6–2) | #58 (14–4) / #60 (14–5) | #63 (19–13) / #64 (24–8) |
+| 8675309 | #63 (7–1) / #66 (7–1) | #64 (14–6) / #65 (13–5) | #68 (19–13) / #69 (19–13) |
+
+The cut shifts with the number of automatic bids above it. A better raw
+record can miss the field on the rest of the résumé. These runs check
+internal consistency. They do not estimate the accuracy of predictions
+against human committee decisions. A separate deterministic replay covers
+three season years, reverses the schedule and removes future results, and
+checks that the weekly résumé order matches the same day's projection.

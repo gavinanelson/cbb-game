@@ -349,7 +349,9 @@ function gamesBehind(
 }
 
 const pollBySnapshot = new WeakMap<LeagueSnapshotView, PollKind>();
-function yearLabel(year: number) {
+function preseasonLabel(kind: PollKind, year: number) {
+  if (kind === "analytics" || kind === "tournamentResume")
+    return "Waiting for opening week results";
   return year === 2026
     ? "Preseason votes · First update Nov 9"
     : "Historical preseason baseline · First update Nov 9";
@@ -657,7 +659,10 @@ export function LeagueView({
                   {day === undefined
                     ? pollLabels[selectedPoll].note
                     : day === 0
-                      ? yearLabel(resolvedLeague.summary.seasonYear)
+                      ? preseasonLabel(
+                          selectedPoll,
+                          resolvedLeague.summary.seasonYear
+                        )
                       : `Monday, ${slateDate(day, resolvedLeague.summary.seasonYear)} · ${weeklyNotes[selectedPoll]}`}
                 </p>
               </div>
