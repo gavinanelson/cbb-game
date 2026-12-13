@@ -4,11 +4,8 @@
 > Broadcast system below is retained only to explain legacy selectors during
 > migration. New product work follows
 > [`football-coach-basketball-blueprint.md`](football-coach-basketball-blueprint.md)
-> and the `coach-ui` token layer. The new system is a calm, blue-charcoal,
-> desktop management simulation with an approximately 280 px navigation rail,
-> a 72 px season toolbar, Archivo/system-sans typography, amber navigation,
-> cobalt utilities, green advance actions, dense tables, and original
-> basketball-specific interactions.
+> and the `coach-ui` token layer. Start with the
+> [phone layout checks](product-quality-standard.md#required-viewports-and-stress-data).
 
 ## Legacy design thesis
 
@@ -575,7 +572,7 @@ happened, whether data changed, and the next useful action.
 
 ## Responsive minimums
 
-This is a desktop product, not a mobile layout stretched across a monitor.
+These legacy desktop minimums do not apply to phones.
 
 | Viewport                      | Required behavior                                                                                                                                              |
 | ----------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |

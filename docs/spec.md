@@ -32,14 +32,15 @@ of an authoritative rule.
 
 ## Product contract
 
-Project CBB Dynasty is a deep, desktop-first college-basketball program and
-coaching simulation. It combines explainable recruiting and roster economics,
+Project CBB Dynasty is a mobile-first college basketball coaching and
+management simulation. It combines explainable recruiting and roster economics,
 modern player compensation, persistent people and relationships, possession-level
 basketball, delegation, and multi-decade history.
 
 The first complete release includes:
 
-- Windows, macOS, and Linux desktop packaging.
+- A phone experience built around touch, followed by desktop adaptations for
+  Windows, macOS, and Linux. Both use the same simulation and save format.
 - Program Mode and Coach Career Mode.
 - A configurable full Division I-scale universe, approximately 360+ programs in
   the benchmark world, with stable IDs and a fictional location-based default
@@ -65,7 +66,7 @@ The first complete release includes:
 
 ## Architecture baseline
 
-- **Product:** Electron + React + TypeScript.
+- **Desktop app:** Electron + React + TypeScript.
 - **Standard visuals:** HTML/CSS and SVG.
 - **Optional live playback:** PixiJS may animate event batches already resolved
   by Rust; animation never determines or rerolls outcomes.
@@ -138,7 +139,7 @@ reproduce it from the same seed.
 
 ## Deferred and prohibited scope
 
-Deferred: mobile, real-time online multiplayer, direct athlete/gamepad control,
+Deferred: real-time online multiplayer, direct athlete/gamepad control,
 Steam Workshop, licensed default identities, a simulated professional league,
 legal disputes, standard performance bonuses, and detailed assistant-coach
 careers/politics.

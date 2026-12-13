@@ -6,8 +6,8 @@ Overall status: **IN PROGRESS — DO NOT CLAIM PLAYABLE OR POLISHED**
 
 Canonical registry size: **87 task IDs**
 
-Current shared T3 target-laptop viewport: **1280x800 CSS pixels**. This is added
-to, not substituted for, the product-quality viewport/zoom matrix.
+**Mobile first.** Start with the [phone checks](product-quality-standard.md#required-viewports-and-stress-data).
+The shared T3 viewport of 1280x800 CSS pixels remains part of desktop review.
 
 This is the mutable session ledger. `docs/orchestrator-worklist.md` defines the
 stable scope and acceptance criteria. Only the root orchestrator updates task
@@ -63,6 +63,12 @@ Repository audit found the following concrete reasons:
 ## Active gate
 
 Current gate: **Phase 2 — saved-game completion and relaunch**
+
+2026-12-12 platform priority change. Next, recheck LOOP-002 on mobile from
+a saved dynasty through the visible Play control, then verify Instant through
+relaunch in LOOP-003. Follow with Watch and Live Coach. Repeat on desktop
+afterward. This change records direction only. No new runtime evidence or
+task status changes.
 
 LOOP-002 established start-only behavior on its prior fingerprint. The P0
 remains open until the current game modes and downstream results are verified.
