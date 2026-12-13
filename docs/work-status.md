@@ -5966,3 +5966,35 @@ Separate work is bounded to the simulator and Rotation editor.
   `output/rotation-review/flow-DHqPkp/report.json` records the checks. The
   first scratch attempt had an exact-label locator failure. No acceptance
   claim. Next verify the singular budget warning and Android touch flow.
+- Root mobile preflight on de7ea8d with APK 0.10.0 (11), SHA-256
+  `25f8674c8f863e20fa4398c446cc8e1749e842dabd1943984ed3060c48316186`.
+  Used an isolated offline Android 15 ARM64 emulator, 390×812 and 340×740
+  display sizes at 2× density. Imported the canonical Day 160 Instant save
+  through the picker. Roster → Edit rotation → Auto-set changed 6 players to
+  10. Moved one minute from Ari to Caleb and added Inside out with a shared
+  goal of 10. Commit, process stop and relaunch kept 34 and 26 minutes and
+  the pair. Instant finished 61–62. After another cold start, Results showed
+  29:53 together. See `output/rotation/phone-{auto,groups,pair,saved,reopen,
+  restored,box,results}.png`. Logcat recorded WebView cache and variations
+  startup errors in android-errors.log. No crash observed. This is separate
+  from Electron checks. Android Watch and Live Coach still need full review.
+- Root Electron preflight, same source. Under `output/rotation`,
+  `run-instant-rMtXXg`, `run-watch-ox4YMZ` and `run-live-coach-69L1MH`
+  each have report.json, plan.json and verified.json. Used the canonical
+  mode saves, Auto-set, undo, repeat, an additional high priority anchor
+  group and one manual minute transfer. Saved then reopened. Game
+  gam_00000001 reached one final, 60–54 twice and 58–55 with a verified
+  manual substitution. Reloaded game input matched the saved plan, standings,
+  team totals and 40:00 of lineup data. No console, page or network errors.
+  Desktop zoom previews used CSS zoom on the five sizes. At 200% parts of
+  the global header can leave the viewport. The full stress matrix, shared
+  preview and independent acceptance on a frozen package remain open.
+- Root follow-up through ea73226. Consolidated the phone and desktop
+  rotation editors, removed obsolete phone-minute styles, fixed singular
+  warnings and clarified shared goals. The Android update preserved the
+  61–62 final and the plan, but the toolbar overlapped the heading. Moved
+  the gutter to the title in 88c261f. Typechecks, 557 Vitest cases, 123
+  Node checks and the 1680 fixture preview passed before that CSS change.
+  `output/rotation-review/flow-QOrhK8` reran the saved-draft flow after
+  scoping a duplicate Home/menu label to the dialog. Both one-minute
+  messages are correct. The control inventory is in docs/page-purpose-ia.md.
