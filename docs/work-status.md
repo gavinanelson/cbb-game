@@ -22,10 +22,27 @@ or `INTERRUPTED` task must be audited and resumed before unrelated work begins.
 
 ### Exact minutes by position
 
-SYS-ROT and PAGE-003A follow-up IN_PROGRESS on df83ba9. The rotation
-editor shows an inferred split but only accepts player totals. Assigning a
-second position can also duplicate an existing starter. Root owns the
-editor, projection, tests and phone preflight. No acceptance run.
+SYS-ROT and PAGE-003A exact split preflight BLOCKED by the Mac storage
+reserve. Root integrated be9354f in 3a3f285. [PR 32](https://github.com/gavinanelson/cbb-game/pull/32).
+Development preflight only. No acceptance manifests or running processes
+from this checkout. No native, simulation or save format changes.
+
+- Latest preflight in output/rotation. On 3a3f285, 48 focused rotation
+  tests and desktop typecheck passed (combined.log), seven GitHub checks
+  passed. On the previous working source, 340 px Chromium touch test
+  caught a delayed Save guard (touch2.log). Synchronous update passed
+  invalid entry, apply, pending edit, cancel and undo (touch3.log).
+  Reviewed desktop Chromium fixture at five sizes and four effective
+  zoom widths (matrix.log, sheet0.png and sheet1.png). Some lower rows
+  were outside the captures. These predate the final chart CSS and main.
+- First failing step on the integrated source was the queued APK rebuild.
+  mac-queue reported 19.6 GiB free on /Users/gavin below its 20 GiB
+  reserve (repack.log). Stopped without retry or cleanup. Next, after
+  storage is restored, check mac-queue storage, rebuild the APK, verify
+  chart digits at 340 and 390 px, secondary-only positions, pending Save,
+  undo and cold relaunch on Android 15 AVD rot. Recheck desktop fixtures,
+  publish reviewed captures and obtain independent runtime verification.
+  Physical phone and packaged desktop acceptance remain open.
 
 - Independent SYS-ROT / PAGE-003A source review on df83ba9 + working
   changes. No reviewer edits, run IDs, processes or ports. 47 focused
@@ -42,7 +59,7 @@ editor, projection, tests and phone preflight. No acceptance run.
   applied, committed, force-stopped and reopened. Saw PG 20 / SG 10 and
   200 total. See output/rotation/{rotation,chart,edit,values,applied,
   confirm,saved,cold,reloaded}-small.png and android1.log. Chart digits
-  wrapped. Corrected flex sizing in b71bfdf. Earlier screenshots and
+  wrapped. Changed flex sizing in b71bfdf. Earlier screenshots and
   checks predate the pending-edit fix and be9354f integration.
 
 ### Coaching information hierarchy
