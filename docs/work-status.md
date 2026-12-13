@@ -281,12 +281,12 @@ controller and independent acceptance checks above remain outstanding.
   in this isolated worktree at `430c2b2`. LOOP-003/004/005 belong to the
   concurrent gameplay checkout. Their diagnostic handoffs and ownership
   are unchanged. No historical package or acceptance runs exist here.
-- REAL-01 (root, IN_PROGRESS) owns data, creation, rosters and integration.
+- REAL-01 (root, IN_REVIEW) owns data, creation, rosters and integration.
   REAL-02 (schedule, IN_REVIEW) owns regular-season fixtures and validation.
   REAL-03 (postseason, IN_REVIEW) owns postseason brackets and selection.
   Reproduce with a new 2026–27 dynasty, select Auburn, inspect roster, SEC
   and schedule, reopen from SQLite and exercise tournament progression.
-  Independent review pending. Preserve fictional saves and test fixtures.
+  Existing saves keep their programs, players, schedules and rules.
 - REAL-02 handoff, IN_REVIEW. Schedule table SHA-256 `e3ab7e2e…` on
   `430c2b2`. [Sources, exclusions and corrections](../crates/sim-world/data/schedule-2026.md).
   The TSV, season generator, Division I module and season validation model
@@ -315,6 +315,39 @@ controller and independent acceptance checks above remain outstanding.
   day-287 SQL handoff and pending dashboard were confirmed in source. A stale
   ready message still used the checkpoint day, now corrected to use the game
   date. Next verify the integrated package and its reopened schedule.
+- REAL-01/02/03 integrated preflight, source `95d4ed5` on `bd70d75`.
+  The [opening data](../crates/sim-world/data/division1-2026.md), native
+  bindings and desktop now restore tournament games on the schedule, update
+  weekly polls and render school and league logos on the exhibition court.
+  The 475 TypeScript, four staging and 115 verification tests passed before
+  court integration. Typecheck, lint, Clippy, three roster tests, three
+  calendar tests, the SQLite Auburn season and archive test with supplied
+  tournament wins, desktop build and fixture previews passed. The local
+  arm64 release build used opt-level 1 without LTO, ad hoc signing and no
+  notarization. SHA-256 for app.asar was
+  `d0fec6c915f15875908bfcb9559e32e339e3dc040a72b2f78c3597c001c63384`
+  and for the native module
+  `dd754034abb24c36602851475b64408276860d48019f3e488f694345c750eb53`.
+- Root packaged preflight on December 12, 2026, disposable profile
+  `/tmp/cbb-real/auburn-fyfG6B`, log `/tmp/cbb-real/pack2.log`. Created
+  Auburn through visible controls. All 397 logos decoded, SEC and Big 12
+  returned 16 schools each, ACC and Big Ten 18 each. Checked roster,
+  standings, Players Era, both Alabama dates and the exhibition tipoff.
+  Returned to the matchup and completed day 163 vs SE Louisiana, event
+  401920798, in Instant. Full quit and relaunch restored the 1–0 record,
+  0–0 SEC and a single 119–48 final opening the same score. No observed
+  renderer or request failures. Reviewed the picker, standings and 3D court.
+- Independent Alabama preflight on that package, no source edits. Created
+  Alabama, opened Team, League, SEC standings and Schedule, quit, reopened
+  and compared all 15 names, 16 members and 30 scheduled pairings including
+  January 30 vs Auburn and March 6 at Auburn. The SEC and Alabama logos
+  decoded on both visits. The first text check failed on whitespace.
+  Rechecking the saved accessibility tables resolved jersey-prefix warnings.
+  No app errors or game progression in this run. Disposable evidence in
+  `/tmp/cbb-bama-preflight-JCGG6b/`. No remaining owned sessions or ports.
+  All runs are preflight, with no immutable acceptance IDs. Next reproduce
+  a conditional invitational and March progression in the package, then
+  verify all three modes, the full visual matrix and independent acceptance.
 
 
 ### 2026-12-12 — GitHub and T3 setup
