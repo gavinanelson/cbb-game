@@ -571,11 +571,10 @@ fn load(
         &request.request_id,
     )?;
     let store = SaveStore::open(database_path)?;
-    let projection = store
-        .load_programs_projection()?
+    let (projection, job_security) = store
+        .load_programs_projection_with_job_security()?
         .ok_or(ProgramsBoundaryError::NotFound)?;
     let checkpoint = load_boundary(&store, &projection.index)?;
-    let job_security = store.load_programs_controlled_job_security()?;
     encode(&ProgramsCommandResult {
         contract_version: CONTRACT_VERSION,
         request_id: request.request_id,

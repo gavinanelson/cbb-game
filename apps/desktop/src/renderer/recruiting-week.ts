@@ -4,8 +4,10 @@ import {
   type RecruitingProspectView,
   type WeekDashboard
 } from "@cbb/contracts";
-import { signed } from "./recruiting-dossier.js";
 import { createRendererRequestId } from "./request-id.js";
+
+export const signed = (p: RecruitingProspectView) =>
+  ["Signed", "Enrolled"].includes(p.commitmentStatus);
 
 type RecruitingCalendar = {
   calendarDay?: number | undefined;

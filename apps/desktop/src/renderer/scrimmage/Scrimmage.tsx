@@ -74,21 +74,37 @@ export function Scrimmage({
     let frame = 0,
       last = true;
     function listen() {
-      const pressed = !!currentPad()?.buttons[9]?.pressed;
+      const pad = currentPad();
+      if (!pad) {
+        frame = 0;
+        last = true;
+        return;
+      }
+      const pressed = !!pad.buttons[9]?.pressed;
       if (
         pressed &&
         !last &&
         document.hasFocus() &&
         !document.querySelector("dialog[open]")
       ) {
+        frame = 0;
         setOpen(true);
         return;
       }
       last = pressed;
       frame = requestAnimationFrame(listen);
     }
-    listen();
-    return () => cancelAnimationFrame(frame);
+    function start() {
+      if (!frame && currentPad()) {
+        frame = requestAnimationFrame(listen);
+      }
+    }
+    start();
+    window.addEventListener("gamepadconnected", start);
+    return () => {
+      window.removeEventListener("gamepadconnected", start);
+      if (frame) cancelAnimationFrame(frame);
+    };
   }, [open]);
   return (
     <>

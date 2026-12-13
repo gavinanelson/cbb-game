@@ -129,16 +129,16 @@ pub fn rules_snapshot_hash(
     ruleset: &sim_models::RulesetSnapshot,
 ) -> Result<String, WorldStateError> {
     ruleset.validate()?;
-    Ok(blake3::hash(&serde_json::to_vec(ruleset)?)
-        .to_hex()
-        .to_string())
+    let mut hasher = blake3::Hasher::new();
+    serde_json::to_writer(&mut hasher, ruleset)?;
+    Ok(hasher.finalize().to_hex().to_string())
 }
 
 pub fn authoritative_world_digest(snapshot: &WorldSnapshot) -> Result<String, WorldStateError> {
     validate_authoritative_world(snapshot)?;
-    Ok(blake3::hash(&serde_json::to_vec(snapshot)?)
-        .to_hex()
-        .to_string())
+    let mut hasher = blake3::Hasher::new();
+    serde_json::to_writer(&mut hasher, snapshot)?;
+    Ok(hasher.finalize().to_hex().to_string())
 }
 
 pub fn validate_authoritative_world(snapshot: &WorldSnapshot) -> Result<(), WorldStateError> {

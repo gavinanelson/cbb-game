@@ -800,19 +800,27 @@ struct InitialBuckets {
 pub(super) fn bind_programs_rotation(
     transaction: &Transaction<'_>,
     before: &AuthoritativeSaveSnapshot,
-    basketball: &BasketballSnapshot,
+    after: &AuthoritativeSaveSnapshot,
+    world_digest: &str,
 ) -> Result<(), PersistenceError> {
     let Some(row) = load_programs_index_row(transaction)? else {
         return Ok(());
     };
+    let basketball = &after.basketball;
     let previous = decode_programs_index(row)?;
-    let season = decode_season_record(
-        load_season_record(transaction)?.ok_or(PersistenceError::SeasonNotFound)?,
-        &before.world,
-    )?;
+    let season_record = load_season_record(transaction)?.ok_or(PersistenceError::SeasonNotFound)?;
+    let season_digest = season_record.2.clone();
+    let season =
+        decode_season_record_with_world_digest(season_record, &before.world, world_digest)?;
     let prior =
         load_orchestration_record(transaction)?.ok_or(PersistenceError::OrchestrationNotFound)?;
-    validate_orchestration_record(&prior, &before.world, &season)?;
+    validate_orchestration_record_with_digests(
+        &prior,
+        before.world.revision,
+        world_digest,
+        season.revision,
+        &season_digest,
+    )?;
     validate_programs_source_witness(&previous.production_context, before, &season)?;
     validate_programs_bucket_roots(transaction, &previous)?;
     validate_programs_journal(transaction, Some(&previous))?;
@@ -834,8 +842,7 @@ pub(super) fn bind_programs_rotation(
     next.authoritative_digest = state
         .authoritative_digest()
         .map_err(|error| PersistenceError::InvalidProgramsState(error.to_string()))?;
-    let after = load_authoritative_save_snapshot(transaction)?;
-    next.orchestration_refs = build_orchestration_refs(transaction, &after, &season, &prior)?;
+    next.orchestration_refs = build_orchestration_refs(transaction, after, &season, &prior)?;
     let request_id = format!("rotation-{}-{}", prior.sequence, basketball.revision);
     let checkpoint = advance_programs_checkpoint(
         &prior,
@@ -1082,6 +1089,18 @@ impl SaveStore {
         load_programs_projection_from_connection(&self.connection)
     }
 
+    /// Loads the controlled-program projection and its current job-security
+    /// score in a single verified pass.
+    pub fn load_programs_projection_with_job_security(
+        &self,
+    ) -> Result<Option<(ProgramsProjection, Option<u16>)>, PersistenceError> {
+        let Some(projection) = load_programs_projection_from_connection(&self.connection)? else {
+            return Ok(None);
+        };
+        let security = load_controlled_job_security_for_projection(&self.connection, &projection)?;
+        Ok(Some((projection, security)))
+    }
+
     /// Loads the controlled coach's current job-security score from its
     /// authoritative shard. This remains separate from the durable Programs
     /// projection so existing replay payloads retain their wire shape.
@@ -1089,21 +1108,7 @@ impl SaveStore {
         let Some(projection) = self.load_programs_projection()? else {
             return Ok(None);
         };
-        let Some(coach) = projection.controlled_coach else {
-            return Ok(None);
-        };
-        let security = load_entity_by_id::<u16>(
-            &self.connection,
-            "programs_security_state",
-            "coach_id",
-            "security",
-            &coach.id,
-        )?
-        .ok_or(PersistenceError::ProgramsDigestMismatch)?;
-        if security > 1_000 {
-            return Err(PersistenceError::ProgramsDigestMismatch);
-        }
-        Ok(Some(security))
+        load_controlled_job_security_for_projection(&self.connection, &projection)
     }
 
     /// Computes the exact Programs authority that an atomic season rollover
@@ -1510,6 +1515,27 @@ impl SaveStore {
             idempotent_replay: false,
         })
     }
+}
+
+fn load_controlled_job_security_for_projection(
+    connection: &Connection,
+    projection: &ProgramsProjection,
+) -> Result<Option<u16>, PersistenceError> {
+    let Some(coach) = projection.controlled_coach.as_ref() else {
+        return Ok(None);
+    };
+    let security = load_entity_by_id::<u16>(
+        connection,
+        "programs_security_state",
+        "coach_id",
+        "security",
+        &coach.id,
+    )?
+    .ok_or(PersistenceError::ProgramsDigestMismatch)?;
+    if security > 1_000 {
+        return Err(PersistenceError::ProgramsDigestMismatch);
+    }
+    Ok(Some(security))
 }
 
 pub(super) fn load_programs_projection_from_connection(

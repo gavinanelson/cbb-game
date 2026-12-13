@@ -1,4 +1,4 @@
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 
 use serde::{Deserialize, Deserializer, Serialize};
 use thiserror::Error;
@@ -568,11 +568,11 @@ impl RotationPlan {
         players: &[Player],
         ruleset: &RulesetSnapshot,
     ) -> Result<(), BasketballModelError> {
-        let players = players
-            .iter()
-            .map(|player| (player.id.clone(), player))
-            .collect::<BTreeMap<_, _>>();
-        validate_rotation(self, roster, &players, ruleset)
+        let mut player_map = HashMap::with_capacity(players.len());
+        for player in players {
+            player_map.insert(&player.id, player);
+        }
+        validate_rotation(self, roster, &player_map, ruleset)
     }
 }
 
@@ -692,16 +692,14 @@ impl BasketballSnapshot {
             coach.validate()?;
         }
 
-        let players = self
-            .players
-            .iter()
-            .map(|player| (player.id.clone(), player))
-            .collect::<BTreeMap<_, _>>();
-        let coaches = self
-            .coaches
-            .iter()
-            .map(|coach| (coach.id.clone(), coach))
-            .collect::<BTreeMap<_, _>>();
+        let mut players = HashMap::with_capacity(self.players.len());
+        for player in &self.players {
+            players.insert(&player.id, player);
+        }
+        let mut coaches = HashMap::with_capacity(self.coaches.len());
+        for coach in &self.coaches {
+            coaches.insert(&coach.id, coach);
+        }
         if players.len() != self.players.len() || coaches.len() != self.coaches.len() {
             return Err(BasketballModelError::InvalidSnapshot(
                 "player and coach IDs must be unique".to_owned(),
@@ -710,40 +708,40 @@ impl BasketballSnapshot {
         let universe_programs = universe
             .programs
             .iter()
-            .map(|program| program.id.clone())
-            .collect::<BTreeSet<_>>();
+            .map(|program| &program.id)
+            .collect::<HashSet<_>>();
         let roster_programs = self
             .rosters
             .iter()
-            .map(|roster| roster.program_id.clone())
-            .collect::<BTreeSet<_>>();
+            .map(|roster| &roster.program_id)
+            .collect::<HashSet<_>>();
         let rotation_programs = self
             .rotations
             .iter()
-            .map(|rotation| rotation.program_id.clone())
-            .collect::<BTreeSet<_>>();
+            .map(|rotation| &rotation.program_id)
+            .collect::<HashSet<_>>();
         if universe_programs != roster_programs || universe_programs != rotation_programs {
             return Err(BasketballModelError::InvalidSnapshot(
                 "every universe program requires exactly one roster and rotation".to_owned(),
             ));
         }
 
-        let mut rostered_players = BTreeSet::new();
-        let mut assigned_coaches = BTreeSet::new();
+        let mut rostered_players = HashSet::with_capacity(self.players.len());
+        let mut assigned_coaches = HashSet::with_capacity(self.coaches.len());
         for roster in &self.rosters {
             if roster.schema_version != ROSTER_SCHEMA_VERSION
                 || roster.player_ids.len() < usize::from(ruleset.roster.minimum_players)
                 || roster.player_ids.len() > usize::from(ruleset.roster.maximum_players)
                 || !strictly_sorted(&roster.player_ids)
                 || !coaches.contains_key(&roster.head_coach_id)
-                || !assigned_coaches.insert(roster.head_coach_id.clone())
+                || !assigned_coaches.insert(&roster.head_coach_id)
             {
                 return Err(BasketballModelError::InvalidRoster(
                     roster.program_id.clone(),
                 ));
             }
             for player_id in &roster.player_ids {
-                if !players.contains_key(player_id) || !rostered_players.insert(player_id.clone()) {
+                if !players.contains_key(player_id) || !rostered_players.insert(player_id) {
                     return Err(BasketballModelError::InvalidRoster(
                         roster.program_id.clone(),
                     ));
@@ -756,11 +754,10 @@ impl BasketballSnapshot {
             ));
         }
 
-        let rosters = self
-            .rosters
-            .iter()
-            .map(|roster| (roster.program_id.clone(), roster))
-            .collect::<BTreeMap<_, _>>();
+        let mut rosters = HashMap::with_capacity(self.rosters.len());
+        for roster in &self.rosters {
+            rosters.insert(&roster.program_id, roster);
+        }
         for record in &self.newcomer_records {
             if !(2020..=9_999).contains(&record.season_year)
                 || !players.contains_key(&record.player_id)
@@ -796,7 +793,7 @@ impl BasketballSnapshot {
 fn validate_rotation(
     rotation: &RotationPlan,
     roster: &ProgramRoster,
-    players: &BTreeMap<PlayerId, &Player>,
+    players: &HashMap<&PlayerId, &Player>,
     ruleset: &RulesetSnapshot,
 ) -> Result<(), BasketballModelError> {
     let regulation_minutes =

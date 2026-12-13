@@ -1,5 +1,6 @@
 import {
   boardReminder,
+  signed,
   targetReminder,
   visitStatus
 } from "./recruiting-week.js";
@@ -19,7 +20,6 @@ import {
   MarketValue,
   recap,
   leadText,
-  signed,
   owner,
   RecruitingReport,
   type RecruitAction,

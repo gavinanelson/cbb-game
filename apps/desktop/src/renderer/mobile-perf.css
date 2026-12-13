@@ -1,0 +1,25 @@
+/* Mobile rendering and scroll performance hints (kept separate from phone.css). */
+@media (max-width: 700px), (pointer: coarse) and (max-width: 1100px) {
+  .ia-shell .workboard .phone-schedule > li {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 64px;
+  }
+
+  .ia-shell .workboard .phone-roster .list-person {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 56px;
+  }
+
+  .ia-shell .workboard .program-directory-list > *,
+  .ia-shell .workboard .league-table tbody tr,
+  .ia-shell .workboard .league-memory-list > * {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 56px;
+  }
+
+  .ia-shell .workboard .phone-schedule,
+  .ia-shell .workboard .phone-roster,
+  .ia-shell .workboard .dynasty-program-picker__grid {
+    contain: layout style;
+  }
+}

@@ -79,6 +79,13 @@ public final class MainActivity extends Activity {
         settings.setJavaScriptEnabled(true);
         settings.setSupportMultipleWindows(false);
         web.setWebViewClient(new WebViewClient() {
+            private final java.util.Map<String, String> immutableHeaders =
+                java.util.Collections.singletonMap("Cache-Control", "public, max-age=31536000, immutable");
+            private final java.util.Map<String, String> assetHeaders =
+                java.util.Collections.singletonMap("Cache-Control", "public, max-age=86400");
+            private final java.util.Map<String, String> htmlHeaders =
+                java.util.Collections.singletonMap("Cache-Control", "no-cache");
+
             @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest req) {
                 return true;
             }
@@ -91,13 +98,23 @@ public final class MainActivity extends Activity {
                         (path.equals("/index.html") || path.startsWith("/assets/") ||
                          path.startsWith("/brand/") || path.startsWith("/division-one/") ||
                          path.startsWith("/program-marks/"))) {
-                    String type = MimeTypeMap.getSingleton().getMimeTypeFromExtension(
+                    String type;
+                    if (path.endsWith(".png")) type = "image/png";
+                    else if (path.endsWith(".js")) type = "application/javascript";
+                    else if (path.endsWith(".css")) type = "text/css";
+                    else if (path.endsWith(".svg")) type = "image/svg+xml";
+                    else if (path.endsWith(".woff2")) type = "font/woff2";
+                    else if (path.endsWith(".html")) type = "text/html";
+                    else type = MimeTypeMap.getSingleton().getMimeTypeFromExtension(
                         path.substring(path.lastIndexOf('.') + 1));
-                    if (path.endsWith(".js")) type = "application/javascript";
-                    if (path.endsWith(".woff2")) type = "font/woff2";
-                    if (path.endsWith(".svg")) type = "image/svg+xml";
+                    java.util.Map<String, String> headers = path.equals("/index.html")
+                        ? htmlHeaders
+                        : (path.startsWith("/assets/") || path.startsWith("/program-marks/"))
+                            ? immutableHeaders
+                            : assetHeaders;
                     try {
-                        return new WebResourceResponse(type, null, getAssets().open(path.substring(1)));
+                        return new WebResourceResponse(
+                            type, null, 200, "OK", headers, getAssets().open(path.substring(1)));
                     } catch (IOException ignored) { }
                 }
                 return new WebResourceResponse("text/plain", "UTF-8", 404, "Missing asset", null, null);
@@ -120,10 +137,16 @@ public final class MainActivity extends Activity {
         @JavascriptInterface public void request(int id, String domain, String json) {
             WORKER.execute(() -> {
                 String result = execute(domain, json, root.getPath());
-                String script = "window.cbbAndroidResult(" + id + ",JSON.parse(" +
-                    JSONObject.quote(result) + "))";
+                if (result == null || result.isEmpty()) {
+                    result = "{\"ok\":false,\"error\":{\"message\":\"Native bridge returned an empty response.\"}}";
+                } else if (result.indexOf('\u2028') >= 0 || result.indexOf('\u2029') >= 0) {
+                    result = result.replace("\u2028", "\\u2028").replace("\u2029", "\\u2029");
+                }
+                StringBuilder script = new StringBuilder(result.length() + 36);
+                script.append("window.cbbAndroidResult(").append(id).append(',').append(result).append(')');
+                String call = script.toString();
                 runOnUiThread(() -> {
-                    if (!isDestroyed()) web.evaluateJavascript(script, null);
+                    if (!isDestroyed()) web.evaluateJavascript(call, null);
                 });
             });
         }

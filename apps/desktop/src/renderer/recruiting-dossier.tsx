@@ -6,6 +6,7 @@ import {
   type RecruitingTheme,
   recruitingInterestDimensionSchema
 } from "@cbb/contracts";
+import { signed } from "./recruiting-week.js";
 import { PlayerIdentity } from "./identity-system.js";
 import { ProgramMark } from "./program-mark.js";
 
@@ -88,8 +89,6 @@ export const poolName = {
 };
 export const owner = (p: Prospect, b: Board) =>
   p.committedTo?.id === b.program.id ? "Your team" : p.committedTo?.shortName;
-export const signed = (p: Prospect) =>
-  ["Signed", "Enrolled"].includes(p.commitmentStatus);
 export function leadText(p: Prospect) {
   const rival = p.topSchools[p.standing === 1 ? 1 : 0];
   if (!rival) return "No rival listed";
