@@ -4629,7 +4629,7 @@ async function verifyRecruitingIdentityKeyboard(
           focused.getAttribute("aria-current") === "true",
         inspectorName:
           document.querySelector(
-            ".recruiting-profile .player-identity__copy strong"
+            ".rc-profile .player-identity__copy strong"
           )?.textContent ?? null,
         name,
         portraitCount: document.querySelectorAll(
@@ -4668,17 +4668,15 @@ async function verifyRecruitingIdentityKeyboard(
   }>(
     window,
     `(() => {
-      const inspector = document.querySelector(".recruiting-inspector");
-      const close = inspector?.querySelector(".recruiting-inspector__close");
+      const inspector = document.querySelector(".rc-dossier");
+      const close = inspector?.querySelector(".rc-close");
       const regions = [
-        ".recruiting-profile",
-        ".recruiting-actions",
-        ".recruiting-decision-dossier",
-        ".recruiting-inspector__body"
+        ".rc-profile",
+        ".rc-details"
       ].map((selector) => inspector?.querySelector(selector));
       const rects = regions.map((region) => region?.getBoundingClientRect());
       const rect = inspector?.getBoundingClientRect();
-      const body = inspector?.querySelector(".recruiting-inspector__body");
+      const body = inspector?.querySelector(".rc-details");
       const buttons = [
         ...document.querySelectorAll(".recruiting-prospect-identity")
       ];
@@ -4713,9 +4711,9 @@ async function verifyRecruitingIdentityKeyboard(
   if (
     dossier.closeLabel !== "Close prospect dossier" ||
     !dossier.inViewport ||
-    !dossier.modal ||
+    dossier.modal ||
     !dossier.noOverlap ||
-    dossier.role !== "dialog" ||
+    dossier.role !== "complementary" ||
     !dossier.scrollReachable ||
     dossier.selectedIndex < 0
   ) {
@@ -4723,14 +4721,11 @@ async function verifyRecruitingIdentityKeyboard(
       `Recruiting dossier layout contract failed: ${JSON.stringify(dossier)}`
     );
   }
-  await evaluate(
-    window,
-    `document.querySelector(".recruiting-inspector__close")?.click()`
-  );
+  await evaluate(window, `document.querySelector(".rc-close")?.click()`);
   await wait(60);
   const dossierClosed = await evaluate<boolean>(
     window,
-    `document.querySelector(".recruiting-inspector") === null`
+    `document.querySelector(".rc-dossier") === null`
   );
   if (!dossierClosed) {
     throw new Error("Recruiting dossier close control did not dismiss it");
@@ -4752,8 +4747,7 @@ async function verifyRecruitingDecisionFlow(
     budgetOnboarding: boolean;
     classPositions: number;
     dossierHasDeadline: boolean;
-    evidenceSteps: number;
-    funnelText: string;
+    deskCount: number;
     noFinanceDetour: boolean;
     offerDescribed: boolean;
     offerDisabled: boolean;
@@ -4771,23 +4765,20 @@ async function verifyRecruitingDecisionFlow(
           ? null
           : document.getElementById(descriptionId);
       const dossier =
-        document.querySelector(".recruiting-decision-dossier")?.textContent ?? "";
+        document.querySelector(".rc-dossier")?.textContent ?? "";
       return {
         budgetOnboarding:
           document.querySelector("[data-recruiting-onboarding]") !== null,
         classPositions: document.querySelectorAll(
-          ".recruiting-class-construction__positions > div"
+          ".rc-plan > button"
         ).length,
         dossierHasDeadline:
-          dossier.includes("Class board") &&
-          dossier.includes("deadline") &&
-          dossier.includes("2 weeks remain"),
-        evidenceSteps: document.querySelectorAll(
-          ".recruiting-prospect-flow li"
+          dossier.includes("Signs W5") &&
+          dossier.includes("Decision priorities") &&
+          dossier.includes("Top schools"),
+        deskCount: document.querySelectorAll(
+          ".rc-tabs button"
         ).length,
-        funnelText:
-          document.querySelector("[data-recruiting-scale]")?.textContent
-            ?.replace(/\\s+/g, " ").trim() ?? "",
         noFinanceDetour:
           document.querySelector("[data-recruiting-onboarding]")?.textContent
             ?.includes("Your current board will remain intact") === true,
@@ -4805,13 +4796,12 @@ async function verifyRecruitingDecisionFlow(
     !hierarchy.budgetOnboarding ||
     hierarchy.classPositions !== 5 ||
     !hierarchy.dossierHasDeadline ||
-    hierarchy.evidenceSteps !== 5 ||
+    hierarchy.deskCount !== 6 ||
     !hierarchy.noFinanceDetour ||
     !hierarchy.offerDescribed ||
     !hierarchy.offerDisabled ||
-    !hierarchy.offerMessage.includes("economy ledger") ||
-    !hierarchy.pageWindow.includes("Rows 1–50 of 1,547") ||
-    !hierarchy.pageWindow.includes("50 prospects")
+    !hierarchy.offerMessage.includes("Enable the recruiting budget") ||
+    !hierarchy.pageWindow.includes("Rows 1–50 of 1,547")
   ) {
     throw new Error(
       `Recruiting decision hierarchy contract failed: ${JSON.stringify(hierarchy)}`
@@ -4872,9 +4862,9 @@ async function verifyRecruitingDecisionFlow(
     }))()`
   );
   if (
-    !paging.loaded.includes("100") ||
+    !paging.loaded.includes("Rows 1–100 of 1,547") ||
     paging.rows !== 100 ||
-    !paging.terminal
+    paging.terminal
   ) {
     throw new Error(
       `Recruiting page-window contract failed: ${JSON.stringify(paging)}`
@@ -6100,7 +6090,7 @@ function createInitialFixturePreload(
     ];
     const recruitingPositions = ["SF", "PG", "C", "SG", "PF"];
     const recruitingProspects = Array.from(
-      { length: 100 },
+      { length: 1547 },
       (_, index) => ({
         playerId: "ply_rfixture" + String(index).padStart(8, "0"),
         firstName: recruitingFirstNames[index % recruitingFirstNames.length],
@@ -6111,7 +6101,7 @@ function createInitialFixturePreload(
         originRegion:
           ["Pacific", "Atlantic", "Midwest", "International"][index % 4],
         heightInches: 74 + (index % 8),
-        weightPounds: 175 + index * 6,
+        weightPounds: 175 + (index % 12) * 6,
         classLabel: "2027",
         archetype: [
           "3-and-D wing",
@@ -6133,25 +6123,27 @@ function createInitialFixturePreload(
           index === 0 ? "must-have" : index < 4 ? "priority" : "watch",
         attentionThisWeek: index < 5 ? 14 - index * 2 : 0,
         totalAttention: index < 5 ? 34 + index * 8 : 0,
-        interestScore: 880 - index * 20,
-        standing: 1 + (index % 6),
+        interestScore: 880 - (index % 3) * 80,
+        standing: 1 + (index % 3),
         topSchools: [
           {
             programId: program.id,
             programName: program.shortName,
-            score: 880
+            score: 880 - (index % 3) * 80
           },
           {
             programId: "prg_00000314",
             programName: "Northstar Mesa",
-            score: 810
+            score: 820
           },
           {
             programId: "prg_00000215",
             programName: "Dawn Bend",
             score: 760
           }
-        ],
+        ].sort((a, b) => b.score - a.score),
+        priorityFits: [670, 760, 820],
+        scouted: true,
         topPriorities: ["Playing time", "Winning", "Development"],
         commitmentStatus:
           index === 2
@@ -6174,7 +6166,7 @@ function createInitialFixturePreload(
     );
     let recruitingBudgetReady = false;
     const recruitingResult = (request) => {
-      const pageStart = request.cursor === undefined ? 0 : 50;
+      const pageStart = request.cursor === undefined ? 0 : recruitingProspects.findIndex((player) => player.playerId === request.cursor) + 1;
       return {
         contractVersion: 1,
         requestId: request.requestId,
@@ -6201,10 +6193,11 @@ function createInitialFixturePreload(
           attentionUsed: 50,
           attentionRemaining: 50,
           visitsRemaining: 5,
+          availableCents: 32500000, reservedCents: 0, vacancies: 4,
           totalProspectCount: 1547,
           pageLimit: 50,
-          ...(pageStart === 0
-            ? { nextCursor: recruitingProspects[49].playerId }
+          ...(pageStart + 50 < recruitingProspects.length
+            ? { nextCursor: recruitingProspects[pageStart + 49].playerId }
             : {}),
           prospects: recruitingProspects.slice(pageStart, pageStart + 50)
         },
@@ -9036,7 +9029,7 @@ async function installRecruitingFixture(window: BrowserWindow): Promise<void> {
       const firstNames = ["Caleb", "Malik", "Jace", "Eli", "Trey", "Calvin", "Noah", "Andres", "Darius", "Marcus", "Luca", "Jordan"];
       const lastNames = ["Rivers", "Townsend", "Holloway", "Mercer", "Nolan", "Redd", "Serrano", "Reyes", "Ellison", "Cole", "Wynn", "Fields"];
       const positions = ["SF", "PG", "C", "SG", "PF"];
-      const prospects = Array.from({ length: 100 }, (_, index) => ({
+      const prospects = Array.from({ length: 1547 }, (_, index) => ({
         playerId: "ply_rfixture" + String(index).padStart(8, "0"),
         firstName: firstNames[index % firstNames.length],
         lastName: lastNames[(index * 5) % lastNames.length],
@@ -9044,7 +9037,7 @@ async function installRecruitingFixture(window: BrowserWindow): Promise<void> {
         pool: pools[index % pools.length],
         originRegion: ["Pacific", "Atlantic", "Midwest", "International"][index % 4],
         heightInches: 74 + (index % 8),
-        weightPounds: 175 + index * 6,
+        weightPounds: 175 + (index % 12) * 6,
         classLabel: "2027",
         archetype: ["3-and-D wing", "Table-setting creator", "Rim protector", "Movement shooter"][index % 4],
         nationalRank: index + 1,
@@ -9060,13 +9053,15 @@ async function installRecruitingFixture(window: BrowserWindow): Promise<void> {
         priority: index === 0 ? "must-have" : index < 4 ? "priority" : "watch",
         attentionThisWeek: index < 5 ? 14 - index * 2 : 0,
         totalAttention: index < 5 ? 34 + index * 8 : 0,
-        interestScore: 880 - index * 20,
-        standing: 1 + (index % 6),
+        interestScore: 880 - (index % 3) * 80,
+        standing: 1 + (index % 3),
         topSchools: [
-          { programId: "prg_00000144", programName: "Quartz Falls", score: 880 },
-          { programId: "prg_00000314", programName: "Northstar Mesa", score: 810 },
+          { programId: "prg_00000144", programName: "Quartz Falls", score: 880 - (index % 3) * 80 },
+          { programId: "prg_00000314", programName: "Northstar Mesa", score: 820 },
           { programId: "prg_00000215", programName: "Dawn Bend", score: 760 }
-        ],
+        ].sort((a, b) => b.score - a.score),
+        priorityFits: [670, 760, 820],
+        scouted: true,
         topPriorities: ["Playing time", "Winning", "Development"],
         commitmentStatus: index === 2
           ? "Top group"
@@ -9080,7 +9075,7 @@ async function installRecruitingFixture(window: BrowserWindow): Promise<void> {
       }));
       let budgetReady = false;
       const recruitingResult = (cursor) => {
-        const pageStart = cursor === undefined ? 0 : 50;
+        const pageStart = cursor === undefined ? 0 : prospects.findIndex((player) => player.playerId === cursor) + 1;
         return {
           contractVersion: 1,
           requestId: "visual-recruiting-fixture",
@@ -9110,10 +9105,11 @@ async function installRecruitingFixture(window: BrowserWindow): Promise<void> {
             attentionUsed: 50,
             attentionRemaining: 50,
             visitsRemaining: 5,
+            availableCents: 32500000, reservedCents: 0, vacancies: 4,
             totalProspectCount: 1547,
             pageLimit: 50,
-            ...(pageStart === 0
-              ? { nextCursor: prospects[49].playerId }
+            ...(pageStart + 50 < prospects.length
+              ? { nextCursor: prospects[pageStart + 49].playerId }
               : {}),
             prospects: prospects.slice(pageStart, pageStart + 50)
           },

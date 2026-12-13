@@ -13,13 +13,43 @@ use crate::models::{
     CompositeRanking, ConsiderationStage, InterestVector, NamedContribution, PriorityVector,
     ProgramCourtship, Prospect, ProspectRecruitment, RecruitingAuditEvent, RecruitingBoard,
     RecruitingCycleContext, RecruitingPool, RecruitingProspectIdentity, RecruitingState,
-    TalentProfile,
+    RecruitingWeekChange, TalentProfile,
 };
 
 /// Compatibility floor for small fixtures. Production universes scale above this
 /// value from the exact set of projected roster vacancies.
 pub const PRODUCTION_PROSPECT_COUNT: usize = 96;
 const AI_COURTSHIP_COUNT: usize = 8;
+const SEASON_RECRUITING: &str = "recruiting-production-v2";
+
+impl RecruitingState {
+    /// New basketball dynasties recruit high-school players through conference
+    /// play. Saved cycles keep their original signing dates.
+    pub fn signing_week(&self, pool: RecruitingPool) -> u16 {
+        let default = pool.profile().cycle_length.div_ceil(7);
+        let Some(context) = self
+            .production_context
+            .as_ref()
+            .filter(|_| self.simulation_version == SEASON_RECRUITING)
+        else {
+            return default;
+        };
+        // Use only full weeks before the tournament boundary. A cycle
+        // opened too late has zero weeks and starts closed for that pool.
+        let full_weeks = 287u16.saturating_sub(context.anchor_day) / 7;
+        match pool {
+            RecruitingPool::HighSchool => full_weeks,
+            RecruitingPool::TransferPortal => default.min(
+                context
+                    .offseason_end_day
+                    .unwrap_or_default()
+                    .saturating_sub(context.anchor_day)
+                    / 7,
+            ),
+            _ => default.min(full_weeks),
+        }
+    }
+}
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub struct ProductionDecisionSummary {
@@ -156,12 +186,31 @@ pub fn initialize_production_recruiting_with_basketball(
             Ok((roster.program_id.to_string(), vacancies))
         })
         .collect::<Result<BTreeMap<_, _>, RecruitingError>>()?;
-    initialize_production_recruiting_with_vacancies(
+    let mut state = initialize_production_recruiting_with_vacancies(
         world,
         season,
         user_program_id,
         projected_vacancies,
-    )
+    )?;
+    state.simulation_version = SEASON_RECRUITING.to_owned();
+    state
+        .production_context
+        .as_mut()
+        .expect("new production cycle")
+        .offseason_end_day = world
+        .ruleset
+        .scheduling
+        .phase_starts
+        .get(1)
+        .map(|phase| phase.start_day.saturating_sub(1));
+    crate::fit::apply_program_fit(&mut state, world, season, basketball)?;
+    let targets = state.prospects.keys().cloned().collect::<Vec<_>>();
+    for id in targets {
+        let ranking = ranked_schools(&state, &id)?;
+        record_standing(&mut state, &id, user_program_id.as_str(), &ranking)?;
+    }
+    state.validate()?;
+    Ok(state)
 }
 
 fn initialize_production_recruiting_with_vacancies(
@@ -217,6 +266,7 @@ fn initialize_production_recruiting_with_vacancies(
         season_year: season.season_year,
         user_program_id: user_program_id.clone(),
         anchor_day: season.current_day,
+        offseason_end_day: None,
         projected_vacancies: projected_vacancies.clone(),
     });
 
@@ -391,6 +441,62 @@ pub fn advance_production_recruiting_week(
     })
 }
 
+fn ranked_schools(
+    state: &RecruitingState,
+    prospect_id: &str,
+) -> Result<Vec<(String, i32)>, RecruitingError> {
+    let mut ranked = state.prospects[prospect_id]
+        .courtships
+        .keys()
+        .map(|program_id| {
+            state
+                .evaluate_interest(prospect_id, program_id)
+                .map(|evaluation| (program_id.clone(), evaluation.total))
+        })
+        .collect::<Result<Vec<_>, _>>()?;
+    ranked.sort_by(|left, right| right.1.cmp(&left.1).then_with(|| left.0.cmp(&right.0)));
+    Ok(ranked)
+}
+
+// Retain only the last completed comparison. Using last week's final score as
+// the baseline includes the user's pitches, visits and offers before Advance.
+fn record_standing(
+    state: &mut RecruitingState,
+    prospect_id: &str,
+    user: &str,
+    ranked: &[(String, i32)],
+) -> Result<(), RecruitingError> {
+    let Some((index, (_, score))) = ranked.iter().enumerate().find(|(_, (id, _))| id == user)
+    else {
+        return Err(RecruitingError::CourtshipMissing {
+            program_id: user.to_owned(),
+            prospect_id: prospect_id.to_owned(),
+        });
+    };
+    let standing = u16::try_from(index + 1).unwrap_or(u16::MAX);
+    let recruitment = state
+        .prospects
+        .get_mut(prospect_id)
+        .expect("ranked prospect");
+    let courtship = recruitment.courtships.get_mut(user).expect("ranked school");
+    let previous = courtship.last_week.take();
+    courtship.last_week = Some(Box::new(RecruitingWeekChange {
+        week: state.week,
+        previous_standing: previous
+            .as_ref()
+            .map_or(standing, |snapshot| snapshot.standing),
+        standing,
+        previous_score: previous.as_ref().map_or(*score, |snapshot| snapshot.score),
+        score: *score,
+        previous_commitment: previous.map_or_else(
+            || recruitment.commitment.clone(),
+            |snapshot| snapshot.commitment,
+        ),
+        commitment: recruitment.commitment.clone(),
+    }));
+    Ok(())
+}
+
 fn resolve_production_prospect_decisions(
     state: &mut RecruitingState,
 ) -> Result<ProductionDecisionSummary, RecruitingError> {
@@ -422,22 +528,25 @@ fn resolve_production_prospect_decisions(
     }
 
     for prospect_id in prospect_ids {
-        let deadline = state.prospects[&prospect_id]
-            .prospect
-            .pool
-            .profile()
-            .cycle_length
-            .div_ceil(7);
-        let mut ranked = state.prospects[&prospect_id]
-            .courtships
-            .keys()
-            .map(|program_id| {
-                state
-                    .evaluate_interest(&prospect_id, program_id)
-                    .map(|evaluation| (program_id.clone(), evaluation.total))
-            })
-            .collect::<Result<Vec<_>, _>>()?;
-        ranked.sort_by(|left, right| right.1.cmp(&left.1).then_with(|| left.0.cmp(&right.0)));
+        let deadline = state.signing_week(state.prospects[&prospect_id].prospect.pool);
+        if state.week > deadline
+            && !matches!(
+                state.prospects[&prospect_id].commitment,
+                CommitmentState::Signed { .. }
+            )
+        {
+            // No delayed commitment for an expired offer after roster capacity changes.
+            // A closed race has no movement to show in the current weekly recap.
+            if let Some(courtship) = state
+                .prospects
+                .get_mut(&prospect_id)
+                .and_then(|r| r.courtships.get_mut(context.user_program_id.as_str()))
+            {
+                courtship.last_week = None;
+            }
+            continue;
+        }
+        let ranked = ranked_schools(state, &prospect_id)?;
         let offered = ranked
             .iter()
             .filter(|(program_id, _)| {
@@ -622,7 +731,7 @@ fn resolve_production_prospect_decisions(
             state.audit.push(RecruitingAuditEvent {
                 week: state.week,
                 event: "signing-deadline-unresolved".to_owned(),
-                prospect_id: Some(prospect_id),
+                prospect_id: Some(prospect_id.clone()),
                 program_id: None,
                 explanations: vec![NamedContribution {
                     factor: "funded-offers".to_owned(),
@@ -634,6 +743,12 @@ fn resolve_production_prospect_decisions(
             });
             summary.unresolved_deadlines = summary.unresolved_deadlines.saturating_add(1);
         }
+        record_standing(
+            state,
+            &prospect_id,
+            context.user_program_id.as_str(),
+            &ranked,
+        )?;
     }
     state.validate()?;
     Ok(summary)

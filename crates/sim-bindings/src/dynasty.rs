@@ -2039,7 +2039,6 @@ fn persist_calendar_and_slate(
     // "not initialized" blocker for a domain that was initialized later. If
     // calendar advancement merely copies that checkpoint, Recruiting and the
     // other domain clients become unloadable after the week moves forward.
-    let economy = store.load_economy_state()?;
     let development = store
         .load_development_authority_bundle()?
         .map(|bundle| bundle.index);
@@ -2050,7 +2049,7 @@ fn persist_calendar_and_slate(
         &expected_checkpoint_digest,
         request_id,
         results,
-        |world, season, recruiting, programs, careers, previous| {
+        |world, season, recruiting, economy, programs, careers, previous| {
             let previous_boundary: PersistedSeasonBoundary =
                 serde_json::from_str(&previous.payload_json)
                     .map_err(|error| format!("invalid previous orchestration boundary: {error}"))?;
@@ -2060,7 +2059,7 @@ fn persist_calendar_and_slate(
                 season,
             )
             .map_err(|error| error.to_string())?;
-            if let Some(economy) = economy.as_ref() {
+            if let Some(economy) = economy {
                 attach_persisted_economy_boundary(&mut next, economy)
                     .map_err(|error| error.to_string())?;
             }
@@ -5219,8 +5218,13 @@ mod tests {
             .load_season_snapshot()
             .expect("load season")
             .expect("season");
-        let recruiting = initialize_production_recruiting(&save.world, &season, &program_id)
-            .expect("initialize recruiting");
+        let recruiting = sim_recruiting::initialize_production_recruiting_with_basketball(
+            &save.world,
+            &season,
+            &save.basketball,
+            &program_id,
+        )
+        .expect("initialize recruiting");
         let programs = store
             .load_programs_index()
             .expect("load Programs")
@@ -5432,6 +5436,60 @@ mod tests {
             .expect("Careers");
         assert_eq!(phase_recruiting.week, 17);
         assert_eq!(phase_recruiting.revision, 1);
+        // The offseason jump must run all weekly decisions, even with no
+        // user actions, and publish one atomic revision in both journals.
+        assert_eq!(phase_economy.revision, 1);
+        let enrolled = phase_recruiting
+            .prospects
+            .values()
+            .filter_map(|recruitment| {
+                if let CommitmentState::Enrolled {
+                    program_id,
+                    enrolled_season,
+                } = &recruitment.commitment
+                {
+                    assert_eq!(*enrolled_season, phase_season.season_year + 1);
+                    assert_ne!(
+                        recruitment.prospect.pool,
+                        sim_recruiting::RecruitingPool::HighSchool
+                    );
+                    Some((&recruitment.prospect.id, program_id))
+                } else {
+                    None
+                }
+            })
+            .collect::<Vec<_>>();
+        assert!(
+            !enrolled.is_empty(),
+            "AI offers must turn into actual enrollments"
+        );
+        for (prospect, program) in enrolled {
+            let owner = phase_recruiting
+                .production_context
+                .as_ref()
+                .unwrap()
+                .user_program_id
+                .as_str();
+            let change = phase_recruiting.prospects[prospect].courtships[owner]
+                .last_week
+                .as_ref()
+                .expect("calendar recap retains early enrollments");
+            assert_eq!(change.week, 17);
+            assert!(matches!(change.previous_commitment, CommitmentState::Open));
+            assert!(matches!(
+                change.commitment,
+                CommitmentState::Enrolled { .. }
+            ));
+            assert!(phase_economy.agreements.values().any(|agreement| {
+                &agreement.player_id == prospect
+                    && &agreement.program_id == program
+                    && agreement.status == sim_economy::AgreementStatus::Active
+            }));
+        }
+        assert!(phase_recruiting.prospects.values().any(|recruitment| {
+            recruitment.prospect.pool == sim_recruiting::RecruitingPool::HighSchool
+                && matches!(recruitment.commitment, CommitmentState::Interested { .. })
+        }));
         assert_eq!(phase_programs.day, 120);
         assert_eq!(phase_programs.revision, 1);
         assert_eq!(phase_careers.day, phase_season.current_day);
@@ -5471,6 +5529,17 @@ mod tests {
             .expect("checkpoint");
         let phase_boundary: PersistedSeasonBoundary =
             serde_json::from_str(&phase_checkpoint.payload_json).expect("decode phase boundary");
+        assert_eq!(
+            phase_boundary
+                .domain_boundaries
+                .iter()
+                .find(|boundary| boundary.domain == DomainKind::Economy)
+                .and_then(|boundary| boundary.state_reference.as_ref()),
+            Some(
+                &economy_state_reference(&phase_economy, phase_economy.revision)
+                    .expect("economy reference after weekly decisions")
+            ),
+        );
         for domain in [
             DomainKind::Recruiting,
             DomainKind::Programs,
@@ -5564,6 +5633,12 @@ mod tests {
             .index;
         assert_eq!(game_recruiting.week, 22);
         assert_eq!(game_recruiting.revision, 2);
+        let game_economy = reopened
+            .load_economy_state()
+            .expect("reload funded recruiting")
+            .expect("economy");
+        assert_eq!(game_economy.revision, 2);
+        assert_eq!(game_economy.agreements, phase_economy.agreements);
         assert_eq!(game_programs.day, 160);
         assert_eq!(game_programs.revision, 2);
         drop(reopened);
@@ -5653,6 +5728,14 @@ mod tests {
         );
         assert_eq!(postfinal_season.revision, prefinal_season.revision + 1);
         assert_eq!(postfinal_recruiting.revision, 2);
+        assert_eq!(
+            reopened
+                .load_economy_state()
+                .expect("postgame economy")
+                .expect("economy"),
+            game_economy,
+            "a game final must not resolve a recruiting week twice"
+        );
         assert_eq!(postfinal_programs.revision, 2);
         validate_persisted_season_boundary_with_recruiting_and_programs(
             &postfinal_boundary,
@@ -5744,6 +5827,50 @@ mod tests {
                 .expect("load checkpoint after failed replay")
                 .expect("checkpoint"),
             before_failed_replay.3
+        );
+        drop(reopened);
+
+        let next_game = postfinal_season
+            .schedule
+            .games
+            .iter()
+            .filter(|game| {
+                game.status == GameStatus::Scheduled
+                    && (game.home_program_id == program_id || game.away_program_id == program_id)
+            })
+            .min_by_key(|game| (game.day, &game.id))
+            .expect("next controlled game");
+        let next = advance("calendar-composite-after-final");
+        assert_eq!(next["toDay"], next_game.day);
+        assert_eq!(next["blockedByGameId"], next_game.id.as_str());
+        let reopened = SaveStore::open(&database_path).expect("reopen after in-season advance");
+        let next_recruiting = reopened
+            .load_recruiting_state()
+            .expect("load in-season recruiting")
+            .expect("recruiting");
+        assert_eq!(next_recruiting.week, next_game.day / 7);
+        assert!(next_recruiting.week > postfinal_recruiting.week);
+        assert!(
+            next_recruiting
+                .prospects
+                .values()
+                .filter(|recruitment| recruitment.prospect.pool
+                    == sim_recruiting::RecruitingPool::HighSchool)
+                .all(|recruitment| recruitment.courtships[program_id.as_str()]
+                    .last_week
+                    .as_ref()
+                    .is_some_and(|change| change.week == next_recruiting.week))
+        );
+        let next_season = reopened
+            .load_season_snapshot()
+            .expect("in-season schedule")
+            .expect("season");
+        assert!(
+            next_season
+                .schedule
+                .games
+                .iter()
+                .any(|game| game.id == next_game.id && game.status == GameStatus::Scheduled)
         );
     }
 
@@ -6376,7 +6503,7 @@ mod tests {
                 &checkpoint.checkpoint_digest,
                 "year-two-terminal-setup",
                 &results,
-                |world, season, _recruiting, _programs, _careers, previous| {
+                |world, season, _recruiting, _economy, _programs, _careers, previous| {
                     let next = create_persisted_season_boundary(
                         world,
                         season,

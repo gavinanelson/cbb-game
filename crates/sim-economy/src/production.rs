@@ -113,18 +113,37 @@ pub fn rollover_production_economy(
             current.current_season
         )));
     }
-    if let Some(program) = current
-        .programs
-        .values()
-        .find(|program| !program.budgets.contains_key(&next_season_year))
-    {
-        return Err(EconomyError::InvalidTransition(format!(
-            "program {} has no approved budget for season {next_season_year}",
-            program.program_id
-        )));
-    }
-
     let mut next = current.clone();
+    let incoming_year = next_season_year
+        .checked_add(1)
+        .ok_or(EconomyError::MoneyOverflow)?;
+    for program in next.programs.values_mut() {
+        // Extend the end of the approved schedule without filling a gap in it.
+        // Older saves can already be on their final budgeted season.
+        for year in [next_season_year, incoming_year] {
+            if program.budgets.contains_key(&year) {
+                continue;
+            }
+            let (_, previous) = program
+                .budgets
+                .last_key_value()
+                .filter(|(last, _)| last.checked_add(1) == Some(year))
+                .ok_or_else(|| {
+                    EconomyError::InvalidTransition(format!(
+                        "program {} has no approved budget for season {year}",
+                        program.program_id
+                    ))
+                })?;
+            let budget = SeasonBudget {
+                season: year,
+                ..previous.clone()
+            };
+            program.budgets.insert(year, budget);
+        }
+    }
+    // Unaccepted offers belong to the prior recruiting cycle. No liability was posted.
+    next.agreements
+        .retain(|_, agreement| agreement.status != crate::AgreementStatus::Offered);
     next.current_season = next_season_year;
     expire_portal_offer_authorizations(&mut next, next_season_year)?;
     next.production_context = Some(EconomyProductionContext {

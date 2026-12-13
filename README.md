@@ -65,6 +65,27 @@ the matchup, choose your mode and press its Start button.
 At season review, check the results before choosing **Start** for the next
 year. The prior season's games are in **History → Archived season**.
 
+## Recruit an incoming class
+
+Open **Recruiting** and enable the budget if prompted. Start with **Class
+plan**. Select a position to find replacements and sort by **Best chance**
+to see where you have a lead or a small gap to close. Check the signing
+week on each prospect. Transfers decide in the offseason. High school
+recruits in new cycles can stay open through conference play.
+
+1. Add a prospect to **My board**. **Scout** spends 5 of your 100 weekly
+   attention points and reveals two more priorities. Priority labels help
+   you sort your board. You still choose where to spend attention.
+2. **Pitch** a strength the recruit values. Choose a coach and an amount.
+   Returns taper after 10 and 20 points spent on that player in a week.
+   Schedule a themed **Visit** and complete it when due to earn the boost.
+3. **Make offer** sets one year of NIL, a role and a minutes range.
+   Sending it reserves the money. Withdrawing an outstanding offer or
+   losing the race frees it. A verbal can change before signing.
+4. In the offseason, **Advance recruiting week** moves the dynasty seven
+   days. During the season, the calendar handles weekly decisions. Check
+   **Week in review** for changes and **My class** for your commitments.
+
 ## Validate the build
 
 ```sh

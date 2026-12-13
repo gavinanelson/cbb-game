@@ -1075,7 +1075,14 @@ fn build_view(
         program_id,
         cash,
         liabilities,
-        budgets: program.budgets.values().cloned().collect(),
+        // The desktop displays at most eight approved budgets. Keep the
+        // full ledger for historical settlements, page forward as years pass.
+        budgets: program
+            .budgets
+            .range(state.current_season..)
+            .take(8)
+            .map(|(_, budget)| budget.clone())
+            .collect(),
         cap_charges: program.cap_charges.clone(),
         agreements,
         endorsement_market: program.endorsement_market.clone(),

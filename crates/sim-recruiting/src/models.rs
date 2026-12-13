@@ -490,8 +490,59 @@ pub struct ScheduledVisit {
     pub themes: Vec<InterestDimension>,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum PitchCoach {
+    HeadCoach,
+    Assistant,
+}
+
+impl PitchCoach {
+    pub fn specializes_in(&self, theme: InterestDimension) -> bool {
+        use InterestDimension::*;
+        match self {
+            Self::HeadCoach => matches!(
+                theme,
+                CoachRelationship
+                    | PlayingTime
+                    | StartingOpportunity
+                    | Compensation
+                    | OffensiveRole
+            ),
+            Self::Assistant => matches!(theme, Development | SystemFit | Teammates | Academics),
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct RecruitingPitch {
+    pub week: u16,
+    pub points: u16,
+    pub coach: PitchCoach,
+    pub theme: InterestDimension,
+    pub impact: Score,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct RecruitingWeekChange {
+    pub week: u16,
+    pub previous_standing: u16,
+    pub standing: u16,
+    pub previous_score: Score,
+    pub score: Score,
+    pub previous_commitment: CommitmentState,
+    pub commitment: CommitmentState,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ProgramCourtship {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub last_pitch: Option<RecruitingPitch>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub last_week: Option<Box<RecruitingWeekChange>>,
+    // Preserve the four terms changed by the pending offer. Visits remain effective on withdrawal.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pre_offer_fit: Option<Box<InterestVector>>,
     pub program_id: String,
     pub fit: InterestVector,
     pub relationship: Score,
@@ -513,6 +564,9 @@ impl ProgramCourtship {
     pub fn new(program_id: impl Into<String>, fit: InterestVector) -> Self {
         Self {
             program_id: program_id.into(),
+            last_pitch: None,
+            last_week: None,
+            pre_offer_fit: None,
             fit,
             relationship: 0,
             visit_impact: 0,
@@ -727,6 +781,8 @@ pub struct RecruitingCycleContext {
     pub season_year: u16,
     pub user_program_id: ProgramId,
     pub anchor_day: u16,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub offseason_end_day: Option<u16>,
     #[serde(default)]
     pub projected_vacancies: BTreeMap<String, u8>,
 }

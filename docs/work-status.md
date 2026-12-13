@@ -105,11 +105,11 @@ ledger records execution state and immutable run links; it may not weaken them.
 | DEV-001 | P1 | TODO | — | — | Planning/allocation. |
 | DEV-002 | P1 | TODO | — | — | Resolution/outcomes. |
 | DEV-003 | P1 | TODO | — | — | Gameplay/rollover projection. |
-| SYS-REC | P1 | TODO | — | — | Integration epic; child evidence required. |
-| REC-001 | P1 | TODO | — | — | Discovery/dossier. |
-| REC-002 | P1 | TODO | — | — | Board/scouting. |
-| REC-003 | P1 | TODO | — | — | Offers/visits/resources. |
-| REC-004 | P1 | TODO | — | — | Resolution/signing/reload. |
+| SYS-REC | P1 | IN_REVIEW | recruiting 2c26 | c96c865d preflight below | Integration epic; child evidence required. |
+| REC-001 | P1 | IN_REVIEW | recruiting 2c26 | c96c865d preflight below | Discovery/dossier. |
+| REC-002 | P1 | IN_REVIEW | recruiting 2c26 | c96c865d preflight below | Board/scouting. |
+| REC-003 | P1 | IN_REVIEW | recruiting 2c26 | c96c865d preflight below | Offers/visits/resources. |
+| REC-004 | P1 | IN_REVIEW | recruiting 2c26 | c96c865d preflight below | Resolution/signing/reload. |
 | SYS-INBOX | P1 | TODO | — | — | — |
 | SYS-STAFF | P1 | TODO | — | — | Integration epic; child evidence required. |
 | STAFF-001 | P1 | TODO | — | — | Projection/responsibilities. |
@@ -136,7 +136,7 @@ ledger records execution state and immutable run links; it may not weaken them.
 | PAGE-003A | P1 | TODO | — | — | My Team/Rotation. |
 | PAGE-003B | P1 | TODO | — | — | Strategy/Game Plan/Schemes. |
 | PAGE-003C | P1 | TODO | — | — | Practice/Development. |
-| PAGE-004 | P1 | TODO | — | — | Recruiting. |
+| PAGE-004 | P1 | IN_REVIEW | recruiting 2c26 | c96c865d preflight below | Recruiting. |
 | PAGE-005 | P1 | TODO | — | — | Program-page integration epic. |
 | PAGE-005A | P1 | TODO | — | — | Overview/Staff/Career. |
 | PAGE-005B | P1 | TODO | — | — | Facilities/Finance. |
@@ -5576,3 +5576,99 @@ postdate packaging. No acceptance credit transfers between builds.
   38 game IDs and digests, Miami neutral recap, opener and restart at 1–0.
   See `artifacts/verification/season-integration-70de991f/auburn.json`.
   The source change still needs current-head CI and frozen-build review.
+
+### Recruiting workflow development · base bcb6774 · 2c26
+
+- REC-003 offer handoff. sim-economy engine, production and rollover test,
+  sim-world recruiting_ai, sim-bindings recruiting offer and sign commands.
+  Pending funds, release and competing settlement implemented. Scoped rustfmt
+  and git diff --check succeeded. First unverified step is the integrated Rust
+  run including production_rollover, then an isolated offer and withdrawal.
+- REC-004 calendar handoff. sim-world persistence, sim-bindings dynasty and
+  recruiting weekly callback. Funded calendar decisions and manual clock
+  synchronization implemented. Scoped rustfmt and git diff --check succeeded.
+  First unverified step is the integrated calendar and manual replay tests.
+- Both handoffs are development only, with no package, run ID, open port,
+  remaining child process or independent runtime evidence. Shared Cargo
+  queue pending. No acceptance claim.
+- REC-001–003 pitch and fit handoff on bcb6774. sim-recruiting
+  src/{ai,engine,fixtures,lib,models,production,fit}.rs and tests/coaching.rs.
+  New basketball cycles use calendar-based dates, saved legacy cycles retain
+  their existing decision weeks. Scoped rustfmt and git diff --check
+  succeeded. First unverified step is tests/coaching and integrated
+  courtship resolution. No process, port, package, run ID or manifest.
+- REC-001–004 independent source review on bcb6774 with working edits.
+  No files changed or processes, ports, test runs or manifests. First
+  defect found was lost intermediate decisions on multi-week calendar
+  advances. Also flagged existing ledger initialization, year-eight funding,
+  competing role promises, recommendations for closed recruits and missing
+  legacy vacancy records. Correct these and reproduce signing after relaunch.
+- REC-003 budget follow-up on bcb6774. sim-economy production rollover
+  and tests/production_rollover.rs now extend the budget through the
+  incoming class, including legacy horizon exhaustion. No separate test,
+  process, port or run ID. Verify the 13-rollover test in the build slot.
+- REC-001–004 and PAGE-004 producer preflight on bcb6774 with working
+  changes. The first packaged run used app.asar SHA-256
+  `08ff1450f7ec2e2d6a155c257929462c5e6e50b6a9b93189aae3fda9e7076974`.
+  The scratch Coach locator failed on the first attempt and was changed to
+  the accessible combobox. In `output/recruiting/check-OKyfRw`, Auburn added
+  and scouted Rashad Grant, pitched, booked, canceled and completed a visit,
+  withdrew and reissued a $98,000 offer, signed in week 5 and enrolled in
+  week 6. The 2027 contract, player ID, role, 30–36 minutes, recruiting
+  revision 20 and economy revision 9 matched on restart. Both launches
+  closed with no open ports or diagnostics. The week-one selection could
+  be offscreen. Adjust list scrolling, editor visibility, labels and
+  laptop rating visibility, then repeat on the refreshed package.
+- Build checks on this revision passed for 62 sim-recruiting and sim-economy
+  tests, 10 sim-bindings and sim-world recruiting tests, rustfmt, strict
+  Clippy and device previews at 1024×768, 1280×800 and 1680×909. The
+  release-only two-season soak was ignored. These are development results,
+  with no immutable acceptance run or product certification.
+- Independent REC-001–004 preflight on the same 08ff1450 package used
+  `output/recruiting/reviewer-08ff/{resumed-report.json,continued-log.txt,reopened-enrolled.png}`
+  at 1440×900. No tracked edits. The first script stopped at a Coach label
+  locator. The corrected continued.mjs exited 0 using the same Auburn
+  profile (seed 10180438473488310001). Scouting survived a restart. The
+  reviewer pitched playing time, completed a week 2 visit, checked that
+  $999,999,999 was blocked and reserved $101,000 for Malik Lawson
+  (ply_r60ad47f1226721d7). The 2027 starter agreement for 28–37 minutes
+  and one visit survived enrollment and relaunch, with unchanged digests
+  at revisions 16/7. All three launches exited 0, ports 53346, 53593 and
+  53725 closed, no diagnostics. The mixed fill in the selected prospect
+  row was corrected in the renderer. Recheck the updated package separately.
+- Independent follow-up for 08ff1450 also flagged the reversible offer
+  confirmation's irreversible label. Recruiting now identifies offer review
+  explicitly. The week advance retains the shared irreversible warning.
+  Exact saved terms are in the same run's exact-seed-and-deal.json.
+- SYS-REC, REC-001–004 and PAGE-004 moved to IN_REVIEW. Refreshed macOS
+  arm64 app.asar SHA-256
+  `c96c865d81eb760446824430c153f7957f1e34aa4ee6211a7ceedd99f6fa7e6d`.
+  The full desktop run initially flagged theme ordering and obsolete
+  structural selectors. Restored theme ordering and updated layout tests.
+  Typecheck, 529 Vitest cases, 123 verification and native staging tests,
+  desktop build and packaging passed. TypeScript lint reported six
+  pre-existing warnings outside the changes. The three fixture previews
+  passed again. No native changes since the 72 focused Rust cases.
+- Producer preflight `output/recruiting/check-adziJl` repeated the entire
+  Grant journey on the refreshed package, verified the selected row stayed
+  visible all six weeks and confirmed one active guarantee, identical
+  recruiting and economy digests and identical dossier after app restart.
+  Screens reviewed at 1280×720, 1280×800, 1440×900, 1680×1050 and 1920×1080.
+  In `output/recruiting/calendar-vePJ7y`, the visible calendar Advance
+  moved a copy of this isolated save from day 42 to day 120. The week
+  6–17 recap retained decisions and the 2027 class retained Grant through
+  another relaunch. All four processes exited 0 and ports closed. No
+  console messages, page errors, network failures or crashes.
+- No immutable acceptance manifest. Next for recruiting is the frozen-build
+  acceptance flow including the outstanding zoom and state matrix, an
+  in-season high school signing through rollover and independent reproduction.
+  The shared game-loop backlog remains separate.
+- Independent REC-001–004 and PAGE-004 preflight repeated on c96c865d
+  using mac-queue game and the reviewer-c96c run.mjs. First queue timeout
+  cleared before retry. No tracked edits. In the fresh Auburn save (seed
+  10180438473488310001), Malik Lawson signed in week 5 and enrolled in
+  week 6 with one $101,000 contract. Recruiting and finance digests matched
+  after restart. Selection and Review offer were rechecked. Both launches
+  exited cleanly, ports 54917 and 55001 closed, no runtime errors. See
+  `output/recruiting/reviewer-c96c/{report.json,selected.png,terms.png,reopened-enrolled.png}`.
+  This confirms the preflight fixes. Formal acceptance remains outstanding.

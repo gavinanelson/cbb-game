@@ -320,23 +320,34 @@ describe("Arena Night visual-system contract", () => {
 
   it("keeps the Recruiting board readable, layered, and responsive", () => {
     expect(recruiting).toMatch(
-      /\.recruiting-layout\s*\{[\s\S]*?grid-template-columns:\s*minmax\(0, 58fr\) minmax\(330px, 42fr\);/
+      /\.rc-layout\s*\{[^}]*grid-template-columns:\s*minmax\(0, 1fr\) clamp\(338px, 34%, 462px\);/
     );
     expect(recruiting).toMatch(
-      /\.recruiting-board-table\s*\{[\s\S]*?font-size:\s*13px;[\s\S]*?font-variant-numeric:\s*tabular-nums;/
+      /\.rc-office\s*\{[^}]*font-variant-numeric:\s*tabular-nums;/
+    );
+    expect(recruiting).toMatch(/\.rc-table\s*\{[^}]*font-size:\s*13px;/);
+    expect(recruiting).toMatch(
+      /\.rc-table th\[scope="row"\]\s*\{[^}]*height:\s*48px;/
     );
     expect(recruiting).toMatch(
-      /\.recruiting-board-table th,[\s\S]*?height:\s*48px;/
+      /\.rc-office :is\(button, input, select\)\s*\{[^}]*min-height:\s*36px;/
     );
     expect(recruiting).toMatch(
-      /\.recruiting-controls input,[\s\S]*?min-height:\s*36px;[\s\S]*?font-size:\s*14px;/
+      /\.rc-office :is\(input, select\)\s*\{[^}]*font-size:\s*14px;/
     );
     expect(recruiting).toMatch(
-      /\.recruiting-board-table tbody tr\.is-selected[\s\S]*?var\(--recruiting-accent\)/
+      /\.rc-table tr\.is-selected > :is\(td, th\)\s*\{[^}]*var\(--dynasty-game-plan-soft\)/
     );
-    expect(recruiting).toContain("position: sticky;");
-    expect(recruiting).toContain("@media (max-width: 900px)");
-    expect(recruiting).toContain("@media (prefers-reduced-motion: reduce)");
+    expect(recruiting).toMatch(
+      /\.rc-table thead th\s*\{[^}]*position: sticky;/
+    );
+    expect(recruiting).toMatch(
+      /\.rc-scroll,\s*\.rc-details\s*\{[^}]*overflow: auto;/
+    );
+    expect(recruiting).toMatch(
+      /@container recruiting \(max-width:\s*750px\)[\s\S]*?flex-direction: column;/
+    );
+    expect(recruiting).not.toMatch(/(?:animation|transition):/);
   });
 
   it("keeps every destination scrollable in the compact rail", () => {

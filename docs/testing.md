@@ -195,8 +195,11 @@ Cancellation, unaffordable actions, changed idempotent payloads, stale CAS,
 payload tampering, and utility-process restart are required rollback cases.
 
 A funded Recruiting offer uses one SQLite transaction for Recruiting state and
-journal, economy agreement/ledger state and journal, and one orchestration
-checkpoint. Tests prove either both domain revisions advance exactly once or
+journal, economy reservations and journal, and one orchestration checkpoint. Check
+that competing offers stay pending until a decision, withdrawal returns
+available funds, only the winning terms become an active agreement and
+other reservations are released. Check both manual offseason advances and
+normal calendar advances across multiple weeks, including after relaunch. Tests prove either both domain revisions advance exactly once or
 neither state/checkpoint changes. When economy authority is absent, the
 `economy-ledger-required` response remains a digest-equivalent read-only
 fallback. Economy authority is now persisted and cross-process tested; a

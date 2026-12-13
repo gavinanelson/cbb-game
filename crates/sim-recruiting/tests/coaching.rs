@@ -1,0 +1,290 @@
+use std::collections::BTreeMap;
+
+use sim_models::{PlayerId, ProgramId, SeasonId};
+use sim_recruiting::{
+    BoardPriority, CommitmentState, ExpectedRole, InterestDimension, PitchCoach, PriorityVector,
+    RecruitingAction, RecruitingCycleContext, RecruitingError, RecruitingPool,
+    RecruitingProspectIdentity, RecruitingState, ScoutingEvidence,
+    advance_production_recruiting_week, canonical_offer, canonical_prospect, uniform_fit,
+};
+
+const SCHOOL: &str = "prg_00000001";
+const PLAYER: &str = "ply_00000001";
+
+fn cycle(anchor_day: u16) -> RecruitingState {
+    let mut state = RecruitingState::new("recruiting-production-v2", "ssn_00000001", 905);
+    let mut prospect = canonical_prospect(
+        PLAYER,
+        RecruitingPool::TransferPortal,
+        "PG",
+        750,
+        PriorityVector {
+            development: 100,
+            academics: 10,
+            ..PriorityVector::default()
+        },
+        50,
+    );
+    prospect.canonical_player_id = Some(PlayerId::new(PLAYER).unwrap());
+    prospect.identity = Some(RecruitingProspectIdentity {
+        first_name: "Bill".into(),
+        last_name: "Davis".into(),
+        height_inches: 73,
+        weight_pounds: 190,
+        class_label: "Transfer".into(),
+        archetype: "Shooter".into(),
+    });
+    for action in [
+        RecruitingAction::AddProspect { prospect },
+        RecruitingAction::ConfigureProgram {
+            program_id: SCHOOL.into(),
+            weekly_attention_budget: 15,
+            visit_budget: 1,
+        },
+        RecruitingAction::AddToBoard {
+            program_id: SCHOOL.into(),
+            prospect_id: PLAYER.into(),
+            priority: BoardPriority::Priority,
+        },
+        RecruitingAction::SetProgramFit {
+            program_id: SCHOOL.into(),
+            prospect_id: PLAYER.into(),
+            fit: uniform_fit(500),
+        },
+    ] {
+        state.apply_action(action).unwrap();
+    }
+    state.production_context = Some(RecruitingCycleContext {
+        season_id: SeasonId::new(state.cycle_id.clone()).unwrap(),
+        season_year: 2026,
+        user_program_id: ProgramId::new(SCHOOL).unwrap(),
+        anchor_day,
+        offseason_end_day: Some(119),
+        projected_vacancies: BTreeMap::from([(SCHOOL.into(), 1)]),
+    });
+    state.validate().unwrap();
+    state
+}
+
+fn pitch(coach: PitchCoach, theme: InterestDimension) -> RecruitingAction {
+    RecruitingAction::Pitch {
+        program_id: SCHOOL.into(),
+        prospect_id: PLAYER.into(),
+        points: 10,
+        coach,
+        theme,
+    }
+}
+
+fn scout() -> RecruitingAction {
+    RecruitingAction::Scout {
+        program_id: SCHOOL.into(),
+        prospect_id: PLAYER.into(),
+        evaluator_skill: 82,
+        sample_quality: 78,
+        competition_translation: 74,
+        access: 76,
+        evidence: vec![
+            ScoutingEvidence::Film,
+            ScoutingEvidence::Live,
+            ScoutingEvidence::Data,
+        ],
+    }
+}
+
+fn offer() -> RecruitingAction {
+    RecruitingAction::SubmitOffer {
+        prospect_id: PLAYER.into(),
+        offer: canonical_offer(SCHOOL, 7_500_000, ExpectedRole::Starter, vec![]),
+    }
+}
+
+fn withdraw() -> RecruitingAction {
+    RecruitingAction::WithdrawOffer {
+        program_id: SCHOOL.into(),
+        prospect_id: PLAYER.into(),
+    }
+}
+
+#[test]
+fn scouting_and_targeted_pitches_share_one_budget() {
+    let mut state = cycle(0);
+    let before = state.evaluate_interest(PLAYER, SCHOOL).unwrap().total;
+    state.apply_action(scout()).unwrap();
+    assert_eq!(
+        before,
+        state.evaluate_interest(PLAYER, SCHOOL).unwrap().total
+    );
+    let after_scout = state.clone();
+    assert!(state.apply_action(scout()).is_err());
+    assert_eq!(state, after_scout);
+    let test_pitch = |coach, theme| {
+        let mut copy = after_scout.clone();
+        copy.apply_action(pitch(coach, theme)).unwrap();
+        let impact = copy.prospects[PLAYER].courtships[SCHOOL]
+            .last_pitch
+            .as_ref()
+            .unwrap()
+            .impact;
+        assert_eq!(
+            copy.evaluate_interest(PLAYER, SCHOOL).unwrap().total,
+            before + impact
+        );
+        impact
+    };
+    let aligned = test_pitch(PitchCoach::Assistant, InterestDimension::Development);
+    assert!(aligned > test_pitch(PitchCoach::HeadCoach, InterestDimension::Development));
+    assert!(aligned > test_pitch(PitchCoach::Assistant, InterestDimension::Academics));
+    let action = pitch(PitchCoach::Assistant, InterestDimension::Development);
+    state.apply_action(action.clone()).unwrap();
+    assert_eq!(state.boards[SCHOOL].entries[PLAYER].attention_this_week, 15);
+    let snapshot = state.clone();
+    assert!(matches!(
+        state.apply_action(action),
+        Err(RecruitingError::AttentionBudgetExceeded { .. })
+    ));
+    assert_eq!(state, snapshot);
+}
+
+#[test]
+fn withdraw_preserves_visit_gains_and_only_scheduled_visits_can_be_refunded_once() {
+    let mut state = cycle(0);
+    let schedule = RecruitingAction::ScheduleVisit {
+        program_id: SCHOOL.into(),
+        prospect_id: PLAYER.into(),
+        visit_id: "early".into(),
+        scheduled_week: 1,
+        themes: vec![
+            InterestDimension::PlayingTime,
+            InterestDimension::Development,
+        ],
+    };
+    let cancel = RecruitingAction::CancelVisit {
+        program_id: SCHOOL.into(),
+        prospect_id: PLAYER.into(),
+        visit_id: "early".into(),
+    };
+    state.apply_action(schedule.clone()).unwrap();
+    assert_eq!(state.boards[SCHOOL].visits_remaining, 0);
+    state.apply_action(cancel.clone()).unwrap();
+    assert!(state.apply_action(cancel.clone()).is_err());
+    assert_eq!(state.boards[SCHOOL].visits_remaining, 1);
+    state.apply_action(schedule).unwrap();
+    state.apply_action(offer()).unwrap();
+    assert_eq!(
+        state.prospects[PLAYER].courtships[SCHOOL].fit.compensation,
+        750
+    );
+    assert!(state.apply_action(offer()).is_err());
+    advance_production_recruiting_week(&mut state, vec![]).unwrap();
+    state
+        .apply_action(RecruitingAction::CompleteScheduledVisit {
+            program_id: SCHOOL.into(),
+            prospect_id: PLAYER.into(),
+            visit_id: "early".into(),
+            presentation_quality: 84,
+            coach_involvement: 88,
+        })
+        .unwrap();
+    assert!(state.apply_action(cancel).is_err());
+    state.apply_action(withdraw()).unwrap();
+    let courtship = &state.prospects[PLAYER].courtships[SCHOOL];
+    assert!(courtship.offer.is_none());
+    assert_eq!(courtship.fit.compensation, 500);
+    assert!(courtship.fit.playing_time > 500 && courtship.fit.playing_time < 600);
+    assert!(courtship.fit.development > 500);
+    assert!(state.apply_action(withdraw()).is_err());
+}
+
+#[test]
+fn week_recap_includes_user_actions_and_stops_at_enrollment() {
+    let mut state = cycle(0);
+    advance_production_recruiting_week(&mut state, vec![]).unwrap();
+    let initial = state.evaluate_interest(PLAYER, SCHOOL).unwrap().total;
+    state
+        .apply_action(pitch(PitchCoach::Assistant, InterestDimension::Development))
+        .unwrap();
+    state.apply_action(offer()).unwrap();
+    advance_production_recruiting_week(&mut state, vec![]).unwrap();
+    let mut state: RecruitingState =
+        serde_json::from_slice(&serde_json::to_vec(&state).unwrap()).unwrap();
+    let change = state.prospects[PLAYER].courtships[SCHOOL]
+        .last_week
+        .as_ref()
+        .unwrap();
+    assert_eq!(change.previous_score, initial);
+    assert!(change.score > initial);
+    assert_eq!(
+        change.score,
+        state.evaluate_interest(PLAYER, SCHOOL).unwrap().total
+    );
+    advance_production_recruiting_week(&mut state, vec![]).unwrap();
+    assert!(matches!(
+        state.prospects[PLAYER].commitment,
+        CommitmentState::SoftVerbal { .. }
+    ));
+    assert!(state.apply_action(withdraw()).is_err());
+    for _ in 4..=5 {
+        advance_production_recruiting_week(&mut state, vec![]).unwrap();
+    }
+    assert!(matches!(
+        state.prospects[PLAYER].commitment,
+        CommitmentState::Signed { .. }
+    ));
+    let signed = state.clone();
+    assert!(state.apply_action(scout()).is_err());
+    assert!(
+        state
+            .apply_action(pitch(PitchCoach::HeadCoach, InterestDimension::Prestige))
+            .is_err()
+    );
+    assert_eq!(state, signed);
+    advance_production_recruiting_week(&mut state, vec![]).unwrap();
+    assert!(matches!(
+        state.prospects[PLAYER].commitment,
+        CommitmentState::Enrolled { .. }
+    ));
+    advance_production_recruiting_week(&mut state, vec![]).unwrap();
+    assert!(
+        state.prospects[PLAYER].courtships[SCHOOL]
+            .last_week
+            .is_none()
+    );
+}
+
+#[test]
+fn transfer_window_closes_in_the_offseason_and_existing_saves_keep_their_deadlines() {
+    let mut state = cycle(0);
+    assert_eq!(state.signing_week(RecruitingPool::TransferPortal), 5);
+    assert_eq!(state.signing_week(RecruitingPool::HighSchool), 41);
+    assert_eq!(state.signing_week(RecruitingPool::International), 10);
+    assert_eq!(cycle(105).signing_week(RecruitingPool::TransferPortal), 2);
+    assert_eq!(cycle(113).signing_week(RecruitingPool::TransferPortal), 0);
+    let mut late = cycle(160);
+    assert_eq!(late.signing_week(RecruitingPool::HighSchool), 18);
+    let closed = cycle(287);
+    assert!(
+        RecruitingPool::ALL
+            .iter()
+            .all(|pool| closed.signing_week(*pool) == 0)
+    );
+    assert!(late.apply_action(offer()).is_err());
+    assert!(late.apply_action(scout()).is_err());
+    state.simulation_version = "recruiting-production-v1".into();
+    state.production_context.as_mut().unwrap().offseason_end_day = None;
+    let legacy = serde_json::to_string(&state).unwrap();
+    for field in [
+        "last_pitch",
+        "last_week",
+        "pre_offer_fit",
+        "offseason_end_day",
+    ] {
+        assert!(!legacy.contains(field));
+    }
+    let restored: RecruitingState = serde_json::from_str(&legacy).unwrap();
+    assert_eq!(restored.signing_week(RecruitingPool::HighSchool), 15);
+    assert_eq!(
+        restored.authoritative_digest().unwrap(),
+        state.authoritative_digest().unwrap()
+    );
+}

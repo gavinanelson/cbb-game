@@ -4359,6 +4359,8 @@ impl SaveStore {
             &SeasonSnapshot,
             &RecruitingState,
             &EconomyState,
+            Option<&ProgramsAuthorityIndex>,
+            Option<&CareersAuthorityIndex>,
             &OrchestrationCheckpointRecord,
         ) -> Result<OrchestrationCheckpointRecord, String>,
     ) -> Result<RecruitingEconomyPersistenceResult, PersistenceError> {
@@ -4400,7 +4402,7 @@ impl SaveStore {
         let stored_season_digest = season_record.2.clone();
         let world = decode_world_record(world_record)?;
         let season = decode_season_record(season_record, &world)?;
-        let basketball = load_authoritative_save_snapshot(&transaction)?.basketball;
+        let save = load_authoritative_save_snapshot(&transaction)?;
         let previous = load_orchestration_record(&transaction)?
             .ok_or(PersistenceError::OrchestrationNotFound)?;
         validate_orchestration_record(&previous, &world, &season)?;
@@ -4445,7 +4447,14 @@ impl SaveStore {
             return Err(PersistenceError::RecruitingEconomyCancelled);
         }
 
-        mutate(&world, &basketball, &season, &mut recruiting, &mut economy).map_err(|message| {
+        mutate(
+            &world,
+            &save.basketball,
+            &season,
+            &mut recruiting,
+            &mut economy,
+        )
+        .map_err(|message| {
             PersistenceError::InvalidRecruitingState(format!(
                 "production recruiting week failed: {message}"
             ))
@@ -4463,9 +4472,25 @@ impl SaveStore {
 
         validate_recruiting_source(&recruiting, &plan.world, &plan.season)?;
         validate_economy_source(&economy, &plan.world, &plan.season)?;
-        let checkpoint =
-            build_checkpoint(&plan.world, &plan.season, &recruiting, &economy, &previous)
-                .map_err(PersistenceError::InvalidOrchestrationBoundary)?;
+        let clock = ManagementClockAdvance::prepare(
+            &transaction,
+            &save,
+            &season,
+            &plan,
+            request_id,
+            Some(&recruiting),
+            Some(&economy),
+        )?;
+        let checkpoint = build_checkpoint(
+            &plan.world,
+            &plan.season,
+            &recruiting,
+            &economy,
+            clock.programs.as_ref().map(|prepared| &prepared.next),
+            clock.careers.as_ref().map(|prepared| &prepared.next),
+            &previous,
+        )
+        .map_err(PersistenceError::InvalidOrchestrationBoundary)?;
         validate_next_recruiting_checkpoint(&checkpoint, &previous, &plan.world, &plan.season)?;
         update_world_and_season_records(
             &transaction,
@@ -4511,6 +4536,15 @@ impl SaveStore {
             &economy,
             &plan.world,
             &plan.season,
+            &checkpoint,
+        )?;
+        clock.persist(
+            &transaction,
+            &world,
+            &season,
+            &plan,
+            request_id,
+            &previous,
             &checkpoint,
         )?;
         replace_orchestration_checkpoint(&transaction, &previous, &checkpoint)?;
@@ -5338,6 +5372,7 @@ impl SaveStore {
             &WorldSnapshot,
             &SeasonSnapshot,
             Option<&RecruitingState>,
+            Option<&EconomyState>,
             Option<&ProgramsAuthorityIndex>,
             Option<&CareersAuthorityIndex>,
             &OrchestrationCheckpointRecord,
@@ -5371,92 +5406,54 @@ impl SaveStore {
 
         let save = load_authoritative_save_snapshot(&transaction)?;
         let economy_row = load_economy_row(&transaction)?;
-        if let Some(row) = economy_row.clone() {
-            decode_economy_record(row, &world, &season)?;
-        }
+        let mut economy = economy_row
+            .clone()
+            .map(|row| decode_economy_record(row, &world, &season))
+            .transpose()?;
         let recruiting_row = load_recruiting_row(&transaction)?;
         let mut recruiting = recruiting_row
             .clone()
             .map(|row| decode_recruiting_record(row, &world, &season))
             .transpose()?;
         let plan = plan_season_advance_with_results(&world, &season, days, results)?;
-        let careers = careers_persistence::prepare_careers_clock_advance(
-            &transaction,
-            &season,
-            &plan.world,
-            &plan.season,
-            request_id,
-        )?;
+        let mut economy_advanced = false;
         let recruiting_advanced = if let Some(state) = recruiting.as_mut() {
-            let context = state.production_context.as_ref().ok_or_else(|| {
-                PersistenceError::InvalidRecruitingState(
-                    "persisted recruiting state requires production cycle context".to_owned(),
-                )
-            })?;
-            let target_week = plan.season.current_day.saturating_sub(context.anchor_day) / 7;
-            if target_week < state.week {
-                return Err(PersistenceError::InvalidRecruitingState(
-                    "calendar advancement would move Recruiting backward".to_owned(),
-                ));
-            }
-            let crossed_weeks = target_week.saturating_sub(state.week);
-            if crossed_weeks > 0 {
-                state
-                    .apply_plan(&RecruitingPlan {
-                        schema_version: state.schema_version,
-                        actions: vec![RecruitingAction::AdvanceWeek; usize::from(crossed_weeks)],
-                    })
-                    .map_err(|error| PersistenceError::InvalidRecruitingState(error.to_string()))?;
-                true
-            } else {
-                false
-            }
+            let before = state.week;
+            economy_advanced = resolve_calendar_recruiting(
+                state,
+                economy.as_mut(),
+                &save,
+                &season,
+                plan.season.current_day,
+            )?;
+            validate_recruiting_source(state, &plan.world, &plan.season)?;
+            state.week != before
         } else {
             false
         };
-        if let Some(state) = &recruiting {
-            validate_recruiting_source(state, &plan.world, &plan.season)?;
+        if let Some(state) = economy.as_ref() {
+            validate_economy_source(state, &plan.world, &plan.season)?;
         }
-        let recruiting_ref = recruiting
-            .as_ref()
-            .map(|state| {
-                state
-                    .authoritative_digest()
-                    .map(|digest| (state.revision, digest))
-                    .map_err(|error| PersistenceError::InvalidRecruitingState(error.to_string()))
-            })
-            .transpose()?;
-        let programs = programs_persistence::prepare_programs_clock_advance(
+        let clock = ManagementClockAdvance::prepare(
             &transaction,
             &save,
             &season,
-            &plan.world,
-            &plan.season,
+            &plan,
             request_id,
-            recruiting_ref
-                .as_ref()
-                .map(|(revision, digest)| (*revision, digest.as_str())),
+            recruiting.as_ref(),
+            economy.as_ref(),
         )?;
         let checkpoint = build_checkpoint(
             &plan.world,
             &plan.season,
             recruiting.as_ref(),
-            programs.as_ref().map(|prepared| &prepared.next),
-            careers.as_ref().map(|prepared| &prepared.next),
+            economy.as_ref(),
+            clock.programs.as_ref().map(|prepared| &prepared.next),
+            clock.careers.as_ref().map(|prepared| &prepared.next),
             &previous,
         )
         .map_err(PersistenceError::InvalidOrchestrationBoundary)?;
         validate_next_recruiting_checkpoint(&checkpoint, &previous, &plan.world, &plan.season)?;
-        if let Some(careers) = careers.as_ref() {
-            careers_persistence::validate_careers_clock_checkpoint(
-                &transaction,
-                careers,
-                &checkpoint,
-                &previous,
-                &plan.world,
-                &plan.season,
-            )?;
-        }
         update_world_and_season_records(
             &transaction,
             &plan,
@@ -5499,32 +5496,49 @@ impl SaveStore {
                 rebind_recruiting_source(&transaction, row.1, &row.2, &plan.world, &plan.season)?;
             }
         }
-        if let Some(row) = economy_row.as_ref() {
-            rebind_economy_source(&transaction, row.1, &row.2, &plan.world, &plan.season)?;
+        if let (Some(row), Some(state)) = (economy_row.as_ref(), economy.as_ref()) {
+            if economy_advanced {
+                let request_hash = calendar_request_hash(
+                    b"cbb-game/economy-calendar-request/v1\0",
+                    &serde_json::to_vec(&(
+                        request_id,
+                        world.revision,
+                        season.revision,
+                        plan.season.current_day,
+                    ))?,
+                );
+                update_economy_state(
+                    &transaction,
+                    state,
+                    &plan.world,
+                    &plan.season,
+                    row.1,
+                    &row.2,
+                )?;
+                insert_economy_journal(
+                    &transaction,
+                    request_id,
+                    "calendar-advance",
+                    &request_hash,
+                    Some(&row.2),
+                    state,
+                    &plan.world,
+                    &plan.season,
+                    &checkpoint,
+                )?;
+            } else {
+                rebind_economy_source(&transaction, row.1, &row.2, &plan.world, &plan.season)?;
+            }
         }
-        development_persistence::rebind_development_source(
+        clock.persist(
             &transaction,
             &world,
             &season,
-            &plan.world,
-            &plan.season,
+            &plan,
+            request_id,
+            &previous,
+            &checkpoint,
         )?;
-        if let Some(careers) = careers {
-            careers_persistence::persist_careers_clock_advance(
-                &transaction,
-                careers,
-                request_id,
-                &checkpoint,
-            )?;
-        }
-        if let Some(programs) = programs {
-            programs_persistence::persist_programs_clock_advance(
-                &transaction,
-                programs,
-                request_id,
-                &checkpoint,
-            )?;
-        }
         replace_orchestration_checkpoint(&transaction, &previous, &checkpoint)?;
         transaction.commit()?;
         Ok((plan, checkpoint))
@@ -8706,6 +8720,225 @@ fn decode_recruiting_payload(
         return Err(PersistenceError::RecruitingDigestMismatch);
     }
     Ok(state)
+}
+
+/// A single calendar command can cross several recruiting weeks. Simulate each
+/// one, then journal one aggregate revision per changed domain for this command.
+/// Returns whether the funded simulation advanced Economy.
+fn resolve_calendar_recruiting(
+    state: &mut RecruitingState,
+    economy: Option<&mut EconomyState>,
+    save: &AuthoritativeSaveSnapshot,
+    season: &SeasonSnapshot,
+    target_day: u16,
+) -> Result<bool, PersistenceError> {
+    let context = state.production_context.as_ref().ok_or_else(|| {
+        PersistenceError::InvalidRecruitingState(
+            "persisted recruiting state requires production cycle context".to_owned(),
+        )
+    })?;
+    let target_week = target_day.saturating_sub(context.anchor_day) / 7;
+    if target_week < state.week {
+        return Err(PersistenceError::InvalidRecruitingState(
+            "calendar advancement would move Recruiting backward".to_owned(),
+        ));
+    }
+    if target_week == state.week {
+        return Ok(false);
+    }
+    // A calendar action can cross an entire signing window. Compare the
+    // opening standings to the final movement in each race, including recruits
+    // who signed and enrolled before the calendar stopped.
+    let user = context.user_program_id.to_string();
+    let opening_week = state.week;
+    let mut recap =
+        std::collections::BTreeMap::<String, Box<sim_recruiting::RecruitingWeekChange>>::new();
+    let revision = state.revision;
+    let mut economy_advanced = false;
+    if let Some(economy) = economy {
+        let last_enrollment = sim_recruiting::RecruitingPool::ALL
+            .into_iter()
+            .map(|pool| state.signing_week(pool).saturating_add(1))
+            .max()
+            .unwrap_or_default();
+        let economy_revision = economy.revision;
+        for _ in state.week..target_week.min(last_enrollment) {
+            crate::execute_production_recruiting_week(
+                state,
+                economy,
+                &save.world,
+                &save.basketball,
+                season,
+            )
+            .map_err(|error| PersistenceError::InvalidRecruitingState(error.to_string()))?;
+            economy_advanced = true;
+            if target_week > opening_week + 1 {
+                for (id, recruitment) in &state.prospects {
+                    let Some(change) = recruitment
+                        .courtships
+                        .get(&user)
+                        .and_then(|c| c.last_week.as_ref())
+                    else {
+                        continue;
+                    };
+                    if let Some(row) = recap.get_mut(id) {
+                        row.score = change.score;
+                        row.standing = change.standing;
+                        row.commitment = change.commitment.clone();
+                    } else {
+                        recap.insert(id.clone(), change.clone());
+                    }
+                }
+            }
+        }
+        if economy_advanced {
+            economy.revision = economy_revision + 1;
+        }
+    }
+    // Unfunded weeks and weeks after enrollment only move the recruiting clock.
+    if state.week < target_week {
+        state
+            .apply_plan(&RecruitingPlan {
+                schema_version: state.schema_version,
+                actions: vec![RecruitingAction::AdvanceWeek; usize::from(target_week - state.week)],
+            })
+            .map_err(|error| PersistenceError::InvalidRecruitingState(error.to_string()))?;
+    }
+    if target_week > opening_week + 1 || !economy_advanced {
+        for (id, recruitment) in &mut state.prospects {
+            if let Some(courtship) = recruitment.courtships.get_mut(&user) {
+                courtship.last_week = recap.remove(id).map(|mut row| {
+                    row.week = target_week;
+                    row
+                });
+            }
+        }
+        if economy_advanced {
+            state.audit.push(sim_recruiting::RecruitingAuditEvent {
+                week: target_week,
+                program_id: Some(user),
+                prospect_id: None,
+                event: "calendar-recruiting-recap".to_owned(),
+                explanations: vec![sim_recruiting::NamedContribution {
+                    factor: "opening-week".to_owned(),
+                    contribution: i32::from(opening_week),
+                    explanation: format!("Recruiting changes since week {opening_week}."),
+                }],
+            });
+        }
+    }
+    state.revision = revision + 1;
+    Ok(economy_advanced)
+}
+
+/// Both an offseason recruiting week and a normal calendar advance move the
+/// management domains under the same checkpoint and SQLite transaction.
+struct ManagementClockAdvance {
+    programs: Option<programs_persistence::PreparedProgramsClockAdvance>,
+    careers: Option<careers_persistence::PreparedCareersClockAdvance>,
+}
+
+impl ManagementClockAdvance {
+    fn prepare(
+        transaction: &Transaction<'_>,
+        save: &AuthoritativeSaveSnapshot,
+        season: &SeasonSnapshot,
+        plan: &SeasonAdvancePlan,
+        request_id: &str,
+        recruiting: Option<&RecruitingState>,
+        economy: Option<&EconomyState>,
+    ) -> Result<Self, PersistenceError> {
+        let careers = careers_persistence::prepare_careers_clock_advance(
+            transaction,
+            season,
+            &plan.world,
+            &plan.season,
+            request_id,
+        )?;
+        let recruiting_ref = recruiting
+            .map(|state| {
+                state
+                    .authoritative_digest()
+                    .map(|digest| (state.revision, digest))
+                    .map_err(|error| PersistenceError::InvalidRecruitingState(error.to_string()))
+            })
+            .transpose()?;
+        let mut programs = programs_persistence::prepare_programs_clock_advance(
+            transaction,
+            save,
+            season,
+            &plan.world,
+            &plan.season,
+            request_id,
+            recruiting_ref
+                .as_ref()
+                .map(|(revision, digest)| (*revision, digest.as_str())),
+        )?;
+        if let Some(programs) = programs.as_mut() {
+            if let Some(economy) = economy {
+                programs.next.orchestration_refs.economy =
+                    Some(programs_persistence::ProgramsDomainRef {
+                        revision: economy.revision,
+                        digest: economy.authoritative_digest().map_err(|error| {
+                            PersistenceError::InvalidEconomyState(error.to_string())
+                        })?,
+                    });
+            }
+            if let Some(careers) = careers.as_ref() {
+                programs.next.orchestration_refs.careers =
+                    Some(programs_persistence::ProgramsDomainRef {
+                        revision: careers.next.revision,
+                        digest: careers.next.authoritative_digest.clone(),
+                    });
+            }
+        }
+        Ok(Self { programs, careers })
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn persist(
+        self,
+        transaction: &Transaction<'_>,
+        world: &WorldSnapshot,
+        season: &SeasonSnapshot,
+        plan: &SeasonAdvancePlan,
+        request_id: &str,
+        previous: &OrchestrationCheckpointRecord,
+        checkpoint: &OrchestrationCheckpointRecord,
+    ) -> Result<(), PersistenceError> {
+        development_persistence::rebind_development_source(
+            transaction,
+            world,
+            season,
+            &plan.world,
+            &plan.season,
+        )?;
+        if let Some(careers) = self.careers {
+            careers_persistence::validate_careers_clock_checkpoint(
+                transaction,
+                &careers,
+                checkpoint,
+                previous,
+                &plan.world,
+                &plan.season,
+            )?;
+            careers_persistence::persist_careers_clock_advance(
+                transaction,
+                careers,
+                request_id,
+                checkpoint,
+            )?;
+        }
+        if let Some(programs) = self.programs {
+            programs_persistence::persist_programs_clock_advance(
+                transaction,
+                programs,
+                request_id,
+                checkpoint,
+            )?;
+        }
+        Ok(())
+    }
 }
 
 fn validate_recruiting_source(

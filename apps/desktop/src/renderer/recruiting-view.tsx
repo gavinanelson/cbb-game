@@ -1,13 +1,14 @@
 import {
   CONTRACT_VERSION,
   type ProgramRosterView,
+  type RecruitingBoardQuery,
   type RecruitingBoardView,
   type RecruitingCommandResult,
   type RecruitingProspectView
 } from "@cbb/contracts";
 import {
   useEffect,
-  useMemo,
+  useLayoutEffect,
   useRef,
   useState,
   type KeyboardEvent
@@ -15,35 +16,37 @@ import {
 
 import {
   CommandConfirmationDialog,
-  CommandStatus,
   RouteState,
   type CommandStatusState
 } from "./command-state.js";
 import { RatingBadge } from "./data-grammar.js";
-import { NavigationIcon, PlayerIdentity } from "./identity-system.js";
-import { ProgramMark } from "./program-mark.js";
+import { PlayerIdentity } from "./identity-system.js";
+import {
+  Dossier,
+  fullName,
+  money,
+  owner,
+  poolName,
+  recap,
+  leadText,
+  topics,
+  type RecruitAction
+} from "./recruiting-dossier.js";
 import { createRendererRequestId } from "./request-id.js";
 
 type RecruitingStatus = "loading" | "empty" | "ready" | "busy" | "error";
-type SortKey = "rank" | "interest" | "overall" | "name";
-export type RecruitingDesk = "board" | "visits" | "commitments";
+export type RecruitingDesk = NonNullable<RecruitingBoardQuery["desk"]>;
 type RecruitingPosition = RecruitingProspectView["position"];
 export type RecruitingRatingBand =
   "liability" | "below-average" | "rotation" | "starter" | "impact" | "elite";
-type PendingRecruitingDecisionKind =
-  "advance-week" | "complete-visit" | "request-offer" | "schedule-visit";
-
-interface PendingRecruitingDecision {
-  confirmLabel: string;
-  description: string;
-  kind: PendingRecruitingDecisionKind;
-  playerId?: string | undefined;
-  subject: string;
+interface Confirmation {
+  kicker?: string;
   title: string;
-  visitId?: string | undefined;
-  week?: number | undefined;
+  description: string;
+  confirmLabel: string;
+  subject: string;
+  run: () => Promise<void>;
 }
-
 export interface RecruitingClassPositionSummary {
   boardCount: number;
   commitmentCount: number;
@@ -145,20 +148,6 @@ export function recruitingErrorMessage(error: unknown): string {
   }
 }
 
-function heightLabel(inches: number): string {
-  return `${Math.floor(inches / 12)}′${inches % 12}″`;
-}
-
-function poolLabel(pool: RecruitingProspectView["pool"]): string {
-  const labels = {
-    "high-school": "High school",
-    "transfer-portal": "Transfer",
-    "junior-college": "JUCO",
-    international: "International"
-  } as const;
-  return labels[pool];
-}
-
 function priorityLabel(priority: RecruitingProspectView["priority"]): string {
   return priority === "must-have"
     ? "Must have"
@@ -177,17 +166,6 @@ export function recruitingRatingBand(value: number): RecruitingRatingBand {
   if (bounded < 80) return "starter";
   if (bounded < 90) return "impact";
   return "elite";
-}
-
-function RecruitingRating({
-  label,
-  value
-}: {
-  label: string;
-  value: number;
-}): React.JSX.Element {
-  const bounded = Math.max(0, Math.min(100, Math.round(value)));
-  return <RatingBadge label={label} value={bounded} />;
 }
 
 function rosterPosition(position: string): RecruitingPosition | undefined {
@@ -209,23 +187,39 @@ function hasCommitment(
 
 export function recruitingDeskMatches(
   prospect: RecruitingProspectView,
-  desk: RecruitingDesk
+  desk: RecruitingDesk,
+  programId: string
 ): boolean {
   if (desk === "visits") {
     return (
       prospect.scheduledVisits.length > 0 || prospect.completedVisits.length > 0
     );
   }
-  if (desk === "commitments") return hasCommitment(prospect.commitmentStatus);
+  if (desk === "commitments")
+    return (
+      prospect.committedTo?.id === programId &&
+      hasCommitment(prospect.commitmentStatus)
+    );
+  if (desk === "targets") return prospect.onBoard;
+  if (desk === "offers") return !!prospect.offer?.pending;
+  if (desk === "recap") return !!prospect.change?.week;
   return true;
 }
 
 export function recruitingDeadlineSummary(
   currentWeek: number,
-  pool: RecruitingProspectView["pool"]
+  pool: RecruitingProspectView["pool"],
+  actual?: number
 ): RecruitingDeadlineSummary {
   const deadlineWeek =
-    pool === "transfer-portal" ? 5 : pool === "junior-college" ? 8 : 15;
+    actual ??
+    (pool === "transfer-portal"
+      ? 5
+      : pool === "junior-college"
+        ? 8
+        : pool === "international"
+          ? 10
+          : 15);
   const weeksRemaining = Math.max(0, deadlineWeek - currentWeek);
   const label =
     weeksRemaining === 0
@@ -237,14 +231,15 @@ export function recruitingDeadlineSummary(
 }
 
 export function recruitingClassConstruction(
-  prospects: readonly RecruitingProspectView[]
+  prospects: readonly RecruitingProspectView[],
+  programId: string
 ): RecruitingClassPositionSummary[] {
   return recruitingPositions.map((position) => {
     const pool = prospects.filter((prospect) => prospect.position === position);
     return {
       boardCount: pool.filter((prospect) => prospect.onBoard).length,
       commitmentCount: pool.filter((prospect) =>
-        hasCommitment(prospect.commitmentStatus)
+        recruitingDeskMatches(prospect, "commitments", programId)
       ).length,
       poolCount: pool.length,
       position
@@ -263,8 +258,10 @@ export function recruitingRosterCoverage(
   return {
     availableCount: players.filter((player) => player.canCompete).length,
     currentCount: players.length,
-    seniorCount: players.filter((player) => player.classYear === "senior")
-      .length
+    seniorCount: players.filter(
+      (player) =>
+        player.classYear === "senior" || player.classYear === "graduate"
+    ).length
   };
 }
 
@@ -291,8 +288,12 @@ export function resolveSelectedRecruitingProspect(
 
 export function RecruitingView({
   programId,
-  roster
+  roster,
+  onAdvance,
+  calendarDay
 }: {
+  onAdvance?: () => void;
+  calendarDay?: number | undefined;
   programId?: string | undefined;
   roster?: ProgramRosterView | undefined;
 }): React.JSX.Element {
@@ -303,23 +304,12 @@ export function RecruitingView({
   >([]);
   const [message, setMessage] = useState("Loading the recruiting board…");
   const [search, setSearch] = useState("");
-  const [pool, setPool] = useState<"all" | RecruitingProspectView["pool"]>(
-    "all"
-  );
-  const [position, setPosition] = useState("all");
-  const [boardFilter, setBoardFilter] = useState<"all" | "active" | "pool">(
-    "all"
-  );
-  const [sort, setSort] = useState<SortKey>("rank");
-  const [desk, setDesk] = useState<RecruitingDesk>("board");
+  const [query, setQuery] = useState<RecruitingBoardQuery>({});
   const [selectedId, setSelectedId] = useState<string>();
-  const [offerBlocker, setOfferBlocker] =
-    useState<RecruitingCommandResult["blocker"]>();
-  const [pendingDecision, setPendingDecision] =
-    useState<PendingRecruitingDecision>();
-  const [removalTarget, setRemovalTarget] = useState<RecruitingProspectView>();
-  const decisionTriggerRef = useRef<HTMLButtonElement | null>(null);
-  const removalTriggerRef = useRef<HTMLButtonElement | null>(null);
+  const returnFocusRef = useRef<HTMLElement | null>(null);
+  const [confirmation, setConfirmation] = useState<Confirmation>();
+  const [searching, setSearching] = useState(false);
+  const [offset, setOffset] = useState(0);
   const rowRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const requestCoordinatorRef = useRef(new RecruitingRequestCoordinator());
 
@@ -391,6 +381,16 @@ export function RecruitingView({
     }
   }
 
+  useEffect(() => {
+    if (
+      calendarDay !== undefined &&
+      board?.day !== undefined &&
+      calendarDay !== board.day &&
+      status !== "busy"
+    ) {
+      void show(query);
+    }
+  }, [calendarDay]);
   function acceptResult(
     result: RecruitingCommandResult,
     nextMessage: string
@@ -406,11 +406,11 @@ export function RecruitingView({
     }
     setBoard(result.board);
     setLoadedProspects(result.board.prospects);
-    setOfferBlocker(result.blocker);
+    setOffset(result.board.offset ?? 0);
     setSelectedId((current) =>
       result.board?.prospects.some((prospect) => prospect.playerId === current)
         ? current
-        : undefined
+        : result.board?.prospects[0]?.playerId
     );
     setStatus("ready");
     if (result.status === "blocked") {
@@ -498,6 +498,7 @@ export function RecruitingView({
       const reloaded = await api.loadRecruitingBoard({
         contractVersion: CONTRACT_VERSION,
         requestId: requestId("load-after-budget"),
+        query: { ...query, focus: selectedId },
         limit: RECRUITING_INITIAL_PAGE_LIMIT
       });
       if (!requestCoordinatorRef.current.isCurrent(ticket)) return;
@@ -541,6 +542,7 @@ export function RecruitingView({
         contractVersion: CONTRACT_VERSION,
         requestId: requestId("load-more"),
         cursor: authority.nextCursor,
+        query,
         limit: authority.pageLimit
       });
       if (!requestCoordinatorRef.current.isCurrent(ticket)) return;
@@ -576,7 +578,8 @@ export function RecruitingView({
 
   async function runMutation(
     label: string,
-    command: () => Promise<RecruitingCommandResult>
+    command: () => Promise<RecruitingCommandResult>,
+    advance = false
   ): Promise<void> {
     const ticket = requestCoordinatorRef.current.beginMutation();
     if (ticket === undefined) {
@@ -590,7 +593,37 @@ export function RecruitingView({
     try {
       const result = await command();
       if (!requestCoordinatorRef.current.isCurrent(ticket)) return;
-      acceptResult(result, `${label} saved.`);
+      if (advance) onAdvance?.();
+      const nextQuery: RecruitingBoardQuery = advance
+        ? { desk: "recap" }
+        : query;
+      if (advance) {
+        setSearch("");
+        setQuery(nextQuery);
+      }
+      if (
+        advance ||
+        Object.keys(query).length ||
+        (selectedId &&
+          !result.board?.prospects.some((p) => p.playerId === selectedId))
+      ) {
+        try {
+          const refreshed = await window.cbb!.loadRecruitingBoard({
+            contractVersion: CONTRACT_VERSION,
+            requestId: requestId("update-list"),
+            query: { ...nextQuery, focus: selectedId },
+            limit: RECRUITING_INITIAL_PAGE_LIMIT
+          });
+          if (requestCoordinatorRef.current.isCurrent(ticket))
+            acceptResult(refreshed, label + ".");
+        } catch {
+          if (requestCoordinatorRef.current.isCurrent(ticket)) {
+            setQuery({});
+            setSearch("");
+            acceptResult(result, "Saved. Could not restore the filtered list.");
+          }
+        }
+      } else acceptResult(result, label + ".");
     } catch (error) {
       if (!requestCoordinatorRef.current.isCurrent(ticket)) return;
       setStatus("error");
@@ -600,292 +633,257 @@ export function RecruitingView({
     }
   }
 
-  const filtered = useMemo(() => {
-    const needle = search.trim().toLowerCase();
-    return loadedProspects
-      .filter((prospect) => {
-        const matchesSearch =
-          needle.length === 0 ||
-          `${prospect.firstName} ${prospect.lastName} ${prospect.originRegion} ${prospect.archetype}`
-            .toLowerCase()
-            .includes(needle);
-        return (
-          matchesSearch &&
-          recruitingDeskMatches(prospect, desk) &&
-          (pool === "all" || prospect.pool === pool) &&
-          (position === "all" || prospect.position === position) &&
-          (boardFilter === "all" ||
-            (boardFilter === "active" ? prospect.onBoard : !prospect.onBoard))
-        );
-      })
-      .sort((left, right) => {
-        if (sort === "interest") {
-          return right.interestScore - left.interestScore;
-        }
-        if (sort === "overall") {
-          return right.overallEstimate - left.overallEstimate;
-        }
-        if (sort === "name") {
-          return `${left.lastName}${left.firstName}`.localeCompare(
-            `${right.lastName}${right.firstName}`
-          );
-        }
-        return left.nationalRank - right.nationalRank;
+  async function show(next: RecruitingBoardQuery) {
+    if (status === "busy") return;
+    const ticket = requestCoordinatorRef.current.begin();
+    setSearching(true);
+    try {
+      const result = await window.cbb!.loadRecruitingBoard({
+        contractVersion: CONTRACT_VERSION,
+        requestId: requestId("search"),
+        limit: RECRUITING_INITIAL_PAGE_LIMIT,
+        query: next
       });
-  }, [boardFilter, desk, loadedProspects, pool, position, search, sort]);
+      if (!requestCoordinatorRef.current.isCurrent(ticket)) return;
+      setQuery(next);
+      acceptResult(result, "");
+    } catch (error) {
+      if (requestCoordinatorRef.current.isCurrent(ticket)) {
+        setStatus("error");
+        setMessage(recruitingErrorMessage(error));
+      }
+    } finally {
+      if (requestCoordinatorRef.current.isCurrent(ticket)) setSearching(false);
+    }
+  }
+  useEffect(() => {
+    if (
+      searching ||
+      confirmation ||
+      status !== "ready" ||
+      search.trim() === (query.search ?? "")
+    )
+      return;
+    const id = window.setTimeout(
+      () => void show({ ...query, search: search.trim() }),
+      275
+    );
+    return () => window.clearTimeout(id);
+  }, [search, query, status, searching, confirmation]);
 
+  const layoutRef = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const layout = layoutRef.current;
+    if (!layout) return;
+    // The budget prompt and wrapped receipts change how much room is available.
+    const measure = () => {
+      const available =
+        window.innerHeight - layout.getBoundingClientRect().top - 16;
+      layout.style.setProperty("--rc-space", Math.floor(available) + "px");
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    for (const sibling of layout.parentElement?.children ?? []) {
+      if (sibling !== layout) observer.observe(sibling);
+    }
+    window.addEventListener("resize", measure);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("resize", measure);
+    };
+  }, [!!board, board?.economyRevision !== undefined]);
+
+  const filtered = loadedProspects;
   const selected = resolveSelectedRecruitingProspect(filtered, selectedId);
-  const dueVisit = selected?.scheduledVisits.find(
-    (visit) => visit.week <= (board?.week ?? 0)
-  );
-  const classConstruction =
-    board === undefined ? [] : recruitingClassConstruction(loadedProspects);
-  const selectedClassPosition = classConstruction.find(
-    (summary) => summary.position === selected?.position
-  );
-  const selectedRosterCoverage =
-    selected === undefined
-      ? undefined
-      : recruitingRosterCoverage(roster, selected.position);
-  const loadedBoardCount = loadedProspects.filter(
-    (prospect) => prospect.onBoard
-  ).length;
-  const loadedCommitmentCount = loadedProspects.filter((prospect) =>
-    hasCommitment(prospect.commitmentStatus)
-  ).length;
-  const loadedVisitCount = loadedProspects.filter((prospect) =>
-    recruitingDeskMatches(prospect, "visits")
-  ).length;
-  const loadedPageCount =
-    board === undefined
-      ? 0
-      : Math.max(1, Math.ceil(loadedProspects.length / board.pageLimit));
-  const totalPageCount =
-    board === undefined
-      ? 0
-      : Math.max(1, Math.ceil(board.totalProspectCount / board.pageLimit));
-  const recruitingBudgetReady =
-    board?.economyRevision !== undefined && board.economyDigest !== undefined;
-  const selectedDeadline =
-    selected === undefined || board === undefined
-      ? undefined
-      : recruitingDeadlineSummary(board.week, selected.pool);
+  // Keep the selected player visible after a sort, a pitch or a week change.
+  // Scrolling only this list leaves the page and dossier in place.
+  useLayoutEffect(() => {
+    if (!selectedId) return;
+    const list = layoutRef.current?.querySelector(".rc-scroll");
+    const row = list?.querySelector("tr.is-selected");
+    if (!list || !row) return;
+    const box = list.getBoundingClientRect();
+    const header =
+      list.querySelector("thead")?.getBoundingClientRect().height ?? 0;
+    const bounds = row.getBoundingClientRect();
+    if (bounds.top < box.top + header || bounds.bottom > box.bottom)
+      list.scrollTop += bounds.top - box.top - header;
+  }, [selectedId, offset, query, board?.revision]);
 
-  function addSelectedToBoard(): void {
-    if (selected === undefined) return;
-    void runMutation("Adding to board", () =>
-      window.cbb!.addToRecruitingBoard({
-        ...mutationBase("add"),
-        playerId: selected.playerId
-      })
-    );
-  }
-
-  async function removeFromBoard(
-    prospect: RecruitingProspectView
-  ): Promise<void> {
-    await runMutation("Removing from board", () =>
-      window.cbb!.removeFromRecruitingBoard({
-        ...mutationBase("remove"),
-        playerId: prospect.playerId
-      })
-    );
-  }
-
-  function scoutSelectedProspect(): void {
-    if (selected === undefined) return;
-    void runMutation("Scouting prospect", () =>
-      window.cbb!.scoutRecruitingProspect({
-        ...mutationBase("scout"),
-        playerId: selected.playerId
-      })
-    );
-  }
-
-  function addSelectedAttention(): void {
-    if (selected === undefined) return;
-    void runMutation("Allocating five attention", () =>
-      window.cbb!.allocateRecruitingAttention({
-        ...mutationBase("attention"),
-        playerId: selected.playerId,
-        points: 5
-      })
-    );
-  }
-
-  function stageSelectedVisit(trigger: HTMLButtonElement): void {
-    if (selected === undefined || board === undefined) return;
-    decisionTriggerRef.current = trigger;
-    if (dueVisit !== undefined) {
-      setPendingDecision({
-        confirmLabel: "Complete visit",
-        description: `Complete the week ${dueVisit.week} visit for ${selected.firstName} ${selected.lastName}. The visit will move from scheduled to complete on your board.`,
-        kind: "complete-visit",
-        playerId: selected.playerId,
-        subject: `${selected.firstName} ${selected.lastName}`,
-        title: "Complete this campus visit?",
-        visitId: dueVisit.visitId,
-        week: dueVisit.week
+  function takeAction(p: RecruitingProspectView, a: RecruitAction) {
+    if (!board || searching || status === "busy") return;
+    const api = window.cbb!;
+    const base = { ...mutationBase(a.kind), playerId: p.playerId };
+    const name = fullName(p);
+    const funded = {
+      ...base,
+      expectedEconomyRevision: board.economyRevision,
+      expectedEconomyDigest: board.economyDigest
+    };
+    function confirm(
+      title: string,
+      description: string,
+      confirmLabel: string,
+      run: () => Promise<void>
+    ) {
+      setConfirmation({
+        kicker:
+          a.kind === "offer" ? "Review offer" : "Review recruiting decision",
+        title,
+        description,
+        confirmLabel,
+        subject: name,
+        run
       });
-      return;
     }
-    setPendingDecision({
-      confirmLabel: "Schedule visit",
-      description: `One of ${board.visitsRemaining} remaining visit slots will be assigned to ${selected.firstName} ${selected.lastName} for week ${board.week + 1}, using the published coach relationship, development, and system-fit themes.`,
-      kind: "schedule-visit",
-      playerId: selected.playerId,
-      subject: `${selected.firstName} ${selected.lastName}`,
-      title: "Use a campus visit slot?",
-      visitId: `visit-${board.week + 1}-${selected.playerId.slice(-8)}`,
-      week: board.week + 1
-    });
-  }
-
-  function stageSelectedOffer(trigger: HTMLButtonElement): void {
-    if (
-      selected === undefined ||
-      offerBlocker !== undefined ||
-      board?.economyRevision === undefined ||
-      board.economyDigest === undefined
-    ) {
-      return;
-    }
-    decisionTriggerRef.current = trigger;
-    setPendingDecision({
-      confirmLabel: "Request offer",
-      description: `Send an offer to ${selected.firstName} ${selected.lastName}. The offer uses your current recruiting budget, but it does not guarantee a commitment.`,
-      kind: "request-offer",
-      playerId: selected.playerId,
-      subject: `${selected.firstName} ${selected.lastName}`,
-      title: "Request offer authorization?"
-    });
-  }
-
-  function stageWeekAdvance(trigger: HTMLButtonElement): void {
-    if (board === undefined) return;
-    if (
-      board.economyRevision === undefined ||
-      board.economyDigest === undefined
-    ) {
-      setMessage(
-        "Set up this dynasty's recruiting budget before advancing the week. No data was changed."
-      );
-      return;
-    }
-    decisionTriggerRef.current = trigger;
-    setPendingDecision({
-      confirmLabel: `Advance to week ${board.week + 1}`,
-      description: `Advance from week ${board.week} to week ${board.week + 1}. Attention, visits, commitments, and every other program's recruiting can change.`,
-      kind: "advance-week",
-      subject: `${board.seasonYear} recruiting cycle`,
-      title: "Advance the recruiting week?"
-    });
-  }
-
-  async function commitPendingDecision(): Promise<void> {
-    const decision = pendingDecision;
-    if (decision === undefined || board === undefined) return;
-    switch (decision.kind) {
-      case "advance-week":
-        if (
-          board.economyRevision === undefined ||
-          board.economyDigest === undefined
-        ) {
-          setMessage(
-            "The recruiting budget changed or is unavailable. Reload before advancing."
-          );
-          return;
-        }
-        await runMutation("Advancing one recruiting week", () =>
-          window.cbb!.advanceRecruitingWeek({
-            ...mutationBase("advance-week"),
-            expectedEconomyRevision: board.economyRevision!,
-            expectedEconomyDigest: board.economyDigest!
-          })
+    switch (a.kind) {
+      case "board":
+        void runMutation("Added " + name, () => api.addToRecruitingBoard(base));
+        break;
+      case "remove":
+        confirm(
+          "Remove " + name + "?",
+          "Scouting and relationship history will stay on file. This week’s spent attention will not be refunded.",
+          "Remove prospect",
+          () =>
+            runMutation("Removed " + name, () =>
+              api.removeFromRecruitingBoard(base)
+            )
         );
         break;
-      case "complete-visit":
-        if (decision.playerId === undefined || decision.visitId === undefined) {
-          return;
-        }
-        {
-          const { playerId, visitId } = decision;
-          await runMutation("Completing campus visit", () =>
-            window.cbb!.completeRecruitingVisit({
-              ...mutationBase("complete-visit"),
-              playerId,
-              visitId
-            })
-          );
-        }
+      case "priority":
+        void runMutation("Updated priority for " + name, () =>
+          api.setRecruitingPriority({ ...base, priority: a.priority })
+        );
         break;
-      case "request-offer":
-        if (decision.playerId === undefined) return;
-        {
-          const { playerId } = decision;
-          const prospect = loadedProspects.find(
-            (candidate) => candidate.playerId === playerId
-          );
-          const economyRevision = board.economyRevision;
-          const economyDigest = board.economyDigest;
-          if (
-            prospect === undefined ||
-            economyRevision === undefined ||
-            economyDigest === undefined
-          ) {
-            setMessage(
-              "The prospect or recruiting budget changed. Reload before requesting an offer."
-            );
-            return;
-          }
-          await runMutation("Requesting offer authorization", () =>
-            window.cbb!.requestRecruitingOffer({
-              ...mutationBase("offer"),
-              playerId,
-              expectedEconomyRevision: economyRevision,
-              expectedEconomyDigest: economyDigest,
-              offer: {
-                agreementId: `agr_recruit_${board.seasonYear}_${playerId.slice(-20)}`,
-                institutionalAnnual: [0],
-                collectiveAnnual: [prospect.publicGrade * 10_000],
-                estimatedIndependentEndorsement: 0,
-                expectedRole:
-                  prospect.publicGrade >= 850 ? "starter" : "rotation",
-                playingTimeLow: prospect.publicGrade >= 850 ? 24 : 12,
-                playingTimeHigh: prospect.publicGrade >= 850 ? 34 : 24,
-                purpose: "acquisition",
-                guaranteed: true,
-                buyout: { kind: "none" },
-                coachChangeClause: { kind: "none" }
-              }
-            })
-          );
-        }
+      case "scout":
+        void runMutation("Scouted " + name + " · 5 attention", () =>
+          api.scoutRecruitingProspect(base)
+        );
         break;
-      case "schedule-visit":
-        if (
-          decision.playerId === undefined ||
-          decision.visitId === undefined ||
-          decision.week === undefined
-        ) {
-          return;
-        }
-        {
-          const { playerId, visitId, week } = decision;
-          await runMutation("Scheduling campus visit", () =>
-            window.cbb!.scheduleRecruitingVisit({
-              ...mutationBase("schedule-visit"),
-              playerId,
-              scheduledWeek: week,
-              themes: ["coach-relationship", "development", "system-fit"],
-              visitId
+      case "pitch":
+        void runMutation(
+          "Pitched " +
+            topics[a.theme].toLowerCase() +
+            " to " +
+            name +
+            " · " +
+            a.points +
+            " attention",
+          () =>
+            api.allocateRecruitingAttention({
+              ...base,
+              points: a.points,
+              pitch: { coach: a.coach, theme: a.theme }
             })
-          );
-        }
+        );
         break;
+      case "visit":
+        confirm(
+          "Book a campus visit?",
+          name +
+            " · Week " +
+            a.week +
+            " · " +
+            topics[a.theme] +
+            ". Uses one of " +
+            board.visitsRemaining +
+            " slots. Complete the visit when due.",
+          "Schedule visit",
+          () =>
+            runMutation("Booked " + name + " for week " + a.week, () =>
+              api.scheduleRecruitingVisit({
+                ...base,
+                visitId:
+                  "visit-" + board.revision + "-" + p.playerId.slice(-12),
+                scheduledWeek: a.week,
+                themes: [a.theme]
+              })
+            )
+        );
+        break;
+      case "cancel":
+      case "complete": {
+        const cancel = a.kind === "cancel";
+        confirm(
+          cancel ? "Cancel campus visit?" : "Complete campus visit?",
+          cancel
+            ? "Return one visit slot to your program."
+            : "Apply the visit to " + name + "’s recruitment.",
+          cancel ? "Cancel visit" : "Complete visit",
+          () =>
+            runMutation(
+              cancel ? "Visit slot returned" : "Completed visit for " + name,
+              () =>
+                api.completeRecruitingVisit({
+                  ...base,
+                  visitId: a.visitId,
+                  cancel
+                })
+            )
+        );
+        break;
+      }
+      case "withdraw":
+        confirm(
+          "Withdraw offer?",
+          "Release " +
+            money(p.offer?.annualCents ?? 0) +
+            " in reserved NIL and remove the offer for " +
+            name +
+            ".",
+          "Withdraw offer",
+          () =>
+            runMutation("Offer withdrawn for " + name, () =>
+              api.requestRecruitingOffer({ ...funded, withdraw: true })
+            )
+        );
+        break;
+      case "offer": {
+        const { role, cents, low, high } = a.draft;
+        confirm(
+          "Send offer to " + name + "?",
+          money(cents) +
+            " for one year · " +
+            role.replaceAll("-", " ") +
+            " · " +
+            low +
+            "–" +
+            high +
+            " minutes. " +
+            money((board.availableCents ?? 0) - cents) +
+            " remains available. The guarantee starts at signing.",
+          "Send offer",
+          () =>
+            runMutation("Reserved " + money(cents) + " for " + name, () =>
+              api.requestRecruitingOffer({
+                ...funded,
+                offer: {
+                  agreementId:
+                    "agr_rec_" +
+                    board.seasonYear +
+                    "_" +
+                    board.revision +
+                    "_" +
+                    p.playerId.slice(-20),
+                  institutionalAnnual: [0],
+                  collectiveAnnual: [cents],
+                  estimatedIndependentEndorsement: 0,
+                  expectedRole: role,
+                  playingTimeLow: low,
+                  playingTimeHigh: high,
+                  purpose: "acquisition",
+                  guaranteed: true,
+                  buyout: { kind: "none" },
+                  coachChangeClause: { kind: "none" }
+                }
+              })
+            )
+        );
+        break;
+      }
     }
   }
-
   function rowKeyDown(
     event: KeyboardEvent<HTMLButtonElement>,
     index: number,
@@ -958,974 +956,543 @@ export function RecruitingView({
     );
   }
 
+  const busy = status === "busy" || searching;
+  const ready =
+    board.economyDigest !== undefined && board.economyRevision !== undefined;
+  const canAdvance = board.canAdvanceWeek ?? board.phase === "offseason";
+  const plan =
+    board.classPlan ??
+    recruitingClassConstruction(filtered, board.program.id).map((row) => ({
+      position: row.position,
+      commitments: row.commitmentCount,
+      targets: row.boardCount,
+      offers: filtered.filter(
+        (p) => p.position === row.position && p.offer?.pending
+      ).length
+    }));
+  const count = (key: "targets" | "offers" | "commitments") =>
+    plan.reduce((sum, row) => sum + row[key], 0);
+  const spots =
+    board.vacancies === undefined
+      ? undefined
+      : Math.max(0, board.vacancies - count("commitments"));
+  const desk = query.desk ?? "board";
+  const tabs: [RecruitingDesk, string][] = [
+    ["board", "All recruits"],
+    ["targets", "My board · " + count("targets")],
+    ["offers", "Offers · " + count("offers")],
+    ["visits", "Visits"],
+    ["commitments", "My class · " + count("commitments")],
+    ["recap", "Week in review"]
+  ];
+  const deadline = (p: RecruitingProspectView) =>
+    recruitingDeadlineSummary(board.week, p.pool, p.signingWeek).deadlineWeek;
+  const total = board.matchingCount ?? board.totalProspectCount;
+  const advance = () => {
+    const expectedEconomyRevision = board.economyRevision;
+    const expectedEconomyDigest = board.economyDigest;
+    if (
+      expectedEconomyRevision === undefined ||
+      expectedEconomyDigest === undefined ||
+      !canAdvance
+    )
+      return;
+    setConfirmation({
+      subject: board.seasonYear + " recruiting cycle",
+      title: "Advance the recruiting week?",
+      description:
+        "Advance from week " +
+        board.week +
+        " to week " +
+        (board.week + 1) +
+        ". Seven days will pass. Resolve visits, commitments and every other program’s recruiting. Unused attention expires.",
+      confirmLabel: "Advance to week " + (board.week + 1),
+      run: () =>
+        runMutation(
+          "Week " + (board.week + 1) + " resolved",
+          () =>
+            window.cbb!.advanceRecruitingWeek({
+              ...mutationBase("advance-week"),
+              expectedEconomyRevision,
+              expectedEconomyDigest
+            }),
+          true
+        )
+    });
+  };
+  function switchDesk(next: RecruitingDesk) {
+    setSearch("");
+    void show({
+      desk: next,
+      sort:
+        next === "targets"
+          ? "priority"
+          : next === "visits"
+            ? "deadline"
+            : "rank"
+    });
+  }
   return (
     <>
       <section
-        aria-hidden={
-          removalTarget === undefined && pendingDecision === undefined
-            ? undefined
-            : true
-        }
-        aria-busy={status === "busy"}
+        className="rc-office recruiting-workspace"
         aria-label="Recruiting board"
-        className="recruiting-workspace recruiting-war-room"
-        data-recruiting-desk={desk}
-        inert={
-          removalTarget === undefined && pendingDecision === undefined
-            ? undefined
-            : true
-        }
-        style={
-          {
-            "--recruiting-accent": board.program.primaryColor,
-            "--recruiting-secondary": board.program.secondaryColor
-          } as React.CSSProperties
-        }
+        onClickCapture={(event) => {
+          if (event.target instanceof Element)
+            returnFocusRef.current = event.target.closest("button");
+        }}
+        inert={!!confirmation}
+        aria-busy={busy}
       >
-        <div className="recruiting-scorebar">
-          <div className="recruiting-scorebar__program">
-            <ProgramMark
-              className="recruiting-scorebar__mark"
-              decorative
-              displayName={board.program.name}
-              programId={board.program.id}
-            />
-            <span>
-              {board.seasonYear} class · {board.program.shortName}
-            </span>
-            <strong>{loadedBoardCount}</strong>
-            <small>active targets · {loadedCommitmentCount} committed</small>
-          </div>
+        <div className="rc-summary">
           <div>
-            <span>Weekly attention</span>
+            <small>Incoming class</small>
             <strong>
-              {board.attentionRemaining}
-              <i> / {board.weeklyAttentionBudget}</i>
+              {board.seasonYear + 1} · Week {board.week}
             </strong>
-            <small>{board.attentionUsed} already committed</small>
           </div>
           <div>
-            <span>Visit slots</span>
+            <small>Open spots</small>
+            <strong>
+              {spots ?? "—"}
+              {board.vacancies !== undefined ? " / " + board.vacancies : ""}
+            </strong>
+          </div>
+          <div>
+            <small>Attention</small>
+            <strong>
+              {board.attentionRemaining} / {board.weeklyAttentionBudget}
+            </strong>
+          </div>
+          <div>
+            <small>Visits left</small>
             <strong>{board.visitsRemaining}</strong>
-            <small>remaining in week {board.week}</small>
           </div>
-          <div className="recruiting-scorebar__action">
-            <span>
-              Week {board.week} ·{" "}
-              {board.phase
-                .replace(/([a-z])([A-Z])/g, "$1 $2")
-                .replace(/^./, (letter) => letter.toUpperCase())}
-            </span>
-            <button
-              aria-describedby="recruiting-cycle-control-note"
-              disabled={
-                status === "busy" ||
-                board.phase !== "offseason" ||
-                !recruitingBudgetReady
-              }
-              onClick={(event) => stageWeekAdvance(event.currentTarget)}
-              type="button"
-            >
-              Advance recruiting week
-            </button>
-            <small id="recruiting-cycle-control-note">
-              {recruitingBudgetReady
-                ? "Resolve your plan and every competing program"
-                : "Enable recruiting budget to continue"}
-            </small>
+          <div>
+            <small>NIL available</small>
+            <strong>
+              {ready && board.availableCents !== undefined
+                ? money(board.availableCents)
+                : "—"}
+            </strong>
           </div>
-        </div>
-
-        <CommandStatus
-          className="recruiting-command-status"
-          label={
-            status === "busy"
-              ? "Saving recruiting action"
-              : status === "error"
-                ? "Recruiting action failed"
-                : "Board status"
-          }
-          message={message}
-          state={recruitingCommandState(status, message)}
-        />
-
-        {!recruitingBudgetReady && (
-          <section
-            aria-labelledby="recruiting-budget-gate-title"
-            className="recruiting-budget-gate"
-            data-recruiting-onboarding
-          >
-            <span aria-hidden="true" className="recruiting-budget-gate__step">
-              01
-            </span>
-            <div>
-              <span className="section-kicker">One-time recruiting setup</span>
-              <h2 id="recruiting-budget-gate-title">
-                Enable recruiting decisions.
-              </h2>
-              <p>
-                Set the season budget once to unlock offers and weekly
-                advancement. Your current board will remain intact.
-              </p>
+          {canAdvance ? (
+            <div className="recruiting-scorebar__action">
+              <button
+                className="rc-primary"
+                aria-describedby={ready ? undefined : "rc-week-note"}
+                disabled={!ready || busy}
+                onClick={advance}
+              >
+                Advance recruiting week
+              </button>
             </div>
+          ) : (
+            <span className="rc-calendar">
+              {board.phase === "offseason"
+                ? "Advance the calendar to preseason."
+                : "Recruiting advances with the calendar."}
+            </span>
+          )}
+        </div>
+        {!ready && (
+          <div className="rc-gate" data-recruiting-onboarding="">
+            <span id="rc-week-note">
+              Enable your budget for offers and weekly decisions. Your current
+              board will remain intact.
+            </span>
             <button
-              className="button button--primary"
-              disabled={status === "busy"}
               onClick={() => void initializeRecruitingBudget()}
-              type="button"
+              disabled={busy}
             >
               Enable recruiting budget
             </button>
-          </section>
+          </div>
         )}
-
-        <section
-          aria-label="Recruiting workspaces"
-          className="recruiting-desk-switcher"
-        >
-          <div className="recruiting-desk-tabs" role="tablist">
-            {(
-              [
-                ["board", "Board", loadedBoardCount],
-                ["visits", "Visits", loadedVisitCount],
-                ["commitments", "Commitments", loadedCommitmentCount]
-              ] as const
-            ).map(([id, label, count]) => (
+        <div className="rc-plan" aria-label="Class plan">
+          <div>
+            <strong>Class plan</strong>
+            <small>
+              {ready
+                ? money(board.reservedCents ?? 0) + " reserved"
+                : "Projected openings"}
+            </small>
+          </div>
+          {plan.map((row) => {
+            const coverage = recruitingRosterCoverage(roster, row.position);
+            const leaving = coverage?.seniorCount;
+            const need =
+              leaving === undefined
+                ? undefined
+                : Math.max(0, leaving - row.commitments);
+            return (
               <button
-                aria-controls="recruiting-desk-panel"
-                aria-selected={desk === id}
-                className={desk === id ? "is-active" : undefined}
-                id={`recruiting-${id}-tab`}
-                key={id}
-                onClick={() => setDesk(id)}
-                role="tab"
-                type="button"
+                key={row.position}
+                aria-pressed={query.position === row.position}
+                disabled={busy}
+                onClick={() => {
+                  setSearch("");
+                  void show({
+                    position:
+                      query.position === row.position
+                        ? undefined
+                        : row.position,
+                    sort: "interest",
+                    desk: "board"
+                  });
+                }}
               >
-                <span>{label}</span>
-                <strong>{count}</strong>
+                <strong>{row.position}</strong>{" "}
+                {need === undefined
+                  ? row.targets + " targets"
+                  : need > 0
+                    ? "Need " + need
+                    : "Covered"}
+                <small>
+                  {coverage
+                    ? coverage.currentCount +
+                      " now · " +
+                      leaving +
+                      " leaving · "
+                    : ""}
+                  {row.commitments}{" "}
+                  {row.commitments === 1 ? "commit" : "commits"}
+                </small>
               </button>
-            ))}
-          </div>
-        </section>
-
-        <section
-          aria-label="Class construction by position"
-          className="recruiting-class-construction"
-        >
-          <header>
-            <span className="section-kicker">Class plan</span>
-            <p>Targets / Commits / Available</p>
-          </header>
-          <div className="recruiting-class-construction__positions">
-            {classConstruction.map((summary) => (
-              <div
-                className={
-                  summary.position === selected?.position
-                    ? "is-selected"
-                    : undefined
-                }
-                key={summary.position}
-              >
-                <strong>{summary.position}</strong>
-                <span>
-                  <i>T {summary.boardCount}</i>
-                  <i>C {summary.commitmentCount}</i>
-                  <i>A {summary.poolCount}</i>
-                </span>
-              </div>
-            ))}
-          </div>
-        </section>
-
+            );
+          })}
+        </div>
+        <nav aria-label="Recruiting views" className="rc-tabs">
+          {tabs.map(([key, label]) => (
+            <button
+              key={key}
+              aria-pressed={desk === key}
+              disabled={busy}
+              onClick={() => switchDesk(key)}
+            >
+              {label}
+            </button>
+          ))}
+        </nav>
         <div
-          aria-labelledby={`recruiting-${desk}-tab`}
-          className="recruiting-layout"
-          id="recruiting-desk-panel"
-          role="tabpanel"
+          data-command-state={recruitingCommandState(status, message)}
+          role={status === "error" ? "alert" : "status"}
+          className="rc-receipt"
         >
-          <section
-            aria-labelledby="recruiting-board-title"
-            className="recruiting-ledger"
-          >
-            <header>
-              <div>
-                <span className="section-kicker">
-                  {board.seasonYear} recruiting cycle
-                </span>
-                <h2 id="recruiting-board-title">
-                  {desk === "board"
-                    ? "Recruiting board"
-                    : desk === "visits"
-                      ? "Visit schedule"
-                      : "Commitment ledger"}
-                </h2>
-              </div>
-              <span className="recruiting-revision">
-                {loadedProspects.length} prospects · {loadedPageCount}/
-                {totalPageCount} pages
-              </span>
-            </header>
-            <div className="recruiting-controls">
-              <label className="recruiting-search">
-                <span className="sr-only">Search prospects</span>
-                <input
-                  onChange={(event) => setSearch(event.target.value)}
-                  placeholder="Search name, region, archetype…"
-                  type="search"
-                  value={search}
-                />
-              </label>
-              <label>
-                <span className="sr-only">Pool</span>
-                <select
-                  aria-label="Filter by recruiting pool"
-                  onChange={(event) =>
-                    setPool(
-                      event.target.value as
-                        "all" | RecruitingProspectView["pool"]
-                    )
-                  }
-                  value={pool}
-                >
-                  <option value="all">All pools</option>
-                  <option value="high-school">High school</option>
-                  <option value="transfer-portal">Transfer</option>
-                  <option value="junior-college">JUCO</option>
-                  <option value="international">International</option>
-                </select>
-              </label>
-              <label>
-                <span className="sr-only">Position</span>
-                <select
-                  aria-label="Filter by position"
-                  onChange={(event) => setPosition(event.target.value)}
-                  value={position}
-                >
-                  <option value="all">All positions</option>
-                  {["PG", "SG", "SF", "PF", "C"].map((item) => (
-                    <option key={item} value={item}>
-                      {item}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              {desk === "board" && (
-                <label>
-                  <span className="sr-only">Board status</span>
-                  <select
-                    aria-label="Filter by board status"
-                    onChange={(event) =>
-                      setBoardFilter(
-                        event.target.value as "all" | "active" | "pool"
-                      )
-                    }
-                    value={boardFilter}
-                  >
-                    <option value="all">All statuses</option>
-                    <option value="active">On board</option>
-                    <option value="pool">Available pool</option>
-                  </select>
-                </label>
-              )}
-              <label>
-                <span className="sr-only">Sort prospects</span>
-                <select
-                  aria-label="Sort prospects"
-                  onChange={(event) => setSort(event.target.value as SortKey)}
-                  value={sort}
-                >
-                  <option value="rank">National rank</option>
-                  <option value="interest">Interest</option>
-                  <option value="overall">Staff OVR</option>
-                  <option value="name">Name</option>
-                </select>
-              </label>
+          {searching ? (
+            "Searching the class…"
+          ) : status === "error" ? (
+            <>
+              {message}{" "}
+              <button onClick={() => void show(query)}>Reload board</button>
+            </>
+          ) : message &&
+            message !== "Recruiting board loaded from the save." ? (
+            message
+          ) : desk === "recap" ? (
+            "Week " +
+            (board.recapFromWeek ?? Math.max(0, board.week - 1)) +
+            " to " +
+            board.week +
+            " · Decisions and changes in school rank. Select a player to follow up."
+          ) : desk === "commitments" ? (
+            "Verbal commitments can change until signing. Enrolled players join next season."
+          ) : desk === "visits" ? (
+            "Complete visits when due to gain interest. Cancel a scheduled visit to recover its slot."
+          ) : desk === "offers" ? (
+            "Pending offers reserve NIL. Signing makes the guarantee binding. Withdraw an offer to release the funds."
+          ) : desk === "targets" ? (
+            "Use priority to organize your board. Spend attention on scouting and pitches before the next week."
+          ) : (
+            "Select a position to find replacements. Needs reflect seniors and graduates leaving and your incoming class."
+          )}
+        </div>
+        <div
+          ref={layoutRef}
+          className={"rc-layout" + (selected ? "" : " rc-full")}
+        >
+          <div className="rc-list">
+            <div className="rc-tools">
+              <input
+                aria-label="Search prospects"
+                type="search"
+                maxLength={100}
+                value={search}
+                disabled={status === "busy"}
+                placeholder="Name, region or archetype"
+                onChange={(e) => setSearch(e.target.value)}
+              />
+              <select
+                aria-label="Filter by recruiting pool"
+                value={query.pool ?? ""}
+                disabled={busy}
+                onChange={(e) =>
+                  void show({
+                    ...query,
+                    pool: (e.target.value ||
+                      undefined) as RecruitingBoardQuery["pool"]
+                  })
+                }
+              >
+                <option value="">All pools</option>
+                {Object.entries(poolName).map(([k, v]) => (
+                  <option key={k} value={k}>
+                    {v}
+                  </option>
+                ))}
+              </select>
+              <select
+                aria-label="Filter by position"
+                value={query.position ?? ""}
+                disabled={busy}
+                onChange={(e) =>
+                  void show({
+                    ...query,
+                    position: (e.target.value ||
+                      undefined) as RecruitingBoardQuery["position"]
+                  })
+                }
+              >
+                <option value="">All positions</option>
+                {recruitingPositions.map((pos) => (
+                  <option key={pos}>{pos}</option>
+                ))}
+              </select>
+              <select
+                aria-label="Sort prospects"
+                value={query.sort ?? "rank"}
+                disabled={busy}
+                onChange={(e) =>
+                  void show({
+                    ...query,
+                    sort: e.target.value as RecruitingBoardQuery["sort"]
+                  })
+                }
+              >
+                <option value="rank">National rank</option>
+                <option value="interest">Best chance</option>
+                <option value="overall">Evaluation</option>
+                <option value="deadline">Signing week</option>
+                <option value="priority">Priority</option>
+              </select>
             </div>
-            <div className="recruiting-window-summary">
-              <span aria-live="polite">
-                <strong>{filtered.length}</strong> shown from{" "}
-                {loadedProspects.length} loaded
-              </span>
-              <small>
+            <div className="rc-count recruiting-page-window">
+              <strong>
                 {desk === "board"
-                  ? "Search and filters apply to loaded pages"
-                  : desk === "visits"
-                    ? "Only prospects with visit activity are included"
-                    : "Only prospects with a verbal, signed, or enrolled commitment are included"}{" "}
-                · {board.pageLimit} per page ·{" "}
-                {board.totalProspectCount.toLocaleString()} national
-              </small>
+                  ? "Recruiting board"
+                  : tabs.find(([key]) => key === desk)?.[1]}
+              </strong>
+              <span>
+                {filtered.length
+                  ? "Rows " +
+                    (offset + 1) +
+                    "–" +
+                    (offset + filtered.length) +
+                    " of " +
+                    total.toLocaleString("en-US")
+                  : "No matches"}
+                {total > 0 && total === filtered.length && offset === 0
+                  ? " · Every prospect is loaded"
+                  : ""}
+              </span>
+              {offset > 0 && (
+                <button disabled={busy} onClick={() => void show(query)}>
+                  First page
+                </button>
+              )}
             </div>
-            <div className="recruiting-table-wrap">
-              <table className="recruiting-board-table">
-                <caption className="sr-only">
-                  Searchable {desk === "board" ? "recruiting board" : desk}. Use
-                  up and down arrows on prospect names to move through rows.
-                </caption>
+            <div className="rc-scroll" key={JSON.stringify(query)}>
+              <table className="rc-table recruiting-board-table">
                 <thead>
                   <tr>
-                    <th scope="col">RK</th>
-                    <th scope="col">Prospect</th>
-                    <th scope="col">Eval</th>
-                    <th scope="col">Pool</th>
-                    <th scope="col">Interest</th>
-                    <th scope="col">Attention</th>
-                    <th scope="col">Status</th>
+                    <th>#</th>
+                    <th>Prospect</th>
+                    <th>Eval</th>
+                    <th>Race</th>
+                    <th>
+                      {desk === "recap"
+                        ? "Weekly change"
+                        : desk === "visits"
+                          ? "Visit"
+                          : desk === "offers"
+                            ? "NIL"
+                            : desk === "commitments"
+                              ? "Commitment"
+                              : "Recruitment"}
+                    </th>
                   </tr>
                 </thead>
                 <tbody>
-                  {filtered.map((prospect, index) => (
-                    <tr
-                      className={
-                        selected?.playerId === prospect.playerId
-                          ? "is-selected"
-                          : undefined
-                      }
-                      key={prospect.playerId}
-                    >
-                      <td className="recruiting-rank">
-                        {String(prospect.nationalRank).padStart(2, "0")}
-                      </td>
-                      <th scope="row">
-                        <button
-                          aria-current={
-                            selected?.playerId === prospect.playerId
-                              ? "true"
-                              : undefined
-                          }
-                          onClick={() => setSelectedId(prospect.playerId)}
-                          onKeyDown={(event) =>
-                            rowKeyDown(event, index, prospect)
-                          }
-                          ref={(element) => {
-                            rowRefs.current[index] = element;
-                          }}
-                          className="recruiting-prospect-identity"
-                          style={{ gridTemplateColumns: "minmax(0, 1fr)" }}
-                          type="button"
-                        >
-                          <PlayerIdentity
-                            badge={prospect.position}
-                            classYear={prospect.classLabel}
-                            identityKey={prospect.playerId}
-                            name={`${prospect.firstName} ${prospect.lastName}`}
-                            overall={overall(prospect.overallEstimate)}
-                            position={prospect.position}
-                            role="prospect"
-                            status={"★".repeat(prospect.stars)}
-                            variant="row"
+                  {filtered.map((p, i) => {
+                    const current = p.playerId === selected?.playerId;
+                    const week = deadline(p);
+                    const visit = p.scheduledVisits[0];
+                    return (
+                      <tr
+                        key={p.playerId}
+                        className={current ? "is-selected" : undefined}
+                      >
+                        <td>{p.nationalRank}</td>
+                        <th scope="row">
+                          <button
+                            disabled={busy}
+                            ref={(el) => {
+                              rowRefs.current[i] = el;
+                            }}
+                            className="recruiting-prospect-identity"
+                            aria-current={current ? "true" : undefined}
+                            onClick={() => setSelectedId(p.playerId)}
+                            onKeyDown={(e) => rowKeyDown(e, i, p)}
+                          >
+                            <PlayerIdentity
+                              role="prospect"
+                              identityKey={p.playerId}
+                              badge={p.position}
+                              name={fullName(p)}
+                              detail={
+                                p.position +
+                                " · " +
+                                poolName[p.pool] +
+                                " · " +
+                                "★".repeat(p.stars)
+                              }
+                            />
+                          </button>
+                        </th>
+                        <td>
+                          <RatingBadge
+                            label="Evaluation"
+                            value={overall(p.overallEstimate)}
                           />
-                        </button>
-                      </th>
-                      <td className="recruiting-evaluation">
-                        <RecruitingRating
-                          label="Staff evaluation"
-                          value={overall(prospect.overallEstimate)}
-                        />
-                      </td>
-                      <td>{poolLabel(prospect.pool)}</td>
-                      <td>
-                        <span
-                          className={`recruiting-interest recruiting-interest--${
-                            prospect.standing <= 2
-                              ? "high"
-                              : prospect.standing <= 4
-                                ? "medium"
-                                : "low"
-                          }`}
-                        >
-                          #{prospect.standing}
-                        </span>
-                      </td>
-                      <td>{prospect.attentionThisWeek}</td>
-                      <td>
-                        <span
-                          className={`recruiting-board-status${
-                            prospect.onBoard ? " is-active" : ""
-                          }${
-                            prospect.onBoard
-                              ? ` recruiting-board-status--${prospect.priority}`
-                              : ""
-                          }`}
-                        >
-                          {prospect.onBoard
-                            ? priorityLabel(prospect.priority)
-                            : "Available"}
-                        </span>
-                      </td>
-                    </tr>
-                  ))}
+                          <small>{p.scouted ? "Scouted" : "Public"}</small>
+                        </td>
+                        <td>
+                          #{p.standing}
+                          <small>{leadText(p)}</small>
+                        </td>
+                        <td>
+                          {desk === "recap" ? (
+                            <>
+                              {recap(p, board)}
+                              <small>
+                                {visit && visit.week <= board.week
+                                  ? "Visit due"
+                                  : p.committedTo
+                                    ? owner(p, board)
+                                    : "Signs W" + week}
+                              </small>
+                            </>
+                          ) : desk === "visits" ? (
+                            <>
+                              {visit
+                                ? visit.week <= board.week
+                                  ? "Due now"
+                                  : "Booked W" + visit.week
+                                : "Completed"}
+                              <small>
+                                {p.completedVisits.length} completed
+                              </small>
+                            </>
+                          ) : desk === "offers" && p.offer ? (
+                            <>
+                              {money(p.offer.annualCents)}
+                              <small>
+                                {p.offer.low}–{p.offer.high} min
+                              </small>
+                            </>
+                          ) : (
+                            <>
+                              {owner(p, board) ??
+                                (board.week >= week
+                                  ? "Closed"
+                                  : p.offer?.pending
+                                    ? "Offered"
+                                    : p.onBoard
+                                      ? priorityLabel(p.priority)
+                                      : p.commitmentStatus)}
+                              <small>
+                                {p.committedTo
+                                  ? p.commitmentStatus
+                                  : week === 0
+                                    ? "Window closed"
+                                    : "W" +
+                                      week +
+                                      " · " +
+                                      p.attentionThisWeek +
+                                      " spent"}
+                              </small>
+                            </>
+                          )}
+                        </td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
-              {filtered.length === 0 && (
-                <div
-                  aria-live="polite"
-                  className="recruiting-empty inline-empty-state"
-                  data-route-state="empty"
-                  role="status"
-                >
-                  <strong>
-                    {desk === "board"
-                      ? "No prospects match these filters."
-                      : desk === "visits"
-                        ? "No loaded prospects have visit activity matching these filters."
-                        : "No loaded commitments match these filters."}
-                  </strong>
-                  <button
-                    onClick={() => {
-                      setSearch("");
-                      setPool("all");
-                      setPosition("all");
-                      setBoardFilter("all");
-                    }}
-                    type="button"
-                  >
-                    Clear filters
+              {!filtered.length && (
+                <div className="rc-empty">
+                  {query.search || query.pool || query.position
+                    ? "No prospects match these filters."
+                    : desk === "recap"
+                      ? "Advance a week to see results for your targets."
+                      : desk === "commitments"
+                        ? "No commitments to your school yet."
+                        : desk === "visits"
+                          ? "Schedule a visit from a prospect’s dossier."
+                          : desk === "offers"
+                            ? "No outstanding offers."
+                            : "Add prospects from All recruits."}
+                  <button disabled={busy} onClick={() => switchDesk("board")}>
+                    Browse all recruits
                   </button>
                 </div>
               )}
-              <footer className="recruiting-page-window">
-                <div>
-                  <span className="section-kicker">National pool window</span>
-                  <strong>
-                    Rows 1–{loadedProspects.length} of{" "}
-                    {board.totalProspectCount.toLocaleString()}
-                  </strong>
-                  <small>
-                    {board.nextCursor === undefined
-                      ? "Every prospect is loaded."
-                      : `Next page adds up to ${board.pageLimit} prospects without changing your board.`}
-                  </small>
-                </div>
-                {board.nextCursor !== undefined && (
-                  <button
-                    className="button button--secondary recruiting-load-more"
-                    disabled={status === "busy"}
-                    onClick={() => void loadMoreProspects()}
-                    type="button"
-                  >
-                    Load next {board.pageLimit}
-                  </button>
-                )}
-              </footer>
+              {board.nextCursor && (
+                <button
+                  className="rc-more"
+                  onClick={() => void loadMoreProspects()}
+                  disabled={busy}
+                >
+                  Load next {board.pageLimit}
+                </button>
+              )}
             </div>
-          </section>
-
-          {selected !== undefined && (
-            <>
-              <button
-                aria-label="Close prospect dossier"
-                className="recruiting-inspector-backdrop"
-                onClick={() => setSelectedId(undefined)}
-                tabIndex={-1}
-                type="button"
-              />
-              <aside
-                aria-labelledby="recruiting-inspector-title"
-                aria-modal="true"
-                className="recruiting-inspector"
-                onKeyDown={(event) => {
-                  if (event.key === "Escape") setSelectedId(undefined);
-                }}
-                role="dialog"
-              >
-                {selected === undefined ? (
-                  <div
-                    className="recruiting-inspector__empty inline-empty-state"
-                    data-route-state="empty"
-                    role="status"
-                  >
-                    <span aria-hidden="true">
-                      <NavigationIcon name="recruiting" />
-                    </span>
-                    <h2 id="recruiting-inspector-title">Select a prospect</h2>
-                    <p>
-                      Choose a row to inspect staff ranges and recruiting
-                      context.
-                    </p>
-                  </div>
-                ) : (
-                  <>
-                    <header
-                      className="recruiting-profile"
-                      style={{ gridTemplateColumns: "minmax(0, 1fr)" }}
-                    >
-                      <button
-                        aria-label="Close prospect dossier"
-                        className="recruiting-inspector__close"
-                        onClick={() => setSelectedId(undefined)}
-                        type="button"
-                      >
-                        <span aria-hidden="true">×</span>
-                      </button>
-                      <h2 className="sr-only" id="recruiting-inspector-title">
-                        {selected.firstName} {selected.lastName}
-                      </h2>
-                      <PlayerIdentity
-                        badge={selected.position}
-                        classYear={selected.classLabel}
-                        identityKey={selected.playerId}
-                        name={`${selected.firstName} ${selected.lastName}`}
-                        overall={overall(selected.overallEstimate)}
-                        position={selected.position}
-                        role="prospect"
-                        status={`#${selected.nationalRank} national · ${overall(
-                          selected.overallLow
-                        )}–${overall(selected.overallHigh)}`}
-                        variant="hero"
-                      />
-                      <p>
-                        {heightLabel(selected.heightInches)} ·{" "}
-                        {selected.weightPounds} lb · {selected.originRegion} · #
-                        {selected.positionRank} {selected.position}
-                      </p>
-                      <div
-                        aria-label="Prospect evaluation summary"
-                        className="recruiting-evaluation-summary"
-                      >
-                        <div>
-                          <span>Staff eval</span>
-                          <RecruitingRating
-                            label="Staff evaluation"
-                            value={overall(selected.overallEstimate)}
-                          />
-                        </div>
-                        <div>
-                          <span>Scouted range</span>
-                          <strong>
-                            {overall(selected.overallLow)}–
-                            {overall(selected.overallHigh)}
-                          </strong>
-                        </div>
-                        <div>
-                          <span>Your standing</span>
-                          <strong>#{selected.standing}</strong>
-                        </div>
-                      </div>
-                    </header>
-
-                    <section
-                      aria-label={`${selected.firstName} ${selected.lastName} decision dossier`}
-                      className="recruiting-decision-dossier"
-                    >
-                      <div className="recruiting-decision-dossier__heading">
-                        <span className="section-kicker">Decision dossier</span>
-                        <strong>
-                          Week {board.week} ·{" "}
-                          {board.phase
-                            .replace(/([a-z])([A-Z])/g, "$1 $2")
-                            .replace(/^./, (letter) => letter.toUpperCase())}
-                        </strong>
-                      </div>
-                      <dl>
-                        <div>
-                          <dt>Roster coverage</dt>
-                          <dd>
-                            {selectedRosterCoverage === undefined
-                              ? "Roster not available"
-                              : `${selectedRosterCoverage.currentCount} ${selected.position} · ${selectedRosterCoverage.availableCount} available · ${selectedRosterCoverage.seniorCount} seniors`}
-                          </dd>
-                        </div>
-                        <div>
-                          <dt>Class board</dt>
-                          <dd>
-                            {selectedClassPosition === undefined
-                              ? "No position pool"
-                              : `${selectedClassPosition.boardCount} boarded · ${selectedClassPosition.commitmentCount} committed`}
-                          </dd>
-                        </div>
-                        <div>
-                          <dt>Next visit</dt>
-                          <dd>
-                            {dueVisit === undefined
-                              ? selected.scheduledVisits[0] === undefined
-                                ? "None scheduled"
-                                : `Week ${selected.scheduledVisits[0].week}`
-                              : `Due · week ${dueVisit.week}`}
-                          </dd>
-                        </div>
-                        <div>
-                          <dt>{poolLabel(selected.pool)} deadline</dt>
-                          <dd>
-                            {selectedDeadline === undefined
-                              ? "Rule unavailable"
-                              : `Week ${selectedDeadline.deadlineWeek} · ${selectedDeadline.label}`}
-                          </dd>
-                        </div>
-                      </dl>
-                      <p>
-                        Use roster coverage and the class board together: fill
-                        the future rotation without overloading one position.
-                      </p>
-                    </section>
-
-                    <div className="recruiting-inspector__body">
-                      <section
-                        aria-labelledby="recruiting-evidence-path-title"
-                        className="recruiting-prospect-flow"
-                      >
-                        <header>
-                          <div>
-                            <span className="section-kicker">
-                              Recruiting stage
-                            </span>
-                            <h3 id="recruiting-evidence-path-title">
-                              Board to offer
-                            </h3>
-                          </div>
-                          <small>What is complete and what comes next</small>
-                        </header>
-                        <ol>
-                          <li
-                            className={
-                              selected.onBoard ? "is-ready" : undefined
-                            }
-                          >
-                            <span>01 · Board</span>
-                            <strong>
-                              {selected.onBoard ? "On board" : "Available pool"}
-                            </strong>
-                          </li>
-                          <li>
-                            <span>02 · Scout</span>
-                            <strong>
-                              {selected.scoutingConfidence}% confidence
-                            </strong>
-                          </li>
-                          <li
-                            className={
-                              selected.completedVisits.length > 0
-                                ? "is-ready"
-                                : undefined
-                            }
-                          >
-                            <span>03 · Visit</span>
-                            <strong>
-                              {selected.scheduledVisits.length} scheduled ·{" "}
-                              {selected.completedVisits.length} complete
-                            </strong>
-                          </li>
-                          <li
-                            className={
-                              offerBlocker === undefined
-                                ? "is-review"
-                                : undefined
-                            }
-                          >
-                            <span>04 · Offer</span>
-                            <strong>
-                              {offerBlocker === undefined
-                                ? selected.commitmentStatus
-                                : "Budget not ready"}
-                            </strong>
-                          </li>
-                          <li
-                            className={
-                              hasCommitment(selected.commitmentStatus)
-                                ? "is-ready"
-                                : undefined
-                            }
-                          >
-                            <span>05 · Commitment</span>
-                            <strong>
-                              {selected.commitmentStatus} · W
-                              {selectedDeadline?.deadlineWeek ?? "—"}
-                            </strong>
-                          </li>
-                        </ol>
-                      </section>
-
-                      <section className="recruiting-confidence">
-                        <div>
-                          <span>Scouting confidence</span>
-                          <strong>{selected.scoutingConfidence}%</strong>
-                        </div>
-                        <div
-                          aria-label={`${selected.scoutingConfidence}% scouting confidence`}
-                          aria-valuemax={100}
-                          aria-valuemin={0}
-                          aria-valuenow={selected.scoutingConfidence}
-                          className="recruiting-meter"
-                          role="meter"
-                        >
-                          <span
-                            style={{ width: `${selected.scoutingConfidence}%` }}
-                          />
-                        </div>
-                        <small>
-                          Estimate narrows as scouting confidence improves.
-                        </small>
-                      </section>
-
-                      <dl className="recruiting-facts">
-                        <div>
-                          <dt>Pool</dt>
-                          <dd>{poolLabel(selected.pool)}</dd>
-                        </div>
-                        <div>
-                          <dt>Class</dt>
-                          <dd>{selected.classLabel}</dd>
-                        </div>
-                        <div>
-                          <dt>Archetype</dt>
-                          <dd>{selected.archetype}</dd>
-                        </div>
-                        <div>
-                          <dt>Commitment</dt>
-                          <dd>{selected.commitmentStatus}</dd>
-                        </div>
-                      </dl>
-
-                      <section className="recruiting-detail-section">
-                        <header>
-                          <h3>Top schools</h3>
-                          <span>Utility model</span>
-                        </header>
-                        <ol className="recruiting-schools">
-                          {selected.topSchools.map((school, index) => (
-                            <li
-                              className={
-                                school.programId === board.program.id
-                                  ? "is-user-program is-user-affiliated"
-                                  : undefined
-                              }
-                              key={school.programId}
-                            >
-                              <span>{index + 1}</span>
-                              <ProgramMark
-                                className="recruiting-schools__mark"
-                                decorative
-                                displayName={school.programName}
-                                programId={school.programId}
-                              />
-                              <strong>
-                                {school.programName}
-                                {school.programId === board.program.id
-                                  ? " · Your team"
-                                  : ""}
-                              </strong>
-                              <small>{school.score}</small>
-                            </li>
-                          ))}
-                        </ol>
-                      </section>
-
-                      <section className="recruiting-detail-section">
-                        <header>
-                          <h3>Decision priorities</h3>
-                          <span>Prospect vector</span>
-                        </header>
-                        <div className="recruiting-priorities">
-                          {selected.topPriorities.map((priority, index) => (
-                            <span key={priority}>
-                              {String(index + 1).padStart(2, "0")} {priority}
-                            </span>
-                          ))}
-                        </div>
-                      </section>
-
-                      <section className="recruiting-detail-section">
-                        <header>
-                          <h3>Visits</h3>
-                          <span>
-                            {selected.scheduledVisits.length} scheduled ·{" "}
-                            {selected.completedVisits.length} complete
-                          </span>
-                        </header>
-                        <div className="recruiting-visit-list">
-                          {selected.scheduledVisits.map((visit) => (
-                            <span key={visit.visitId}>
-                              Week {visit.week} · scheduled
-                            </span>
-                          ))}
-                          {selected.completedVisits.map((visit) => (
-                            <span key={visit.visitId}>
-                              Week {visit.week} · complete
-                            </span>
-                          ))}
-                          {selected.scheduledVisits.length === 0 &&
-                            selected.completedVisits.length === 0 && (
-                              <span>No visit history</span>
-                            )}
-                        </div>
-                      </section>
-                    </div>
-
-                    <footer className="recruiting-actions">
-                      <header className="recruiting-actions__heading">
-                        <div>
-                          <span className="section-kicker">Next action</span>
-                          <strong>Move this recruitment forward</strong>
-                        </div>
-                        <small>Board → Scout → Visit → Offer → Commit</small>
-                      </header>
-                      <div className="recruiting-actions__context">
-                        <label className="recruiting-priority-control">
-                          <span>Priority</span>
-                          <select
-                            aria-label={`Priority for ${selected.firstName} ${selected.lastName}`}
-                            disabled={!selected.onBoard || status === "busy"}
-                            onChange={(event) =>
-                              void runMutation("Updating board priority", () =>
-                                window.cbb!.setRecruitingPriority({
-                                  ...mutationBase("priority"),
-                                  playerId: selected.playerId,
-                                  priority: event.target.value as
-                                    | "watch"
-                                    | "backup"
-                                    | "priority"
-                                    | "must-have"
-                                })
-                              )
-                            }
-                            value={selected.priority}
-                          >
-                            <option value="watch">Watch</option>
-                            <option value="backup">Backup</option>
-                            <option value="priority">Priority</option>
-                            <option value="must-have">Must have</option>
-                          </select>
-                        </label>
-                        <button
-                          className="button button--primary recruiting-action recruiting-action--primary"
-                          disabled={
-                            status === "busy" ||
-                            (selected.onBoard &&
-                              dueVisit === undefined &&
-                              (board.visitsRemaining === 0 ||
-                                selected.scheduledVisits.length > 0))
-                          }
-                          onClick={(event) =>
-                            selected.onBoard
-                              ? stageSelectedVisit(event.currentTarget)
-                              : addSelectedToBoard()
-                          }
-                          type="button"
-                        >
-                          {selected.onBoard
-                            ? dueVisit === undefined
-                              ? selected.scheduledVisits.length > 0
-                                ? "Visit scheduled"
-                                : "Schedule visit"
-                              : "Complete visit"
-                            : "Add to board"}
-                        </button>
-                      </div>
-                      <div
-                        aria-label="More recruiting actions"
-                        className="recruiting-actions__secondary"
-                        role="group"
-                      >
-                        {selected.onBoard ? (
-                          <button
-                            className="text-button recruiting-action recruiting-action--remove"
-                            disabled={status === "busy"}
-                            onClick={() => setRemovalTarget(selected)}
-                            ref={removalTriggerRef}
-                            type="button"
-                          >
-                            Remove from board
-                          </button>
-                        ) : null}
-                        <button
-                          className="text-button recruiting-action recruiting-action--secondary"
-                          disabled={!selected.onBoard || status === "busy"}
-                          onClick={scoutSelectedProspect}
-                          type="button"
-                        >
-                          Scout prospect
-                        </button>
-                        <button
-                          className="text-button recruiting-action recruiting-action--secondary"
-                          disabled={
-                            !selected.onBoard ||
-                            status === "busy" ||
-                            board.attentionRemaining < 5
-                          }
-                          onClick={addSelectedAttention}
-                          type="button"
-                        >
-                          Add 5 attention
-                        </button>
-                        <button
-                          className="text-button recruiting-action recruiting-offer"
-                          aria-describedby={
-                            offerBlocker === undefined
-                              ? undefined
-                              : "recruiting-offer-authority"
-                          }
-                          disabled={
-                            !selected.onBoard ||
-                            status === "busy" ||
-                            offerBlocker !== undefined ||
-                            board.economyRevision === undefined ||
-                            board.economyDigest === undefined
-                          }
-                          onClick={(event) =>
-                            stageSelectedOffer(event.currentTarget)
-                          }
-                          type="button"
-                        >
-                          Make offer
-                        </button>
-                      </div>
-                      {offerBlocker !== undefined && (
-                        <p
-                          className="recruiting-offer-authority"
-                          id="recruiting-offer-authority"
-                        >
-                          <strong>Offers unavailable.</strong>{" "}
-                          {offerBlocker.message}
-                          <button
-                            className="text-button"
-                            disabled={status === "busy"}
-                            onClick={() => void initializeRecruitingBudget()}
-                            type="button"
-                          >
-                            Initialize recruiting budget
-                          </button>
-                        </p>
-                      )}
-                    </footer>
-                  </>
-                )}
-              </aside>
-            </>
+          </div>
+          {selected && (
+            <Dossier
+              key={selected.playerId + "-" + board.week}
+              p={selected}
+              b={board}
+              openSpots={spots}
+              deadline={deadline(selected)}
+              busy={busy}
+              act={(a) => takeAction(selected, a)}
+              close={() => {
+                setSelectedId(undefined);
+                rowRefs.current[filtered.indexOf(selected)]?.focus();
+              }}
+            />
           )}
         </div>
       </section>
-      {removalTarget !== undefined && (
+      {confirmation && (
         <CommandConfirmationDialog
-          busy={status === "busy"}
-          cancelLabel="Keep on board"
-          confirmLabel="Remove prospect"
-          description={`${removalTarget.firstName} ${removalTarget.lastName} will leave the active recruiting board. Existing scouting information remains in the prospect pool.`}
-          onCancel={() => setRemovalTarget(undefined)}
-          onConfirm={() => {
-            void removeFromBoard(removalTarget).finally(() =>
-              setRemovalTarget(undefined)
-            );
-          }}
-          returnFocusRef={removalTriggerRef}
-          subject="recruiting-board-removal"
-          title={`Remove ${removalTarget.firstName} ${removalTarget.lastName} from the board?`}
-        />
-      )}
-      {pendingDecision !== undefined && (
-        <CommandConfirmationDialog
-          busy={status === "busy"}
-          cancelLabel="Keep current recruiting state"
-          confirmLabel={pendingDecision.confirmLabel}
-          description={pendingDecision.description}
-          onCancel={() => setPendingDecision(undefined)}
-          onConfirm={() => {
-            void commitPendingDecision().finally(() =>
-              setPendingDecision(undefined)
-            );
-          }}
-          returnFocusRef={decisionTriggerRef}
-          subject={pendingDecision.subject}
-          title={pendingDecision.title}
+          returnFocusRef={returnFocusRef}
+          busy={busy}
+          kicker={confirmation.kicker}
+          subject={confirmation.subject}
+          title={confirmation.title}
+          confirmLabel={confirmation.confirmLabel}
+          cancelLabel={
+            confirmation.confirmLabel === "Remove prospect"
+              ? "Keep on board"
+              : "Keep current recruiting state"
+          }
+          description={confirmation.description}
+          onCancel={() => setConfirmation(undefined)}
+          onConfirm={() =>
+            void confirmation.run().finally(() => setConfirmation(undefined))
+          }
         />
       )}
     </>
