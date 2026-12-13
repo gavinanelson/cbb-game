@@ -5966,3 +5966,18 @@ Separate work is bounded to the simulator and Rotation editor.
   group priorities, clean logs and no horizontal overflow. The 44-pixel
   height applies to the step buttons. Number fields and selects visually
   remain more compact. Next verify touch on a mobile runtime when available.
+- SYS-ROT / PAGE-003A PR #8 Android integration, IN_REVIEW. Merged b08d026
+  and f36da8d. App, Rotation, Live Coach and phone controls now share the
+  explicit starters, target minutes and group plan. The Careers reader uses
+  main's baseline and digest test. Preflight APK dd1f8b9b (before the later
+  storage merge) on an isolated Android 15 ARM64 emulator in airplane mode,
+  port 5678, now closed. Imported the Day 160 Instant copy in the system
+  picker, swapped Gavin and Hollis and used Undo, transferred one minute
+  from Gavin to Kellan, then selected Jonah and Kellan for Second unit,
+  High, Keep at least one on. Confirmed the plan after a full stop. Reviewed
+  390 and 340 dp layouts. Instant finished 70–47. After another cold launch
+  Home showed 1–0, one final, and Day 165 next. Both played 15:12 together,
+  one played 24:48 and neither played 0:00. No matching error lines in
+  filtered logcat. Local preflight captures in output/rotation/android.
+  The efficiency table lost the split labels when scrolled. Pin its first
+  column and repeat on the rebuilt package. This is not a release gate.

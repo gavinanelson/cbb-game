@@ -54,3 +54,24 @@
 .rotation-results thead {
   color: var(--dynasty-chalk-muted);
 }
+
+/* Keep the split attached to its numbers when swiping to efficiency. */
+.rp-phone .rotation-results table {
+  border-collapse: separate;
+  border-spacing: 0;
+}
+.rp-phone .rotation-results :is(td, th) {
+  padding-inline: 8px;
+}
+.rp-phone .rotation-results th:first-child {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  border-right: 1px solid var(--dynasty-rule-soft);
+}
+.rp-phone .rotation-results thead th {
+  background: var(--dynasty-clipboard);
+}
+.rp-phone .rotation-results tbody th {
+  background: var(--phone-ink);
+}
