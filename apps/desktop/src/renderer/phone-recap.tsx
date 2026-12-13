@@ -61,7 +61,7 @@ export function FinalScore({
     );
   }
   return (
-    <div className="recap-header">
+    <div className="recap-header" data-compact={section !== "Game"}>
       <div className="recap-matchup">
         {code(game.away)} @ {code(game.home)}
       </div>
@@ -253,6 +253,54 @@ function Comparison({
   );
 }
 
+export function Hardwood() {
+  const wood = useId();
+  return (
+    <>
+      <defs>
+        <pattern
+          id={wood}
+          width="85"
+          height="290"
+          patternUnits="userSpaceOnUse"
+        >
+          <rect width="85" height="290" fill="#d5a47e" />
+          <path fill="#d0a07b" d="M0 0H31V210H0ZM57 38H85V290H57Z" />
+          <path
+            d="M31 0V290M57 0V290M0 210H31M31 119H57M57 38H85"
+            stroke="#926846"
+            opacity=".28"
+          />
+        </pattern>
+      </defs>
+      <rect width="500" height="470" fill={`url(#${wood})`} />
+      <g stroke="#fff5e5" opacity=".82" strokeWidth="4" fill="none">
+        <path d="M174 0V190H326V0" fill="#694b35" fillOpacity=".65" />
+        <path d="M30 0V80A222 222 0 0 0 470 80V0 M220 42H280 M190 190A60 60 0 0 0 310 190" />
+        <path d="M190 190A60 60 0 0 1 310 190" strokeDasharray="14 10" />
+        <circle cx="250" cy="54" r="9" />
+      </g>
+    </>
+  );
+}
+
+export function ShotSymbol({ shot }: { shot: PhoneShot }) {
+  const x = Math.max(10, Math.min(490, shot.xTenths + 250));
+  const y = Math.max(10, Math.min(460, shot.yTenths));
+  return shot.made ? (
+    <circle cx={x} cy={y} r="10" fill="#087ec1" opacity=".9" />
+  ) : (
+    <rect
+      x={x - 7}
+      y={y - 7}
+      width="14"
+      height="14"
+      fill="#d62333"
+      opacity=".88"
+    />
+  );
+}
+
 function PairedCourts({
   analytics,
   shots,
@@ -267,7 +315,6 @@ function PairedCourts({
 }) {
   const [period, setPeriod] = useState(0);
   const [result, setResult] = useState<"made" | "missed" | "all">("all");
-  const id = useId();
   return (
     <div className="recap-block">
       <h3>Shot chart</h3>
@@ -280,7 +327,6 @@ function PairedCourts({
               (!period || s.period === period) &&
               (result === "all" || s.made === (result === "made"))
           );
-          const wood = id + side;
           return (
             <button
               key={side}
@@ -289,56 +335,10 @@ function PairedCourts({
               aria-label={`Inspect ${team.shortName} shots, ${points.length} attempts`}
             >
               <svg viewBox="0 0 500 470" aria-hidden="true">
-                <defs>
-                  <pattern
-                    id={wood}
-                    width="85"
-                    height="290"
-                    patternUnits="userSpaceOnUse"
-                  >
-                    <rect width="85" height="290" fill="#d5a47e" />
-                    <path fill="#d0a07b" d="M0 0H31V210H0ZM57 38H85V290H57Z" />
-                    <path
-                      d="M31 0V290M57 0V290M0 210H31M31 119H57M57 38H85"
-                      stroke="#926846"
-                      opacity=".28"
-                    />
-                  </pattern>
-                </defs>
-                <rect width="500" height="470" fill={`url(#${wood})`} />
-                <g stroke="#fff5e5" opacity=".82" strokeWidth="4" fill="none">
-                  <path d="M174 0V190H326V0" fill="#694b35" fillOpacity=".65" />
-                  <path d="M30 0V80A222 222 0 0 0 470 80V0 M220 42H280 M190 190A60 60 0 0 0 310 190" />
-                  <path
-                    d="M190 190A60 60 0 0 1 310 190"
-                    strokeDasharray="14 10"
-                  />
-                  <circle cx="250" cy="54" r="9" />
-                </g>
-                {points.map((p) => {
-                  const x = Math.max(10, Math.min(490, p.xTenths + 250)),
-                    y = Math.max(10, Math.min(460, p.yTenths));
-                  return p.made ? (
-                    <circle
-                      key={p.sequence}
-                      cx={x}
-                      cy={y}
-                      r="10"
-                      fill="#087ec1"
-                      opacity=".9"
-                    />
-                  ) : (
-                    <rect
-                      key={p.sequence}
-                      x={x - 7}
-                      y={y - 7}
-                      width="14"
-                      height="14"
-                      fill="#d62333"
-                      opacity=".88"
-                    />
-                  );
-                })}
+                <Hardwood />
+                {points.map((p) => (
+                  <ShotSymbol key={p.sequence} shot={p} />
+                ))}
               </svg>
               <Mark team={team} />
             </button>
@@ -453,6 +453,10 @@ export function GameOverview({
                       <CharacterAvatar
                         size="micro"
                         baseline={false}
+                        colors={{
+                          primary: game[s].primaryColor,
+                          secondary: game[s].secondaryColor
+                        }}
                         identityKey={player.playerId}
                         name={player.displayName}
                       />

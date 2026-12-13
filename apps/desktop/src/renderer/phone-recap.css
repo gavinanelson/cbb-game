@@ -35,7 +35,7 @@
   }
   .recap-header {
     position: sticky;
-    top: 0;
+    top: calc(0px - var(--phone-workboard-top));
     z-index: 4;
     background: var(--phone-ink);
     margin-inline: calc(-1 * var(--inset));
@@ -95,6 +95,25 @@
   }
   .recap-score[data-won="true"] > span:last-child {
     color: var(--phone-action);
+  }
+  .recap-header[data-compact="true"] .recap-final {
+    padding-block: 0 4px;
+  }
+  .ia-shell .recap-header[data-compact="true"] .recap-score {
+    display: flex !important;
+    justify-content: center;
+    gap: 6px;
+    --mark-size: 20px;
+  }
+  .recap-header[data-compact="true"] .recap-score:last-child {
+    flex-direction: row-reverse;
+  }
+  .recap-header[data-compact="true"] .recap-score strong {
+    font-size: 22px;
+  }
+  .recap-header[data-compact="true"]
+    :is(.recap-score > span:last-child, small) {
+    display: none;
   }
   .recap-tabs {
     border-block: 1px solid var(--recap-rule);
@@ -293,15 +312,29 @@
     min-width: 44px;
   }
   .recap-filters:last-child button::before {
-    content: "●";
-    color: #339ace;
+    display: inline-block;
+    content: "";
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: #339ace;
     margin-right: 4px;
   }
   .recap-filters:last-child button:last-child::before {
-    content: "■";
+    border-radius: 0;
+    background: #ec4751;
+  }
+  .ia-shell .phone-stats[data-final="true"] .shot-summary i {
+    color: #339ace;
+  }
+  .ia-shell .phone-stats[data-final="true"] .shot-summary b {
     color: #ec4751;
   }
   .ia-shell .phone-stats .recap-shooters button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
     flex: 1;
   }
   .ia-shell .phone-stats .recap-player {

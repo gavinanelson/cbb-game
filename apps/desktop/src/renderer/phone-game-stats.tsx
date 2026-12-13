@@ -1,7 +1,13 @@
 import { CharacterAvatar } from "./identity-system.js";
 import type { GameAnalyticsView } from "@cbb/contracts";
 import { useRef, useState, type ReactNode } from "react";
-import { FinalScore, GameOverview, Mark } from "./phone-recap.js";
+import {
+  FinalScore,
+  GameOverview,
+  Hardwood,
+  Mark,
+  ShotSymbol
+} from "./phone-recap.js";
 import { ProgramMark } from "./program-mark.js";
 
 type Team = GameAnalyticsView["home"];
@@ -183,10 +189,12 @@ function teamLine(team: Team, margin: number): Player {
 function CompactLine({
   player,
   team,
+  program,
   onPlayer
 }: {
   player: Player;
-  team?: Game["away"];
+  program: Game["away"];
+  team?: boolean;
   onPlayer: (id: string) => void;
 }) {
   const p = player;
@@ -226,17 +234,23 @@ function CompactLine({
   const body = (
     <>
       {team ? (
-        <Mark team={team} />
+        <Mark team={program} />
       ) : (
         <CharacterAvatar
           name={p.displayName}
           baseline={false}
           size="micro"
+          colors={{
+            primary: program.primaryColor,
+            secondary: program.secondaryColor
+          }}
           identityKey={p.playerId}
         />
       )}
       <span>
-        <span className="recap-name">{team?.shortName ?? p.displayName}</span>
+        <span className="recap-name">
+          {team ? program.shortName : p.displayName}
+        </span>
         {p.minutesSeconds ? (
           <span className="recap-line">
             {stats.map(([label, value, split]) => (
@@ -328,6 +342,10 @@ function Box({
               <CharacterAvatar
                 size="micro"
                 name={p.displayName}
+                colors={{
+                  primary: program.primaryColor,
+                  secondary: program.secondaryColor
+                }}
                 identityKey={p.playerId}
                 baseline={false}
               />
@@ -360,10 +378,11 @@ function Box({
   }
   return (
     <section hidden={hidden} aria-label={name + " box score"}>
-      <CompactLine player={total} team={program} onPlayer={onPlayer} />
+      <CompactLine player={total} team program={program} onPlayer={onPlayer} />
       {players.map((player) => (
         <CompactLine
           key={player.playerId}
+          program={program}
           player={player}
           onPlayer={onPlayer}
         />
@@ -574,6 +593,7 @@ function Shots({
   team?: Team | undefined;
   hidden: boolean;
 }) {
+  const recap = !!team && !locked;
   const [picked, setPicked] = useState<number>();
   const performer = team?.players.find((p) => p.playerId === filter.player);
   const visible = filterShots(shots, filter);
@@ -676,7 +696,7 @@ function Shots({
           {makes}/{attempts.length} FG · {pct(percent(makes, attempts.length))}
         </strong>
         <span>
-          <i>●</i> Made　<b>×</b> Missed
+          <i>●</i> Made　<b>{recap ? "■" : "×"}</b> Missed
         </span>
       </div>
       <svg
@@ -701,13 +721,23 @@ function Shots({
           setPicked(id);
         }}
       >
-        <g stroke="#586679" strokeWidth="2" fill="none">
-          <rect x="2" y="2" width="496" height="466" rx="6" />
-          <path d="M190 2V189H310V2 M30 2V80A221.5 221.5 0 0 0 470 80V2 M190 468A60 60 0 0 1 310 468 M220 42H280 M210 54A40 40 0 0 0 290 54" />
-          <circle cx="250" cy="189" r="60" />
-          <circle cx="250" cy="54" r="8" stroke="#ffac75" />
-        </g>
+        {recap ? (
+          <Hardwood />
+        ) : (
+          <g stroke="#586679" strokeWidth="2" fill="none">
+            <rect x="2" y="2" width="496" height="466" rx="6" />
+            <path d="M190 2V189H310V2 M30 2V80A221.5 221.5 0 0 0 470 80V2 M190 468A60 60 0 0 1 310 468 M220 42H280 M210 54A40 40 0 0 0 290 54" />
+            <circle cx="250" cy="189" r="60" />
+            <circle cx="250" cy="54" r="8" stroke="#ffac75" />
+          </g>
+        )}
         {visible.map((s) => {
+          if (recap)
+            return (
+              <g key={s.sequence} opacity={current && s !== current ? 0.3 : 1}>
+                <ShotSymbol shot={s} />
+              </g>
+            );
           const [x, y] = position(s);
           return (
             <g
@@ -742,7 +772,7 @@ function Shots({
           <text
             x="250"
             y="365"
-            fill="#bdccdf"
+            fill={recap ? "#322016" : "#bdccdf"}
             textAnchor="middle"
             fontSize="20"
           >
