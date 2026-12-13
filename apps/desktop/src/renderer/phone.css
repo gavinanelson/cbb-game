@@ -460,6 +460,80 @@
     grid-area: auto !important;
     min-width: 0;
   }
+  .ia-shell .live-game-skeleton > .game-scoreboard {
+    order: -2;
+  }
+  .app-shell.ia-shell .workboard .live-game-skeleton > .game-controls-preview {
+    order: -1;
+    padding: 0;
+    gap: 8px;
+    border: none;
+    background: none;
+  }
+  .ia-shell .live-game-skeleton .game-controls-preview__actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .app-shell.ia-shell
+    .live-game-skeleton
+    .game-controls-preview__actions
+    :is(button, a) {
+    min-height: 46px;
+    background: none;
+    border: none;
+    font-size: 14px;
+  }
+  .app-shell.ia-shell
+    .live-game-skeleton
+    .game-controls-preview__actions
+    .live-game-control-primary {
+    grid-column: 1/-1;
+    background: var(--phone-action) !important;
+    color: #151515 !important;
+    border-radius: 12px;
+    font-size: 16px;
+  }
+  .ia-shell .game-controls-preview__state .section-kicker,
+  .ia-shell .live-game-skeleton .live-game-coach-identity,
+  .ia-shell .live-game-lineup-groups .player-identity__copy small {
+    display: none !important;
+  }
+  .app-shell.ia-shell
+    .workboard
+    .live-game-skeleton
+    :is(
+      .game-context-preview,
+      .live-game-lineup-groups,
+      .on-floor-list,
+      .substitution-identity
+    ) {
+    height: auto;
+    max-height: none;
+    overflow: visible;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto;
+  }
+  .ia-shell .live-game-lineup-groups .on-floor-list li,
+  .ia-shell .live-game-lineup-groups .on-floor-list .player-identity {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    width: 100%;
+    gap: 10px;
+  }
+  .ia-shell
+    .live-game-lineup-groups
+    .on-floor-list
+    .player-identity__copy
+    strong {
+    font-size: 14px;
+    word-break: normal;
+  }
+  .ia-shell .game-box-score > .live-game-panel-heading {
+    flex-wrap: wrap;
+    gap: 4px;
+  }
   .ia-shell .live-game-team-box__table-scroll {
     overflow: auto;
   }

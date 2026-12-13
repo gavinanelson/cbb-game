@@ -5324,6 +5324,74 @@ Append one entry per orchestration session. Do not overwrite prior entries.
   Implement the UX-003–006 design together for development under the user's
   priority. Dependent acceptance remains queued until prerequisite reviews.
 
+### Android offline port — 2026-12-12
+
+- IN_REVIEW, /root owns the Android host, renderer adaptation and shared
+  command boundary. Independent review pending. User priority is offline
+  continuation of a Mac dynasty. Base 6704dd7. No change to the 87 desktop
+  gates. LOOP-003/004/005 remain interrupted on the combined contract described
+  above. The LOOP-002 historical review fingerprint does not cover Android.
+
+- Independent preflight phone_review (bd70d75 plus Android changes, no
+  processes, ports, files changed or evidence runs). Static inspection of
+  MainActivity, renderer and live_game.rs identified stranded copies after
+  repeated imports and a start conflict after a Watch/Live Coach process kill.
+  Added a profile list, import verification, and checked Android resume.
+  Reproduce in airplane mode with a copied dynasty, force-stop after a Watch
+  segment, reopen the same game and check the checkpoint before finalizing.
+  Desktop LOOP-003/004/005 remain outside this mobile preflight.
+
+- Mobile preflight on bd70d75, disposable output/mobile, no acceptance
+  manifest. Reviewed phone Home, Team, Schedule, Recruiting and mode picker
+  at 390×812 with the local Rust simulation. Day 160 → 165 Instant ended
+  Stone Falls 85–75 Silver Harbor and showed 1–1 after reload. Touch
+  scrimmage reached tipoff and pause. The 1680×909 Electron Dashboard
+  and Schedule fixture previews passed. TypeScript, 44 focused tests and
+  two SQLite transfer tests passed. The Android 15 emulator created a new
+  offline dynasty but rejected both schema 20 and 21 imports on APK
+  439fdcdeea4ae9467aa20e5a6b1658536e017c199ab3521ea88084315b4f2e38.
+  Both files passed desktop storage verification and summary loading.
+  Isolate Android verification before repeating the round trip. The first
+  Mac probe used a mismatched Home selector. A semantic snapshot showed
+  Silver Harbor, Day 165, 1–1 before the locator timed out.
+
+- IN_REVIEW, mobile host and phone renderer on d4203c3. Rebased onto the
+  merged Division I data and court work, combined both sets of imports
+  and made local logo assets available to the offline host. Earlier phone
+  import failures were resolved by canonicalizing the Android storage path
+  before invoking the no-follow database verifier. Both input files verified
+  on the desktop. No live desktop save was replaced.
+- Development preflight only, Android 15 arm64 emulator at 390×812 CSS,
+  airplane mode with Wi-Fi off. APK 0.2 SHA-256
+  66b8a02212b0d00b43d2ab040311201817b14587196950d6ac5b3e63b27bcd6b.
+  Created Akron through the picker, verified artwork and roster. Imported
+  the isolated schema 20 Silver Harbor save, Day 160 → Stone Falls, selected
+  Instant and confirmed 85–75, box score, full process restart, Day 165,
+  1–1 and one schedule result. See local output/mobile/akron-home.png,
+  akron-team.png, silver-boxscore.png, silver-reopen.png and silver-schedule.png.
+  No fatal exception or renderer console error observed in logcat.
+- Exported the Day 165 copy through Android Documents. Desktop automation
+  timed out on the packaged inspector, so attached to that same isolated
+  process via its Chromium debugging port. Verified Day 165 and 1–1 with
+  the packaged desktop app.asar 24f09dfd above. Clicked Advance, quit on
+  Day 170 and ran transfer.py snapshot on the profile. Reimported the file
+  on Android and saw Silver Bay, Day 170, 1–1. See output/mobile/mac-170.png
+  and return170.png. This proves manual snapshot exchange in preflight,
+  without automatic sync. Watch resumed at 18:48 after force-stop and
+  reopening the matchup. The event list was initially empty after resume.
+- Checked the separate season simulation work in isolation. Reconciled
+  four overlapping files in a scratch integration and passed the renderer
+  type check plus 48 focused tests. After its own Division I rebase,
+  git merge-tree with 3651526 had no content conflicts with this mobile
+  change once the status entries were separated. No unpublished season
+  code was included in the Android build.
+- Renderer and Electron type checks, 92 focused tests, TS lint with
+  existing warnings, rustfmt, two Python transfer tests and signature
+  verification passed. No immutable acceptance runs. Still missing
+  physical-device checks, full Watch and Live Coach, independent reproduction
+  and the complete visual and persistence matrix. Next test Watch and
+  Live Coach completion and relaunch on the latest signed APK.
+
 ### 2026-12-12 — Design implementation and review handoff
 
 - UX-001–006, renderer revision ac2a629 atop 3708a61. Shared navigation and
@@ -5413,34 +5481,3 @@ Append one entry per orchestration session. Do not overwrite prior entries.
   passed for Dashboard and Schedule. Reviewed both 1680×909 fixture images.
   No renderer or assertion changes. Local capture processes exited. The
   packaged gameplay and visual acceptance gaps above remain open.
-
-### Android offline port — 2026-12-12
-
-- IN_PROGRESS, /root owns the Android host, renderer adaptation and shared
-  command boundary. Independent review pending. User priority is offline
-  continuation of a Mac dynasty. Base 6704dd7. No change to the 87 desktop
-  gates. LOOP-003/004/005 remain interrupted on the combined contract described
-  above. The LOOP-002 historical review fingerprint does not cover Android.
-
-- Independent preflight phone_review (bd70d75 plus Android changes, no
-  processes, ports, files changed or evidence runs). Static inspection of
-  MainActivity, renderer and live_game.rs identified stranded copies after
-  repeated imports and a start conflict after a Watch/Live Coach process kill.
-  Added a profile list, import verification, and checked Android resume.
-  Reproduce in airplane mode with a copied dynasty, force-stop after a Watch
-  segment, reopen the same game and check the checkpoint before finalizing.
-  Desktop LOOP-003/004/005 remain outside this mobile preflight.
-
-- Mobile preflight on bd70d75, disposable output/mobile, no acceptance
-  manifest. Reviewed phone Home, Team, Schedule, Recruiting and mode picker
-  at 390×812 with the local Rust simulation. Day 160 → 165 Instant ended
-  Stone Falls 85–75 Silver Harbor and showed 1–1 after reload. Touch
-  scrimmage reached tipoff and pause. The 1680×909 Electron Dashboard
-  and Schedule fixture previews passed. TypeScript, 44 focused tests and
-  two SQLite transfer tests passed. The Android 15 emulator created a new
-  offline dynasty but rejected both schema 20 and 21 imports on APK
-  439fdcdeea4ae9467aa20e5a6b1658536e017c199ab3521ea88084315b4f2e38.
-  Both files passed desktop storage verification and summary loading.
-  Isolate Android verification before repeating the round trip. The first
-  Mac probe used a mismatched Home selector. A semantic snapshot showed
-  Silver Harbor, Day 165, 1–1 before the locator timed out.
