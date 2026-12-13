@@ -328,6 +328,7 @@ fn initialize_production_recruiting_with_vacancies(
         anchor_day: season.current_day,
         offseason_end_day: None,
         legacy_resume_week: None,
+        offenses: BTreeMap::new(),
         projected_vacancies: projected_vacancies.clone(),
     });
 
@@ -573,7 +574,15 @@ fn resolve_production_prospect_decisions(
         .iter()
         .map(|(program_id, vacancies)| (program_id.clone(), u16::from(*vacancies)))
         .collect::<BTreeMap<_, _>>();
-    for recruitment in state.prospects.values() {
+    for recruitment in state.prospects.values_mut() {
+        // Older saves may have pending bids below the floor. Reopen verbals before
+        // counting vacancies, preserving completed signings and binding agreements.
+        if let CommitmentState::SoftVerbal { program_id, .. }
+        | CommitmentState::FirmVerbal { program_id, .. } = &recruitment.commitment
+            && !recruitment.has_qualifying_offer(program_id)
+        {
+            recruitment.commitment = CommitmentState::Open;
+        }
         if let Some(program_id) = recruitment.commitment.committed_program() {
             let available = remaining_slots.get_mut(program_id).ok_or_else(|| {
                 RecruitingError::InvalidModel(format!(
@@ -611,9 +620,7 @@ fn resolve_production_prospect_decisions(
         let offered = ranked
             .iter()
             .filter(|(program_id, _)| {
-                state.prospects[&prospect_id].courtships[program_id]
-                    .offer
-                    .is_some()
+                state.prospects[&prospect_id].has_qualifying_offer(program_id)
             })
             .cloned()
             .collect::<Vec<_>>();
@@ -776,18 +783,6 @@ fn resolve_production_prospect_decisions(
                 })?;
                 summary.signings = summary.signings.saturating_add(1);
             }
-            if state.week > deadline
-                && matches!(
-                    state.prospects[&prospect_id].commitment,
-                    CommitmentState::Signed { .. }
-                )
-            {
-                state.apply_action_in_place(RecruitingAction::Enroll {
-                    prospect_id: prospect_id.clone(),
-                    season: context.season_year.saturating_add(1),
-                })?;
-                summary.enrollments = summary.enrollments.saturating_add(1);
-            }
         } else if state.week == deadline {
             state.audit.push(RecruitingAuditEvent {
                 week: state.week,
@@ -803,6 +798,18 @@ fn resolve_production_prospect_decisions(
                 }],
             });
             summary.unresolved_deadlines = summary.unresolved_deadlines.saturating_add(1);
+        }
+        if state.week > deadline
+            && matches!(
+                state.prospects[&prospect_id].commitment,
+                CommitmentState::Signed { .. }
+            )
+        {
+            state.apply_action_in_place(RecruitingAction::Enroll {
+                prospect_id: prospect_id.clone(),
+                season: context.season_year.saturating_add(1),
+            })?;
+            summary.enrollments = summary.enrollments.saturating_add(1);
         }
         record_standing(
             state,

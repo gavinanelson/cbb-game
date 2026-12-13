@@ -61,6 +61,7 @@ fn cycle(anchor_day: u16) -> RecruitingState {
         anchor_day,
         offseason_end_day: Some(119),
         legacy_resume_week: None,
+        offenses: BTreeMap::new(),
         projected_vacancies: BTreeMap::from([(SCHOOL.into(), 1)]),
     });
     state.validate().unwrap();
@@ -96,7 +97,7 @@ fn scout() -> RecruitingAction {
 fn offer() -> RecruitingAction {
     RecruitingAction::SubmitOffer {
         prospect_id: PLAYER.into(),
-        offer: canonical_offer(SCHOOL, 7_500_000, ExpectedRole::Starter, vec![]),
+        offer: canonical_offer(SCHOOL, 20_000_000, ExpectedRole::Starter, vec![]),
     }
 }
 
@@ -174,7 +175,7 @@ fn withdraw_preserves_visit_gains_and_only_scheduled_visits_can_be_refunded_once
     state.apply_action(offer()).unwrap();
     assert_eq!(
         state.prospects[PLAYER].courtships[SCHOOL].fit.compensation,
-        750
+        1000
     );
     assert!(state.apply_action(offer()).is_err());
     advance_production_recruiting_week(&mut state, vec![]).unwrap();
@@ -341,4 +342,150 @@ fn android_v1_resumes_missed_juco_race_and_visit_without_moving_future_deadlines
             .offer
             .is_some()
     );
+}
+
+#[test]
+fn market_floor_counts_guarantees_only_and_role_and_nil_move_the_race() {
+    use sim_recruiting::CourtRole;
+    let mut state = cycle(0);
+    let prospect = &state.prospects[PLAYER].prospect;
+    assert_eq!(
+        (prospect.market_cents(), prospect.minimum_cents()),
+        (20_000_000, 10_000_000)
+    );
+    state
+        .production_context
+        .as_mut()
+        .unwrap()
+        .offenses
+        .insert(SCHOOL.into(), sim_models::OffensiveSystem::PickAndRollHeavy);
+    let bid = |amount, role| {
+        let mut terms = canonical_offer(SCHOOL, amount, ExpectedRole::Rotation, vec![]);
+        terms.court_role = Some(role);
+        if amount < 10_000_000 {
+            terms.compensation.estimated_independent_endorsement = 20_000_000;
+        }
+        RecruitingAction::SubmitOffer {
+            prospect_id: PLAYER.into(),
+            offer: terms,
+        }
+    };
+    let before = state.clone();
+    assert!(
+        state
+            .apply_action(bid(9_999_999, CourtRole::LeadGuard))
+            .is_err()
+    );
+    assert_eq!(state, before);
+    let score = |amount, role| {
+        let mut candidate = state.clone();
+        candidate.apply_action(bid(amount, role)).unwrap();
+        let loaded: RecruitingState =
+            serde_json::from_slice(&serde_json::to_vec(&candidate).unwrap()).unwrap();
+        assert_eq!(candidate, loaded);
+        loaded.evaluate_interest(PLAYER, SCHOOL).unwrap().total
+    };
+    let floor = score(10_000_000, CourtRole::LeadGuard);
+    assert_eq!(
+        score(25_000_000, CourtRole::LeadGuard),
+        score(30_000_000, CourtRole::LeadGuard)
+    );
+    assert!(score(20_000_000, CourtRole::LeadGuard) >= floor + 500);
+    assert_eq!(score(10_000_000, CourtRole::PaintAnchor), floor - 400);
+    state
+        .apply_action(bid(10_000_000, CourtRole::LeadGuard))
+        .unwrap();
+    for _ in 0..5 {
+        advance_production_recruiting_week(&mut state, vec![]).unwrap();
+    }
+    assert!(matches!(
+        state.prospects[PLAYER].commitment,
+        CommitmentState::Signed { .. }
+    ));
+}
+
+#[test]
+fn legacy_low_verbal_cannot_lock_a_slot_or_sign() {
+    let mut state = cycle(0);
+    state.apply_action(offer()).unwrap();
+    for _ in 0..3 {
+        advance_production_recruiting_week(&mut state, vec![]).unwrap();
+    }
+    assert!(matches!(
+        state.prospects[PLAYER].commitment,
+        CommitmentState::SoftVerbal { .. }
+    ));
+    state
+        .prospects
+        .get_mut(PLAYER)
+        .unwrap()
+        .courtships
+        .get_mut(SCHOOL)
+        .unwrap()
+        .offer = Some(canonical_offer(SCHOOL, 100, ExpectedRole::Starter, vec![]));
+    let mut repaired = state.clone();
+    repaired.apply_action(withdraw()).unwrap();
+    assert!(matches!(
+        repaired.prospects[PLAYER].commitment,
+        CommitmentState::Open
+    ));
+    repaired.apply_action(offer()).unwrap();
+    for _ in 0..2 {
+        advance_production_recruiting_week(&mut repaired, vec![]).unwrap();
+    }
+    assert!(matches!(
+        repaired.prospects[PLAYER].commitment,
+        CommitmentState::Signed { .. }
+    ));
+    // An already signed legacy deal stays binding regardless of the new floor.
+    repaired
+        .prospects
+        .get_mut(PLAYER)
+        .unwrap()
+        .courtships
+        .get_mut(SCHOOL)
+        .unwrap()
+        .offer = Some(canonical_offer(SCHOOL, 100, ExpectedRole::Starter, vec![]));
+    advance_production_recruiting_week(&mut repaired, vec![]).unwrap();
+    assert!(matches!(
+        repaired.prospects[PLAYER].commitment,
+        CommitmentState::Enrolled { .. }
+    ));
+    assert!(
+        state
+            .apply_action(RecruitingAction::Sign {
+                prospect_id: PLAYER.into()
+            })
+            .is_err()
+    );
+    for _ in 0..2 {
+        advance_production_recruiting_week(&mut state, vec![]).unwrap();
+    }
+    assert!(
+        state.prospects[PLAYER]
+            .commitment
+            .committed_program()
+            .is_none()
+    );
+}
+
+#[test]
+fn market_tracks_public_tiers_pool_and_frontcourt_scarcity() {
+    let mut prospect = cycle(0).prospects[PLAYER].prospect.clone();
+    for (grade, dollars) in [
+        (450, 10_000),
+        (750, 200_000),
+        (820, 500_000),
+        (920, 1_850_000),
+        (970, 4_000_000),
+    ] {
+        prospect.public_composite.public_grade = grade;
+        assert_eq!(prospect.market_cents(), dollars * 100);
+    }
+    prospect.position = "C".into();
+    assert_eq!(prospect.market_cents(), 500_000_000);
+    prospect.pool = RecruitingPool::HighSchool;
+    assert_eq!(prospect.market_cents(), 375_000_000);
+    prospect.truth.current_ability = 10;
+    assert_eq!(prospect.minimum_cents(), 187_500_000);
 }

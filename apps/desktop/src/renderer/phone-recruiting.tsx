@@ -11,6 +11,7 @@ import type {
 import { useLayoutEffect, useRef, useState } from "react";
 import {
   money,
+  MarketValue,
   recap,
   leadText,
   signed,
@@ -228,6 +229,7 @@ export function PhoneRecruiting(props: Props) {
               <small>Signing</small>
             </div>
           </div>
+          <MarketValue p={p} />
           {props.query.desk === "recap" && !!p.change?.week && (
             <p>{recap(p, b)}</p>
           )}
@@ -427,7 +429,10 @@ export function PhoneRecruiting(props: Props) {
                                 " · " +
                                 (r.committedTo?.shortName ??
                                   "W" + r.signingWeek)
-                              : pools[r.pool] + (r.onBoard ? " · Target" : "")}
+                              : money(r.marketCents) +
+                                " · " +
+                                pools[r.pool] +
+                                (r.onBoard ? " · Target" : "")}
                   </small>
                 </span>
               </span>

@@ -91,14 +91,28 @@ describe("Phone team management", () => {
     expect(exchangeRotation(next, "a", "b")).toEqual(before);
   });
   it("quotes the same annual cents and role at the starter threshold as the offer command", () => {
-    expect(recruitingTerms(849)).toEqual({
-      collectiveAnnual: [8490000],
+    expect(
+      recruitingTerms({
+        publicGrade: 849,
+        marketCents: 64700000,
+        roleOptions: [["slasher", 550]]
+      })
+    ).toEqual({
+      courtRole: "slasher",
+      collectiveAnnual: [64700000],
       expectedRole: "rotation",
       playingTimeLow: 12,
       playingTimeHigh: 24
     });
-    expect(recruitingTerms(850)).toEqual({
-      collectiveAnnual: [8500000],
+    expect(
+      recruitingTerms({
+        publicGrade: 850,
+        marketCents: 65600000,
+        roleOptions: [["slasher", 550]]
+      })
+    ).toEqual({
+      courtRole: "slasher",
+      collectiveAnnual: [65600000],
       expectedRole: "starter",
       playingTimeLow: 24,
       playingTimeHigh: 34

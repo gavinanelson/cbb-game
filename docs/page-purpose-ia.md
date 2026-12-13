@@ -348,6 +348,40 @@ not values React should derive as simulation truth.
   economy revision and command receipts.
 - **Location:** standalone Recruiting workspace / Board.
 
+#### Annual market values
+
+The 2026–27 model prices a year of guaranteed recruiting compensation.
+The UI calls this NIL. Estimates exclude independent endorsements and do
+not represent a player's actual contracts or a whole roster budget.
+
+- [CBS Sports' November 2026 reporting](https://www.cbssports.com/college-basketball/news/nil-roster-spending-value-tiers-ncaa-hoops-2026-27-season/)
+  informs the top transfer benchmarks of about $4M for guards and wings
+  and $5M for centers.
+- [RosterIndex's December 2026 role estimates](https://rosterindex.com/portal/basketball)
+  combine revenue sharing and third-party NIL. They inform the scale
+  for reserve, rotation and starting talent. They are modeled estimates.
+- The game interpolates between public grades to cover the full field.
+  Transfer guards at grades 750, 820 and 920 command $200k, $500k and
+  $1.85M. Forwards at PF get a 10% premium and centers 25%.
+  The international, high school and junior college multipliers of
+  85%, 75% and 60% are game tuning assumptions. Values round to $1,000.
+  Every team sees the same price regardless of its budget. Scouting
+  changes what you know about the player, never the price.
+- Prices use the same dollar scale across dynasty years. A new recruiting
+  cycle samples the head coach's offense for role fit. Older cycles without
+  that information use neutral scheme points. Signed agreements remain in
+  force. A pending offer below half can be withdrawn and replaced, and
+  the next weekly decision reopens an ineligible verbal.
+
+#### Offer controls
+
+| Control | Decision | Effect |
+| --- | --- | --- |
+| Annual NIL, amount buttons, slider, Minimum and Reset | Compare the guarantee to the public market value and available budget. | Draft only. Minimum sets exactly 50%. Below 50% blocks review. Market earns 1,000 bonus points, capped at 1,250. |
+| Lineup and minutes | Choose reserve through featured starter and a minutes range. | Existing positional promises constrain the offer. |
+| On court | Compare fit points and choose a basketball role. | The offer adds fit points. On arrival, the winning role influences playing tendencies without changing skill ratings. |
+| Review offer, Send offer or Cancel | Check the complete terms and funds left. | Sending reserves funds. Cancel retains the draft. |
+
 ### Recruiting · Class Plan
 
 - **Purpose:** answer “what will next year's roster still be missing if the

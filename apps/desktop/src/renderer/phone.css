@@ -2685,6 +2685,19 @@
   & .prospect-stats > div:last-child {
     text-align: right;
   }
+  & .phone-prospect > .nil-market {
+    display: block;
+    margin: 0 0 12px;
+    font-size: 14px;
+    font-variant-numeric: tabular-nums;
+  }
+  & .phone-decision-editor fieldset > small {
+    display: block;
+    margin: 0 0 12px;
+    font-size: 14px;
+    color: var(--dynasty-chalk-muted);
+    line-height: 1.4;
+  }
   & .prospect-receipt:not(:has(.board-feedback:empty)) {
     margin: 0 0 12px;
   }

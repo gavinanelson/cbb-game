@@ -57,8 +57,17 @@ standing or **Pts** to sort by attention spent this week. Tap again to reverse.
 4. Schedule a **Visit** before signing. Return to **Visits** to complete
    it when due, or cancel to free up the slot.
 5. Set up the budget if prompted. Tap **Make offer**. Adjust annual NIL
-   with the 1k and 10k controls, or drag the slider. **Reset** restores
-   the opening amount. Choose a role and tap minus or plus for minutes.
+   with the amount buttons or drag the slider. Million-dollar prospects
+   use $10k and $100k steps. **Reset** restores
+   the opening amount. Every program sees the same market value. A
+   $90,000 recruit needs at least $45,000 in guaranteed annual NIL.
+   Tap **Minimum** to offer exactly half.
+   Matching market adds 1,000 recruiting points. The NIL bonus tops
+   out at 1,250 points. Choose a lineup spot and an on-court role.
+   The points beside each role reflect the player's position, play
+   style and fit with your coach's offense. A corner shooter looks for
+   catch-and-shoot threes. A lead guard runs more pick-and-rolls.
+   Tap minus or plus to adjust minutes.
    Tap **Review offer** to check the terms before sending. Track offers
    in **Offers** and commitments in **Commits**.
 6. During the season, advance the calendar. In the offseason use **Advance

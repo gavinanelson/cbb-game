@@ -25,6 +25,7 @@ import { RatingBadge } from "./data-grammar.js";
 import { PlayerIdentity } from "./identity-system.js";
 import {
   Dossier,
+  courtRoles,
   fullName,
   money,
   owner,
@@ -852,12 +853,14 @@ export function RecruitingView({
         );
         break;
       case "offer": {
-        const { role, cents, low, high } = a.draft;
+        const { role, courtRole, cents, low, high } = a.draft;
         confirm(
           "Send offer to " + name + "?",
           money(cents) +
             " for one year · " +
             role.replaceAll("-", " ") +
+            " · " +
+            courtRoles[courtRole][0] +
             " · " +
             low +
             "–" +
@@ -882,6 +885,7 @@ export function RecruitingView({
                   collectiveAnnual: [cents],
                   estimatedIndependentEndorsement: 0,
                   expectedRole: role,
+                  courtRole,
                   playingTimeLow: low,
                   playingTimeHigh: high,
                   purpose: "acquisition",
@@ -1428,7 +1432,9 @@ export function RecruitingView({
                                 " · " +
                                 poolName[p.pool] +
                                 " · " +
-                                "★".repeat(p.stars)
+                                "★".repeat(p.stars) +
+                                " · " +
+                                money(p.marketCents)
                               }
                             />
                           </button>

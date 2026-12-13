@@ -6,6 +6,8 @@ mod fit;
 pub mod fixtures;
 pub mod models;
 pub mod production;
+mod roles;
+pub use roles::CourtRole;
 
 pub use ai::{
     AiAllocationPlan, AiRecruitingStrategy, AiTargetEvaluation, build_ai_allocation_plan,
