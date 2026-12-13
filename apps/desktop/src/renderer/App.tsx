@@ -1265,7 +1265,13 @@ export function WeekDashboardView({
   league?: LeagueSnapshotView | undefined;
   availablePrograms?: ProgramView[] | undefined;
   phoneAdvance?:
-    { label: string; busy: boolean; advance: () => void } | undefined;
+    | {
+        label: string;
+        busy: boolean;
+        error?: string | undefined;
+        advance: () => void;
+      }
+    | undefined;
   onChooseGame?: ((gameId: string) => void) | undefined;
   onOpenResult?: ((gameId: string) => Promise<void> | void) | undefined;
 }): React.JSX.Element {
@@ -1461,6 +1467,7 @@ export function WeekDashboardView({
               )}
             </>
           )}
+          {phoneAdvance?.error && <p role="alert">{phoneAdvance.error}</p>}
         </section>
         {phoneAdvance ? (
           <nav aria-label="Team" className="phone-shortcuts">
@@ -5459,7 +5466,7 @@ export function App({
         : {})
     }));
     try {
-      const result = await api.advanceCalendar(
+      let result = await api.advanceCalendar(
         buildAdvanceCalendarRequest(
           programId,
           nextRequestId(
@@ -5468,6 +5475,27 @@ export function App({
           offseasonAction
         )
       );
+      // New schools cross preseason markers before their first fixture.
+      // Only continue across a strictly advancing phase with the same game ahead.
+      const target = dynastyRuntime.dashboard?.nextGame?.gameId;
+      if (isPhone && target && !offseasonAction) {
+        while (
+          result.stoppedFor === "phase-boundary" &&
+          result.advanced &&
+          result.toDay > result.fromDay &&
+          result.dashboard.nextGame?.gameId === target &&
+          !result.dashboard.advanceBlockedByGameId
+        ) {
+          setDynastyRuntime((current) => ({
+            ...current,
+            summary: result.dashboard.summary,
+            dashboard: result.dashboard
+          }));
+          result = await api.advanceCalendar(
+            buildAdvanceCalendarRequest(programId, nextRequestId("advance"))
+          );
+        }
+      }
       const [
         leagueRefresh,
         leagueMemoryRefresh,
@@ -7143,6 +7171,10 @@ export function App({
                                 ? `Start ${(seasonSummary?.seasonYear ?? 0) + 1}`
                                 : "Advance to next game",
                           busy: calendarAction.status === "busy",
+                          error:
+                            calendarAction.status === "error"
+                              ? calendarAction.message
+                              : undefined,
                           advance: () =>
                             void advanceAuthoritativeCalendar(
                               offseasonReview ? "commit" : undefined
