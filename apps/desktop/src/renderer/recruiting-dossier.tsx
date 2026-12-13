@@ -25,9 +25,9 @@ export const topics: Record<RecruitingTheme, string> = {
   academics: "Academics",
   teammates: "Teammates"
 };
-const themes = recruitingInterestDimensionSchema.options;
+export const themes = recruitingInterestDimensionSchema.options;
 type Role = NonNullable<RecruitingOfferRequest["offer"]>["expectedRole"];
-const roles: Record<Role, string> = {
+export const roles: Record<Role, string> = {
   reserve: "Reserve",
   rotation: "Rotation",
   "sixth-player": "Sixth player",
@@ -137,6 +137,25 @@ export function recruitingTerms(publicGrade: number) {
   };
 }
 
+export function offerConflict(p: Prospect, b: Board, draft: OfferDraft) {
+  const { role } = draft;
+  const available = b.availableCents ?? 0;
+  const plan = b.classPlan?.find((row) => row.position === p.position);
+  return (
+    offerError(draft, available) ??
+    (plan?.starterPromised &&
+    (role === "starter" || role === "featured-starter")
+      ? "You already promised a starting role at " + p.position + "."
+      : plan && plan.promisedMinutes + draft.low > 40
+        ? "Only " +
+          Math.max(0, 40 - plan.promisedMinutes) +
+          " minutes at " +
+          p.position +
+          " remain unpromised."
+        : undefined)
+  );
+}
+
 function OfferEditor({
   p,
   b,
@@ -160,19 +179,7 @@ function OfferEditor({
     high: high === "" ? NaN : Number(high)
   };
   const available = b.availableCents ?? 0;
-  const plan = b.classPlan?.find((row) => row.position === p.position);
-  const error =
-    offerError(draft, available) ??
-    (plan?.starterPromised &&
-    (role === "starter" || role === "featured-starter")
-      ? "You already promised a starting role at " + p.position + "."
-      : plan && plan.promisedMinutes + draft.low > 40
-        ? "Only " +
-          Math.max(0, 40 - plan.promisedMinutes) +
-          " minutes at " +
-          p.position +
-          " remain unpromised."
-        : undefined);
+  const error = offerConflict(p, b, draft);
   return (
     <form
       className="rc-editor"
@@ -242,13 +249,12 @@ function OfferEditor({
     </form>
   );
 }
-function coachFor(t: RecruitingTheme): Coach {
+export function coachFor(t: RecruitingTheme): Coach {
   return ["development", "system-fit", "teammates", "academics"].includes(t)
     ? "assistant"
     : "head-coach";
 }
 export function Dossier({
-  phone = false,
   b,
   p,
   deadline,
@@ -263,7 +269,6 @@ export function Dossier({
   close: () => void;
   act: (a: RecruitAction) => void;
   busy: boolean;
-  phone?: boolean;
   openSpots: number | undefined;
 }) {
   const best =
@@ -280,16 +285,12 @@ export function Dossier({
     const body = details.current;
     const form = body?.querySelector(".rc-editor");
     if (!body || !form) return;
-    if (phone) {
-      form.scrollIntoView({ block: "nearest" });
-      return;
-    }
     const outer = body.getBoundingClientRect();
     const inner = form.getBoundingClientRect();
     const overflow = inner.bottom - outer.bottom + 6;
     if (overflow > 0)
       body.scrollTop += Math.min(overflow, inner.top - outer.top);
-  }, [editor, p.offer, p.scheduledVisits.length, phone]);
+  }, [editor, p.offer, p.scheduledVisits.length]);
 
   const funded =
     b.economyDigest !== undefined && b.economyRevision !== undefined;
@@ -329,32 +330,30 @@ export function Dossier({
       className="rc-dossier"
       aria-label="Prospect dossier"
     >
-      {!phone && (
-        <div className="rc-profile">
-          <PlayerIdentity
-            role="prospect"
-            identityKey={p.playerId}
-            name={fullName(p)}
-            badge={p.position}
-            detail={
-              p.position +
-              " · " +
-              p.archetype +
-              " · " +
-              p.originRegion
-                .replaceAll("-", " ")
-                .replace(/\b[a-z]/g, (letter) => letter.toUpperCase())
-            }
-          />
-          <button
-            className="rc-close"
-            aria-label="Close prospect dossier"
-            onClick={close}
-          >
-            ×
-          </button>
-        </div>
-      )}
+      <div className="rc-profile">
+        <PlayerIdentity
+          role="prospect"
+          identityKey={p.playerId}
+          name={fullName(p)}
+          badge={p.position}
+          detail={
+            p.position +
+            " · " +
+            p.archetype +
+            " · " +
+            p.originRegion
+              .replaceAll("-", " ")
+              .replace(/\b[a-z]/g, (letter) => letter.toUpperCase())
+          }
+        />
+        <button
+          className="rc-close"
+          aria-label="Close prospect dossier"
+          onClick={close}
+        >
+          ×
+        </button>
+      </div>
       <div className="rc-details" ref={details}>
         <div className="rc-line">
           <strong>
@@ -376,7 +375,7 @@ export function Dossier({
               className="rc-primary"
               onClick={() => act({ kind: "board" })}
             >
-              {phone ? "Add to targets" : "Add to board"}
+              Add to board
             </button>
           )}
           {!closed && p.onBoard && (
@@ -561,119 +560,143 @@ export function Dossier({
             </div>
           )}
         </fieldset>
-        <h3>Decision priorities</h3>
-        {p.topPriorities.map((name, i) => {
-          const fit = p.priorityFits?.[i];
-          return (
-            <div key={name} className="rc-line">
-              <span>
-                {i + 1}. {name}
-              </span>
-              {fit !== undefined && (
-                <span>
-                  {fit >= 750 ? "Strong" : fit >= 500 ? "Fair" : "Weak"} fit ·{" "}
-                  {Math.round(fit / 10)}/100
-                </span>
-              )}
-            </div>
-          );
-        })}
-        {!closed && !p.scouted && (
-          <small>Scout to reveal the next two priorities.</small>
-        )}
-        <h3>
-          Top schools{" "}
-          <span>
-            #{p.standing} · {leadText(p)}
-          </span>
-        </h3>
-        {p.topSchools.map((school, i) => (
-          <div
-            className={
-              "rc-school" + (school.programId === b.program.id ? " rc-us" : "")
-            }
-            key={school.programId}
-          >
-            <span>{i + 1}</span>
-            <ProgramMark
-              programId={school.programId}
-              displayName={school.programName}
-              decorative
-            />
-            <strong>
-              {school.programName}
-              {school.programId === b.program.id ? " · You" : ""}
-            </strong>
-            <small>{!closed && school.offered ? "Offer" : ""}</small>
-            <span>{school.score.toLocaleString()}</span>
-          </div>
-        ))}
-        <p>
-          Points reflect fit, pitches, relationships and visits. Winning
-          requires an offer and a roster opening.
-        </p>
-        {p.pitch && (
-          <p>
-            W{p.pitch.week} ·{" "}
-            {p.pitch.coach === "assistant" ? "Assistant" : "Head coach"} pitched{" "}
-            {topics[p.pitch.theme].toLowerCase()} · {p.pitch.points} attention ·{" "}
-            {p.pitch.impact} impact
-          </p>
-        )}
-        {p.completedVisits.map((v) => (
-          <p key={v.visitId}>
-            Visited W{v.week} · {v.themes?.map((t) => topics[t]).join(", ")}
-          </p>
-        ))}
-        {!phone && (
-          <>
-            <h3>{p.scouted ? "Staff report" : "Public estimate"}</h3>
-            <p>
-              {poolName[p.pool]} · {Math.floor(p.heightInches / 12)}′
-              {p.heightInches % 12}″ · {p.weightPounds} lb · #{p.positionRank}{" "}
-              {p.position}
-            </p>
-            <p>
-              {Math.round(p.overallLow / 10)}–{Math.round(p.overallHigh / 10)}{" "}
-              overall · {p.scoutingConfidence}% confidence
-            </p>
-          </>
-        )}
-        {p.onBoard && (
-          <div className="rc-line">
-            <label>
-              Priority
-              <select
-                aria-label={"Priority for " + fullName(p)}
-                disabled={busy}
-                value={p.priority}
-                onChange={(e) =>
-                  act({
-                    kind: "priority",
-                    priority: e.target.value as Prospect["priority"]
-                  })
-                }
-              >
-                <option value="watch">Watch</option>
-                <option value="backup">Backup</option>
-                <option value="priority">Priority</option>
-                <option value="must-have">Must have</option>
-              </select>
-            </label>
-            {offer?.guaranteedSeason && !closed ? (
-              <small>
-                This earlier offer was already funded and cannot be withdrawn.
-              </small>
-            ) : scheduled || offer?.pending ? (
-              <small>Clear pending visits and offers before removal.</small>
-            ) : (
-              <button disabled={busy} onClick={() => act({ kind: "remove" })}>
-                Remove from board
-              </button>
-            )}
-          </div>
-        )}
+        <RecruitingReport {...{ b, p, closed, busy, act }} />
       </div>
     </aside>
+  );
+}
+
+export function RecruitingReport({
+  b,
+  p,
+  closed,
+  busy,
+  act,
+  phone = false
+}: {
+  b: Board;
+  p: Prospect;
+  closed: boolean;
+  busy: boolean;
+  act: (action: RecruitAction) => void;
+  phone?: boolean;
+}) {
+  const scheduled = p.scheduledVisits[0],
+    offer = p.offer;
+  return (
+    <>
+      <h3>Decision priorities</h3>
+      {p.topPriorities.map((name, i) => {
+        const fit = p.priorityFits?.[i];
+        return (
+          <div key={name} className="rc-line">
+            <span>
+              {i + 1}. {name}
+            </span>
+            {fit !== undefined && (
+              <span>
+                {fit >= 750 ? "Strong" : fit >= 500 ? "Fair" : "Weak"} fit ·{" "}
+                {Math.round(fit / 10)}/100
+              </span>
+            )}
+          </div>
+        );
+      })}
+      {!closed && !p.scouted && (
+        <small>Scout to reveal the next two priorities.</small>
+      )}
+      <h3>
+        Top schools{" "}
+        <span>
+          #{p.standing} · {leadText(p)}
+        </span>
+      </h3>
+      {p.topSchools.map((school, i) => (
+        <div
+          className={
+            "rc-school" + (school.programId === b.program.id ? " rc-us" : "")
+          }
+          key={school.programId}
+        >
+          <span>{i + 1}</span>
+          <ProgramMark
+            programId={school.programId}
+            displayName={school.programName}
+            decorative
+          />
+          <strong>
+            {school.programName}
+            {school.programId === b.program.id ? " · You" : ""}
+          </strong>
+          <small>{!closed && school.offered ? "Offer" : ""}</small>
+          <span>{school.score.toLocaleString()}</span>
+        </div>
+      ))}
+      <p>
+        Points reflect fit, pitches, relationships and visits. Winning requires
+        an offer and a roster opening.
+      </p>
+      {p.pitch && (
+        <p>
+          W{p.pitch.week} ·{" "}
+          {p.pitch.coach === "assistant" ? "Assistant" : "Head coach"} pitched{" "}
+          {topics[p.pitch.theme].toLowerCase()} · {p.pitch.points} attention ·{" "}
+          {p.pitch.impact} impact
+        </p>
+      )}
+      {p.completedVisits.map((v) => (
+        <p key={v.visitId}>
+          Visited W{v.week} · {v.themes?.map((t) => topics[t]).join(", ")}
+        </p>
+      ))}
+      {!phone && (
+        <>
+          <h3>{p.scouted ? "Staff report" : "Public estimate"}</h3>
+          <p>
+            {poolName[p.pool]} · {Math.floor(p.heightInches / 12)}′
+            {p.heightInches % 12}″ · {p.weightPounds} lb · #{p.positionRank}{" "}
+            {p.position}
+          </p>
+          <p>
+            {Math.round(p.overallLow / 10)}–{Math.round(p.overallHigh / 10)}{" "}
+            overall · {p.scoutingConfidence}% confidence
+          </p>
+        </>
+      )}
+      {p.onBoard && (
+        <div className="rc-line">
+          <label>
+            Priority
+            <select
+              aria-label={"Priority for " + fullName(p)}
+              disabled={busy}
+              value={p.priority}
+              onChange={(e) =>
+                act({
+                  kind: "priority",
+                  priority: e.target.value as Prospect["priority"]
+                })
+              }
+            >
+              <option value="watch">Watch</option>
+              <option value="backup">Backup</option>
+              <option value="priority">Priority</option>
+              <option value="must-have">Must have</option>
+            </select>
+          </label>
+          {offer?.guaranteedSeason && !closed ? (
+            <small>
+              This earlier offer was already funded and cannot be withdrawn.
+            </small>
+          ) : scheduled || offer?.pending ? (
+            <small>Clear pending visits and offers before removal.</small>
+          ) : (
+            <button disabled={busy} onClick={() => act({ kind: "remove" })}>
+              Remove from board
+            </button>
+          )}
+        </div>
+      )}
+    </>
   );
 }

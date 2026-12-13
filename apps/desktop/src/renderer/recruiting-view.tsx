@@ -1086,21 +1086,11 @@ export function RecruitingView({
           initialize={() => void initializeRecruitingBudget()}
           reload={() => void show(query)}
           advance={advance}
-        >
-          {selected && (
-            <Dossier
-              phone
-              key={selected.playerId + "-" + board.week}
-              p={selected}
-              b={board}
-              openSpots={spots}
-              deadline={deadline(selected)}
-              busy={busy}
-              act={(a) => takeAction(selected, a)}
-              close={() => setSelectedId(undefined)}
-            />
-          )}
-        </PhoneRecruiting>
+          deadline={selected ? deadline(selected) : 0}
+          act={(action) => {
+            if (selected) takeAction(selected, action);
+          }}
+        />
         {dialog}
       </>
     );

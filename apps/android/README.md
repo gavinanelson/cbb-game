@@ -33,15 +33,19 @@ or playing style across all four pools. Tap **You** to sort by your school's
 standing or **Pts** to sort by attention spent this week. Tap again to reverse.
 
 1. Open a recruit and tap **Add to targets**. Check the signing week.
+   **Next step** suggests a move, with a short reason. Tap it or choose
+   another action from the list below it.
 2. Spend five attention points on **Scout** to see all three priorities and
    how your program fits them.
 3. Tap **Pitch** to choose a focus, a coach and an amount of attention.
    Points are shared across your targets and reset each week.
 4. Schedule a **Visit** before signing. Return to **Visits** to complete
    it when due, or cancel to free up the slot.
-5. Set up the budget if prompted. **Make offer** lets you edit annual NIL,
-   role and minutes before confirming. Track outstanding offers in **Offers**
-   and your commitments in **Commits**.
+5. Set up the budget if prompted. Tap **Make offer**. Adjust annual NIL
+   with the 1k and 10k controls, or drag the slider. **Reset** restores
+   the opening amount. Choose a role and tap minus or plus for minutes.
+   Tap **Review offer** to check the terms before sending. Track offers
+   in **Offers** and commitments in **Commits**.
 6. During the season, advance the calendar. In the offseason use **Advance
    recruiting week** when available. Open **Review** to see changes to your
    standing and each recruit's decision. Reassign attention for the next week.

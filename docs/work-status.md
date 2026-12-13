@@ -4,7 +4,8 @@ Last updated: 2026-12-12
 
 Overall status: **IN PROGRESS — DO NOT CLAIM PLAYABLE OR POLISHED**
 
-**SYS-REC, REC-001 through REC-004, PAGE-004 — IN_REVIEW.** Android
+**SYS-REC, REC-001 through REC-004, PAGE-004 — IN_PROGRESS.** Revising
+the phone decision order and offer controls after feedback. Android
 0.11.0 development preflight is recorded [below](#android-recruiting-update).
 Physical phone checks and formal certification remain open.
 

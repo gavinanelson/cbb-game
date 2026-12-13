@@ -1,10 +1,24 @@
+import {
+  PhoneDecisions,
+  PhoneEditor,
+  type Editor
+} from "./phone-recruiting-decisions.js";
 import type {
   RecruitingBoardQuery as Query,
   RecruitingBoardView,
   RecruitingProspectView as Prospect
 } from "@cbb/contracts";
-import { useLayoutEffect, useRef, type ReactNode } from "react";
-import { money, recap, poolName as pools } from "./recruiting-dossier.js";
+import { useLayoutEffect, useRef, useState } from "react";
+import {
+  money,
+  recap,
+  leadText,
+  signed,
+  owner,
+  RecruitingReport,
+  type RecruitAction,
+  poolName as pools
+} from "./recruiting-dossier.js";
 import { RatingBadge } from "./data-grammar.js";
 
 const tabs = {
@@ -44,7 +58,8 @@ const name = (p: Prospect) => p.firstName + " " + p.lastName;
 const rating = (p: Prospect) =>
   grade(p.overallLow) + "–" + grade(p.overallHigh);
 type Props = {
-  children: ReactNode;
+  deadline: number;
+  act: (action: RecruitAction) => void;
   query: Query;
   search: string;
   setSearch: (value: string) => void;
@@ -102,7 +117,10 @@ export function PhoneRecruiting(props: Props) {
             : "rank"
     });
   };
+  const [editor, setEditor] = useState<Editor>();
   const root = useRef<HTMLElement>(null);
+  useLayoutEffect(() => setEditor(undefined), [p?.playerId, b.revision]);
+
   const last = useRef<{ id: string; scroll: number } | undefined>(undefined);
   const selectedId = p?.playerId;
   useLayoutEffect(() => {
@@ -122,7 +140,7 @@ export function PhoneRecruiting(props: Props) {
       row?.focus({ preventScroll: true });
       last.current = undefined;
     }
-  }, [selectedId]);
+  }, [selectedId, editor]);
   const feedback = (
     <div role="status" className="board-feedback">
       {error || !message.startsWith("Recruiting board loaded") ? message : ""}
@@ -145,7 +163,18 @@ export function PhoneRecruiting(props: Props) {
       aria-label="Recruiting board"
       aria-busy={busy}
     >
-      {p ? (
+      {p && editor ? (
+        <PhoneEditor
+          p={p}
+          b={b}
+          deadline={props.deadline}
+          busy={busy}
+          act={props.act}
+          editor={editor}
+          back={() => setEditor(undefined)}
+          feedback={busy || error ? feedback : null}
+        />
+      ) : p ? (
         <article className="phone-prospect">
           <div className="list-between">
             <button
@@ -181,62 +210,94 @@ export function PhoneRecruiting(props: Props) {
           </div>
           <div className="prospect-stats">
             <div>
-              <strong>{rating(p)}</strong>
-              <small>OVR range</small>
-            </div>
-            <div>
-              <strong>{p.scoutingConfidence}%</strong>
-              <small>Confidence</small>
-            </div>
-            <div>
               <strong>#{p.standing}</strong>
-              <small>Your school</small>
+              <small>{leadText(p)}</small>
+            </div>
+            <div>
+              <strong>{p.commitmentStatus}</strong>
+              <small>{owner(p, b) ?? "Interest"}</small>
+            </div>
+            <div>
+              <strong>
+                {signed(p)
+                  ? "Final"
+                  : props.deadline <= b.week
+                    ? "Closed"
+                    : "W" + props.deadline}
+              </strong>
+              <small>Signing</small>
             </div>
           </div>
-          {coverage && (
-            <p>
-              {coverage.currentCount} {p.position} on roster ·{" "}
-              {coverage.seniorCount}{" "}
-              {coverage.seniorCount === 1 ? "senior" : "seniors"}
-            </p>
+          {props.query.desk === "recap" && !!p.change?.week && (
+            <p>{recap(p, b)}</p>
           )}
           <div className="prospect-receipt">{feedback}</div>
-          <small>
-            Week {b.week} · {b.attentionRemaining} pts left ·{" "}
-            {b.visitsRemaining} visits left
-          </small>
-          {!!p.change?.week && <small>{recap(p, b)}</small>}
           {!budgetReady && budget}
-          {props.children}
+          <PhoneDecisions
+            p={p}
+            b={b}
+            deadline={props.deadline}
+            busy={busy}
+            act={props.act}
+            edit={setEditor}
+            openSpots={props.openSpots}
+          />
+          <div className="rc-details">
+            <h3>Scouting report</h3>
+            <div className="rc-line">
+              <span>{rating(p)} OVR</span>
+              <span>{p.scoutingConfidence}% confidence</span>
+            </div>
+            {coverage && (
+              <small>
+                {coverage.currentCount} {p.position} on roster ·{" "}
+                {coverage.seniorCount}{" "}
+                {coverage.seniorCount === 1 ? "senior" : "seniors"}
+              </small>
+            )}
+            <RecruitingReport
+              b={b}
+              p={p}
+              busy={busy}
+              act={props.act}
+              closed={signed(p) || props.deadline <= b.week}
+              phone
+            />
+          </div>
         </article>
       ) : (
         <>
-          <div className="list-between">
-            <strong>Week {b.week}</strong>
-            <span>
-              {b.attentionRemaining} pts · {b.visitsRemaining} visits left
-            </span>
+          <div className="phone-week">
+            <div>
+              <strong>Week {b.week}</strong>
+              <small>{props.openSpots ?? "—"} openings</small>
+            </div>
+            <div>
+              <strong>{b.attentionRemaining}</strong>
+              <small>Points left</small>
+            </div>
+            <div>
+              <strong>{b.visitsRemaining}</strong>
+              <small>Visits left</small>
+            </div>
           </div>
-          <small>
-            {props.openSpots ?? "—"} openings
-            {needs.length ? " · Needs " + needs.join(", ") : ""}
-          </small>
+          {needs.length > 0 && <small>Needs · {needs.join("  ·  ")}</small>}
           {budgetReady ? (
             <small>
-              {b.seasonYear + 1} NIL · {money(b.availableCents ?? 0)} available
-              · {money(b.reservedCents ?? 0)} reserved
+              {b.seasonYear + 1} NIL · {money(b.availableCents ?? 0)} left ·{" "}
+              {money(b.reservedCents ?? 0)} reserved
             </small>
           ) : (
             budget
           )}
-          {budgetReady &&
-            (props.canAdvance ? (
-              <button type="button" disabled={busy} onClick={props.advance}>
-                Advance recruiting week
-              </button>
-            ) : (
-              <small>Advance the season calendar to resolve recruiting.</small>
-            ))}
+          {budgetReady && props.canAdvance && (
+            <button type="button" disabled={busy} onClick={props.advance}>
+              Advance recruiting week ›
+            </button>
+          )}
+          {budgetReady && !props.canAdvance && desk === "recap" && (
+            <small>Advance the calendar to resolve the next week.</small>
+          )}
           {feedback}
           <nav className="list-tabs" aria-label="Recruiting lists">
             {(Object.keys(tabs) as Array<keyof typeof tabs>).map((key) => (
@@ -298,8 +359,12 @@ export function PhoneRecruiting(props: Props) {
             </select>
           </div>
           <small className="board-count">
-            {total} {total === 1 ? "prospect" : "prospects"} · You = school rank
-            · Pts = spent
+            {total} {total === 1 ? "prospect" : "prospects"} ·{" "}
+            {desk === "targets"
+              ? "Tap a player to plan your next move"
+              : desk === "board"
+                ? "Tap a player to scout and recruit"
+                : "You = school rank · Pts = spent"}
           </small>
           {props.offset > 0 && (
             <button disabled={busy} onClick={() => filter(q)}>
