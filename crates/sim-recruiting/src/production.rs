@@ -1,12 +1,13 @@
 use std::collections::BTreeMap;
 
-use rand::{Rng, SeedableRng};
+use rand::{Rng, SeedableRng, seq::SliceRandom};
 use rand_chacha::ChaCha8Rng;
 use sim_models::{
     BasketballSnapshot, ClassYear, PlayerId, ProgramId, SeasonSnapshot, WorldSnapshot,
 };
 
 use crate::RECRUITING_SCHEMA_VERSION;
+use crate::class::{CLASS_VERSION, projection, ranked_class};
 use crate::engine::{ActionResult, RecruitingAction, RecruitingError};
 use crate::models::{
     BoardEntry, BoardPriority, ChallengeTrigger, CommitmentLevel, CommitmentState,
@@ -87,7 +88,10 @@ impl RecruitingState {
         // Use only full weeks before the tournament boundary. A cycle
         // opened too late has zero weeks and starts closed for that pool.
         let full_weeks = 287u16.saturating_sub(context.anchor_day) / 7;
-        if self.simulation_version != SEASON_RECRUITING {
+        if !matches!(
+            self.simulation_version.as_str(),
+            SEASON_RECRUITING | CLASS_VERSION
+        ) {
             return if self
                 .legacy_resume_week()
                 .is_some_and(|week| week >= default)
@@ -128,12 +132,15 @@ pub struct ProductionWeekOutcome {
     pub decisions: ProductionDecisionSummary,
 }
 
-const FIRST_NAMES: [&str; 24] = [
+const FIRST_NAMES: &[&str] = &[
     "Andre", "Caleb", "Darius", "Eli", "Isaiah", "Jalen", "Jordan", "Kameron", "Malik", "Micah",
     "Nolan", "Omari", "Quentin", "Rashad", "Samir", "Terrence", "Trey", "Tyrese", "Xavier",
-    "Zaire", "Mateo", "Luka", "Noah", "Emil",
+    "Zaire", "Mateo", "Luka", "Noah", "Emil", "Kai", "Cameron", "Elijah", "Hassan", "Calvin",
+    "Bennett", "Gabe", "Jamal", "Devon", "Theo", "Dylan", "Keon", "Kendall", "Marcus", "Devin",
+    "Ezra", "Jackson", "Amir", "Isaac", "Miles", "Quinn", "Dante", "Aaron", "Zach", "Adrian",
+    "Nico", "Evan", "Jay",
 ];
-const LAST_NAMES: [&str; 24] = [
+const LAST_NAMES: &[&str] = &[
     "Banks",
     "Bennett",
     "Cole",
@@ -158,6 +165,35 @@ const LAST_NAMES: [&str; 24] = [
     "Warren",
     "Young",
     "Zhou",
+    "Thomas",
+    "Holiday",
+    "King",
+    "Rodriguez",
+    "Davis",
+    "Reese",
+    "Hamilton",
+    "Okafor",
+    "Garcia",
+    "Robinson",
+    "Foster",
+    "Allen",
+    "Bryant",
+    "Booker",
+    "Clark",
+    "Cross",
+    "Dorsey",
+    "Ellington",
+    "Brooks",
+    "Parker",
+    "Jackson",
+    "Diaz",
+    "Hill",
+    "Mitchell",
+    "Perry",
+    "Wallace",
+    "Anderson",
+    "Moore",
+    "Williams",
 ];
 const POSITIONS: [&str; 5] = ["PG", "SG", "SF", "PF", "C"];
 const REGIONS: [&str; 12] = [
@@ -252,25 +288,65 @@ pub fn initialize_production_recruiting_with_basketball(
         user_program_id,
         projected_vacancies,
     )?;
-    state.simulation_version = SEASON_RECRUITING.to_owned();
-    state
-        .production_context
-        .as_mut()
-        .expect("new production cycle")
-        .offseason_end_day = world
-        .ruleset
-        .scheduling
-        .phase_starts
-        .get(1)
-        .map(|phase| phase.start_day.saturating_sub(1));
     crate::fit::apply_program_fit(&mut state, world, season, basketball)?;
     let targets = state.prospects.keys().cloned().collect::<Vec<_>>();
     for id in targets {
         let ranking = ranked_schools(&state, &id)?;
         record_standing(&mut state, &id, user_program_id.as_str(), &ranking)?;
     }
+    seed_targets(&mut state, user_program_id.as_str());
     state.validate()?;
     Ok(state)
+}
+
+// Keep a few reaches, then offer an attainable and a lower-cost alternative
+// at every position. The coach can edit the entire list.
+fn seed_targets(state: &mut RecruitingState, user: &str) {
+    let deadlines = RecruitingPool::ALL
+        .map(|p| (p, state.signing_week(p)))
+        .into_iter()
+        .collect::<BTreeMap<_, _>>();
+    let board = state.boards.get_mut(user).expect("initialized user board");
+    for entry in board.entries.values_mut() {
+        let prospect = &state.prospects[&entry.prospect_id].prospect;
+        entry.active =
+            prospect.public_composite.national_rank <= 3 && state.week < deadlines[&prospect.pool];
+        if entry.active {
+            entry.priority = BoardPriority::Watch;
+        }
+    }
+    for pos in POSITIONS {
+        for (budget, priority) in [
+            (100_000_000, BoardPriority::Priority),
+            (25_000_000, BoardPriority::Backup),
+        ] {
+            let best = state
+                .prospects
+                .values()
+                .filter(|r| {
+                    r.prospect.position == pos
+                        && !board.entries[&r.prospect.id].active
+                        && r.prospect.market_cents() <= budget
+                        && state.week < deadlines[&r.prospect.pool]
+                })
+                .min_by_key(|r| {
+                    let standing = r.courtships[user]
+                        .last_week
+                        .as_ref()
+                        .expect("initial standing")
+                        .standing;
+                    (
+                        standing.saturating_sub(3),
+                        r.prospect.public_composite.national_rank,
+                    )
+                });
+            if let Some(r) = best {
+                let entry = board.entries.get_mut(&r.prospect.id).expect("class member");
+                entry.active = true;
+                entry.priority = priority;
+            }
+        }
+    }
 }
 
 fn initialize_production_recruiting_with_vacancies(
@@ -292,7 +368,13 @@ fn initialize_production_recruiting_with_vacancies(
     }
 
     let seed = production_seed(world, season, user_program_id);
-    let mut rng = ChaCha8Rng::seed_from_u64(seed);
+    // The same prospect ID should describe the same player regardless of
+    // which school the coach controls.
+    let class_seed =
+        blake3::hash(format!("class/{}/{}", world.save_seed, season.season_id).as_bytes());
+    let mut rng = ChaCha8Rng::from_seed(*class_seed.as_bytes());
+    let mut names = (0..FIRST_NAMES.len() * LAST_NAMES.len()).collect::<Vec<_>>();
+    names.shuffle(&mut rng);
     let program_ids = recruiting_programs(world, user_program_id);
     if program_ids.len() <= AI_COURTSHIP_COUNT {
         return Err(RecruitingError::InvalidModel(
@@ -316,17 +398,18 @@ fn initialize_production_recruiting_with_vacancies(
         .saturating_add(program_ids.len())
         .max(PRODUCTION_PROSPECT_COUNT);
 
-    let mut state = RecruitingState::new(
-        "recruiting-production-v1",
-        season.season_id.to_string(),
-        seed,
-    );
+    let mut state = RecruitingState::new(CLASS_VERSION, season.season_id.to_string(), seed);
     state.production_context = Some(RecruitingCycleContext {
         season_id: season.season_id.clone(),
         season_year: season.season_year,
         user_program_id: user_program_id.clone(),
         anchor_day: season.current_day,
-        offseason_end_day: None,
+        offseason_end_day: world
+            .ruleset
+            .scheduling
+            .phase_starts
+            .get(1)
+            .map(|phase| phase.start_day.saturating_sub(1)),
         legacy_resume_week: None,
         offenses: BTreeMap::new(),
         projected_vacancies: projected_vacancies.clone(),
@@ -349,16 +432,28 @@ fn initialize_production_recruiting_with_vacancies(
         );
     }
 
-    for index in 0..prospect_count {
-        let pool = RecruitingPool::ALL[index % RecruitingPool::ALL.len()];
+    let mut position_ranks = [0_u16; POSITIONS.len()];
+    let mut region_ranks = [0_u16; REGIONS.len()];
+    for (index, (pool, public_grade)) in ranked_class(prospect_count, &mut rng)
+        .into_iter()
+        .enumerate()
+    {
         let player_id = prospect_id(world, season, index)?;
-        let position = POSITIONS[index % POSITIONS.len()];
-        let grade_drop = if prospect_count <= 1 {
-            0
-        } else {
-            u16::try_from(index.saturating_mul(520) / (prospect_count - 1)).unwrap_or(520)
+        let pos = rng.random_range(0..POSITIONS.len());
+        let position = POSITIONS[pos];
+        let region = match pool {
+            RecruitingPool::International => rng.random_range(10..REGIONS.len()),
+            _ => rng.random_range(0..10),
         };
-        let public_grade = 970_u16.saturating_sub(grade_drop).max(450);
+        position_ranks[pos] += 1;
+        region_ranks[region] += 1;
+        let styles = match position {
+            "PG" => &ARCHETYPES[0..4],
+            "SG" => &ARCHETYPES[1..5],
+            "SF" => &ARCHETYPES[3..7],
+            "PF" => &ARCHETYPES[5..10],
+            _ => &ARCHETYPES[7..10],
+        };
         let stars = match public_grade {
             900.. => 5,
             820.. => 4,
@@ -369,18 +464,12 @@ fn initialize_production_recruiting_with_vacancies(
         let profile = pool.profile();
         let truth = talent_profile(public_grade, pool, &mut rng);
         let identity = RecruitingProspectIdentity {
-            first_name: FIRST_NAMES
-                [(index + rng.random_range(0..FIRST_NAMES.len())) % FIRST_NAMES.len()]
-            .to_owned(),
-            last_name: LAST_NAMES
-                [(index * 7 + rng.random_range(0..LAST_NAMES.len())) % LAST_NAMES.len()]
-            .to_owned(),
+            first_name: FIRST_NAMES[names[index % names.len()] % FIRST_NAMES.len()].to_owned(),
+            last_name: LAST_NAMES[names[index % names.len()] / FIRST_NAMES.len()].to_owned(),
             height_inches: height_for(position, &mut rng),
             weight_pounds: weight_for(position, &mut rng),
             class_label: class_label(pool, season.season_year),
-            archetype: ARCHETYPES
-                [(index * 3 + rng.random_range(0..ARCHETYPES.len())) % ARCHETYPES.len()]
-            .to_owned(),
+            archetype: styles[rng.random_range(0..styles.len())].to_owned(),
         };
         let prospect = Prospect {
             schema_version: RECRUITING_SCHEMA_VERSION,
@@ -389,15 +478,13 @@ fn initialize_production_recruiting_with_vacancies(
             identity: Some(identity),
             pool,
             position: position.to_owned(),
-            origin_region: REGIONS
-                [(index * 5 + rng.random_range(0..REGIONS.len())) % REGIONS.len()]
-            .to_owned(),
+            origin_region: REGIONS[region].to_owned(),
             truth,
             public_composite: CompositeRanking {
                 schema_version: RECRUITING_SCHEMA_VERSION,
                 national_rank: u16::try_from(index + 1).unwrap_or(u16::MAX),
-                position_rank: u16::try_from(index / POSITIONS.len() + 1).unwrap_or(u16::MAX),
-                geographic_rank: u16::try_from(index / REGIONS.len() + 1).unwrap_or(u16::MAX),
+                position_rank: position_ranks[pos],
+                geographic_rank: region_ranks[region],
                 stars,
                 public_grade,
                 confidence: profile.initial_information_quality,
@@ -891,14 +978,27 @@ fn prospect_programs(programs: &[ProgramId], index: usize) -> Vec<ProgramId> {
 }
 
 fn talent_profile(public_grade: u16, pool: RecruitingPool, rng: &mut ChaCha8Rng) -> TalentProfile {
-    let readiness_boost = i32::from(pool.profile().immediate_readiness_emphasis) - 55;
+    // Two independent draws keep most players near the projection, while
+    // allowing late bloomers and early contributors in the same tier.
+    let scatter = match pool {
+        RecruitingPool::HighSchool | RecruitingPool::International => 86,
+        RecruitingPool::TransferPortal => 45,
+        RecruitingPool::JuniorCollege => 65,
+    };
+    let projected = projection(public_grade, pool);
+    let current = jitter_signed(
+        projected,
+        rng.random_range(-scatter..=scatter),
+        scatter,
+        rng,
+    );
     TalentProfile {
-        current_ability: jitter(public_grade, 55, rng),
-        potential: jitter(public_grade.saturating_add(45).min(1_000), 70, rng),
+        current_ability: current,
+        potential: jitter(public_grade, 70, rng).max(current),
         physical_profile: jitter(public_grade, 65, rng),
         production: jitter(public_grade, 80, rng),
         competition: jitter(public_grade.saturating_sub(35), 85, rng),
-        immediate_readiness: jitter_signed(public_grade, readiness_boost, 55, rng),
+        immediate_readiness: jitter(current, 55, rng),
     }
 }
 
@@ -994,5 +1094,36 @@ fn class_label(pool: RecruitingPool, season_year: u16) -> String {
         RecruitingPool::TransferPortal => "Transfer — upperclass".to_owned(),
         RecruitingPool::JuniorCollege => "JUCO sophomore".to_owned(),
         RecruitingPool::International => format!("International {}", season_year + 1),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn upside_and_readiness_overlap_without_erasing_the_rank_signal() {
+        let mut rng = ChaCha8Rng::seed_from_u64(89);
+        let mut sample = |grade, pool| {
+            (0..500)
+                .map(|_| {
+                    let profile = talent_profile(grade, pool, &mut rng);
+                    assert!(profile.potential >= profile.current_ability);
+                    crate::roster_grade(profile.current_ability) / 10
+                })
+                .collect::<Vec<_>>()
+        };
+        let high = sample(935, RecruitingPool::HighSchool);
+        let middle = sample(860, RecruitingPool::HighSchool);
+        let depth = sample(780, RecruitingPool::HighSchool);
+        let veteran = sample(860, RecruitingPool::TransferPortal);
+        let average = |values: &[u16]| {
+            values.iter().copied().map(u32::from).sum::<u32>() / values.len() as u32
+        };
+        assert!(average(&high) > average(&middle) && average(&middle) > average(&depth));
+        assert!(average(&veteran) > average(&middle));
+        assert!(high.iter().any(|&g| g < 75));
+        assert!(depth.iter().any(|&g| g >= 72));
+        assert!(depth.iter().any(|&g| g < 55));
     }
 }

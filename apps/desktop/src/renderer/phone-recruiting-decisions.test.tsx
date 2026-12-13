@@ -9,6 +9,7 @@ import {
   adjustNil,
   nextDecision
 } from "./phone-recruiting-decisions.js";
+import { PhoneRecruiting } from "./phone-recruiting.js";
 import { nilImpact, offerConflict } from "./recruiting-dossier.js";
 const b = {
   week: 25,
@@ -39,6 +40,79 @@ const p = {
 } as unknown as RecruitingProspectView;
 
 describe("touch recruiting", () => {
+  it("compares the public ranking, roster estimate and NIL price before adding a target", () => {
+    const r: RecruitingProspectView = {
+      ...p,
+      playerId: "new-player",
+      onBoard: false,
+      standing: 2,
+      nationalRank: 84,
+      positionRank: 14,
+      heightInches: 77,
+      stars: 4,
+      overallEstimate: 710,
+      publicGrade: 865,
+      originRegion: "great-lakes",
+      pool: "high-school",
+      topSchools: [],
+      signingWeek: 42
+    };
+    const props = {
+      board: { ...b, totalProspectCount: 2100, matchingCount: 18 },
+      query: {
+        desk: "board",
+        race: "recommended",
+        pool: "high-school",
+        sort: "market",
+        minStars: 4
+      },
+      search: "",
+      deadline: 0,
+      act: () => {},
+      setSearch: () => {},
+      filter: () => {},
+      more: () => {},
+      offset: 0,
+      canAdvance: false,
+      selected: undefined,
+      select: () => {},
+      addTarget: () => {},
+      openSpots: 2,
+      busy: false,
+      error: false,
+      message: "",
+      budgetReady: true,
+      coverage: undefined,
+      initialize: () => {},
+      reload: () => {},
+      advance: () => {}
+    } as const;
+    const render = (player: RecruitingProspectView) =>
+      renderToStaticMarkup(
+        <PhoneRecruiting {...props} needs={["SG ×1"]} prospects={[player]} />
+      );
+    const markup = render(r);
+    for (const text of [
+      "#84",
+      "SG #14",
+      "4 stars, public grade 86.5",
+      "Estimated overall 71",
+      "$3,000,000",
+      "Movement Shooter",
+      "Great Lakes",
+      "18 prospects",
+      "top three",
+      "Add Darius Price to targets"
+    ])
+      expect(markup).toContain(text);
+    for (const player of [
+      { ...r, onBoard: true },
+      { ...r, signingWeek: b.week },
+      { ...r, commitmentStatus: "Signed" as const }
+    ]) {
+      expect(render(player)).not.toContain("Add Darius Price to targets");
+    }
+  });
   it("prioritizes a due visit, a signing deadline and scouting before a discretionary pitch", () => {
     expect(nextDecision(p, b, 41, true)).toBe("scout");
     expect(nextDecision(p, b, 26, true)).toBe("offer");

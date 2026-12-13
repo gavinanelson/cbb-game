@@ -9,7 +9,7 @@ import {
   rosterGroup
 } from "./phone-roster.js";
 import { recruitingTerms } from "./recruiting-dossier.js";
-import { phoneSort } from "./phone-recruiting.js";
+import { recruitingSort } from "./recruiting-filters.js";
 import { exchangeRotation, type Plan } from "./rotation-plan.js";
 import type { PlayerSeasonStatisticsRow } from "./player-season-statistics-view.js";
 
@@ -123,18 +123,21 @@ describe("Phone team management", () => {
       desk: "targets",
       pool: "transfer-portal",
       search: "Wing 109",
+      minStars: 3,
+      affordable: "market",
+      race: "recommended",
       position: "SG"
     } as const;
-    const first = phoneSort(query, "School");
+    const first = recruitingSort(query, "standing");
     expect(first).toEqual({ ...query, sort: "standing", reverse: false });
-    const reversed = phoneSort(first, "School");
+    const reversed = recruitingSort(first, "standing");
     expect(reversed).toEqual({ ...query, sort: "standing", reverse: true });
-    expect(phoneSort(reversed, "Pts")).toEqual({
+    expect(recruitingSort(reversed, "points")).toEqual({
       ...query,
       sort: "points",
       reverse: false
     });
-    expect(phoneSort(reversed, "Rank").sort).toBe("rank");
-    expect(phoneSort(reversed, "OVR").sort).toBe("overall");
+    expect(recruitingSort(reversed, "rank").sort).toBe("rank");
+    expect(recruitingSort(reversed, "overall").sort).toBe("overall");
   });
 });

@@ -362,6 +362,28 @@ dates and game links usable. Neither action changes dynasty data.
   economy revision and command receipts.
 - **Location:** standalone Recruiting workspace / Board.
 
+#### Class discovery and opening targets
+
+- The position buttons, pool, minimum stars, maximum ask, affordability,
+  status, sort and reverse controls apply to the whole class before paging.
+  Search accepts a name, region, archetype or exact rank with a leading #.
+  Clear filters returns to the current list. Phone tabs retain their
+  selections while switching between lists.
+- Recommended selects open races where the school ranks in the top three
+  and, when initialized, the budget covers the minimum. The four highest ranks at each
+  position in each ask range (up to $250K, over $250K through $1M, above
+  $1M) make the list after the other filters. We lead requires
+  first place. Open, off board excludes active targets. The + Target
+  action uses the same saved mutation as the dossier.
+- New boards seed one priority target up to $1M and one backup up to
+  $250k per position when available, preferring top-three standing.
+  The first three national prospects are on Watch while their pools are
+  open. These are editable suggestions. The game makes no offer for you.
+- The national and position ranks include every pool. The stars and
+  decimal grade show public evaluation. Estimated OVR reflects present
+  ability on the roster scale, using only a public projection until
+  scouted. See [class calibration](recruiting-calibration.md).
+
 #### Annual market values
 
 The 2026–27 model prices a year of guaranteed recruiting compensation.
