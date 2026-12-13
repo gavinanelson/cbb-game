@@ -20,6 +20,24 @@ stable scope and acceptance criteria. Only the root orchestrator updates task
 states after reviewing evidence. At session start, any existing `IN_PROGRESS`
 or `INTERRUPTED` task must be audited and resumed before unrelated work begins.
 
+### Phone rotation minute bars
+
+SYS-ROT and PAGE-003A phone editing subset IN_PROGRESS on
+t3/mobile-rotation-minute-sliders from 2f6c545. Root owns the row gesture,
+visual feedback and preflight. Existing parent gates stay open.
+
+- Independent source review on aa54bf8 against 2f6c545, no edits, tests,
+  runtime sessions, ports or evidence runs. The new fill reduced contrast
+  under David Meriwether’s 52 OVR in rotation-management-workspace.css.
+  Moved metadata below the fill in fe1a312. Lowest rating contrast is
+  5.46:1 on neutral ink. See output/slide/contrast.txt.
+- Android 15 ARM64 preflight, isolated Alabama A&M Day 0. On an earlier
+  build (e230cb0d), dragging Sami Pissis from 40 to 35 assigned Bilal
+  Abdur-Rahman 5. Undo restored 40 and 0. Vertical scroll and tap worked.
+  Updated signed APK built on fe1a312, SHA-256
+  1d4f5008cd4cf138eb014c55dfd5ebacfc2f9e8bef5ca111d730cc61634f33ed.
+  All 43 focused cases, typechecks, formatting and lint (warnings) passed.
+
 ### Home poll updates
 
 PAGE-001 weekly updates subset IN_REVIEW. Home owner, 0a16ae9 on
