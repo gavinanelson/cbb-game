@@ -138,6 +138,7 @@ its named route. The current route carries a check and an accessible current
 state. On desktop, Player, OVR and Minutes sort the roster and reverse on
 repeat. Show lineup restores the saved groups without clearing the filter.
 
+### Desktop navigation
 
 Only seven workspaces remain persistently visible. The current leaf `RouteId`s
 can stay temporarily for migration and tests, but they must be grouped by the

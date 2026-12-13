@@ -29,13 +29,15 @@ language on phone and desktop.
   sort from column headings and restore lineup order. Keep shooting splits,
   free throws, plus/minus, shot charts and profiles within reach. A sparse
   first view still needs to answer real basketball questions.
-- **Make editing physical.** Give the whole row enough room to tap and use
-  a generous drag target for minutes. Show the 200-minute balance as it
-  changes. Let a coach adjust an Auto-set draft or a market-based NIL offer
-  without repeatedly typing numbers. Show the consequence before committing.
+- **Edit in place.** Hold anywhere across a player's name and drag to set
+  minutes. Keep the name, role and value visible in their original positions.
+  A thick rounded progress bar with minute ticks shows the amount. Show the
+  200-minute balance as it changes. Let a coach adjust an Auto-set draft or
+  a market-based NIL offer without repeatedly typing numbers.
 - **Keep a selector anchored.** Tap to open choices, or hold and slide
   vertically through them. Keep the selected value where the finger first
-  landed while the choices move past it. Keep a keyboard path on desktop.
+  landed. Move a closely spaced column of text past it, without a panel or
+  boxes around the choices. Keep a keyboard path on desktop.
 - **Adapt the layout to the space.** Use a single vertical scroll on a phone,
   with a reachable menu and a way back from detail. Use the extra width on
   desktop for additional columns, a persistent navigation rail and adjacent
