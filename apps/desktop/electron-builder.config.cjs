@@ -67,7 +67,8 @@ const configuration = {
   },
   win: {
     icon: "assets/brand/platform/windows/icon.ico",
-    signAndEditExecutable: false,
+    // Embed the application icon while keeping the package unsigned.
+    signExecutable: false,
     target: [
       {
         arch: ["x64"],

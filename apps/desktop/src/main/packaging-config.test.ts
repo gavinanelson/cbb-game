@@ -33,6 +33,7 @@ interface PackagingConfiguration {
   win?: {
     icon?: string;
     signAndEditExecutable?: boolean;
+    signExecutable?: boolean;
     target?: TargetConfiguration[];
   };
 }
@@ -83,6 +84,7 @@ describe("production package configuration", () => {
     expect(configuration.win?.icon).toBe(
       "assets/brand/platform/windows/icon.ico"
     );
+    expect(configuration.win?.signAndEditExecutable).not.toBe(false);
   });
 
   it("fails closed to unsigned artifacts until a separate credentialed release lane exists", () => {
@@ -92,7 +94,7 @@ describe("production package configuration", () => {
       identity: null,
       notarize: false
     });
-    expect(configuration.win?.signAndEditExecutable).toBe(false);
+    expect(configuration.win?.signExecutable).toBe(false);
   });
 
   it("locks packaged Electron to the embedded ASAR without unsupported V8 or Node controls", () => {
