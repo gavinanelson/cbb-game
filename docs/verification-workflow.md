@@ -45,9 +45,10 @@ a failure below it, and a lower layer cannot substitute for a higher one.
 1. **Static and unit (`A`)** — types, lint, pure logic, component behavior.
 2. **Boundary integration (`A`, `P`)** — real contracts, native command,
    persistence, and exact before/after witnesses.
-3. **Real application flow (`R`, `C`)** — visible controls in Electron with the
-   real bridge and saved dynasty. Dev/browser is fast feedback; the packaged
-   Electron artifact is authoritative for acceptance.
+3. **Real application flow (`R`, `C`)** — start with touch controls in a mobile
+   build against a real saved dynasty. Record the device or emulator, build,
+   and input method. Repeat on packaged Electron for desktop acceptance.
+   Keep platform results separate. Browser previews provide development feedback.
 4. **Relaunch (`P`)** — terminate the process, relaunch, and compare exact
    authoritative state. A React rerender or browser refresh is insufficient.
 5. **Visual craft (`V`, `M`)** — fresh full-page and open-state screenshots,
@@ -220,7 +221,9 @@ the controlled test fixture -> launch Recovery -> choose exact backup -> restore
 Visual automation detects mechanical failures; a reviewer decides whether the
 interface is coherent and attractive.
 
-For each route/state, capture 1280x720, the current T3 target-laptop viewport of
+Capture each route and state on phones first using the
+[phone checks](product-quality-standard.md#required-viewports-and-stress-data).
+For desktop, capture 1280x720, the current T3 target-laptop viewport of
 1280x800, 1440x900, 1680x1050, and 1920x1080. Review 100%, 125%, 150%, and 200%
 zoom plus loading, empty, error, disabled, busy, success, long-name, max-data,
 modal/drawer, keyboard focus, and reduced-motion states.

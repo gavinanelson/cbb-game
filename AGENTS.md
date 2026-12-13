@@ -1,5 +1,17 @@
 # CBB Dynasty project instructions
 
+## Mobile first
+
+Unless Gavin specifies a platform, assume game requests and feedback are
+about mobile. Plan, build, and verify the player's full flow on a phone with
+touch controls first. Adapt it to desktop afterward. Keep simulation rules
+and saves shared.
+
+Show phone results first in updates and UI PRs. Identify the runtime tested
+and any gaps. A narrow browser preview helps with layout, but only a mobile
+build can demonstrate mobile behavior. Keep the desktop checks below for the
+desktop pass.
+
 ## T3 and GitHub delivery
 
 Follow [the delivery workflow](docs/AGENT_GIT_WORKFLOW.md) for implementation
@@ -201,7 +213,7 @@ non-negotiable product decisions:
 - Surviving controls, work surfaces, drawers, and dialogs use the shared,
   visibly rounded radius scale.
 - Every primitive has consistent internal padding. Page gutters and content
-  lines must align at desktop and target-laptop widths.
+  lines must align on phones, laptops, and desktops.
 - Do not use colored left-edge accents, decorative gradients, card shadows,
   pill-shaped ratings, or a generic equal-card dashboard.
 - Statistics remain neutral. Ratings alone use the shared
@@ -209,7 +221,9 @@ non-negotiable product decisions:
 - The controlled program and its people use a full-row treatment plus text,
   without recoloring numeric statistics.
 
-Every page task requires full-page screenshots at 1280x720, the current T3
+Review phone screenshots and touch interactions first using the
+[responsive checks](docs/product-quality-standard.md#required-viewports-and-stress-data).
+The desktop pass requires full-page screenshots at 1280x720, the current T3
 target-laptop viewport of 1280x800, 1440x900, 1680x1050, and 1920x1080. Review
 100%, 125%, 150%, and 200% zoom plus relevant loading, empty, error, disabled,
 populated, max-data, long-name, modal/drawer, keyboard, and reduced-motion
