@@ -92,8 +92,7 @@
   min-width: 0;
 }
 
-.program-overview__health > header,
-.program-overview__routes > header {
+.program-overview__health > header {
   display: flex;
   align-items: end;
   justify-content: space-between;
@@ -105,8 +104,7 @@
 }
 
 .program-overview__health h2,
-.program-overview__priority h2,
-.program-overview__routes h2 {
+.program-overview__priority h2 {
   margin: 3px 0 0;
   color: var(--text-primary);
   font: 700 1.22rem/1 var(--font-display);
@@ -192,61 +190,6 @@
   margin-top: 2px;
 }
 
-.program-overview__routes {
-  min-width: 0;
-  background: var(--surface-main);
-  border: 1px solid var(--arena-border);
-}
-
-.program-overview__routes > div {
-  display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-}
-
-.program-overview__routes button {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 4px 8px;
-  min-width: 0;
-  min-height: 64px;
-  padding: 10px var(--space-3);
-  color: var(--text-secondary);
-  background: transparent;
-  border: 0;
-  text-align: left;
-}
-
-.program-overview__routes button + button {
-  border-left: 1px solid var(--arena-border);
-}
-
-.program-overview__routes button:hover,
-.program-overview__routes button:focus-visible {
-  color: var(--text-primary);
-  background: var(--surface-hover);
-}
-
-.program-overview__routes button strong {
-  min-width: 0;
-  overflow: hidden;
-  font-size: 0.78rem;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.program-overview__routes button small {
-  grid-column: 1 / -1;
-  overflow: hidden;
-  color: var(--text-tertiary);
-  font-size: 0.7rem;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.program-overview__routes button > span {
-  color: var(--interactive);
-}
-
 @media (max-width: 1120px) {
   .program-overview__hero,
   .program-overview__workbench {
@@ -257,19 +200,6 @@
   .program-overview__priority {
     border-top: 1px solid var(--arena-border);
     border-left: 0;
-  }
-
-  .program-overview__routes > div {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-
-  .program-overview__routes button:nth-child(4) {
-    border-top: 1px solid var(--arena-border);
-    border-left: 0;
-  }
-
-  .program-overview__routes button:nth-child(5) {
-    border-top: 1px solid var(--arena-border);
   }
 }
 
@@ -285,9 +215,8 @@
   }
 
   .program-overview__scoreboard,
-  .program-overview__ratings,
-  .program-overview__facts,
-  .program-overview__routes > div {
+.program-overview__ratings,
+.program-overview__facts {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
@@ -295,9 +224,7 @@
     border-right: 0;
   }
 
-  .program-overview__facts > div:nth-child(3),
-  .program-overview__routes button:nth-child(3),
-  .program-overview__routes button:nth-child(5) {
+  .program-overview__facts > div:nth-child(3) {
     border-top: 1px solid var(--arena-border);
     border-left: 0;
   }

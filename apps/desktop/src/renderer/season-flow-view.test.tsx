@@ -199,7 +199,8 @@ describe("connected season flow", () => {
       />
     );
 
-    expect(markup).toContain("Dynasty saved");
+    expect(markup).not.toContain("Save result");
+    expect(markup).toContain("Full season");
     expect(markup).toContain("Quartz Falls Comets");
     expect(markup).toContain("Northstar Mesa");
     expect(markup).toContain("W 81–69");

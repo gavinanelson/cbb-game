@@ -397,7 +397,6 @@ export function SeasonProgressionPanel({
   programs
 }: SeasonProgressionPanelProps): React.JSX.Element {
   const flow = deriveSeasonFlow(dashboard);
-  const latestResult = dashboard.recentGames[0];
   const gameReady = flow.state === "game-ready";
   const seasonArchived = dashboard.summary.phase === "seasonArchive";
   const offseasonReview = action.offseasonReview;
@@ -418,7 +417,9 @@ export function SeasonProgressionPanel({
             roleLabel="Head coach"
           />
         </div>
-        <span className="section-kicker">Play the season</span>
+        <span className="section-kicker">
+          {dashboard.program.displayName} · {dashboard.wins}–{dashboard.losses}
+        </span>
         <h2 id="season-flow-title">
           {reviewingOffseason
             ? `${offseasonReview.seasonYear} season review`
@@ -440,9 +441,7 @@ export function SeasonProgressionPanel({
       </div>
       {reviewingOffseason ? (
         <OffseasonReviewSeal programs={programs} review={offseasonReview} />
-      ) : (
-        <SeasonFlowSteps gameReady={gameReady} latestResult={latestResult} />
-      )}
+      ) : null}
       <div className="season-flow-panel__action">
         <button
           className="button button--primary season-flow-cta"
@@ -486,26 +485,31 @@ export function SeasonProgressionPanel({
                   : flow.actionHint}
           </span>
         </button>
-        <CommandStatus
-          className="season-flow-feedback"
-          label={
-            action.status === "busy"
-              ? "Season update"
-              : action.status === "error"
-                ? "Calendar did not advance"
-                : "Season status"
-          }
-          message={action.message}
-          state={
-            action.status === "busy"
-              ? "pending"
-              : action.status === "error"
-                ? "error"
-                : /advanced|saved|ready|stopped|refreshed/i.test(action.message)
-                  ? "saved"
-                  : "neutral"
-          }
-        />
+        {(action.status !== "idle" ||
+          action.seasonTransition !== undefined) && (
+          <CommandStatus
+            className="season-flow-feedback"
+            label={
+              action.status === "busy"
+                ? "Season update"
+                : action.status === "error"
+                  ? "Calendar did not advance"
+                  : "Season status"
+            }
+            message={action.message}
+            state={
+              action.status === "busy"
+                ? "pending"
+                : action.status === "error"
+                  ? "error"
+                  : /advanced|saved|ready|stopped|refreshed/i.test(
+                        action.message
+                      )
+                    ? "saved"
+                    : "neutral"
+            }
+          />
+        )}
       </div>
       {action.seasonTransition !== undefined && (
         <SeasonTransitionBanner transition={action.seasonTransition} />
@@ -675,36 +679,38 @@ export function SeasonGamesView({
 
   return (
     <div className={`season-games-view season-games-view--${variant}`}>
-      <section className="season-games-hero">
-        <ProgramMark
-          className="season-games-hero__mark"
-          decorative
-          displayName={programLocation}
-          programId={dashboard?.program.id}
-        />
-        <div>
-          <span className="section-kicker">
-            {isDemo
-              ? "Preview season"
-              : variant === "schedule"
-                ? `${dashboard.summary.seasonYear} season path`
-                : "Team results"}
-          </span>
-          <h2>{programName}</h2>
-          <p>
-            <strong>{record}</strong>
-            <span>{summary}</span>
-          </p>
-        </div>
-        <div className="season-games-hero__status">
-          <span className={isDemo ? "is-demo" : "is-connected"}>
-            {isDemo ? "Preview mode · not saved" : "Dynasty saved"}
-          </span>
-          {isDemo && (
-            <small className="sr-only">Preview games are not saved.</small>
-          )}
-        </div>
-      </section>
+      {(isDemo || variant !== "schedule") && (
+        <section className="season-games-hero">
+          <ProgramMark
+            className="season-games-hero__mark"
+            decorative
+            displayName={programLocation}
+            programId={dashboard?.program.id}
+          />
+          <div>
+            <span className="section-kicker">
+              {isDemo
+                ? "Preview season"
+                : variant === "schedule"
+                  ? `${dashboard.summary.seasonYear} season path`
+                  : "Team results"}
+            </span>
+            <h2>{programName}</h2>
+            <p>
+              <strong>{record}</strong>
+              <span>{summary}</span>
+            </p>
+          </div>
+          <div className="season-games-hero__status">
+            <span className={isDemo ? "is-demo" : "is-connected"}>
+              {isDemo ? "Preview mode · not saved" : "Dynasty saved"}
+            </span>
+            {isDemo && (
+              <small className="sr-only">Preview games are not saved.</small>
+            )}
+          </div>
+        </section>
+      )}
 
       {dashboard !== undefined && variant === "schedule" && (
         <SeasonProgressionPanel
@@ -817,7 +823,6 @@ export function SeasonGamesView({
         >
           <header>
             <div>
-              <span className="section-kicker">Team schedule</span>
               <h2 id="schedule-ledger-title">Full season</h2>
               <p>
                 Open any final for its box score or any opponent for the game
@@ -897,35 +902,37 @@ export function SeasonGamesView({
         </div>
       )}
 
-      <footer className="season-games-footer">
-        <div>
-          <strong>
-            {isDemo
-              ? "Open the desktop game to play this season."
-              : seasonArchived
-                ? `${dashboard.summary.seasonYear} is complete and ready to archive.`
-                : flow?.state === "game-ready"
-                  ? "Calendar stopped at the scheduled game."
-                  : "Ready for the next safe-event advance."}
-          </strong>
-          <span>
-            {isDemo
-              ? "The visible scores are preview examples and are never saved."
-              : action.message}
-          </span>
-        </div>
-        {isDemo ? (
-          <button
-            className="button button--primary"
-            disabled={onPreviewGameModes === undefined}
-            onClick={onPreviewGameModes}
-            type="button"
-          >
-            <NavigationIcon name="live-game" />
-            Preview game modes
-          </button>
-        ) : null}
-      </footer>
+      {(isDemo || variant !== "schedule") && (
+        <footer className="season-games-footer">
+          <div>
+            <strong>
+              {isDemo
+                ? "Open the desktop game to play this season."
+                : seasonArchived
+                  ? `${dashboard.summary.seasonYear} is complete and ready to archive.`
+                  : flow?.state === "game-ready"
+                    ? "Calendar stopped at the scheduled game."
+                    : "Ready for the next safe-event advance."}
+            </strong>
+            <span>
+              {isDemo
+                ? "The visible scores are preview examples and are never saved."
+                : action.message}
+            </span>
+          </div>
+          {isDemo ? (
+            <button
+              className="button button--primary"
+              disabled={onPreviewGameModes === undefined}
+              onClick={onPreviewGameModes}
+              type="button"
+            >
+              <NavigationIcon name="live-game" />
+              Preview game modes
+            </button>
+          ) : null}
+        </footer>
+      )}
       {variant === "scores" && action.seasonTransition !== undefined && (
         <SeasonTransitionBanner transition={action.seasonTransition} />
       )}

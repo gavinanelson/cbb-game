@@ -25,23 +25,6 @@ interface LeagueOverviewViewProps {
   programs?: ProgramView[] | undefined;
 }
 
-const destinations: ReadonlyArray<{
-  label: string;
-  note: string;
-  route: LeagueOverviewDestination;
-}> = [
-  { label: "Scores", note: "Finals", route: "scores" },
-  { label: "Standings", note: "Conference races", route: "standings" },
-  { label: "Rankings", note: "Four polls", route: "rankings" },
-  { label: "Statistics", note: "National leaders", route: "statistics" },
-  {
-    label: "Tournament",
-    note: "Field and résumés",
-    route: "national-tournament"
-  },
-  { label: "Programs", note: "League directory", route: "programs" }
-];
-
 function formatPhase(phase: string): string {
   return phase
     .replaceAll(/([a-z])([A-Z])/g, "$1 $2")
@@ -229,19 +212,6 @@ export function LeagueOverviewView({
           </div>
         </dl>
       </div>
-
-      <nav aria-label="League destinations" className="league-overview__routes">
-        {destinations.map((destination) => (
-          <button
-            key={destination.route}
-            onClick={() => onNavigate(destination.route)}
-            type="button"
-          >
-            <span>{destination.label}</span>
-            <small>{destination.note}</small>
-          </button>
-        ))}
-      </nav>
 
       <div className="league-overview__boards">
         <section

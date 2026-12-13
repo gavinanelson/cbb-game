@@ -1011,7 +1011,10 @@ export function RecruitingView({
           </div>
           <div className="recruiting-scorebar__action">
             <span>
-              Week {board.week} · {board.phase}
+              Week {board.week} ·{" "}
+              {board.phase
+                .replace(/([a-z])([A-Z])/g, "$1 $2")
+                .replace(/^./, (letter) => letter.toUpperCase())}
             </span>
             <button
               aria-describedby="recruiting-cycle-control-note"
@@ -1508,7 +1511,10 @@ export function RecruitingView({
                       <div className="recruiting-decision-dossier__heading">
                         <span className="section-kicker">Decision dossier</span>
                         <strong>
-                          Week {board.week} · {board.phase}
+                          Week {board.week} ·{" "}
+                          {board.phase
+                            .replace(/([a-z])([A-Z])/g, "$1 $2")
+                            .replace(/^./, (letter) => letter.toUpperCase())}
                         </strong>
                       </div>
                       <dl>

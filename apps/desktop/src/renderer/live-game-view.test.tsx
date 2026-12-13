@@ -456,6 +456,32 @@ describe("Live game player identity", () => {
     );
   });
 
+  it("keeps team identity and drops possession when a final is reopened", () => {
+    const finished = renderToStaticMarkup(
+      <LiveGameSkeletonView
+        runtime={{
+          ...completedRuntime,
+          session: {
+            ...activeRuntime.session!,
+            status: "complete",
+            possessionTeamId: "home-program"
+          }
+        }}
+      />
+    );
+    const reopened = renderToStaticMarkup(
+      <LiveGameSkeletonView
+        activeProgramId="away-program"
+        runtime={completedRuntime}
+      />
+    );
+    for (const markup of [finished, reopened]) {
+      expect(markup).toContain("Away · Your team");
+      expect(markup).not.toContain('data-possession="true"');
+      expect(markup).not.toContain(" has possession");
+    }
+  });
+
   it("never calls an unpersisted simulated final an official saved result", () => {
     const simulatedInstant = {
       ...activeRuntime,

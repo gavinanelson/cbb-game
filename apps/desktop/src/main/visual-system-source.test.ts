@@ -48,7 +48,22 @@ const routeWorkspaceStyles = readFileSync(
   new URL("../renderer/route-workspaces.css", import.meta.url),
   "utf8"
 );
+const seasonShell = readFileSync(
+  new URL("../renderer/season-shell.css", import.meta.url),
+  "utf8"
+);
+const today = readFileSync(
+  new URL("../renderer/today.css", import.meta.url),
+  "utf8"
+);
+const controls = readFileSync(
+  new URL("../renderer/interface-contract.css", import.meta.url),
+  "utf8"
+);
 const finalComponentStyles = {
+  "season-shell.css": seasonShell,
+  "today.css": today,
+  "interface-contract.css": controls,
   "arena-night.css": arenaNight,
   "recruiting.css": recruiting
 };
@@ -210,9 +225,9 @@ describe("Arena Night visual-system contract", () => {
   it("covers shared shell, data, route, state, and program-brand surfaces", () => {
     const requiredSelectors = [
       ".command-rail",
-      ".season-strip",
-      ".advance-button",
-      ".page-header",
+      ".season-bar",
+      ".season-advance",
+      ".workspace-heading",
       ".page-tabs",
       ".dashboard-panel",
       ".next-game-panel",
@@ -236,17 +251,22 @@ describe("Arena Night visual-system contract", () => {
     ];
 
     for (const selector of requiredSelectors) {
-      expect(arenaNight).toContain(selector);
+      expect([arenaNight, seasonShell, controls, today].join("\n")).toContain(
+        selector
+      );
     }
 
-    expect(arenaNight).toMatch(
-      /\.sidebar-link--active[\s\S]*?var\(--program-accent\)/
+    expect(cssImportIndex("season-shell.css")).toBeGreaterThan(
+      cssImportIndex("interface-contract.css")
     );
-    expect(arenaNight).toMatch(
-      /\.button--primary[\s\S]*?var\(--program-accent\)/
+    expect(seasonShell).toMatch(
+      /\.sidebar-link--active[^{]*\{[^}]*var\(--dynasty-game-plan-soft\)/
     );
-    expect(arenaNight).toMatch(
-      /\.data-table tr\.is-selected[\s\S]*?var\(--program-accent\)/
+    expect(controls).toMatch(
+      /\.button--primary[^{]*\{[^}]*var\(--dynasty-game-plan\)/
+    );
+    expect(controls).toMatch(
+      /tr\.is-user-affiliated[^{]*\{[^}]*var\(--dynasty-game-plan-soft\)/
     );
   });
 
@@ -319,18 +339,19 @@ describe("Arena Night visual-system contract", () => {
     expect(recruiting).toContain("@media (prefers-reduced-motion: reduce)");
   });
 
-  it("keeps the collapsed rail footer separate from the vertical nav scroller", () => {
-    expect(arenaNight).toMatch(
-      /\.ia-shell \.command-rail\s*\{[\s\S]*?height:\s*100vh;[\s\S]*?min-height:\s*0;/
+  it("keeps every destination scrollable in the compact rail", () => {
+    expect(seasonShell).toMatch(
+      /\.ia-shell \.command-rail\s*\{[^}]*min-height:\s*0;[^}]*overflow:\s*auto;/
     );
-    expect(arenaNight).toMatch(
-      /\.ia-shell \.command-rail nav\s*\{[\s\S]*?flex:\s*1 1 0;[\s\S]*?min-height:\s*0;[\s\S]*?overflow-x:\s*hidden;[\s\S]*?overflow-y:\s*auto;/
+    expect(seasonShell).toMatch(
+      /\.command-rail nav\s*\{[^}]*flex-direction:\s*column;/
     );
-    expect(arenaNight).toMatch(
-      /\.sidebar-settings\s*\{[\s\S]*?flex:\s*0 0 auto;[\s\S]*?width:\s*calc\(100% - \(var\(--space-2\) \* 2\)\);/
+    expect(seasonShell).toMatch(
+      /\.sidebar-link:last-child\s*\{[^}]*margin-top:\s*auto;/
     );
-    expect(arenaNight).toMatch(
-      /@media \(max-width: 1120px\)\s*\{[\s\S]*?\.ia-shell \.command-rail > \.sidebar-settings\s*\{[\s\S]*?margin:\s*var\(--space-1\);[\s\S]*?\.ia-shell \.rail-status\s*\{[\s\S]*?display:\s*flex;[\s\S]*?flex-basis:\s*32px;/
+    expect(seasonShell).toMatch(
+      /@media [^{]*max-height:\s*600px[\s\S]*?\.rail-status[^{]*\{[^}]*display:\s*none/
     );
+    expect(seasonShell).toMatch(/\.workboard\s*\{[^}]*overflow:\s*auto/);
   });
 });

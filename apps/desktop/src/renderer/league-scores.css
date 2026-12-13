@@ -325,6 +325,8 @@
 }
 
 .ia-shell .league-memory-scores .league-score-ledger > li {
+  display: block;
+  padding: 0;
   min-width: 0;
   background: var(--surface-main) !important;
   border: 0;
@@ -486,7 +488,7 @@
 }
 
 .ia-shell .league-score-ledger__recap {
-  color: var(--interactive);
+  color: var(--dynasty-info);
 }
 
 .ia-shell .league-score-ledger__game:hover .league-score-ledger__recap,
@@ -522,7 +524,7 @@
   min-height: 30px;
   margin-top: 5px;
   padding: 0 9px;
-  color: var(--interactive);
+  color: var(--dynasty-info);
   background: transparent;
   border: 1px solid var(--border-strong);
   border-radius: 3px;

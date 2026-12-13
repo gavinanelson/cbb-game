@@ -648,7 +648,7 @@
   width: 68px;
   height: 68px;
   place-items: center;
-  color: var(--interactive);
+  color: var(--dynasty-info);
   border: 1px solid var(--interactive);
   border-radius: 50%;
 }
@@ -814,7 +814,7 @@
 
 .resume-board__controlled {
   padding: 3px 7px;
-  color: var(--interactive);
+  color: var(--dynasty-info);
   border: 1px solid color-mix(in srgb, var(--interactive) 42%, transparent);
   border-radius: 3px;
   font-size: 0.7rem;
@@ -938,7 +938,7 @@
 }
 
 .season-receipt__games strong {
-  color: var(--interactive);
+  color: var(--dynasty-info);
   font: 700 2rem/1 var(--font-display);
 }
 
@@ -976,7 +976,7 @@
 
 .bracket-status {
   padding: 6px 9px;
-  color: var(--interactive);
+  color: var(--dynasty-info);
   border: 1px solid color-mix(in srgb, var(--interactive) 42%, transparent);
   border-radius: 3px;
   font: 700 0.7rem/1 var(--font-interface);
@@ -1135,7 +1135,7 @@
 }
 
 .bracket-team.is-winner .bracket-team__score {
-  color: var(--interactive);
+  color: var(--dynasty-info);
 }
 
 .bracket-team__pending {
@@ -1235,11 +1235,11 @@
 .history-game-recap svg {
   width: 14px;
   height: 14px;
-  color: var(--interactive);
+  color: var(--dynasty-info);
 }
 
 .history-game-recap > span:last-child {
-  color: var(--interactive);
+  color: var(--dynasty-info);
 }
 
 .history-game-recap:hover,
@@ -1255,7 +1255,7 @@
 }
 
 .archive-season__postseason strong {
-  color: var(--interactive);
+  color: var(--dynasty-info);
   font: 700 2rem/1 var(--font-display);
 }
 
@@ -1285,7 +1285,7 @@
   width: 36px;
   height: 36px;
   place-items: center;
-  color: var(--interactive);
+  color: var(--dynasty-info);
   background: var(--signal-orange-soft);
   border: 1px solid color-mix(in srgb, var(--interactive) 32%, transparent);
   border-radius: 50%;
@@ -1310,7 +1310,7 @@
 
 .archive-scope-note__tag {
   padding: 4px 8px;
-  color: var(--interactive);
+  color: var(--dynasty-info);
   border: 1px solid color-mix(in srgb, var(--interactive) 34%, transparent);
   border-radius: 999px;
   font: 700 0.7rem/1 var(--font-interface);
@@ -1447,7 +1447,7 @@
 }
 
 .archive-record-index__count strong {
-  color: var(--interactive);
+  color: var(--dynasty-info);
   font: 700 1.45rem/1 var(--font-display);
 }
 
@@ -1519,7 +1519,7 @@
 }
 
 .archive-honors .season-section-heading > span strong {
-  color: var(--interactive);
+  color: var(--dynasty-info);
   font: 700 1.45rem/1 var(--font-data);
 }
 
@@ -1579,7 +1579,7 @@
   height: 48px;
   align-content: center;
   justify-items: center;
-  color: var(--interactive);
+  color: var(--dynasty-info);
   background: var(--signal-orange-soft);
   border: 1px solid color-mix(in srgb, var(--interactive) 30%, transparent);
   border-radius: var(--radius-control);
@@ -1615,7 +1615,7 @@
 }
 
 .archive-honors__metric strong {
-  color: var(--interactive);
+  color: var(--dynasty-info);
   font: 700 1.16rem/1 var(--font-data);
 }
 

@@ -1,0 +1,233 @@
+.today,
+.today-main,
+.today-side,
+.today-preview {
+  display: grid;
+  gap: 24px;
+  align-items: start;
+  min-width: 0;
+}
+.today {
+  grid-template-columns: minmax(0, 1.45fr) minmax(360px, 1fr);
+  gap: 32px;
+}
+.today :is(section, div, button) {
+  min-width: 0;
+}
+.today header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.ia-shell .today h2 {
+  font-size: 16px;
+  letter-spacing: -0.015em;
+  margin: 0;
+  line-height: 1.45;
+}
+.today header > span,
+.fixture-pair div > span:last-child,
+.prep-row small,
+.week-list button > span {
+  font-size: 13px;
+  font-weight: 450;
+  color: var(--dynasty-chalk-muted);
+}
+.today header > button {
+  padding: 8px 0;
+  background: none;
+  border: none;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--dynasty-info);
+}
+.today header > button:hover {
+  text-decoration: underline;
+}
+.today .next-game-panel {
+  padding: 20px 24px 24px;
+  background: var(--dynasty-scouting-desk);
+  border-radius: var(--dynasty-radius-panel);
+}
+.next-game-panel header {
+  border-bottom: 1px solid var(--dynasty-rule-soft);
+  padding-bottom: 16px;
+}
+.fixture-pair {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+  padding: 24px 0;
+  text-align: center;
+}
+.fixture-pair > div {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+}
+.fixture-pair > div > strong {
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+  letter-spacing: -0.02em;
+}
+.fixture-pair > span {
+  font-size: 16px;
+  color: var(--dynasty-chalk-faint);
+  font-weight: 600;
+}
+.ia-shell .fixture-pair .team-mark {
+  width: 80px;
+  height: 80px;
+  margin-bottom: 8px;
+}
+.next-game-panel__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+}
+.today .next-game-panel__actions .button {
+  padding: 8px 16px;
+  min-height: 40px;
+}
+.ia-shell .today-main section > h2,
+.today-side header {
+  margin: 0 0 8px;
+}
+.today .prep-row,
+.today .week-list button {
+  display: grid;
+  align-items: center;
+  width: 100%;
+  max-width: none;
+  gap: 12px;
+  margin: 0;
+  text-align: left;
+  color: var(--dynasty-chalk);
+  background: transparent;
+  border: none;
+  border-top: 1px solid var(--dynasty-rule-soft);
+  border-radius: 0 !important;
+  text-transform: none;
+  letter-spacing: 0;
+  font-size: 14px;
+  line-height: 1.4;
+}
+.today .prep-row {
+  grid-template-columns: 24px 1fr auto;
+  padding: 12px 8px;
+}
+.prep-row svg,
+.prep-row > span:last-child {
+  color: var(--dynasty-info);
+}
+.prep-row > span:last-child {
+  font-size: 20px;
+}
+.prep-row small {
+  display: block;
+}
+.today .week-list button {
+  grid-template-columns: 60px 28px minmax(0, 1fr) auto;
+  padding: 12px 8px;
+}
+.today .week-list .team-mark {
+  width: 28px;
+  height: 28px;
+}
+.today .week-list button > span:last-child {
+  text-transform: capitalize;
+}
+.today .week-list button[aria-current] span:first-child {
+  color: var(--dynasty-info);
+  font-weight: 650;
+}
+.today .week-list strong {
+  overflow-wrap: anywhere;
+}
+.today .week-list button small {
+  display: block;
+  font-size: 11px;
+  color: var(--dynasty-info);
+  text-align: right;
+}
+.today :is(.week-list button, .prep-row):enabled:hover {
+  background: var(--dynasty-clipboard);
+  border-radius: var(--dynasty-radius-control) !important;
+}
+.ia-shell .today-standings table {
+  width: 100%;
+  text-align: right;
+  border-collapse: collapse;
+}
+.ia-shell .today-standings :is(td, th) {
+  color: var(--dynasty-chalk);
+  font-size: 13px;
+  padding: 8px;
+  line-height: 1.4;
+  text-align: right;
+  border-block: 1px solid var(--dynasty-rule-soft);
+  font-weight: 500;
+  background: transparent;
+  white-space: nowrap;
+}
+.ia-shell .today-standings thead th {
+  font-size: 11px;
+  color: var(--dynasty-chalk-faint);
+  text-transform: uppercase;
+}
+.ia-shell .today-standings th:first-child {
+  text-align: left;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.today-standings small {
+  display: inline-block;
+  margin-inline-start: 4px;
+  color: var(--dynasty-info);
+  font-size: 11px;
+}
+.today-standings .is-user-affiliated {
+  background: var(--dynasty-game-plan-soft);
+}
+@media (max-width: 1250px) {
+  .today {
+    gap: 24px;
+    grid-template-columns: minmax(0, 1.4fr) minmax(320px, 1fr);
+  }
+  .today .next-game-panel {
+    padding: 16px;
+  }
+  .fixture-pair > div > strong {
+    font-size: 16px;
+  }
+  .today .week-list button {
+    gap: 8px;
+  }
+  .today .next-game-panel__actions .button {
+    padding-inline: 12px;
+  }
+}
+@media (max-width: 1020px) {
+  .today {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .today-side {
+    grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr));
+  }
+}
+@media (max-width: 560px) {
+  .ia-shell .fixture-pair .team-mark {
+    width: 56px;
+    height: 56px;
+  }
+  .today .next-game-panel__actions .button {
+    width: 100%;
+    justify-content: center;
+  }
+}

@@ -193,7 +193,7 @@
 }
 
 .player-statistics__result-count strong {
-  color: var(--interactive);
+  color: var(--dynasty-info);
   font: 700 1.7rem/1 var(--font-display);
 }
 
@@ -372,7 +372,7 @@
 }
 
 .player-statistics__table thead button span {
-  color: var(--interactive);
+  color: var(--dynasty-info);
   font-size: 0.75rem;
 }
 
@@ -428,7 +428,7 @@
 }
 
 .player-statistics__player-button:hover .player-identity__copy > strong {
-  color: var(--interactive);
+  color: var(--dynasty-info);
   text-decoration: underline;
   text-underline-offset: 2px;
 }

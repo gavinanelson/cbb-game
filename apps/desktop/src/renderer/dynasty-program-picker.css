@@ -301,7 +301,7 @@
   width: 28px;
   height: 28px;
   place-items: center;
-  color: var(--interactive);
+  color: var(--dynasty-info);
   border: 1px solid color-mix(in srgb, var(--interactive) 52%, transparent);
   border-radius: 50%;
   font: 700 0.7rem/1 var(--font-data);
