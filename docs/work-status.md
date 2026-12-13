@@ -5981,3 +5981,33 @@ Separate work is bounded to the simulator and Rotation editor.
   filtered logcat. Local preflight captures in output/rotation/android.
   The efficiency table lost the split labels when scrolled. Pin its first
   column and repeat on the rebuilt package. This is not a release gate.
+- SYS-ROT / PAGE-003A mobile independent verification, IN_REVIEW.
+  No tracked reviewer edits. APK 0d607856 on 0947a1b, Android 15 ARM64
+  emulator 5684 offline. Fresh isolated Day 160 import via file picker.
+  Used mac-queue game with output/rotation/review-native/run.sh and phone.py
+  to edit targets and save Duo at High priority. Force-stop and cold start
+  restored both members, priority, Gavin 27, Kellan 25 and 200 total.
+  No failed step. See local review-native/restored.png, restored-group.png,
+  relaunch.log and applog.txt under output/rotation. Graphics and keyboard
+  warnings only. Reviewer did not run Instant or Results. Wrapper exited 0,
+  emulator closed. Recheck Results after the phone-only CSS change.
+- Same source, packaged macOS Electron app.asar edc44acc. Three separate
+  mac-queue game trial.cjs runs under output/rotation on isolated Day 160
+  copies. run-instant-SL59Qr and run-watch-AOL0JN ended 52–38.
+  run-live-coach-qE0JKt ended 55–31 with the exact requested sub on the
+  next possession. Each verified.json has the saved plan totals and game
+  result after restart. One final per game and 40:00 of combinations.
+  No reported console, page or request failures. All processes closed.
+  Typecheck and 462 renderer tests passed. Careers reader tests 3 passed,
+  1 release-only run ignored. No release certification claimed.
+- SYS-ROT / PAGE-003A follow-up on 7b84a94, IN_REVIEW. The global table
+  theme made sticky labels transparent on 0947a1b. Updated phone Results
+  only. Installed APK c4e3c53a over the existing isolated emulator dynasty.
+  Reopened the saved plan, group and Day 160 score, then swiped between
+  possessions and efficiency at 390 and 340 dp. Labels stayed opaque,
+  with three metrics visible at each end. See output/rotation/android/
+  minutes-{plan,groups,results,efficiency}.png, results340.png and
+  efficiency340.png. No matching logcat errors. Emulator 5678 closed.
+  Next run PR checks on the integrated head. Physical device, independent
+  review of the last table styling, and full packaged acceptance including
+  the reported P0 on a real user save remain open.
