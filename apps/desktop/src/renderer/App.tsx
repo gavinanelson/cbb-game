@@ -7483,7 +7483,7 @@ export function App({
             <CommandConfirmationDialog
               kicker="Weekly recruiting"
               subject="Recruiting reminder"
-              title="Advance with recruiting left?"
+              title="Finish recruiting first?"
               description={recruitingWarning}
               cancelLabel="Review recruiting"
               confirmLabel="Advance anyway"

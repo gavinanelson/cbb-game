@@ -6630,6 +6630,7 @@ statistics evidence. No P0 closure or certification claim.
   left open. Next reverify LOOP-002 on a physical phone and independently
   reproduce LOOP-003–005 and downstream season state on a frozen build.
   Game-start P0 remains open.
+
 ### Weekly recruiting reminders
 
 SYS-REC, REC-003, REC-004, PAGE-004. Home reminder also touches the

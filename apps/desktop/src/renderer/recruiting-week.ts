@@ -119,10 +119,12 @@ export function weekWarning(
   return [
     weeks > 1 && "This skips " + weeks + " recruiting weeks.",
     unspent &&
-      "You’ll lose " +
-        points +
-        " unused points. Scout or pitch a target before advancing.",
-    due && due + "."
+      points +
+        " unused points expire on " +
+        (plan.resetLabel ?? "day " + plan.resetDay) +
+        ".",
+    due && due + ".",
+    unspent && "Use points to scout or pitch a recruit."
   ]
     .filter(Boolean)
     .join(" ");
@@ -132,7 +134,7 @@ export function boardReminder(b: Week) {
   if (b.weekPlan?.open === false) return "Recruiting closed";
   const guidance =
     b.attentionRemaining >= 5
-      ? "Scout or pitch before points reset."
+      ? "Scout or pitch now"
       : b.attentionRemaining
         ? "Scouting and pitches need 5 points."
         : "All points spent.";

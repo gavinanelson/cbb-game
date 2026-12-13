@@ -596,6 +596,7 @@
     text-align: left;
     border: 0;
     border-block: 1px solid var(--dynasty-rule);
+    border-radius: 0;
     background: transparent;
     color: var(--phone-action);
     font: 500 16px/1.4 system-ui, sans-serif;
@@ -606,6 +607,7 @@
     font-size: 14px;
     font-weight: 400;
     font-variant-numeric: tabular-nums;
+    text-wrap: pretty;
   }
   .ia-shell .workboard .phone-shortcuts {
     justify-content: space-around;
