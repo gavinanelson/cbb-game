@@ -1,3 +1,4 @@
+import { RecruitingRace } from "./recruiting-race.js";
 import { CharacterAvatar } from "./identity-system.js";
 import {
   boardReminder,
@@ -48,6 +49,7 @@ const name = (p: Prospect) => p.firstName + " " + p.lastName;
 const rating = (p: Prospect) =>
   grade(p.overallLow) + "–" + grade(p.overallHigh);
 type Props = {
+  findAlternatives: () => void;
   deadline: number;
   act: (action: RecruitAction) => void;
   query: Query;
@@ -251,6 +253,12 @@ export function PhoneRecruiting(props: Props) {
             </div>
           </div>
           <MarketValue p={p} />
+          <RecruitingRace
+            p={p}
+            b={b}
+            busy={busy}
+            find={props.findAlternatives}
+          />
           {props.query.desk === "recap" && !!p.change?.week && (
             <p>{recap(p, b)}</p>
           )}
@@ -384,6 +392,15 @@ export function PhoneRecruiting(props: Props) {
             const closed =
               signed(r) ||
               (r.signingWeek !== undefined && b.week >= r.signingWeek);
+            const rival = r.topSchools.find(
+              (s) => s.programId !== b.program.id
+            );
+            const stage =
+              !closed &&
+              !r.committedTo &&
+              ["Top group", "Finalist"].includes(r.commitmentStatus)
+                ? r.commitmentStatus
+                : undefined;
             const status =
               desk === "recap"
                 ? recap(r, b)
@@ -451,11 +468,11 @@ export function PhoneRecruiting(props: Props) {
                       />
                     </span>
                   </span>
-                  {(status || r.attentionThisWeek > 0) && (
+                  {(status || stage || r.attentionThisWeek > 0) && (
                     <small>
-                      {status}
+                      {[stage, status].filter(Boolean).join(" · ")}
                       {r.attentionThisWeek
-                        ? (status ? " · " : "") +
+                        ? (status || stage ? " · " : "") +
                           r.attentionThisWeek +
                           " pts spent"
                         : ""}
@@ -469,6 +486,7 @@ export function PhoneRecruiting(props: Props) {
                     </span>
                     <span>
                       You <b>#{r.standing}</b> · {leadText(r)}
+                      {rival && !closed && <> vs {rival.programName}</>}
                     </span>
                   </div>
                   {desk === "board" && !r.onBoard && !closed && (

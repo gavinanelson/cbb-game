@@ -1,8 +1,10 @@
-import { useEffect, useRef } from "react";
-import { type SeasonProgress } from "./simulate-season.js";
+import { useEffect, useRef, useState } from "react";
+import type { WeekDashboard } from "@cbb/contracts";
+import { type SeasonProgress, type SimulationPlan } from "./simulate-season.js";
 import "./season-simulation.css";
 
 export interface SeasonRun {
+  gameId?: string;
   team: string;
   year: number;
   progress: SeasonProgress;
@@ -12,15 +14,27 @@ export interface SeasonRun {
 
 export function SeasonSimulationDialog({
   run,
+  games,
+  onGame,
+  onRecruiting,
+  onResult,
   onConfirm,
   onPause,
   onClose
 }: {
   run: SeasonRun;
-  onConfirm: () => void;
+  games: WeekDashboard["upcomingGames"];
+  onGame: (id: string) => void;
+  onResult: (id: string) => void;
+  onRecruiting: () => void;
+  onConfirm: (plan: SimulationPlan) => void;
   onPause: () => void;
   onClose: () => void;
 }): React.JSX.Element {
+  const [until, setUntil] = useState<SimulationPlan["until"]>(
+    run.gameId ? { gameId: run.gameId } : "review"
+  );
+  const [protectRecruiting, setProtectRecruiting] = useState(false);
   const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const modal = dialog.current!;
@@ -30,6 +44,12 @@ export function SeasonSimulationDialog({
   const active = run.phase === "running" || run.phase === "pausing";
   const confirming = run.phase === "confirm";
   const p = run.progress;
+  const stop = run.phase === "paused" ? p.stop : undefined;
+  const last = run.phase === "paused" ? p.lastGameId : undefined;
+  const before =
+    typeof until === "object"
+      ? games.findIndex((game) => game.gameId === until.gameId)
+      : -1;
   return (
     <dialog
       className="season-sim"
@@ -46,7 +66,7 @@ export function SeasonSimulationDialog({
       </div>
       <h2 id="season-sim-title">
         {confirming
-          ? "Simulate the rest of the season?"
+          ? "How far do you want to sim?"
           : run.phase === "error"
             ? "Simulation stopped"
             : run.phase === "paused"
@@ -56,12 +76,68 @@ export function SeasonSimulationDialog({
                 : "Simulating season"}
       </h2>
       {confirming ? (
-        <p>
-          Use Instant for every remaining game, including tournaments. Each
-          result saves as you go. You can pause between games and review the
-          season before starting {run.year + 1}. Recruiting weeks pass without
-          reminders, and unused points expire.
-        </p>
+        <>
+          <label className="sim-until">
+            Stopping point
+            <select
+              value={typeof until === "object" ? "game-" + until.gameId : until}
+              onChange={(e) => {
+                const v = e.currentTarget.value;
+                if (
+                  v === "one" ||
+                  v === "five" ||
+                  v === "loss" ||
+                  v === "review" ||
+                  v === "postseason"
+                )
+                  setUntil(v);
+                else setUntil({ gameId: v.slice(5) });
+              }}
+            >
+              <option value="one">After one game</option>
+              <option value="five">After five games</option>
+              <option value="loss">After the next loss</option>
+              <option value="postseason">
+                Before the next postseason game
+              </option>
+              <option value="review">End of season</option>
+              {games.length > 0 && (
+                <optgroup label="Stop before tipoff">
+                  {games.map((g) => (
+                    <option key={g.gameId} value={"game-" + g.gameId}>
+                      {g.dateLabel ?? "Day " + g.day} ·{" "}
+                      {g.venue === "away" ? "at" : "vs"} {g.opponentName}
+                    </option>
+                  ))}
+                </optgroup>
+              )}
+            </select>
+          </label>
+          <label className="sim-protect">
+            <input
+              type="checkbox"
+              checked={protectRecruiting}
+              onChange={(e) => setProtectRecruiting(e.currentTarget.checked)}
+            />
+            Pause for recruiting
+          </label>
+          <p>
+            {protectRecruiting
+              ? "Stop before unused points, visits or final offers expire."
+              : "Recruiting weeks pass without reminders. Unused points expire."}
+          </p>
+          <p>
+            {before === 0
+              ? "Advance to tipoff without playing this game."
+              : before > 0
+                ? before +
+                  (before === 1 ? " game is" : " games are") +
+                  " currently scheduled before tipoff. Instant also plays any matchups added along the way."
+                : until === "postseason"
+                  ? "Instant saves each final and stops at your next tournament tipoff."
+                  : "Instant saves each final. You’ll always stop for season review."}
+          </p>
+        </>
       ) : (
         <>
           <dl>
@@ -81,9 +157,18 @@ export function SeasonSimulationDialog({
             </div>
           </dl>
           {p.lastFinal && <p>Last result · {p.lastFinal}</p>}
+          {last && (
+            <button
+              className="text-button"
+              type="button"
+              onClick={() => onResult(last)}
+            >
+              Open last box score
+            </button>
+          )}
           <p role={run.phase === "error" ? "alert" : "status"}>
             {run.error ??
-              (run.phase === "paused"
+              (run.phase === "paused" && !stop
                 ? "Your progress is saved. Choose Sim season to continue."
                 : p.activity)}
           </p>
@@ -99,11 +184,29 @@ export function SeasonSimulationDialog({
             {confirming ? "Cancel" : "Back to Home"}
           </button>
         )}
+        {stop === "recruiting" && (
+          <button
+            type="button"
+            className="button button--primary"
+            onClick={onRecruiting}
+          >
+            Review recruiting
+          </button>
+        )}
+        {typeof stop === "object" && (
+          <button
+            type="button"
+            className="button button--primary"
+            onClick={() => onGame(stop.gameId)}
+          >
+            Choose how to play
+          </button>
+        )}
         {confirming && (
           <button
             className="button button--primary"
             type="button"
-            onClick={onConfirm}
+            onClick={() => onConfirm({ until, protectRecruiting })}
           >
             Start simulation
           </button>

@@ -1,0 +1,188 @@
+.ia-shell .workboard #history-perspective-panel {
+  gap: 8px;
+}
+.ia-shell .workboard #history-perspective-panel .history-season-picker {
+  display: flex;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  margin: 0;
+  border: 0;
+  background: transparent;
+}
+.ia-shell .workboard #history-perspective-panel .history-season-picker[hidden] {
+  display: none;
+}
+.ia-shell .workboard #history-perspective-panel .history-season-picker button {
+  min-height: 44px;
+  flex: none;
+  min-width: 0;
+  padding: 6px 10px;
+  border: 0;
+  background: transparent;
+}
+.ia-shell
+  .workboard
+  #history-perspective-panel
+  .history-season-picker
+  button[aria-selected="true"] {
+  color: var(--dynasty-info);
+  font-weight: 700;
+}
+.ia-shell
+  .workboard
+  #history-perspective-panel
+  .history-season-picker
+  button::after {
+  content: none;
+}
+.ia-shell
+  .workboard
+  #history-perspective-panel
+  .history-season-picker
+  button
+  small {
+  color: var(--text-secondary);
+}
+.ia-shell .workboard .book-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 16px;
+  align-items: center;
+  min-width: 0;
+}
+.ia-shell .workboard .dynasty-book {
+  min-width: 0;
+  color: var(--text-primary);
+  font: 400 0.94rem/1.4 var(--dynasty-font-ui);
+  font-variant-numeric: tabular-nums;
+  padding-block: 10px;
+  overflow-wrap: anywhere;
+}
+.ia-shell .workboard .dynasty-book h3 {
+  font-size: 1rem;
+  margin: 0 0 4px;
+}
+.ia-shell .workboard .dynasty-selection h3 {
+  font-size: 1.2rem;
+}
+.dynasty-book p,
+.dynasty-book small {
+  display: block;
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+  margin: 3px 0;
+}
+.dynasty-book :is(ol, dl) {
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+.dynasty-book :is(dl, li, .book-filter) {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+.dynasty-book dl {
+  justify-content: flex-start;
+  gap: 24px;
+  flex-wrap: wrap;
+  padding: 8px 0;
+}
+.dynasty-book dt {
+  font-size: 0.82rem;
+  color: var(--text-secondary);
+}
+.dynasty-book dd {
+  font-size: 1.1rem;
+  font-weight: 700;
+  margin: 0;
+}
+.dynasty-book li {
+  min-height: 48px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--border-subtle);
+}
+.dynasty-book li > span {
+  flex: 1;
+}
+.dynasty-book li.is-user-affiliated {
+  background: color-mix(in srgb, var(--dynasty-info) 9%, var(--surface-main));
+  border-radius: var(--radius-md);
+  padding-inline: 10px;
+}
+.ia-shell .workboard :is(.dynasty-book, .book-tabs) button {
+  font: inherit;
+  color: var(--dynasty-info);
+  background: none;
+  border: none;
+  min-height: 44px;
+  padding: 4px 0;
+  white-space: normal;
+  text-align: left;
+}
+.ia-shell .workboard :is(.book-filter, .book-tabs) button {
+  font-size: 0.875rem;
+  color: var(--text-secondary);
+}
+.ia-shell .workboard :is(.book-filter, .book-tabs) button[aria-pressed="true"] {
+  color: var(--dynasty-info);
+  font-weight: 700;
+}
+.ia-shell .workboard .dynasty-book .book-row {
+  width: 100%;
+  display: grid;
+  align-items: center;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 12px;
+  color: var(--text-primary);
+}
+.ia-shell .workboard .dynasty-book .book-final {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+div.book-final {
+  padding-block: 6px;
+}
+.book-final > span > span {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+.dynasty-book .book-filter input {
+  min-height: 44px;
+  flex: 1;
+  min-width: 0;
+  max-width: 360px;
+  font-size: 1rem;
+  color: inherit;
+  border-radius: var(--radius-md);
+  background: var(--dynasty-clipboard);
+  border: none;
+  padding-inline: 12px;
+}
+@media (min-width: 850px) {
+  .ia-shell .workboard .dynasty-book {
+    max-width: 800px;
+    padding-inline: 14px;
+  }
+}
+.book-index > summary {
+  cursor: pointer;
+  color: var(--dynasty-info);
+  padding: 14px 0;
+}
+
+.ia-shell .workboard .dynasty-book .team-mark {
+  flex: 0 0 28px;
+  width: 28px;
+  height: 28px;
+}
+.ia-shell .workboard .dynasty-book li > span.team-mark {
+  flex: 0 0 28px;
+}
+.ia-shell .workboard button.book-row:hover strong {
+  text-decoration: underline;
+}
+.ia-shell .workboard .dynasty-book .book-row > span[aria-hidden] {
+  color: var(--dynasty-info);
+}
