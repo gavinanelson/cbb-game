@@ -1,0 +1,132 @@
+/* Leave the field in flow and replace only its ink while the wheel is open. */
+select[data-wheel-open] {
+  opacity: 0 !important;
+}
+
+dialog.wheel-selector {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  background: transparent;
+  border: 0;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  overscroll-behavior: contain;
+  touch-action: none;
+  user-select: none;
+  font: 600 17px/1.12 var(--font-interface, system-ui);
+  letter-spacing: -0.015em;
+  color: var(--dynasty-chalk);
+  text-shadow:
+    0 1px 2px #000,
+    0 0 4px #000,
+    0 0 8px #000;
+}
+
+.wheel-selector::backdrop {
+  background: transparent;
+}
+
+/* Defocus only the lettering that would collide with the choices.
+   Feather the effect at the edges so there is no visible panel. */
+.wheel-selector::before {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+  left: calc(var(--wheel-left) - 28px);
+  top: calc(var(--wheel-top) - 24px);
+  width: calc(var(--wheel-width) + 56px);
+  height: calc(var(--wheel-height) + 48px);
+  backdrop-filter: blur(6px);
+  mask-image:
+    linear-gradient(
+      to right,
+      transparent,
+      black 30px,
+      black calc(100% - 30px),
+      transparent
+    ),
+    linear-gradient(
+      transparent,
+      black 28px,
+      black calc(100% - 28px),
+      transparent
+    );
+  mask-composite: intersect;
+}
+
+.wheel-selector [role="listbox"] {
+  left: var(--wheel-left);
+  top: var(--wheel-top);
+  height: var(--wheel-height);
+  width: var(--wheel-width, max-content);
+  position: absolute;
+  max-width: calc(100% - 12px);
+  overflow: clip;
+  outline: none;
+  cursor: grab;
+}
+
+.wheel-track {
+  position: relative;
+  top: var(--wheel-slot);
+  transition: transform 120ms ease-out;
+}
+
+.wheel-track.dragging {
+  transition: none;
+  cursor: grabbing;
+}
+
+.wheel-track [role="option"] {
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  height: var(--wheel-row);
+  min-height: 30px;
+  padding: 4px 8px;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.wheel-track .wheel-far {
+  color: var(--dynasty-chalk-muted);
+  font-size: 15px;
+}
+
+.wheel-track [aria-selected="true"] {
+  color: var(--dynasty-info);
+  font-weight: 800;
+}
+
+.wheel-selector.keyboard [role="listbox"]:focus-visible [aria-selected="true"] {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.wheel-track [aria-disabled="true"] {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+@media (hover: hover) {
+  .wheel-track
+    [role="option"]:not([aria-disabled], [aria-selected="true"]):hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+}
+
+:root[data-ui-motion="reduced"] .wheel-track {
+  transition: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wheel-track {
+    transition: none;
+  }
+}
