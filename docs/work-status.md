@@ -205,9 +205,76 @@ The control inventory is under Team · Rotation in page-purpose-ia.md.
 
 ### Player profiles and portraits
 
-PAGE-003A and PAGE-004, player identity subset IN_PROGRESS on
-t3/player-profiles-character-system from 96fbc7a. Phone roster, recruiting,
-statistics and exact player detail. Preflight only, no acceptance run.
+PAGE-003A and PAGE-004, player identity subset IN_REVIEW on
+0e2bd6c with 90383ca. See the [control inventory](page-purpose-ia.md#player-profile-controls).
+Preflight only. No acceptance run. Prior proofs for changed screens are
+historical. Local output under output/profiles.
+
+- Android 15 ARM64 emulator, separate Alabama program director dynasty.
+  At day 0 the roster had no faces and the profile only showed a jersey
+  and basic bio. Advanced and played Instant vs Sam Houston on day 162,
+  98–80. See before-{roster,profile}.png, played.png, baseline-season.png.
+  Earlier APK ac9d1137 restored that save, showed the same player when sorted,
+  and went from no plan through Practice setup to the saved development
+  numbers. At 340 wide, opened Amari Allen's game line and shot chart
+  (game2.png). First pass had low facial contrast and a long scroll.
+  Revised facial features and grouped details under expandable summaries.
+- Integrated main's new minute drag and wheel selector. Typecheck, lint
+  (existing warnings), format, 598 Vitest checks, four staging checks and
+  120 verification tests passed. Logs in {typecheck,lint,format,test,
+  verification,mobile-final}.log. No simulation or save changes.
+  Earlier APK on 4f3edf8, SHA-256
+  f8a6c2b45ebef81db86a67bdb662ae9b184446bbd83f6a3d96df39f376e8f75d.
+- Android 15 WebView 124, integrated APK, 390×778 and 340 wide. Installed
+  over the original save. Saw Allen's 18/5/7, 28/12 minute split and the
+  same face in Rotation. Expanded all four sections, checked 93 handling,
+  69% morale and 53.3% true shooting. Dragged 40 to 31, saw nine move to
+  Cloer and undid the draft. Opened Holloway's 42-point recap from the
+  box score and Adrian Banks from Targets. See roster, profile, development,
+  condition, skills, totals, slide, undo, narrow, narrowProfile, box, shots,
+  prospectList and prospect PNGs. Chromium cache-index errors on launch
+  in integrated-logcat.txt. No AndroidRuntime crash. Emulator closed.
+- Independent PAGE-003A preflight, 4f3edf8, no tracked edits. Installed
+  SHA verified via adb. At 390×812 sorted by PPG, opened Holloway and
+  reproduced 42/3/3, +12 and 17/33. See independent/fingerprint.log,
+  profile390.png, performance390.png and window-780.xml. Back returned to
+  the sorted row. adb force-stop and restart at 340×812 retained the face,
+  stats and plan. First failure on scroll, a row fragment above the sticky
+  header. Season totals showed 62.0% TS against 61.9% in the only box
+  score. See independent/review.md, scrolled390.png and summary340.png.
+  No acceptance ID. Emulator 5580 closed. Corrections on 0e2bd6c in
+  phone.css, player-profile-data.ts and its regression test. Matched
+  integer permille in native analytics. 122 focused tests passed.
+  Earlier APK evidence is historical.
+- Electron fixtures. First capture in desktop.log rejected all morale as
+  preview content. The fixture now checks the exact development value
+  for the focused player and still rejects duplicate or placeholder facts.
+  Reran npm run pr:screenshots and reviewed the roster and drawer at
+  1024×768 and 1680×909, plus roster and recruiting at 1280×800.
+  See desktop2.log and desktop-final.log. Keyboard selection and restore
+  succeeded. Web security warning in the dev shell. Fixture typecheck,
+  lint and format passed. Separate test:visual-capture-fixture has the
+  same five failing assertions on 90383ca and here (Careers, institutional
+  decisions, live presentation, recap, offseason). See fixture-base.log
+  and fixture-retest.log. No release certification.
+- 0e2bd6c preflight. Typecheck, lint with existing warnings, formatting,
+  599 Vitest, four staging, three focused capture tests and 120 verification
+  tests passed. Reviewed Electron roster and recruiting at 1280×800 and
+  roster drawer at 1680×909. See retest-{typecheck,lint,ts,verification,
+  desktop,apk}.log. Android output/mobile/CBB-Dynasty.apk SHA-256
+  34ab7cce3eeef9310e5fcd2b6fea7ea39babeda2baf9c171e92b3e1245f84bd6.
+- Independent PAGE-003A recheck on 0e2bd6c, no tracked edits or acceptance
+  ID. Queued Android 15 emulator, adb install -r and installed digest matched
+  above. At 390×812 and 340×812, sorted by PPG and scrolled both directions.
+  No row fragments above the headings. Opened Holloway, Sam Houston, Back,
+  Development and season totals. Game and season agreed on 61.9% TS and
+  60.6% effective FG. Force-stop and relaunch retained the same portrait,
+  42/3/3 and minute split. Neither failure reproduced. See recheck/review.md,
+  fingerprint.log, logcat.txt and sorted, scrolled, profile, game, growth
+  and season PNGs. Chromium seed and cache errors and a separate UiAutomation
+  file descriptor error. No game crash, no network trace. Emulator 5580
+  closed. Next verify on physical hardware and complete packaged and zoom
+  checks. LOOP-002 saved-game Play remains the next P0 mobile recheck.
 
 ### Shared phone and desktop interface
 
