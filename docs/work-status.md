@@ -5391,6 +5391,95 @@ Append one entry per orchestration session. Do not overwrite prior entries.
   physical-device checks, full Watch and Live Coach, independent reproduction
   and the complete visual and persistence matrix. Next test Watch and
   Live Coach completion and relaunch on the latest signed APK.
+- IN_REVIEW, user-reported Android navigation, scrolling, outlines, type
+  and system-bar regressions. Version 0.4 upgraded the installed 0.2 app on
+  the isolated Android 15 arm64 emulator, retained Silver Harbor Day 170,
+  and resumed Watch at 18:48. Revealed another segment to 17:50, switched
+  to Lineups and used Sim to final. The 70–53 box score and 2–1 record
+  persisted across a full process restart. Android Back dismissed the
+  player sheet. See output/mobile/v4-resume.png, v4-plays.png, v4-final.png
+  and v4-restart.png. Preflight only. The earlier event list was empty on
+  resume, and the launch label could show a different mode until restoration.
+- Version 0.5 created a separate fresh Auburn dynasty with the visible
+  school picker. Checked the 17-player roster and school artwork, scrolled
+  through the bench, and saved one minute from Tahaad Pettiford to Kevin
+  Overton. The old desktop panels were still clipping parts of Game Plan
+  and Save & Recovery. Switching profiles restored gray Android system
+  bars until cold launch. Corrected the window theme and profile launch,
+  used a native tempo picker and stacked recovery controls in 0.6.
+- Source 492877c, 143 focused tests in 15 files, both desktop type checks
+  and lint (existing warnings) passed. Resolved three live-game overlaps.
+  A scratch combined renderer on b1eb61a passed type checking and 83 tests.
+  Git merge-tree remained clean on 492877c. No other checkout was changed.
+- Signed 0.6 (8d2f8fbbe10e77a2654a3fdc3ffd32be88452c4d38065bf361b9fb95f695a791)
+  switched Auburn to Akron and back without restoring the gray bars.
+  All 397 bundled school and conference PNGs matched desktop. Akron advanced
+  to a 61–40 loss to Louisiana via Instant in airplane mode. Auburn after a
+  saved rotation stalled on Day 0. The Schedule error was absent from Home.
+  A disposable native diagnostic on an exported copy (fail-aub.sqlite)
+  reproduced ProgramsDigestMismatch. Programs still referenced the prior
+  Basketball revision.
+- 0.7 source 98cec85 updates the Programs witness, journal and checkpoint
+  in the rotation transaction. Calendar advance can recognize the earlier
+  stale reference only by reproducing the original generated rotation and
+  checking its full digest. The exported copy reached days 120, 160 and
+  163 in native preflight (output/mobile/diag.log). The focused sim-world
+  rotation_save_rebinds regression, including SQLite rollback and reopen,
+  passed. Home shows calendar failures and continues across advancing
+  phase boundaries for the same fixture. Both type checks, 143 tests and
+  lint with existing warnings passed. Git merge-tree with the separate
+  season branch at 547e150 reported no conflicts.
+- Signed 0.7 (ec58dec0a68b05a19f8833202641e03ff95d1b507cfb851d1527481ed5f393a1)
+  updated 0.6 in airplane mode, retained the edited roster, advanced from
+  Day 0 to 163 with one tap and ran Instant against SE Louisiana. Auburn
+  won 91–53. Full restart showed the W, a 1–0 record and App State next.
+  See output/mobile/Auburn-{Home,Roster,Finances,Final,Restart}.png. A new
+  edit after the game caused a second validation failure. The Programs
+  state reference had advanced but its supplemental clock observation
+  had not. A native replay of the exported copy reached Day 168 after
+  updating the existing observation during writes and using the validated
+  Programs index before checking the advanced clock (output/mobile/diag7.log).
+- IN_REVIEW, mobile postgame exploration. 97055e0 adds a phone scoreboard,
+  sortable table with fixed player names, shooting splits and team totals,
+  plus a shot chart with team, player, period, outcome and zone selection.
+  The displayed clock comes from the full stored play log rather than the
+  small play feed page. No stored game is rewritten. The 91–53 save has
+  138 attempts and 696 play entries. All 138 sequence IDs matched clocks.
+  The focused 146 renderer tests and type checks passed. No Git content
+  conflicts with 547e150 on a4aabab. The two branches remain separate.
+- Android 0.8 preflight, c143d884: update retained the earlier rotation
+  and the 91–53 result. App State opened on Day 168, Instant ended 46–53.
+  A new rotation edit succeeded and Advance reached Day 172. Using Back
+  after a recap could leave the previous final covering the new matchup.
+  Box score checks included both teams, sorting PTS, FT% and +/−, and
+  keeping names in place. Auburn had 6/9 FT, Pettiford 4/4. Isolated
+  three second-half misses on the chart. See output/mobile/total8.png,
+  Auburn-Sorted-FT.png and second-half.png.
+- 2741bb8 preflight (0d09ec65) added season and game profiles. The same
+  save beat Arizona 70–65 in Instant. Roster → Pettiford showed 12.7 PPG,
+  4.7 RPG and 1.0 APG in three games. Back returned through the selected
+  game to the season line, then to the roster. After the recap Back and
+  Advance opened West Virginia on Day 176. Removed a duplicate OVR label
+  and a fade on minutes. Rebuilt 0.8 on 8737de0, signed APK SHA256
+  0ce81df60f53c6565f4e7ddd4af86f004e9014263319b2e2c31ede7d2cf6482c.
+  Focused checks passed, including 157 tests in 16 renderer files, both
+  desktop type checks, archived shot timing and post-rotation checkpoint
+  validation after reopen (output/mobile/reg8.log). Git merge-tree with
+  d4203c3 and the separate pending season change at 547e150 was clean.
+- IN_REVIEW, signed 0.8 on Android 15 arm64, airplane mode and Wi-Fi off.
+  Opened Auburn's roster, the Pettiford profile, the Arizona performance,
+  and the saved Arizona game. Sorted by points and reviewed the team shot
+  chart. West Virginia Instant ended 62–82. Back and Advance selected UNLV,
+  Day 177. Force-stop and restart showed 2–2, the 62–82 final and UNLV.
+  Also inspected the four-game profile at 340 logical pixels. No fatal or
+  console errors in the filtered Android log. Local development captures
+  in output/mobile include Player-Profile.png, Player-Performance.png,
+  Box-Score.png, Shot-Chart.png, WV-final.png, Wv-relaunch.png and
+  narrow-profile8.png. Signed package digest verified again on the private
+  download. Emulator closed. No certification manifests. Independent
+  reproduction, physical device checks, full visual matrix, Watch and
+  Live Coach completion remain open. Next reproduce rotation → Advance →
+  exact matchup → completion → cold restart independently on this package.
 
 ### 2026-12-12 — Design implementation and review handoff
 
