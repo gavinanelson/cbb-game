@@ -35,6 +35,8 @@ import {
   type WeekDashboard
 } from "@cbb/contracts";
 import {
+  lazy,
+  Suspense,
   useEffect,
   useLayoutEffect,
   useReducer,
@@ -73,11 +75,7 @@ import {
   claimLiveGameAction,
   releaseLiveGameAction
 } from "./live-game-action-gate.js";
-import { DevelopmentViewRoute } from "./development-view.js";
-import { EconomyViewRoute } from "./economy-view.js";
-import { CareersViewRoute } from "./careers-view.js";
 import { CommandStatus, RouteState } from "./command-state.js";
-import { DynastyProgramPicker } from "./dynasty-program-picker.js";
 import { RatingBadge, RatingBar } from "./data-grammar.js";
 import {
   clearStoredGameDestination,
@@ -94,25 +92,15 @@ import {
   demoLeagueSnapshot,
   LeagueView
 } from "./league-view.js";
-import { LeagueOverviewView } from "./league-overview-view.js";
+import { type LeagueMemoryPageInput } from "./league-memory-view.js";
 import {
-  DemoLeagueScoresView,
-  LeagueScoresView,
-  LeagueScoresUnavailableView,
-  type LeagueMemoryPageInput
-} from "./league-memory-view.js";
-import {
-  StrategyView,
   type StrategyScope,
   type StrategySaveStateKind
 } from "./game-plan-schemes-view.js";
-import { TeamStatisticsView } from "./team-statistics-view.js";
 import { type PlayerSeasonStatisticsView } from "./player-season-statistics-view.js";
 import { RosterProfile } from "./phone-player-profile.js";
 import { PlayerDossierOverlay } from "./player-dossier-overlay.js";
 import { createPlayerSeasonStatisticsLoader } from "./player-season-statistics-loader.js";
-import { ProgramDirectoryView } from "./program-directory-view.js";
-import { ProgramDossierView } from "./program-dossier-view.js";
 import {
   PhoneNavigation,
   PhoneFilters,
@@ -121,27 +109,16 @@ import {
 } from "./phone-navigation.js";
 import { ConferenceMark, ProgramMark } from "./program-mark.js";
 import "./program-overview-view.css";
-import { PregameFunnel, type PregamePlanState } from "./pregame-funnel.js";
-import {
-  ProgramsOperationsView,
-  programsCapitalPlanningSummary,
-  type ProgramsOperationsCommand
-} from "./programs-operations-view.js";
-import { FinanceWorkspace, StatisticsWorkspace } from "./route-workspaces.js";
-import {
-  HistoryView,
-  NationalTournamentView
-} from "./postseason-history-view.js";
+import { type PregamePlanState } from "./pregame-funnel.js";
+import { type ProgramsOperationsCommand } from "./programs-operations-view.js";
 import { initialProgress, simulateSeason } from "./simulate-season.js";
 import {
   SeasonSimulationDialog,
   type SeasonRun
 } from "./season-simulation-dialog.js";
-import { RecruitingView } from "./recruiting-view.js";
 import { createRendererRequestId } from "./request-id.js";
 import { ROTATION_POSITION_ORDER } from "./rotation-projection.js";
 import { available, defaultStarters } from "./rotation-plan.js";
-import { RotationManagementWorkspace } from "./rotation-management-workspace.js";
 import { reallocateRotationMinutes } from "./rotation-minutes.js";
 import {
   DemoSeasonProgressionPanel,
@@ -150,10 +127,104 @@ import {
   SeasonGamesView,
   type CalendarActionView
 } from "./season-flow-view.js";
-import { SettingsWorkspace } from "./settings-workspace.js";
+
+const DevelopmentViewRoute = lazy(() =>
+  import("./development-view.js").then((m) => ({
+    default: m.DevelopmentViewRoute
+  }))
+);
+const EconomyViewRoute = lazy(() =>
+  import("./economy-view.js").then((m) => ({ default: m.EconomyViewRoute }))
+);
+const CareersViewRoute = lazy(() =>
+  import("./careers-view.js").then((m) => ({ default: m.CareersViewRoute }))
+);
+const DynastyProgramPicker = lazy(() =>
+  import("./dynasty-program-picker.js").then((m) => ({
+    default: m.DynastyProgramPicker
+  }))
+);
+const LeagueOverviewView = lazy(() =>
+  import("./league-overview-view.js").then((m) => ({
+    default: m.LeagueOverviewView
+  }))
+);
+const DemoLeagueScoresView = lazy(() =>
+  import("./league-memory-view.js").then((m) => ({
+    default: m.DemoLeagueScoresView
+  }))
+);
+const LeagueScoresView = lazy(() =>
+  import("./league-memory-view.js").then((m) => ({
+    default: m.LeagueScoresView
+  }))
+);
+const LeagueScoresUnavailableView = lazy(() =>
+  import("./league-memory-view.js").then((m) => ({
+    default: m.LeagueScoresUnavailableView
+  }))
+);
+const StrategyView = lazy(() =>
+  import("./game-plan-schemes-view.js").then((m) => ({
+    default: m.StrategyView
+  }))
+);
+const TeamStatisticsView = lazy(() =>
+  import("./team-statistics-view.js").then((m) => ({
+    default: m.TeamStatisticsView
+  }))
+);
+const ProgramDirectoryView = lazy(() =>
+  import("./program-directory-view.js").then((m) => ({
+    default: m.ProgramDirectoryView
+  }))
+);
+const ProgramDossierView = lazy(() =>
+  import("./program-dossier-view.js").then((m) => ({
+    default: m.ProgramDossierView
+  }))
+);
+const PregameFunnel = lazy(() =>
+  import("./pregame-funnel.js").then((m) => ({ default: m.PregameFunnel }))
+);
+const ProgramsOperationsView = lazy(() =>
+  import("./programs-operations-view.js").then((m) => ({
+    default: m.ProgramsOperationsView
+  }))
+);
+const FinanceWorkspace = lazy(() =>
+  import("./route-workspaces.js").then((m) => ({ default: m.FinanceWorkspace }))
+);
+const StatisticsWorkspace = lazy(() =>
+  import("./route-workspaces.js").then((m) => ({
+    default: m.StatisticsWorkspace
+  }))
+);
+const HistoryView = lazy(() =>
+  import("./postseason-history-view.js").then((m) => ({
+    default: m.HistoryView
+  }))
+);
+const NationalTournamentView = lazy(() =>
+  import("./postseason-history-view.js").then((m) => ({
+    default: m.NationalTournamentView
+  }))
+);
+const RecruitingView = lazy(() =>
+  import("./recruiting-view.js").then((m) => ({ default: m.RecruitingView }))
+);
+const RotationManagementWorkspace = lazy(() =>
+  import("./rotation-management-workspace.js").then((m) => ({
+    default: m.RotationManagementWorkspace
+  }))
+);
+const SettingsWorkspace = lazy(() =>
+  import("./settings-workspace.js").then((m) => ({
+    default: m.SettingsWorkspace
+  }))
+);
 
 export { LiveGameSkeletonView } from "./live-game-view.js";
-export { RecruitingView as RecruitingSkeletonView } from "./recruiting-view.js";
 
 export interface LiveGameLaunchResolution {
   previewGame: WeekDashboard["upcomingGames"][number] | undefined;
@@ -165,6 +236,101 @@ export function routeNeedsEconomy(route: RouteId): boolean {
   return (
     route === "program-overview" || route === "staff" || route === "facilities"
   );
+}
+
+export function routeNeedsRoster(route: RouteId): boolean {
+  return (
+    route === "my-team" ||
+    route === "roster" ||
+    route === "rotation" ||
+    route === "recruiting" ||
+    route === "nil-retention" ||
+    route === "practice-development" ||
+    route === "finances-boosters" ||
+    route === "program-overview" ||
+    route === "game-plan" ||
+    route === "schemes" ||
+    route === "inbox-news" ||
+    route === "live-game"
+  );
+}
+
+export function routeNeedsPrograms(route: RouteId): boolean {
+  return (
+    route === "week-dashboard" ||
+    route === "schedule" ||
+    route === "programs" ||
+    route === "program-detail" ||
+    route === "league-overview" ||
+    route === "standings" ||
+    route === "rankings" ||
+    route === "scores" ||
+    route === "statistics" ||
+    route === "leaderboards" ||
+    route === "national-tournament" ||
+    route === "history" ||
+    route === "staff" ||
+    route === "facilities" ||
+    route === "finances-boosters" ||
+    route === "nil-retention" ||
+    route === "game-plan" ||
+    route === "schemes" ||
+    route === "live-game"
+  );
+}
+
+export function routeNeedsLeague(route: RouteId): boolean {
+  return (
+    route === "week-dashboard" ||
+    route === "league-overview" ||
+    route === "standings" ||
+    route === "rankings" ||
+    route === "statistics" ||
+    route === "leaderboards" ||
+    route === "national-tournament" ||
+    route === "history" ||
+    route === "program-overview" ||
+    route === "program-detail" ||
+    route === "inbox-news" ||
+    route === "game-plan" ||
+    route === "schemes" ||
+    route === "live-game"
+  );
+}
+
+export function routeNeedsPostseasonHistory(route: RouteId): boolean {
+  return (
+    route === "national-tournament" ||
+    route === "history" ||
+    route === "statistics" ||
+    route === "leaderboards"
+  );
+}
+
+export function routeNeedsProgramOperations(
+  route: RouteId,
+  phone: boolean
+): boolean {
+  if (!phone) return true;
+  return (
+    route === "staff" ||
+    route === "facilities" ||
+    route === "finances-boosters" ||
+    route === "program-overview"
+  );
+}
+
+export function routeNeedsPlayerStatistics(route: RouteId): boolean {
+  return (
+    route === "my-team" ||
+    route === "roster" ||
+    route === "statistics" ||
+    route === "leaderboards"
+  );
+}
+
+export function routeNeedsLeagueMemory(route: RouteId): boolean {
+  return route === "scores";
 }
 
 export function resolveLiveGameLaunch(
@@ -4738,6 +4904,29 @@ export function App({
   const leagueMemoryPageRequests = useRef(
     new Map<string, Promise<LeagueMemoryPage>>()
   );
+  const loadedSlices = useRef<{
+    token: number;
+    loaded: Set<string>;
+    inFlight: Set<string>;
+    programsSeasonId?: string | undefined;
+  }>({
+    token: 0,
+    loaded: new Set(),
+    inFlight: new Set()
+  });
+  function resetLoadedSlices(token: number, keepProgramsForSeasonId?: string) {
+    const previousProgramsSeason = loadedSlices.current.programsSeasonId;
+    loadedSlices.current = {
+      token,
+      loaded: new Set(),
+      inFlight: new Set(),
+      programsSeasonId:
+        keepProgramsForSeasonId !== undefined &&
+        keepProgramsForSeasonId === previousProgramsSeason
+          ? previousProgramsSeason
+          : undefined
+    };
+  }
   async function hydrateDynasty(background = false): Promise<boolean> {
     const api = desktopApi();
     if (api === undefined) {
@@ -4763,6 +4952,7 @@ export function App({
           requestId: nextRequestId("programs-for-control")
         });
         if (dynastyHydrationRequestToken.current !== requestToken) return false;
+        resetLoadedSlices(requestToken);
         setDynastyRuntime({
           status: "needs-control",
           summary: summaryResult.summary,
@@ -4778,141 +4968,25 @@ export function App({
         mode: summaryResult.summary.control.mode
       });
       const selectedProgramId = summaryResult.summary.control.programId;
-      const dashboardRequest = api.loadWeekDashboard({
+      const dashboardResult = await api.loadWeekDashboard({
         contractVersion: CONTRACT_VERSION,
         requestId: nextRequestId("dashboard"),
         programId: selectedProgramId
       });
-      const rosterRequest = api.getProgramRoster({
-        contractVersion: CONTRACT_VERSION,
-        requestId: nextRequestId("roster"),
-        programId: selectedProgramId
-      });
-      const programsRequest = api.listPrograms({
-        contractVersion: CONTRACT_VERSION,
-        requestId: nextRequestId("programs")
-      });
-      const leagueRequest = api.loadLeagueSnapshot({
-        contractVersion: CONTRACT_VERSION,
-        requestId: nextRequestId("league")
-      });
-      const postseasonRequest = api.loadPostseasonHistory({
-        contractVersion: CONTRACT_VERSION,
-        requestId: nextRequestId("postseason-history")
-      });
-      const programOperationsRequest = api.loadPrograms({
-        contractVersion: CONTRACT_VERSION,
-        requestId: nextRequestId("program-operations")
-      });
-      const playerStatisticsRequest = createPlayerSeasonStatisticsLoader(
-        api,
-        () => nextRequestId("player-statistics")
-      )({
-        minimumGames: 1,
-        programId: selectedProgramId,
-        scope: "current",
-        season: summaryResult.summary.seasonYear
-      });
-      const supportingRequests = [
-        rosterRequest,
-        programsRequest,
-        leagueRequest,
-        postseasonRequest,
-        programOperationsRequest,
-        playerStatisticsRequest
-      ] as const;
-      void Promise.allSettled(supportingRequests).then((results) => {
-        if (
-          dynastyHydrationRequestToken.current === requestToken &&
-          results.every((result) => result.status === "fulfilled")
-        ) {
-          setDynastyRuntime((current) => ({
-            ...current,
-            message: "Dynasty loaded."
-          }));
-        }
-      });
-
-      const dashboardResult = await dashboardRequest;
       if (dynastyHydrationRequestToken.current !== requestToken) return false;
+      const seasonId = dashboardResult.dashboard.summary.seasonId;
+      resetLoadedSlices(requestToken, seasonId);
       setDynastyRuntime((current) => ({
-        ...current,
         status: "ready",
         summary: dashboardResult.dashboard.summary,
-        economy: undefined,
         dashboard: dashboardResult.dashboard,
-        message: "Dynasty ready. Loading the remaining workspaces…"
+        programs:
+          loadedSlices.current.programsSeasonId === seasonId
+            ? current.programs
+            : [],
+        economy: undefined,
+        message: "Dynasty loaded."
       }));
-
-      function mergeSupportingResult<Result>(
-        scope: string,
-        request: Promise<Result>,
-        merge: (
-          current: DynastyRuntimeState,
-          result: Result
-        ) => DynastyRuntimeState
-      ): void {
-        void request
-          .then((result) => {
-            if (dynastyHydrationRequestToken.current !== requestToken) return;
-            setDynastyRuntime((current) => merge(current, result));
-          })
-          .catch(() => {
-            if (dynastyHydrationRequestToken.current !== requestToken) return;
-            setDynastyRuntime((current) => ({
-              ...current,
-              message: `${scope} could not be loaded. Retry this workspace.`
-            }));
-          });
-      }
-
-      mergeSupportingResult("Roster", rosterRequest, (current, result) => ({
-        ...current,
-        roster: result.roster
-      }));
-      mergeSupportingResult(
-        "Program directory",
-        programsRequest,
-        (current, result) => ({
-          ...current,
-          programs: result.programs
-        })
-      );
-      mergeSupportingResult(
-        "League tables",
-        leagueRequest,
-        (current, result) => ({
-          ...current,
-          league: result.league
-        })
-      );
-      mergeSupportingResult(
-        "Season history",
-        postseasonRequest,
-        (current, result) => ({
-          ...current,
-          tournament: result.tournament,
-          historyIndex: result.historyIndex,
-          ...(result.selectedSeason === undefined
-            ? {}
-            : { selectedSeason: result.selectedSeason })
-        })
-      );
-      mergeSupportingResult(
-        "Program operations",
-        programOperationsRequest,
-        (current, result) => {
-          if (result.programs === undefined) {
-            throw new Error("Program operations were not returned.");
-          }
-          return { ...current, programOperations: result.programs };
-        }
-      );
-      mergeSupportingResult(
-        "Player statistics",
-        playerStatisticsRequest,
-        (current, result) => ({ ...current, playerStatistics: result })
-      );
       setCalendarAction({
         status: "idle",
         ...(dashboardResult.dashboard.offseasonReview
@@ -4936,21 +5010,6 @@ export function App({
             }
           : current
       );
-      if (typeof api.syncLeagueMemory === "function") {
-        void api
-          .syncLeagueMemory({
-            contractVersion: CONTRACT_VERSION,
-            requestId: nextRequestId("league-memory")
-          })
-          .then((result) => {
-            setDynastyRuntime((current) =>
-              current.status !== "ready"
-                ? current
-                : { ...current, leagueMemory: result.authority }
-            );
-          })
-          .catch(() => undefined);
-      }
       return true;
     } catch (error) {
       if (boundaryErrorCode(error) === "not-found") {
@@ -5729,59 +5788,8 @@ export function App({
         clearStoredGameDestination();
         setStoredGameDestinationWitness(undefined);
       }
-      const [
-        leagueRefresh,
-        leagueMemoryRefresh,
-        rosterRefresh,
-        postseasonRefresh,
-        programOperationsRefresh,
-        playerStatisticsRefresh
-      ] = await Promise.allSettled([
-        api.loadLeagueSnapshot({
-          contractVersion: CONTRACT_VERSION,
-          requestId: nextRequestId("league-after-advance")
-        }),
-        typeof api.syncLeagueMemory === "function"
-          ? api.syncLeagueMemory({
-              contractVersion: CONTRACT_VERSION,
-              requestId: nextRequestId("league-memory-after-advance")
-            })
-          : Promise.reject(
-              new Error("League history is unavailable in this build.")
-            ),
-        api.getProgramRoster({
-          contractVersion: CONTRACT_VERSION,
-          requestId: nextRequestId("roster-after-advance"),
-          programId
-        }),
-        api.loadPostseasonHistory({
-          contractVersion: CONTRACT_VERSION,
-          requestId: nextRequestId("postseason-history-after-advance")
-        }),
-        api.loadPrograms({
-          contractVersion: CONTRACT_VERSION,
-          requestId: nextRequestId("program-operations-after-advance")
-        }),
-        createPlayerSeasonStatisticsLoader(api, () =>
-          nextRequestId("player-statistics-after-advance")
-        )({
-          minimumGames: 1,
-          programId,
-          scope: "current",
-          season: result.dashboard.summary.seasonYear
-        })
-      ]);
       const transition = result.seasonTransition;
       const offseasonReview = result.offseasonReview;
-      const refreshIncomplete =
-        leagueRefresh.status === "rejected" ||
-        leagueMemoryRefresh.status === "rejected" ||
-        rosterRefresh.status === "rejected" ||
-        postseasonRefresh.status === "rejected" ||
-        programOperationsRefresh.status === "rejected" ||
-        playerStatisticsRefresh.status === "rejected" ||
-        (programOperationsRefresh.status === "fulfilled" &&
-          programOperationsRefresh.value.programs === undefined);
       const transitionMessage =
         transition === undefined
           ? undefined
@@ -5798,43 +5806,24 @@ export function App({
           : result.stoppedFor === "postseason-game"
             ? `Advance stopped at postseason game ${result.blockedByGameId ?? "unknown"}.`
             : `Advance stopped at scheduled game ${result.blockedByGameId ?? "unknown"}.`);
-      const refreshMessage = refreshIncomplete
-        ? `${resultMessage} The calendar change is saved; one supporting view could not refresh yet.`
-        : resultMessage;
+      const nextToken = dynastyHydrationRequestToken.current + 1;
+      dynastyHydrationRequestToken.current = nextToken;
+      const nextSeasonId = result.dashboard.summary.seasonId;
+      resetLoadedSlices(
+        nextToken,
+        transition === undefined ? nextSeasonId : undefined
+      );
       setDynastyRuntime((current) => ({
-        ...current,
         status: "ready",
         summary: result.dashboard.summary,
         dashboard: result.dashboard,
-        ...(leagueRefresh.status === "fulfilled"
-          ? { league: leagueRefresh.value.league }
-          : {}),
-        ...(leagueMemoryRefresh.status === "fulfilled"
-          ? { leagueMemory: leagueMemoryRefresh.value.authority }
-          : {}),
-        ...(rosterRefresh.status === "fulfilled"
-          ? { roster: rosterRefresh.value.roster }
-          : {}),
-        ...(postseasonRefresh.status === "fulfilled"
-          ? {
-              tournament: postseasonRefresh.value.tournament,
-              historyIndex: postseasonRefresh.value.historyIndex,
-              ...(postseasonRefresh.value.selectedSeason === undefined
-                ? {}
-                : {
-                    selectedSeason: postseasonRefresh.value.selectedSeason
-                  })
-            }
-          : {}),
-        ...(programOperationsRefresh.status === "fulfilled" &&
-        programOperationsRefresh.value.programs !== undefined
-          ? { programOperations: programOperationsRefresh.value.programs }
-          : {}),
+        programs:
+          transition === undefined &&
+          loadedSlices.current.programsSeasonId === nextSeasonId
+            ? current.programs
+            : [],
         economy: undefined,
-        ...(playerStatisticsRefresh.status === "fulfilled"
-          ? { playerStatistics: playerStatisticsRefresh.value }
-          : {}),
-        message: refreshMessage
+        message: resultMessage
       }));
       const stopMessage =
         result.stoppedFor === "scheduled-game" ||
@@ -5843,9 +5832,7 @@ export function App({
           : `Advanced to day ${result.toDay}; stopped for ${result.stoppedFor.replaceAll("-", " ")}.`;
       setCalendarAction({
         status: "idle",
-        message: refreshIncomplete
-          ? `${transitionMessage ?? offseasonReviewMessage ?? stopMessage} One or more program pages are still updating. Try again after roster, league, postseason, program, and finance finish loading.`
-          : (transitionMessage ?? offseasonReviewMessage ?? stopMessage),
+        message: transitionMessage ?? offseasonReviewMessage ?? stopMessage,
         ...(offseasonReview === undefined ? {} : { offseasonReview }),
         ...(transition === undefined ? {} : { seasonTransition: transition })
       });
@@ -6600,9 +6587,190 @@ export function App({
     }
   }, [state.route]);
 
+  // On-demand workspace slice loading: fetch only the data required by the
+  // active route for the current hydration token instead of hydrating all
+  // eleven workspaces serially on startup or after every calendar advance.
+  useEffect(() => {
+    const api = desktopApi();
+    const summary = dynastyRuntime.summary;
+    const selectedProgramId =
+      summary?.control.configured === true
+        ? summary.control.programId
+        : undefined;
+    if (
+      api === undefined ||
+      dynastyRuntime.status !== "ready" ||
+      summary === undefined ||
+      selectedProgramId === undefined
+    ) {
+      return;
+    }
+    const token = dynastyHydrationRequestToken.current;
+    const tracker = loadedSlices.current;
+    if (tracker.token !== token) return;
+
+    function requestSlice<Result>(
+      key: string,
+      scope: string,
+      fetch: () => Promise<Result>,
+      merge: (
+        current: DynastyRuntimeState,
+        result: Result
+      ) => DynastyRuntimeState,
+      onSuccess?: () => void
+    ): void {
+      if (tracker.loaded.has(key) || tracker.inFlight.has(key)) return;
+      tracker.inFlight.add(key);
+      void fetch()
+        .then((result) => {
+          tracker.inFlight.delete(key);
+          if (dynastyHydrationRequestToken.current !== token) return;
+          tracker.loaded.add(key);
+          onSuccess?.();
+          setDynastyRuntime((current) => merge(current, result));
+        })
+        .catch(() => {
+          tracker.inFlight.delete(key);
+          if (dynastyHydrationRequestToken.current !== token) return;
+          setDynastyRuntime((current) => ({
+            ...current,
+            message: `${scope} could not be loaded. Retry this workspace.`
+          }));
+        });
+    }
+
+    if (routeNeedsRoster(state.route)) {
+      requestSlice(
+        "roster",
+        "Roster",
+        () =>
+          api.getProgramRoster({
+            contractVersion: CONTRACT_VERSION,
+            requestId: nextRequestId("roster"),
+            programId: selectedProgramId
+          }),
+        (current, result) => ({ ...current, roster: result.roster })
+      );
+    }
+    if (
+      routeNeedsPrograms(state.route) &&
+      tracker.programsSeasonId !== summary.seasonId
+    ) {
+      requestSlice(
+        "programs",
+        "Program directory",
+        () =>
+          api.listPrograms({
+            contractVersion: CONTRACT_VERSION,
+            requestId: nextRequestId("programs")
+          }),
+        (current, result) => ({ ...current, programs: result.programs }),
+        () => {
+          tracker.programsSeasonId = summary.seasonId;
+        }
+      );
+    }
+    if (routeNeedsLeague(state.route)) {
+      requestSlice(
+        "league",
+        "League tables",
+        () =>
+          api.loadLeagueSnapshot({
+            contractVersion: CONTRACT_VERSION,
+            requestId: nextRequestId("league")
+          }),
+        (current, result) => ({ ...current, league: result.league })
+      );
+    }
+    if (routeNeedsPostseasonHistory(state.route)) {
+      requestSlice(
+        "postseasonHistory",
+        "Season history",
+        () =>
+          api.loadPostseasonHistory({
+            contractVersion: CONTRACT_VERSION,
+            requestId: nextRequestId("postseason-history")
+          }),
+        (current, result) => ({
+          ...current,
+          tournament: result.tournament,
+          historyIndex: result.historyIndex,
+          ...(result.selectedSeason === undefined
+            ? {}
+            : { selectedSeason: result.selectedSeason })
+        })
+      );
+    }
+    if (routeNeedsProgramOperations(state.route, isPhone)) {
+      requestSlice(
+        "programOperations",
+        "Program operations",
+        () =>
+          api.loadPrograms({
+            contractVersion: CONTRACT_VERSION,
+            requestId: nextRequestId("program-operations")
+          }),
+        (current, result) => {
+          if (result.programs === undefined) {
+            throw new Error("Program operations were not returned.");
+          }
+          return { ...current, programOperations: result.programs };
+        }
+      );
+    }
+    if (routeNeedsPlayerStatistics(state.route)) {
+      requestSlice(
+        "playerStatistics",
+        "Player statistics",
+        () =>
+          createPlayerSeasonStatisticsLoader(api, () =>
+            nextRequestId("player-statistics")
+          )({
+            minimumGames: 1,
+            programId: selectedProgramId,
+            scope: "current",
+            season: summary.seasonYear
+          }),
+        (current, result) => ({ ...current, playerStatistics: result })
+      );
+    }
+    const syncLeagueMemory = api.syncLeagueMemory;
+    if (
+      routeNeedsLeagueMemory(state.route) &&
+      typeof syncLeagueMemory === "function"
+    ) {
+      requestSlice(
+        "leagueMemory",
+        "Scores",
+        () =>
+          syncLeagueMemory({
+            contractVersion: CONTRACT_VERSION,
+            requestId: nextRequestId("league-memory")
+          }),
+        (current, result) =>
+          current.status !== "ready"
+            ? current
+            : { ...current, leagueMemory: result.authority }
+      );
+    }
+  }, [
+    state.route,
+    isPhone,
+    dynastyRuntime.status,
+    dynastyRuntime.dashboard,
+    dynastyRuntime.summary?.seasonId,
+    dynastyRuntime.summary?.seasonYear
+  ]);
+
   useEffect(() => {
     const authority = dynastyRuntime.leagueMemory;
-    if (dynastyRuntime.status !== "ready" || authority === undefined) return;
+    if (
+      state.route !== "scores" ||
+      dynastyRuntime.status !== "ready" ||
+      authority === undefined
+    ) {
+      return;
+    }
     void Promise.allSettled([
       loadLeagueMemoryPage({
         kind: "final",
@@ -6611,6 +6779,7 @@ export function App({
       loadLeagueMemoryPage({ seasonId: authority.currentSeasonId })
     ]);
   }, [
+    state.route,
     dynastyRuntime.leagueMemory?.currentSeasonId,
     dynastyRuntime.leagueMemory?.sourceSeasonRevision,
     dynastyRuntime.status
@@ -7499,913 +7668,939 @@ export function App({
             id={`${state.route}-tabpanel`}
             role="tabpanel"
           >
-            {runtimeIsReady &&
-              state.route === "live-game" &&
-              liveGameRuntime.session === undefined &&
-              liveGameRuntime.analytics === undefined &&
-              activeProgram !== undefined &&
-              dynastyRuntime.dashboard !== undefined &&
-              previewGame !== undefined && (
-                <PregameFunnel
-                  activeRoute={state.route}
-                  allocatedMinutes={allocatedMinutes}
-                  availablePlayers={availablePlayers}
-                  controlledProgram={activeProgram}
-                  controlledRecord={`${dynastyRuntime.dashboard.wins}–${dynastyRuntime.dashboard.losses}`}
-                  gameIsAtCalendarGate={
-                    dynastyRuntime.dashboard.advanceBlockedByGameId ===
-                    previewGame.gameId
-                  }
-                  gamePlanRevision={gamePlanRuntime.gamePlan?.revision}
-                  gamePlanState={pregamePlanState}
-                  launchBlockReason={liveGameLaunch.blockReason}
-                  nextGame={previewGame}
-                  planForNextGame={previewGame.gameId !== planGame?.gameId}
-                  onNavigate={(route) => dispatch({ type: "navigate", route })}
-                  opponent={opponentProgram}
-                  opponentRecord={
-                    opponentStanding === undefined
-                      ? "Record unavailable"
-                      : `${opponentStanding.wins}–${opponentStanding.losses}`
-                  }
-                  plannedPlayers={
-                    dynastyRuntime.roster?.assignments.length ?? 0
-                  }
-                  rosterCount={dynastyRuntime.roster?.players.length ?? 0}
-                />
-              )}
-            {state.route === "week-dashboard" &&
-              (runtimeIsDemo ? (
-                <WeekDashboardView dispatch={dispatch} state={state} />
-              ) : runtimeIsReady && dynastyRuntime.dashboard !== undefined ? (
-                <WeekDashboardView
-                  dashboard={dynastyRuntime.dashboard}
-                  dispatch={dispatch}
-                  availablePrograms={dynastyRuntime.programs}
-                  league={dynastyRuntime.league}
-                  phoneAdvance={
-                    isPhone
-                      ? {
-                          label:
-                            calendarAction.status === "busy"
-                              ? "Advancing…"
-                              : offseasonReview || seasonIsArchived
-                                ? `Start ${(seasonSummary?.seasonYear ?? 0) + 1}`
-                                : "Advance to next game",
-                          busy: calendarAction.status === "busy",
-                          error:
-                            calendarAction.status === "error"
-                              ? calendarAction.message
-                              : undefined,
-                          advance: () =>
-                            void advanceAuthoritativeCalendar(
-                              offseasonReview ? "commit" : undefined
-                            )
-                        }
-                      : undefined
-                  }
-                  onChooseGame={openUpcomingGame}
-                  onOpenResult={openGameAnalytics}
-                  state={state}
-                />
-              ) : (
-                <DynastyStateView
-                  dispatch={dispatch}
-                  onRetry={() => void hydrateDynasty()}
-                  runtime={dynastyRuntime}
-                />
-              ))}
-            {state.route === "inbox-news" && (
-              <InboxNewsView
-                dashboard={dynastyRuntime.dashboard}
-                dispatch={dispatch}
-                league={dynastyRuntime.league}
-                onOpenResult={(gameId) => void openGameAnalytics(gameId)}
-                roster={dynastyRuntime.roster}
-              />
-            )}
-            {(state.route === "my-team" || state.route === "roster") &&
-              (runtimeIsDemo ? (
-                <MyTeamView dispatch={dispatch} state={state} />
-              ) : runtimeIsReady && dynastyRuntime.roster !== undefined ? (
-                <MyTeamView
-                  dashboard={dynastyRuntime.dashboard}
-                  statistics={dynastyRuntime.playerStatistics}
-                  authoritativeRoster={dynastyRuntime.roster}
-                  dispatch={dispatch}
-                  onSaveRotation={saveAuthoritativeRotation}
-                  state={state}
-                />
-              ) : (
-                <DynastyStateView
-                  dispatch={dispatch}
-                  onRetry={() => void hydrateDynasty()}
-                  runtime={dynastyRuntime}
-                />
-              ))}
-            {(state.route === "game-plan" || state.route === "schemes") &&
-              (runtimeIsDemo ? (
-                <InformationalRouteView
-                  dispatch={dispatch}
-                  program={activeProgram}
-                  route={state.route}
-                  summary={seasonSummary}
-                />
-              ) : runtimeIsReady &&
-                activeProgram !== undefined &&
-                gamePlanRuntime.gamePlan !== undefined &&
-                gamePlanRuntime.draft !== undefined &&
-                gamePlanRuntime.status !== "loading" &&
-                gamePlanRuntime.status !== "idle" ? (
-                <StrategyView
-                  draft={gamePlanRuntime.draft}
-                  gamePlan={gamePlanRuntime.gamePlan}
-                  onClearOverride={() =>
-                    void clearAuthoritativeGamePlanOverride()
-                  }
-                  onChangeStrategy={changeGamePlanDraft}
-                  onReload={() => void loadAuthoritativeGamePlan()}
-                  onReset={resetGamePlanDraft}
-                  onSave={() => void saveAuthoritativeGamePlan()}
-                  onScopeChange={changeGamePlanScope}
-                  saveState={{
-                    kind: strategySaveKind,
-                    message: gamePlanRuntime.message
-                  }}
-                  section={state.route}
-                  scope={gamePlanScope}
-                  source={{
-                    controlledTeam: {
-                      displayName: activeProgram.displayName,
-                      programId: activeProgram.id,
-                      recordLabel: `${
-                        dynastyRuntime.dashboard?.wins ?? 0
-                      }–${dynastyRuntime.dashboard?.losses ?? 0}`,
-                      shortName: activeProgram.shortName,
-                      ...(controlledStanding === undefined
-                        ? {}
-                        : {
-                            standingLabel: `${
-                              dynastyRuntime.dashboard?.rank === undefined
-                                ? "Unranked"
-                                : `No. ${dynastyRuntime.dashboard.rank}`
-                            } · ${controlledStanding.conferenceWins}–${controlledStanding.conferenceLosses} conference`
-                          })
-                    },
-                    dateLabel:
-                      seasonSummary === undefined
-                        ? undefined
-                        : `${seasonSummary.seasonYear} · Day ${seasonSummary.day}`,
-                    ...(opponentProgram === undefined
-                      ? {}
-                      : {
-                          opponent: {
-                            displayName: opponentProgram.displayName,
-                            programId: opponentProgram.id,
-                            recordLabel:
-                              opponentStanding === undefined
-                                ? "Record unavailable"
-                                : `${opponentStanding.wins}–${opponentStanding.losses}`,
-                            shortName: opponentProgram.shortName,
-                            standingLabel:
-                              opponentStanding === undefined
-                                ? "Next opponent"
-                                : `${opponentStanding.conferenceWins}–${opponentStanding.conferenceLosses} conference`
-                          }
-                        }),
-                    rotation: {
-                      allocatedMinutes,
-                      availablePlayers,
-                      plannedPlayers:
-                        dynastyRuntime.roster?.assignments.length ?? 0,
-                      summary: `${allocatedMinutes} of 200 minutes assigned across ${
-                        dynastyRuntime.roster?.assignments.length ?? 0
-                      } players.`,
-                      unavailablePlayers
-                    },
-                    siteLabel:
-                      dynastyRuntime.dashboard?.nextGame === undefined
-                        ? "No scheduled opponent"
-                        : `${
-                            dynastyRuntime.dashboard.nextGame.venue === "home"
-                              ? "Home"
-                              : dynastyRuntime.dashboard.nextGame.venue ===
-                                  "away"
-                                ? "Away"
-                                : "Neutral"
-                          } · Day ${dynastyRuntime.dashboard.nextGame.day}`
-                  }}
-                />
-              ) : (
+            <Suspense
+              fallback={
                 <RouteState
-                  actions={
-                    gamePlanRuntime.status === "error" ? (
-                      <button
-                        onClick={() => void loadAuthoritativeGamePlan()}
-                        type="button"
-                      >
-                        Retry strategy load
-                      </button>
-                    ) : undefined
-                  }
-                  kicker="Program strategy"
-                  message={gamePlanRuntime.message}
-                  state={
-                    gamePlanRuntime.status === "error" ? "error" : "loading"
-                  }
-                  title={
-                    gamePlanRuntime.status === "error"
-                      ? "Strategy unavailable"
-                      : "Loading saved strategy"
-                  }
+                  kicker="Workspace"
+                  message="Loading workspace…"
+                  state="loading"
+                  title="Loading…"
                 />
-              ))}
-            {state.route === "program-overview" &&
-              (runtimeIsDemo ? (
-                <ProgramOverviewView dispatch={dispatch} />
-              ) : runtimeIsReady &&
+              }
+            >
+              {runtimeIsReady &&
+                state.route === "live-game" &&
+                liveGameRuntime.session === undefined &&
+                liveGameRuntime.analytics === undefined &&
+                activeProgram !== undefined &&
                 dynastyRuntime.dashboard !== undefined &&
-                activeProgram !== undefined ? (
-                <ProgramOverviewView
+                previewGame !== undefined && (
+                  <PregameFunnel
+                    activeRoute={state.route}
+                    allocatedMinutes={allocatedMinutes}
+                    availablePlayers={availablePlayers}
+                    controlledProgram={activeProgram}
+                    controlledRecord={`${dynastyRuntime.dashboard.wins}–${dynastyRuntime.dashboard.losses}`}
+                    gameIsAtCalendarGate={
+                      dynastyRuntime.dashboard.advanceBlockedByGameId ===
+                      previewGame.gameId
+                    }
+                    gamePlanRevision={gamePlanRuntime.gamePlan?.revision}
+                    gamePlanState={pregamePlanState}
+                    launchBlockReason={liveGameLaunch.blockReason}
+                    nextGame={previewGame}
+                    planForNextGame={previewGame.gameId !== planGame?.gameId}
+                    onNavigate={(route) =>
+                      dispatch({ type: "navigate", route })
+                    }
+                    opponent={opponentProgram}
+                    opponentRecord={
+                      opponentStanding === undefined
+                        ? "Record unavailable"
+                        : `${opponentStanding.wins}–${opponentStanding.losses}`
+                    }
+                    plannedPlayers={
+                      dynastyRuntime.roster?.assignments.length ?? 0
+                    }
+                    rosterCount={dynastyRuntime.roster?.players.length ?? 0}
+                  />
+                )}
+              {state.route === "week-dashboard" &&
+                (runtimeIsDemo ? (
+                  <WeekDashboardView dispatch={dispatch} state={state} />
+                ) : runtimeIsReady && dynastyRuntime.dashboard !== undefined ? (
+                  <WeekDashboardView
+                    dashboard={dynastyRuntime.dashboard}
+                    dispatch={dispatch}
+                    availablePrograms={dynastyRuntime.programs}
+                    league={dynastyRuntime.league}
+                    phoneAdvance={
+                      isPhone
+                        ? {
+                            label:
+                              calendarAction.status === "busy"
+                                ? "Advancing…"
+                                : offseasonReview || seasonIsArchived
+                                  ? `Start ${(seasonSummary?.seasonYear ?? 0) + 1}`
+                                  : "Advance to next game",
+                            busy: calendarAction.status === "busy",
+                            error:
+                              calendarAction.status === "error"
+                                ? calendarAction.message
+                                : undefined,
+                            advance: () =>
+                              void advanceAuthoritativeCalendar(
+                                offseasonReview ? "commit" : undefined
+                              )
+                          }
+                        : undefined
+                    }
+                    onChooseGame={openUpcomingGame}
+                    onOpenResult={openGameAnalytics}
+                    state={state}
+                  />
+                ) : (
+                  <DynastyStateView
+                    dispatch={dispatch}
+                    onRetry={() => void hydrateDynasty()}
+                    runtime={dynastyRuntime}
+                  />
+                ))}
+              {state.route === "inbox-news" && (
+                <InboxNewsView
                   dashboard={dynastyRuntime.dashboard}
                   dispatch={dispatch}
-                  economy={dynastyRuntime.economy}
                   league={dynastyRuntime.league}
-                  operations={dynastyRuntime.programOperations}
-                  program={activeProgram}
+                  onOpenResult={(gameId) => void openGameAnalytics(gameId)}
                   roster={dynastyRuntime.roster}
                 />
-              ) : (
-                <DynastyStateView
-                  dispatch={dispatch}
-                  onRetry={() => void hydrateDynasty()}
-                  runtime={dynastyRuntime}
-                />
-              ))}
-            {state.route === "recruiting" &&
-              (runtimeIsDemo || runtimeIsReady ? (
-                <RecruitingView
-                  onAdvance={() => void hydrateDynasty(true)}
-                  calendarDay={dynastyRuntime.dashboard?.summary.day}
-                  programId={activeProgram?.id}
-                  {...(dynastyRuntime.roster === undefined
-                    ? {}
-                    : { roster: dynastyRuntime.roster })}
-                />
-              ) : (
-                <DynastyStateView
-                  dispatch={dispatch}
-                  onRetry={() => void hydrateDynasty()}
-                  runtime={dynastyRuntime}
-                />
-              ))}
-            {state.route === "nil-retention" &&
-              (runtimeIsDemo || runtimeIsReady ? (
-                <CareersViewRoute
-                  {...(dynastyRuntime.summary?.control.configured === true
-                    ? { dynastyMode: dynastyRuntime.summary.control.mode }
-                    : {})}
-                  offseasonReviewSeason={offseasonReview?.seasonYear}
-                  onReturnToOffseasonReview={
-                    offseasonReview === undefined
-                      ? undefined
-                      : () => dispatch({ type: "navigate", route: "schedule" })
-                  }
-                  programId={activeProgram?.id}
-                  programs={dynastyRuntime.programs}
-                  {...(dynastyRuntime.roster === undefined
-                    ? {}
-                    : { roster: dynastyRuntime.roster })}
-                />
-              ) : (
-                <DynastyStateView
-                  dispatch={dispatch}
-                  onRetry={() => void hydrateDynasty()}
-                  runtime={dynastyRuntime}
-                />
-              ))}
-            {(state.route === "staff" || state.route === "facilities") &&
-              (runtimeIsReady &&
-              dynastyRuntime.programOperations !== undefined ? (
-                <ProgramsOperationsView
-                  createCommandId={(scope) =>
-                    createRendererRequestId("renderer-programs", scope)
-                  }
-                  economy={dynastyRuntime.economy}
-                  enabledProgramsActions={connectedProgramsActions}
-                  initialSection={
-                    state.route === "facilities" ? "facilities" : "staff"
-                  }
-                  sectionOnly
-                  onOpenFinance={() =>
-                    dispatch({ type: "navigate", route: "finances-boosters" })
-                  }
-                  onInstitutionalAction={applyAuthoritativeInstitutionalAction}
-                  onProgramsAction={applyAuthoritativeProgramsAction}
-                  onReturnToOffseasonReview={
-                    offseasonReview === undefined
-                      ? undefined
-                      : () => dispatch({ type: "navigate", route: "schedule" })
-                  }
-                  onSubmitBoosterRequest={submitAuthoritativeBoosterRequest}
-                  offseasonReviewSeason={offseasonReview?.seasonYear}
-                  program={activeProgram}
-                  programs={dynastyRuntime.programs}
-                  view={dynastyRuntime.programOperations}
-                />
-              ) : runtimeIsDemo ? (
-                <InformationalRouteView
-                  dispatch={dispatch}
-                  program={activeProgram}
-                  route={state.route}
-                  summary={seasonSummary}
-                />
-              ) : (
-                <DynastyStateView
-                  dispatch={dispatch}
-                  onRetry={() => void hydrateDynasty()}
-                  runtime={dynastyRuntime}
-                />
-              ))}
-            {state.route === "finances-boosters" &&
-              (runtimeIsDemo || runtimeIsReady ? (
-                <FinanceWorkspace
-                  capitalSummary={
-                    dynastyRuntime.programOperations === undefined
-                      ? undefined
-                      : programsCapitalPlanningSummary(
-                          dynastyRuntime.programOperations
-                        )
-                  }
-                  onOpenFacilities={() =>
-                    dispatch({ type: "navigate", route: "facilities" })
-                  }
-                  boosterOperations={
-                    runtimeIsReady &&
-                    dynastyRuntime.programOperations !== undefined ? (
-                      <ProgramsOperationsView
-                        createCommandId={(scope) =>
-                          createRendererRequestId("renderer-programs", scope)
+              )}
+              {(state.route === "my-team" || state.route === "roster") &&
+                (runtimeIsDemo ? (
+                  <MyTeamView dispatch={dispatch} state={state} />
+                ) : runtimeIsReady && dynastyRuntime.roster !== undefined ? (
+                  <MyTeamView
+                    dashboard={dynastyRuntime.dashboard}
+                    statistics={dynastyRuntime.playerStatistics}
+                    authoritativeRoster={dynastyRuntime.roster}
+                    dispatch={dispatch}
+                    onSaveRotation={saveAuthoritativeRotation}
+                    state={state}
+                  />
+                ) : (
+                  <DynastyStateView
+                    dispatch={dispatch}
+                    onRetry={() => void hydrateDynasty()}
+                    runtime={dynastyRuntime}
+                  />
+                ))}
+              {(state.route === "game-plan" || state.route === "schemes") &&
+                (runtimeIsDemo ? (
+                  <InformationalRouteView
+                    dispatch={dispatch}
+                    program={activeProgram}
+                    route={state.route}
+                    summary={seasonSummary}
+                  />
+                ) : runtimeIsReady &&
+                  activeProgram !== undefined &&
+                  gamePlanRuntime.gamePlan !== undefined &&
+                  gamePlanRuntime.draft !== undefined &&
+                  gamePlanRuntime.status !== "loading" &&
+                  gamePlanRuntime.status !== "idle" ? (
+                  <StrategyView
+                    draft={gamePlanRuntime.draft}
+                    gamePlan={gamePlanRuntime.gamePlan}
+                    onClearOverride={() =>
+                      void clearAuthoritativeGamePlanOverride()
+                    }
+                    onChangeStrategy={changeGamePlanDraft}
+                    onReload={() => void loadAuthoritativeGamePlan()}
+                    onReset={resetGamePlanDraft}
+                    onSave={() => void saveAuthoritativeGamePlan()}
+                    onScopeChange={changeGamePlanScope}
+                    saveState={{
+                      kind: strategySaveKind,
+                      message: gamePlanRuntime.message
+                    }}
+                    section={state.route}
+                    scope={gamePlanScope}
+                    source={{
+                      controlledTeam: {
+                        displayName: activeProgram.displayName,
+                        programId: activeProgram.id,
+                        recordLabel: `${
+                          dynastyRuntime.dashboard?.wins ?? 0
+                        }–${dynastyRuntime.dashboard?.losses ?? 0}`,
+                        shortName: activeProgram.shortName,
+                        ...(controlledStanding === undefined
+                          ? {}
+                          : {
+                              standingLabel: `${
+                                dynastyRuntime.dashboard?.rank === undefined
+                                  ? "Unranked"
+                                  : `No. ${dynastyRuntime.dashboard.rank}`
+                              } · ${controlledStanding.conferenceWins}–${controlledStanding.conferenceLosses} conference`
+                            })
+                      },
+                      dateLabel:
+                        seasonSummary === undefined
+                          ? undefined
+                          : `${seasonSummary.seasonYear} · Day ${seasonSummary.day}`,
+                      ...(opponentProgram === undefined
+                        ? {}
+                        : {
+                            opponent: {
+                              displayName: opponentProgram.displayName,
+                              programId: opponentProgram.id,
+                              recordLabel:
+                                opponentStanding === undefined
+                                  ? "Record unavailable"
+                                  : `${opponentStanding.wins}–${opponentStanding.losses}`,
+                              shortName: opponentProgram.shortName,
+                              standingLabel:
+                                opponentStanding === undefined
+                                  ? "Next opponent"
+                                  : `${opponentStanding.conferenceWins}–${opponentStanding.conferenceLosses} conference`
+                            }
+                          }),
+                      rotation: {
+                        allocatedMinutes,
+                        availablePlayers,
+                        plannedPlayers:
+                          dynastyRuntime.roster?.assignments.length ?? 0,
+                        summary: `${allocatedMinutes} of 200 minutes assigned across ${
+                          dynastyRuntime.roster?.assignments.length ?? 0
+                        } players.`,
+                        unavailablePlayers
+                      },
+                      siteLabel:
+                        dynastyRuntime.dashboard?.nextGame === undefined
+                          ? "No scheduled opponent"
+                          : `${
+                              dynastyRuntime.dashboard.nextGame.venue === "home"
+                                ? "Home"
+                                : dynastyRuntime.dashboard.nextGame.venue ===
+                                    "away"
+                                  ? "Away"
+                                  : "Neutral"
+                            } · Day ${dynastyRuntime.dashboard.nextGame.day}`
+                    }}
+                  />
+                ) : (
+                  <RouteState
+                    actions={
+                      gamePlanRuntime.status === "error" ? (
+                        <button
+                          onClick={() => void loadAuthoritativeGamePlan()}
+                          type="button"
+                        >
+                          Retry strategy load
+                        </button>
+                      ) : undefined
+                    }
+                    kicker="Program strategy"
+                    message={gamePlanRuntime.message}
+                    state={
+                      gamePlanRuntime.status === "error" ? "error" : "loading"
+                    }
+                    title={
+                      gamePlanRuntime.status === "error"
+                        ? "Strategy unavailable"
+                        : "Loading saved strategy"
+                    }
+                  />
+                ))}
+              {state.route === "program-overview" &&
+                (runtimeIsDemo ? (
+                  <ProgramOverviewView dispatch={dispatch} />
+                ) : runtimeIsReady &&
+                  dynastyRuntime.dashboard !== undefined &&
+                  activeProgram !== undefined ? (
+                  <ProgramOverviewView
+                    dashboard={dynastyRuntime.dashboard}
+                    dispatch={dispatch}
+                    economy={dynastyRuntime.economy}
+                    league={dynastyRuntime.league}
+                    operations={dynastyRuntime.programOperations}
+                    program={activeProgram}
+                    roster={dynastyRuntime.roster}
+                  />
+                ) : (
+                  <DynastyStateView
+                    dispatch={dispatch}
+                    onRetry={() => void hydrateDynasty()}
+                    runtime={dynastyRuntime}
+                  />
+                ))}
+              {state.route === "recruiting" &&
+                (runtimeIsDemo || runtimeIsReady ? (
+                  <RecruitingView
+                    onAdvance={() => void hydrateDynasty(true)}
+                    calendarDay={dynastyRuntime.dashboard?.summary.day}
+                    programId={activeProgram?.id}
+                    {...(dynastyRuntime.roster === undefined
+                      ? {}
+                      : { roster: dynastyRuntime.roster })}
+                  />
+                ) : (
+                  <DynastyStateView
+                    dispatch={dispatch}
+                    onRetry={() => void hydrateDynasty()}
+                    runtime={dynastyRuntime}
+                  />
+                ))}
+              {state.route === "nil-retention" &&
+                (runtimeIsDemo || runtimeIsReady ? (
+                  <CareersViewRoute
+                    {...(dynastyRuntime.summary?.control.configured === true
+                      ? { dynastyMode: dynastyRuntime.summary.control.mode }
+                      : {})}
+                    offseasonReviewSeason={offseasonReview?.seasonYear}
+                    onReturnToOffseasonReview={
+                      offseasonReview === undefined
+                        ? undefined
+                        : () =>
+                            dispatch({ type: "navigate", route: "schedule" })
+                    }
+                    programId={activeProgram?.id}
+                    programs={dynastyRuntime.programs}
+                    {...(dynastyRuntime.roster === undefined
+                      ? {}
+                      : { roster: dynastyRuntime.roster })}
+                  />
+                ) : (
+                  <DynastyStateView
+                    dispatch={dispatch}
+                    onRetry={() => void hydrateDynasty()}
+                    runtime={dynastyRuntime}
+                  />
+                ))}
+              {(state.route === "staff" || state.route === "facilities") &&
+                (runtimeIsReady &&
+                dynastyRuntime.programOperations !== undefined ? (
+                  <ProgramsOperationsView
+                    createCommandId={(scope) =>
+                      createRendererRequestId("renderer-programs", scope)
+                    }
+                    economy={dynastyRuntime.economy}
+                    enabledProgramsActions={connectedProgramsActions}
+                    initialSection={
+                      state.route === "facilities" ? "facilities" : "staff"
+                    }
+                    sectionOnly
+                    onOpenFinance={() =>
+                      dispatch({ type: "navigate", route: "finances-boosters" })
+                    }
+                    onInstitutionalAction={
+                      applyAuthoritativeInstitutionalAction
+                    }
+                    onProgramsAction={applyAuthoritativeProgramsAction}
+                    onReturnToOffseasonReview={
+                      offseasonReview === undefined
+                        ? undefined
+                        : () =>
+                            dispatch({ type: "navigate", route: "schedule" })
+                    }
+                    onSubmitBoosterRequest={submitAuthoritativeBoosterRequest}
+                    offseasonReviewSeason={offseasonReview?.seasonYear}
+                    program={activeProgram}
+                    programs={dynastyRuntime.programs}
+                    view={dynastyRuntime.programOperations}
+                  />
+                ) : runtimeIsDemo ? (
+                  <InformationalRouteView
+                    dispatch={dispatch}
+                    program={activeProgram}
+                    route={state.route}
+                    summary={seasonSummary}
+                  />
+                ) : (
+                  <DynastyStateView
+                    dispatch={dispatch}
+                    onRetry={() => void hydrateDynasty()}
+                    runtime={dynastyRuntime}
+                  />
+                ))}
+              {state.route === "finances-boosters" &&
+                (runtimeIsDemo || runtimeIsReady ? (
+                  <FinanceWorkspace
+                    programsView={dynastyRuntime.programOperations}
+                    onOpenFacilities={() =>
+                      dispatch({ type: "navigate", route: "facilities" })
+                    }
+                    boosterOperations={
+                      runtimeIsReady &&
+                      dynastyRuntime.programOperations !== undefined ? (
+                        <ProgramsOperationsView
+                          createCommandId={(scope) =>
+                            createRendererRequestId("renderer-programs", scope)
+                          }
+                          embedded
+                          enabledProgramsActions={connectedProgramsActions}
+                          initialSection="boosters"
+                          onProgramsAction={applyAuthoritativeProgramsAction}
+                          onSubmitBoosterRequest={
+                            submitAuthoritativeBoosterRequest
+                          }
+                          program={activeProgram}
+                          programs={dynastyRuntime.programs}
+                          view={dynastyRuntime.programOperations}
+                        />
+                      ) : undefined
+                    }
+                    playerLedger={
+                      <EconomyViewRoute
+                        {...(dynastyRuntime.programOperations
+                          ?.controlledCoach === null ||
+                        dynastyRuntime.programOperations?.controlledCoach ===
+                          undefined ||
+                        dynastyRuntime.programOperations.controlledCoach.id
+                          .length > 64
+                          ? {}
+                          : {
+                              namedCoach: {
+                                coachId:
+                                  dynastyRuntime.programOperations
+                                    .controlledCoach.id,
+                                displayName:
+                                  dynastyRuntime.programOperations
+                                    .coachIdentities?.[
+                                    dynastyRuntime.programOperations
+                                      .controlledCoach.id
+                                  ]?.displayName ?? "Coach name unavailable"
+                              }
+                            })}
+                        onOpenSchedule={() =>
+                          dispatch({ type: "navigate", route: "schedule" })
                         }
-                        embedded
-                        enabledProgramsActions={connectedProgramsActions}
-                        initialSection="boosters"
-                        onProgramsAction={applyAuthoritativeProgramsAction}
-                        onSubmitBoosterRequest={
-                          submitAuthoritativeBoosterRequest
+                        onOpenStaff={() =>
+                          dispatch({ type: "navigate", route: "staff" })
                         }
-                        program={activeProgram}
-                        programs={dynastyRuntime.programs}
-                        view={dynastyRuntime.programOperations}
+                        onOpenTransfers={() =>
+                          dispatch({ type: "navigate", route: "nil-retention" })
+                        }
+                        programId={activeProgram?.id}
+                        {...(dynastyRuntime.roster === undefined
+                          ? {}
+                          : { roster: dynastyRuntime.roster })}
                       />
-                    ) : undefined
-                  }
-                  playerLedger={
-                    <EconomyViewRoute
-                      {...(dynastyRuntime.programOperations?.controlledCoach ===
+                    }
+                  />
+                ) : (
+                  <DynastyStateView
+                    dispatch={dispatch}
+                    onRetry={() => void hydrateDynasty()}
+                    runtime={dynastyRuntime}
+                  />
+                ))}
+              {state.route === "practice-development" &&
+                (runtimeIsDemo || runtimeIsReady ? (
+                  <DevelopmentViewRoute
+                    onSelectedPlayerChange={(playerId) =>
+                      dispatch({ type: "select-player", playerId })
+                    }
+                    programId={activeProgram?.id}
+                    {...(dynastyRuntime.roster === undefined
+                      ? {}
+                      : { roster: dynastyRuntime.roster })}
+                    selectedPlayerId={state.selectedPlayerId}
+                  />
+                ) : (
+                  <DynastyStateView
+                    dispatch={dispatch}
+                    onRetry={() => void hydrateDynasty()}
+                    runtime={dynastyRuntime}
+                  />
+                ))}
+              {state.route === "live-game" &&
+                (runtimeIsDemo || runtimeIsReady ? (
+                  <LiveGameSkeletonView
+                    activeProgramId={activeProgram?.id}
+                    coach={
+                      dynastyRuntime.programOperations?.controlledCoach ===
                         null ||
                       dynastyRuntime.programOperations?.controlledCoach ===
                         undefined ||
-                      dynastyRuntime.programOperations.controlledCoach.id
-                        .length > 64
-                        ? {}
+                      activeProgram === undefined
+                        ? undefined
                         : {
-                            namedCoach: {
-                              coachId:
-                                dynastyRuntime.programOperations.controlledCoach
-                                  .id,
-                              displayName:
-                                dynastyRuntime.programOperations
-                                  .coachIdentities?.[
-                                  dynastyRuntime.programOperations
-                                    .controlledCoach.id
-                                ]?.displayName ?? "Coach name unavailable"
-                            }
-                          })}
-                      onOpenSchedule={() =>
-                        dispatch({ type: "navigate", route: "schedule" })
-                      }
-                      onOpenStaff={() =>
-                        dispatch({ type: "navigate", route: "staff" })
-                      }
-                      onOpenTransfers={() =>
-                        dispatch({ type: "navigate", route: "nil-retention" })
-                      }
-                      programId={activeProgram?.id}
-                      {...(dynastyRuntime.roster === undefined
-                        ? {}
-                        : { roster: dynastyRuntime.roster })}
-                    />
-                  }
-                />
-              ) : (
-                <DynastyStateView
-                  dispatch={dispatch}
-                  onRetry={() => void hydrateDynasty()}
-                  runtime={dynastyRuntime}
-                />
-              ))}
-            {state.route === "practice-development" &&
-              (runtimeIsDemo || runtimeIsReady ? (
-                <DevelopmentViewRoute
-                  onSelectedPlayerChange={(playerId) =>
-                    dispatch({ type: "select-player", playerId })
-                  }
-                  programId={activeProgram?.id}
-                  {...(dynastyRuntime.roster === undefined
-                    ? {}
-                    : { roster: dynastyRuntime.roster })}
-                  selectedPlayerId={state.selectedPlayerId}
-                />
-              ) : (
-                <DynastyStateView
-                  dispatch={dispatch}
-                  onRetry={() => void hydrateDynasty()}
-                  runtime={dynastyRuntime}
-                />
-              ))}
-            {state.route === "live-game" &&
-              (runtimeIsDemo || runtimeIsReady ? (
-                <LiveGameSkeletonView
-                  activeProgramId={activeProgram?.id}
-                  coach={
-                    dynastyRuntime.programOperations?.controlledCoach ===
-                      null ||
-                    dynastyRuntime.programOperations?.controlledCoach ===
-                      undefined ||
-                    activeProgram === undefined
-                      ? undefined
+                            colors: {
+                              primary: activeProgram.primaryColor,
+                              secondary: activeProgram.secondaryColor
+                            },
+                            gameManagement:
+                              dynastyRuntime.programOperations.controlledCoach
+                                .abilities.game_management,
+                            identityKey:
+                              dynastyRuntime.programOperations.controlledCoach
+                                .id,
+                            preferredStyle:
+                              dynastyRuntime.programOperations.controlledCoach
+                                .preferred_style
+                          }
+                    }
+                    dueGameId={playableLiveGameId}
+                    resumeMode={dynastyRuntime.dashboard?.resumableGame?.mode}
+                    launchBlockReason={liveGameLaunch.blockReason}
+                    latestCompletedGameId={latestCompletedGameId}
+                    analyticsGameIdWitness={
+                      liveGameIdentityWitness.current.analyticsGameId
+                    }
+                    finishRequestCount={liveGameBoundaryCounts.current.finish}
+                    onAdvance={advanceAuthoritativeLiveGame}
+                    onChangeCoverage={changeAuthoritativeCoverage}
+                    onChangeTempo={changeAuthoritativeTempo}
+                    onClose={closeAuthoritativeLiveGame}
+                    onFinish={finishAuthoritativeLiveGame}
+                    onModeChange={setLiveGameMode}
+                    onOpenLatestAnalytics={openLatestGameAnalytics}
+                    {...(liveGameRuntime.analyticsRequest === undefined
+                      ? {}
                       : {
-                          colors: {
-                            primary: activeProgram.primaryColor,
-                            secondary: activeProgram.secondaryColor
-                          },
-                          gameManagement:
-                            dynastyRuntime.programOperations.controlledCoach
-                              .abilities.game_management,
-                          identityKey:
-                            dynastyRuntime.programOperations.controlledCoach.id,
-                          preferredStyle:
-                            dynastyRuntime.programOperations.controlledCoach
-                              .preferred_style
-                        }
-                  }
-                  dueGameId={playableLiveGameId}
-                  resumeMode={dynastyRuntime.dashboard?.resumableGame?.mode}
-                  launchBlockReason={liveGameLaunch.blockReason}
-                  latestCompletedGameId={latestCompletedGameId}
-                  analyticsGameIdWitness={
-                    liveGameIdentityWitness.current.analyticsGameId
-                  }
-                  finishRequestCount={liveGameBoundaryCounts.current.finish}
-                  onAdvance={advanceAuthoritativeLiveGame}
-                  onChangeCoverage={changeAuthoritativeCoverage}
-                  onChangeTempo={changeAuthoritativeTempo}
-                  onClose={closeAuthoritativeLiveGame}
-                  onFinish={finishAuthoritativeLiveGame}
-                  onModeChange={setLiveGameMode}
-                  onOpenLatestAnalytics={openLatestGameAnalytics}
-                  {...(liveGameRuntime.analyticsRequest === undefined
-                    ? {}
-                    : {
-                        onRetryAnalytics: () =>
-                          openGameAnalytics(
-                            liveGameRuntime.analyticsRequest?.gameId,
-                            liveGameRuntime.analyticsRequest?.seasonId
-                          )
-                      })}
-                  onStart={startAuthoritativeLiveGame}
-                  onSubstitute={substituteAuthoritativePlayers}
-                  previewGame={previewGame}
-                  returnRoute={resolveLiveGameReturnRoute(
-                    gameSourceRoute,
-                    liveGameRuntime.analyticsRequest
-                  )}
-                  runtime={liveGameRuntime}
-                  sessionGameIdWitness={
-                    liveGameIdentityWitness.current.sessionGameId
-                  }
-                  startRequestCount={liveGameBoundaryCounts.current.start}
-                  storedGameDestinationWitness={storedGameDestinationWitness}
-                />
-              ) : (
-                <DynastyStateView
-                  dispatch={dispatch}
-                  onRetry={() => void hydrateDynasty()}
-                  runtime={dynastyRuntime}
-                />
-              ))}
-            {state.route === "schedule" &&
-              (runtimeIsDemo ? (
-                <SeasonGamesView
-                  action={calendarAction}
-                  onPreviewGameModes={() =>
-                    dispatch({ type: "navigate", route: "live-game" })
-                  }
-                  variant="schedule"
-                />
-              ) : runtimeIsReady && dynastyRuntime.dashboard !== undefined ? (
-                <SeasonGamesView
-                  action={calendarAction}
-                  dashboard={dynastyRuntime.dashboard}
-                  onAdvance={() => void advanceAuthoritativeCalendar()}
-                  onChooseGame={() =>
-                    dueLiveGameId === undefined
-                      ? undefined
-                      : openUpcomingGame(dueLiveGameId)
-                  }
-                  onCommitOffseason={() =>
-                    void advanceAuthoritativeCalendar("commit")
-                  }
-                  onOpenLatestResult={() => void openLatestGameAnalytics()}
-                  onOpenResult={(gameId) => void openGameAnalytics(gameId)}
-                  onOpenUpcomingGame={openUpcomingGame}
-                  programs={dynastyRuntime.programs}
-                  variant="schedule"
-                />
-              ) : (
-                <DynastyStateView
-                  dispatch={dispatch}
-                  onRetry={() => void hydrateDynasty()}
-                  runtime={dynastyRuntime}
-                />
-              ))}
-            {state.route === "league-overview" &&
-              (runtimeIsDemo ? (
-                <LeagueOverviewView
-                  activeProgramId="demo-prg-01"
-                  league={demoLeagueSnapshot}
-                  onNavigate={(route) => dispatch({ type: "navigate", route })}
-                  onSelectProgram={(programId) =>
-                    dispatch({
-                      type: "open-program-detail",
-                      programId,
-                      returnRoute: "league-overview"
-                    })
-                  }
-                  programs={demoLeaguePrograms}
-                />
-              ) : runtimeIsReady &&
-                dynastyRuntime.league !== undefined &&
-                dynastyRuntime.programs.length > 0 ? (
-                <LeagueOverviewView
-                  activeProgramId={activeProgram?.id}
-                  league={dynastyRuntime.league}
-                  onNavigate={(route) => dispatch({ type: "navigate", route })}
-                  onSelectProgram={(programId) =>
-                    dispatch({
-                      type: "open-program-detail",
-                      programId,
-                      returnRoute: "league-overview"
-                    })
-                  }
-                  programs={dynastyRuntime.programs}
-                />
-              ) : (
-                <DynastyStateView
-                  dispatch={dispatch}
-                  onRetry={() => void hydrateDynasty()}
-                  runtime={dynastyRuntime}
-                />
-              ))}
-            {state.route === "scores" &&
-              (runtimeIsDemo ? (
-                <DemoLeagueScoresView
-                  onOpenTournament={() =>
-                    dispatch({ type: "navigate", route: "national-tournament" })
-                  }
-                  programs={demoLeaguePrograms}
-                  recapProgramId={demoLeaguePrograms[0]?.id}
-                />
-              ) : runtimeIsReady &&
-                dynastyRuntime.leagueMemory !== undefined ? (
-                <LeagueScoresView
-                  authority={dynastyRuntime.leagueMemory}
-                  onLoadPage={loadLeagueMemoryPage}
-                  onOpenGame={(gameId, seasonId) =>
-                    void openGameAnalytics(gameId, seasonId)
-                  }
-                  onOpenTournament={() =>
-                    dispatch({ type: "navigate", route: "national-tournament" })
-                  }
-                  programs={dynastyRuntime.programs}
-                  recapProgramId={activeProgram?.id}
-                />
-              ) : runtimeIsReady ? (
-                <LeagueScoresUnavailableView
-                  loading={
-                    typeof desktopApi()?.loadLeagueMemoryPage === "function"
-                  }
-                />
-              ) : (
-                <DynastyStateView
-                  dispatch={dispatch}
-                  onRetry={() => void hydrateDynasty()}
-                  runtime={dynastyRuntime}
-                />
-              ))}
-            {(state.route === "standings" || state.route === "rankings") &&
-              (runtimeIsDemo ? (
-                <LeagueView
-                  activeProgramId="demo-prg-01"
-                  onSelectProgram={(programId) =>
-                    dispatch({
-                      type: "open-program-detail",
-                      programId,
-                      returnRoute: state.route
-                    })
-                  }
-                  programs={demoLeaguePrograms}
-                  variant={state.route}
-                />
-              ) : runtimeIsReady &&
-                dynastyRuntime.league !== undefined &&
-                dynastyRuntime.programs.length > 0 ? (
-                <LeagueView
-                  activeProgramId={activeProgram?.id}
-                  league={dynastyRuntime.league}
-                  onSelectProgram={(programId) =>
-                    dispatch({
-                      type: "open-program-detail",
-                      programId,
-                      returnRoute: state.route
-                    })
-                  }
-                  programs={dynastyRuntime.programs}
-                  variant={state.route}
-                />
-              ) : (
-                <DynastyStateView
-                  dispatch={dispatch}
-                  onRetry={() => void hydrateDynasty()}
-                  runtime={dynastyRuntime}
-                />
-              ))}
-            {(state.route === "statistics" || state.route === "leaderboards") &&
-              (runtimeIsDemo ? (
-                state.route === "statistics" ? (
-                  <StatisticsWorkspace
-                    activeProgramId="demo-prg-01"
-                    variant="statistics"
+                          onRetryAnalytics: () =>
+                            openGameAnalytics(
+                              liveGameRuntime.analyticsRequest?.gameId,
+                              liveGameRuntime.analyticsRequest?.seasonId
+                            )
+                        })}
+                    onStart={startAuthoritativeLiveGame}
+                    onSubstitute={substituteAuthoritativePlayers}
+                    previewGame={previewGame}
+                    returnRoute={resolveLiveGameReturnRoute(
+                      gameSourceRoute,
+                      liveGameRuntime.analyticsRequest
+                    )}
+                    runtime={liveGameRuntime}
+                    sessionGameIdWitness={
+                      liveGameIdentityWitness.current.sessionGameId
+                    }
+                    startRequestCount={liveGameBoundaryCounts.current.start}
+                    storedGameDestinationWitness={storedGameDestinationWitness}
                   />
                 ) : (
-                  <TeamStatisticsView
-                    activeProgramId="demo-prg-01"
-                    variant="leaderboards"
+                  <DynastyStateView
+                    dispatch={dispatch}
+                    onRetry={() => void hydrateDynasty()}
+                    runtime={dynastyRuntime}
                   />
-                )
-              ) : runtimeIsReady &&
-                dynastyRuntime.league !== undefined &&
-                dynastyRuntime.programs.length > 0 ? (
-                <StatisticsWorkspace
-                  activeProgramId={activeProgram?.id}
-                  availablePlayerSeasons={availablePlayerSeasons}
-                  league={dynastyRuntime.league}
-                  onSelectPlayerSeason={(season, scope) =>
-                    void loadPlayerStatisticsSeason(season, scope)
-                  }
-                  playerStatistics={dynastyRuntime.playerStatistics}
-                  programs={dynastyRuntime.programs}
-                  variant={state.route}
-                />
-              ) : (
-                <DynastyStateView
-                  dispatch={dispatch}
-                  onRetry={() => void hydrateDynasty()}
-                  runtime={dynastyRuntime}
-                />
-              ))}
-            {(state.route === "national-tournament" ||
-              state.route === "history") &&
-              (runtimeIsReady &&
-              dynastyRuntime.dashboard !== undefined &&
-              dynastyRuntime.league !== undefined &&
-              dynastyRuntime.programs.length > 0 ? (
-                state.route === "national-tournament" ? (
-                  <NationalTournamentView
+                ))}
+              {state.route === "schedule" &&
+                (runtimeIsDemo ? (
+                  <SeasonGamesView
+                    action={calendarAction}
+                    onPreviewGameModes={() =>
+                      dispatch({ type: "navigate", route: "live-game" })
+                    }
+                    variant="schedule"
+                  />
+                ) : runtimeIsReady && dynastyRuntime.dashboard !== undefined ? (
+                  <SeasonGamesView
+                    action={calendarAction}
                     dashboard={dynastyRuntime.dashboard}
+                    onAdvance={() => void advanceAuthoritativeCalendar()}
+                    onChooseGame={() =>
+                      dueLiveGameId === undefined
+                        ? undefined
+                        : openUpcomingGame(dueLiveGameId)
+                    }
+                    onCommitOffseason={() =>
+                      void advanceAuthoritativeCalendar("commit")
+                    }
+                    onOpenLatestResult={() => void openLatestGameAnalytics()}
+                    onOpenResult={(gameId) => void openGameAnalytics(gameId)}
+                    onOpenUpcomingGame={openUpcomingGame}
+                    programs={dynastyRuntime.programs}
+                    variant="schedule"
+                  />
+                ) : (
+                  <DynastyStateView
+                    dispatch={dispatch}
+                    onRetry={() => void hydrateDynasty()}
+                    runtime={dynastyRuntime}
+                  />
+                ))}
+              {state.route === "league-overview" &&
+                (runtimeIsDemo ? (
+                  <LeagueOverviewView
+                    activeProgramId="demo-prg-01"
+                    league={demoLeagueSnapshot}
+                    onNavigate={(route) =>
+                      dispatch({ type: "navigate", route })
+                    }
+                    onSelectProgram={(programId) =>
+                      dispatch({
+                        type: "open-program-detail",
+                        programId,
+                        returnRoute: "league-overview"
+                      })
+                    }
+                    programs={demoLeaguePrograms}
+                  />
+                ) : runtimeIsReady &&
+                  dynastyRuntime.league !== undefined &&
+                  dynastyRuntime.programs.length > 0 ? (
+                  <LeagueOverviewView
+                    activeProgramId={activeProgram?.id}
                     league={dynastyRuntime.league}
                     onNavigate={(route) =>
                       dispatch({ type: "navigate", route })
+                    }
+                    onSelectProgram={(programId) =>
+                      dispatch({
+                        type: "open-program-detail",
+                        programId,
+                        returnRoute: "league-overview"
+                      })
                     }
                     programs={dynastyRuntime.programs}
-                    {...(dynastyRuntime.tournament === undefined
-                      ? {}
-                      : { tournament: dynastyRuntime.tournament })}
-                    {...(calendarAction.seasonTransition === undefined
-                      ? {}
-                      : {
-                          seasonTransition: calendarAction.seasonTransition
-                        })}
                   />
                 ) : (
-                  <HistoryView
-                    dashboard={dynastyRuntime.dashboard}
-                    {...(dynastyRuntime.historyIndex === undefined
-                      ? {}
-                      : { historyIndex: dynastyRuntime.historyIndex })}
-                    league={dynastyRuntime.league}
-                    onNavigate={(route) =>
-                      dispatch({ type: "navigate", route })
+                  <DynastyStateView
+                    dispatch={dispatch}
+                    onRetry={() => void hydrateDynasty()}
+                    runtime={dynastyRuntime}
+                  />
+                ))}
+              {state.route === "scores" &&
+                (runtimeIsDemo ? (
+                  <DemoLeagueScoresView
+                    onOpenTournament={() =>
+                      dispatch({
+                        type: "navigate",
+                        route: "national-tournament"
+                      })
                     }
+                    programs={demoLeaguePrograms}
+                    recapProgramId={demoLeaguePrograms[0]?.id}
+                  />
+                ) : runtimeIsReady &&
+                  dynastyRuntime.leagueMemory !== undefined ? (
+                  <LeagueScoresView
+                    authority={dynastyRuntime.leagueMemory}
+                    onLoadPage={loadLeagueMemoryPage}
                     onOpenGame={(gameId, seasonId) =>
                       void openGameAnalytics(gameId, seasonId)
                     }
-                    onSelectSeason={(seasonId) =>
-                      void selectArchivedSeason(seasonId)
+                    onOpenTournament={() =>
+                      dispatch({
+                        type: "navigate",
+                        route: "national-tournament"
+                      })
                     }
                     programs={dynastyRuntime.programs}
-                    {...(dynastyRuntime.selectedSeason === undefined
-                      ? {}
-                      : { selectedSeason: dynastyRuntime.selectedSeason })}
-                    {...(calendarAction.seasonTransition === undefined
-                      ? {}
-                      : {
-                          seasonTransition: calendarAction.seasonTransition
-                        })}
+                    recapProgramId={activeProgram?.id}
                   />
-                )
-              ) : runtimeIsDemo ? (
-                <RouteState
-                  kicker="Connected season"
-                  message="Open this route with a saved dynasty to view season and postseason history."
-                  state="unavailable"
-                  title="Connected dynasty required"
+                ) : runtimeIsReady ? (
+                  <LeagueScoresUnavailableView
+                    loading={
+                      typeof desktopApi()?.loadLeagueMemoryPage === "function"
+                    }
+                  />
+                ) : (
+                  <DynastyStateView
+                    dispatch={dispatch}
+                    onRetry={() => void hydrateDynasty()}
+                    runtime={dynastyRuntime}
+                  />
+                ))}
+              {(state.route === "standings" || state.route === "rankings") &&
+                (runtimeIsDemo ? (
+                  <LeagueView
+                    activeProgramId="demo-prg-01"
+                    onSelectProgram={(programId) =>
+                      dispatch({
+                        type: "open-program-detail",
+                        programId,
+                        returnRoute: state.route
+                      })
+                    }
+                    programs={demoLeaguePrograms}
+                    variant={state.route}
+                  />
+                ) : runtimeIsReady &&
+                  dynastyRuntime.league !== undefined &&
+                  dynastyRuntime.programs.length > 0 ? (
+                  <LeagueView
+                    activeProgramId={activeProgram?.id}
+                    league={dynastyRuntime.league}
+                    onSelectProgram={(programId) =>
+                      dispatch({
+                        type: "open-program-detail",
+                        programId,
+                        returnRoute: state.route
+                      })
+                    }
+                    programs={dynastyRuntime.programs}
+                    variant={state.route}
+                  />
+                ) : (
+                  <DynastyStateView
+                    dispatch={dispatch}
+                    onRetry={() => void hydrateDynasty()}
+                    runtime={dynastyRuntime}
+                  />
+                ))}
+              {(state.route === "statistics" ||
+                state.route === "leaderboards") &&
+                (runtimeIsDemo ? (
+                  state.route === "statistics" ? (
+                    <StatisticsWorkspace
+                      activeProgramId="demo-prg-01"
+                      variant="statistics"
+                    />
+                  ) : (
+                    <TeamStatisticsView
+                      activeProgramId="demo-prg-01"
+                      variant="leaderboards"
+                    />
+                  )
+                ) : runtimeIsReady &&
+                  dynastyRuntime.league !== undefined &&
+                  dynastyRuntime.programs.length > 0 ? (
+                  <StatisticsWorkspace
+                    activeProgramId={activeProgram?.id}
+                    availablePlayerSeasons={availablePlayerSeasons}
+                    league={dynastyRuntime.league}
+                    onSelectPlayerSeason={(season, scope) =>
+                      void loadPlayerStatisticsSeason(season, scope)
+                    }
+                    playerStatistics={dynastyRuntime.playerStatistics}
+                    programs={dynastyRuntime.programs}
+                    variant={state.route}
+                  />
+                ) : (
+                  <DynastyStateView
+                    dispatch={dispatch}
+                    onRetry={() => void hydrateDynasty()}
+                    runtime={dynastyRuntime}
+                  />
+                ))}
+              {(state.route === "national-tournament" ||
+                state.route === "history") &&
+                (runtimeIsReady &&
+                dynastyRuntime.dashboard !== undefined &&
+                dynastyRuntime.league !== undefined &&
+                dynastyRuntime.programs.length > 0 ? (
+                  state.route === "national-tournament" ? (
+                    <NationalTournamentView
+                      dashboard={dynastyRuntime.dashboard}
+                      league={dynastyRuntime.league}
+                      onNavigate={(route) =>
+                        dispatch({ type: "navigate", route })
+                      }
+                      programs={dynastyRuntime.programs}
+                      {...(dynastyRuntime.tournament === undefined
+                        ? {}
+                        : { tournament: dynastyRuntime.tournament })}
+                      {...(calendarAction.seasonTransition === undefined
+                        ? {}
+                        : {
+                            seasonTransition: calendarAction.seasonTransition
+                          })}
+                    />
+                  ) : (
+                    <HistoryView
+                      dashboard={dynastyRuntime.dashboard}
+                      {...(dynastyRuntime.historyIndex === undefined
+                        ? {}
+                        : { historyIndex: dynastyRuntime.historyIndex })}
+                      league={dynastyRuntime.league}
+                      onNavigate={(route) =>
+                        dispatch({ type: "navigate", route })
+                      }
+                      onOpenGame={(gameId, seasonId) =>
+                        void openGameAnalytics(gameId, seasonId)
+                      }
+                      onSelectSeason={(seasonId) =>
+                        void selectArchivedSeason(seasonId)
+                      }
+                      programs={dynastyRuntime.programs}
+                      {...(dynastyRuntime.selectedSeason === undefined
+                        ? {}
+                        : { selectedSeason: dynastyRuntime.selectedSeason })}
+                      {...(calendarAction.seasonTransition === undefined
+                        ? {}
+                        : {
+                            seasonTransition: calendarAction.seasonTransition
+                          })}
+                    />
+                  )
+                ) : runtimeIsDemo ? (
+                  <RouteState
+                    kicker="Connected season"
+                    message="Open this route with a saved dynasty to view season and postseason history."
+                    state="unavailable"
+                    title="Connected dynasty required"
+                  />
+                ) : (
+                  <DynastyStateView
+                    dispatch={dispatch}
+                    onRetry={() => void hydrateDynasty()}
+                    runtime={dynastyRuntime}
+                  />
+                ))}
+              {state.route === "new-dynasty" &&
+                (dynastyRuntime.status === "needs-control" ? (
+                  <DynastyProgramPicker
+                    message={dynastyRuntime.message}
+                    mode={state.dynastyMode}
+                    onConfirm={configureDynastyControl}
+                    programs={dynastyRuntime.programs}
+                  />
+                ) : (
+                  <NewDynastyView
+                    dispatch={dispatch}
+                    runtime={dynastyRuntime}
+                    state={state}
+                    {...(desktopApi() === undefined
+                      ? {}
+                      : { onCreate: createDynasty })}
+                  />
+                ))}
+              {state.route === "programs" &&
+                (runtimeIsDemo ? (
+                  <ProgramDirectoryView
+                    activeProgramId="demo-prg-01"
+                    onSelectProgram={(programId) =>
+                      dispatch({
+                        type: "open-program-detail",
+                        programId,
+                        returnRoute: "programs"
+                      })
+                    }
+                    programs={demoLeaguePrograms}
+                  />
+                ) : runtimeIsReady && dynastyRuntime.programs.length > 0 ? (
+                  <ProgramDirectoryView
+                    activeProgramId={activeProgram?.id}
+                    onSelectProgram={(programId) =>
+                      dispatch({
+                        type: "open-program-detail",
+                        programId,
+                        returnRoute: "programs"
+                      })
+                    }
+                    programs={dynastyRuntime.programs}
+                  />
+                ) : (
+                  <DynastyStateView
+                    dispatch={dispatch}
+                    onRetry={() => void hydrateDynasty()}
+                    runtime={dynastyRuntime}
+                  />
+                ))}
+              {state.route === "program-detail" &&
+                (programDetailProgram === undefined ? (
+                  <RouteState
+                    actions={
+                      <button
+                        className="button button--secondary"
+                        onClick={() =>
+                          dispatch({ type: "close-program-detail" })
+                        }
+                        type="button"
+                      >
+                        Back to league
+                      </button>
+                    }
+                    kicker="Program dossier"
+                    message="That program is not present in the loaded league. Return to the source list and choose an available program."
+                    state="error"
+                    title="Program unavailable"
+                  />
+                ) : (
+                  <ProgramDossierView
+                    activeProgramId={activeProgram?.id}
+                    league={programDetailLeague}
+                    onBack={() => dispatch({ type: "close-program-detail" })}
+                    onViewSchedule={
+                      programDetailProgram.id === activeProgram?.id
+                        ? () =>
+                            dispatch({ type: "navigate", route: "schedule" })
+                        : undefined
+                    }
+                    program={programDetailProgram}
+                    sourceLabel={
+                      state.programDetailReturnRoute === "programs"
+                        ? "Program directory"
+                        : state.programDetailReturnRoute === "rankings"
+                          ? "Rankings"
+                          : state.programDetailReturnRoute === "inbox-news"
+                            ? "Inbox"
+                            : "Standings"
+                    }
+                  />
+                ))}
+              {state.route === "rotation" &&
+                (runtimeIsDemo ? (
+                  <RotationManagementWorkspace
+                    dispatch={dispatch}
+                    state={state}
+                  />
+                ) : runtimeIsReady && dynastyRuntime.roster !== undefined ? (
+                  <RotationManagementWorkspace
+                    authoritativeRoster={dynastyRuntime.roster}
+                    dispatch={dispatch}
+                    gameInProgress={Boolean(resumable)}
+                    onSaveRotation={saveAuthoritativeRotation}
+                    state={state}
+                  />
+                ) : (
+                  <DynastyStateView
+                    dispatch={dispatch}
+                    onRetry={() => void hydrateDynasty()}
+                    runtime={dynastyRuntime}
+                  />
+                ))}
+              {state.route === "settings" && (
+                <SettingsWorkspace
+                  editorPackProps={{
+                    api: desktopApi(),
+                    enabled: dynastyRuntime.summary !== undefined,
+                    onApplied: () => hydrateDynasty()
+                  }}
+                  recoveryProps={{
+                    api: desktopApi(),
+                    dynastyStatus: dynastyRuntime.status,
+                    ...(dynastyRuntime.summary === undefined
+                      ? {}
+                      : { dynastySummary: dynastyRuntime.summary }),
+                    onCreateDynasty: () =>
+                      dispatch({ type: "navigate", route: "new-dynasty" }),
+                    onRestoreComplete: () => hydrateAfterSaveReplacement(),
+                    onRetryDynasty: () => void hydrateDynasty()
+                  }}
                 />
-              ) : (
-                <DynastyStateView
+              )}
+              {![
+                "week-dashboard",
+                "inbox-news",
+                "my-team",
+                "game-plan",
+                "schemes",
+                "program-overview",
+                "recruiting",
+                "nil-retention",
+                "staff",
+                "facilities",
+                "finances-boosters",
+                "practice-development",
+                "live-game",
+                "schedule",
+                "league-overview",
+                "scores",
+                "standings",
+                "rankings",
+                "statistics",
+                "leaderboards",
+                "national-tournament",
+                "history",
+                "new-dynasty",
+                "programs",
+                "program-detail",
+                "roster",
+                "rotation",
+                "settings"
+              ].includes(state.route) && (
+                <InformationalRouteView
                   dispatch={dispatch}
-                  onRetry={() => void hydrateDynasty()}
-                  runtime={dynastyRuntime}
+                  program={activeProgram}
+                  route={state.route}
+                  summary={seasonSummary}
                 />
-              ))}
-            {state.route === "new-dynasty" &&
-              (dynastyRuntime.status === "needs-control" ? (
-                <DynastyProgramPicker
-                  message={dynastyRuntime.message}
-                  mode={state.dynastyMode}
-                  onConfirm={configureDynastyControl}
-                  programs={dynastyRuntime.programs}
-                />
-              ) : (
-                <NewDynastyView
-                  dispatch={dispatch}
-                  runtime={dynastyRuntime}
-                  state={state}
-                  {...(desktopApi() === undefined
-                    ? {}
-                    : { onCreate: createDynasty })}
-                />
-              ))}
-            {state.route === "programs" &&
-              (runtimeIsDemo ? (
-                <ProgramDirectoryView
-                  activeProgramId="demo-prg-01"
-                  onSelectProgram={(programId) =>
-                    dispatch({
-                      type: "open-program-detail",
-                      programId,
-                      returnRoute: "programs"
-                    })
-                  }
-                  programs={demoLeaguePrograms}
-                />
-              ) : runtimeIsReady && dynastyRuntime.programs.length > 0 ? (
-                <ProgramDirectoryView
-                  activeProgramId={activeProgram?.id}
-                  onSelectProgram={(programId) =>
-                    dispatch({
-                      type: "open-program-detail",
-                      programId,
-                      returnRoute: "programs"
-                    })
-                  }
-                  programs={dynastyRuntime.programs}
-                />
-              ) : (
-                <DynastyStateView
-                  dispatch={dispatch}
-                  onRetry={() => void hydrateDynasty()}
-                  runtime={dynastyRuntime}
-                />
-              ))}
-            {state.route === "program-detail" &&
-              (programDetailProgram === undefined ? (
-                <RouteState
-                  actions={
-                    <button
-                      className="button button--secondary"
-                      onClick={() => dispatch({ type: "close-program-detail" })}
-                      type="button"
-                    >
-                      Back to league
-                    </button>
-                  }
-                  kicker="Program dossier"
-                  message="That program is not present in the loaded league. Return to the source list and choose an available program."
-                  state="error"
-                  title="Program unavailable"
-                />
-              ) : (
-                <ProgramDossierView
-                  activeProgramId={activeProgram?.id}
-                  league={programDetailLeague}
-                  onBack={() => dispatch({ type: "close-program-detail" })}
-                  onViewSchedule={
-                    programDetailProgram.id === activeProgram?.id
-                      ? () => dispatch({ type: "navigate", route: "schedule" })
-                      : undefined
-                  }
-                  program={programDetailProgram}
-                  sourceLabel={
-                    state.programDetailReturnRoute === "programs"
-                      ? "Program directory"
-                      : state.programDetailReturnRoute === "rankings"
-                        ? "Rankings"
-                        : state.programDetailReturnRoute === "inbox-news"
-                          ? "Inbox"
-                          : "Standings"
-                  }
-                />
-              ))}
-            {state.route === "rotation" &&
-              (runtimeIsDemo ? (
-                <RotationManagementWorkspace
-                  dispatch={dispatch}
-                  state={state}
-                />
-              ) : runtimeIsReady && dynastyRuntime.roster !== undefined ? (
-                <RotationManagementWorkspace
-                  authoritativeRoster={dynastyRuntime.roster}
-                  dispatch={dispatch}
-                  gameInProgress={Boolean(resumable)}
-                  onSaveRotation={saveAuthoritativeRotation}
-                  state={state}
-                />
-              ) : (
-                <DynastyStateView
-                  dispatch={dispatch}
-                  onRetry={() => void hydrateDynasty()}
-                  runtime={dynastyRuntime}
-                />
-              ))}
-            {state.route === "settings" && (
-              <SettingsWorkspace
-                editorPackProps={{
-                  api: desktopApi(),
-                  enabled: dynastyRuntime.summary !== undefined,
-                  onApplied: () => hydrateDynasty()
-                }}
-                recoveryProps={{
-                  api: desktopApi(),
-                  dynastyStatus: dynastyRuntime.status,
-                  ...(dynastyRuntime.summary === undefined
-                    ? {}
-                    : { dynastySummary: dynastyRuntime.summary }),
-                  onCreateDynasty: () =>
-                    dispatch({ type: "navigate", route: "new-dynasty" }),
-                  onRestoreComplete: () => hydrateAfterSaveReplacement(),
-                  onRetryDynasty: () => void hydrateDynasty()
-                }}
-              />
-            )}
-            {![
-              "week-dashboard",
-              "inbox-news",
-              "my-team",
-              "game-plan",
-              "schemes",
-              "program-overview",
-              "recruiting",
-              "nil-retention",
-              "staff",
-              "facilities",
-              "finances-boosters",
-              "practice-development",
-              "live-game",
-              "schedule",
-              "league-overview",
-              "scores",
-              "standings",
-              "rankings",
-              "statistics",
-              "leaderboards",
-              "national-tournament",
-              "history",
-              "new-dynasty",
-              "programs",
-              "program-detail",
-              "roster",
-              "rotation",
-              "settings"
-            ].includes(state.route) && (
-              <InformationalRouteView
-                dispatch={dispatch}
-                program={activeProgram}
-                route={state.route}
-                summary={seasonSummary}
-              />
-            )}
+              )}
+            </Suspense>
           </section>
         </main>
       </section>

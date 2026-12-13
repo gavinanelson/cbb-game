@@ -69,11 +69,9 @@ pub fn season_snapshot_digest(
     world: &WorldSnapshot,
 ) -> Result<String, SeasonStateError> {
     validate_season_state(season, world)?;
-    Ok(
-        blake3::hash(&serde_json::to_vec(&(SEASON_DIGEST_DOMAIN, season))?)
-            .to_hex()
-            .to_string(),
-    )
+    let mut hasher = blake3::Hasher::new();
+    serde_json::to_writer(&mut hasher, &(SEASON_DIGEST_DOMAIN, season))?;
+    Ok(hasher.finalize().to_hex().to_string())
 }
 
 pub fn validate_season_state(

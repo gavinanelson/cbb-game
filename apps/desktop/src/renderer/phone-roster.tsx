@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { RatingBadge } from "./data-grammar.js";
 import type { PlayerPreview } from "./preview-model.js";
 import type { PlayerSeasonStatisticsRow } from "./player-season-statistics-view.js";
@@ -71,34 +71,42 @@ export function PhoneRoster({
 }) {
   const [page, setPage] = useState<Page>("Rotation");
   const [order, setOrder] = useState<{ key: Column; asc: boolean }>();
-  const stats = new Map(statistics.map((s) => [s.playerId, s]));
   const key = order?.key ?? "MIN";
   const grouped = !order;
-  const ranked = rows
-    .map((row) => ({
-      ...row,
-      group: rosterGroup(row, starters),
-      values: rosterNumbers(row, stats.get(row.player.id))
-    }))
-    .sort(
-      (a, b) =>
-        compareStat(a.values[key], b.values[key], order?.asc ?? false) ||
-        b.player.overall - a.player.overall ||
-        b.minutes - a.minutes ||
-        a.player.name.localeCompare(b.player.name)
-    );
-  const sections = grouped
-    ? groups.map((label) => ({
-        label,
-        list: ranked.filter((r) => r.group === label)
+  const stats = useMemo(
+    () => new Map(statistics.map((s) => [s.playerId, s])),
+    [statistics]
+  );
+  const rotationCount = useMemo(
+    () => rows.reduce((count, r) => count + (r.minutes > 0 ? 1 : 0), 0),
+    [rows]
+  );
+  const sections = useMemo(() => {
+    const ranked = rows
+      .map((row) => ({
+        ...row,
+        group: rosterGroup(row, starters),
+        values: rosterNumbers(row, stats.get(row.player.id))
       }))
-    : [{ label: "", list: ranked }];
+      .sort(
+        (a, b) =>
+          compareStat(a.values[key], b.values[key], order?.asc ?? false) ||
+          b.player.overall - a.player.overall ||
+          b.minutes - a.minutes ||
+          a.player.name.localeCompare(b.player.name)
+      );
+    return grouped
+      ? groups.map((label) => ({
+          label,
+          list: ranked.filter((r) => r.group === label)
+        }))
+      : [{ label: "", list: ranked }];
+  }, [rows, starters, stats, key, order?.asc, grouped]);
   return (
     <section className="phone-roster phone-list" aria-label="Roster overview">
       <div className="phone-roster-heading">
         <span>
-          {rows.length} players · {rows.filter((r) => r.minutes > 0).length} in
-          rotation
+          {rows.length} players · {rotationCount} in rotation
         </span>
         <button type="button" onClick={edit}>
           Edit rotation

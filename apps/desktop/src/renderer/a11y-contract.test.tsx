@@ -6,10 +6,10 @@ import {
   LiveGameSkeletonView,
   MyTeamView,
   ProgramsView,
-  RecruitingSkeletonView,
   RosterView,
   RotationView
 } from "./App.js";
+import { RecruitingView as RecruitingSkeletonView } from "./recruiting-view.js";
 import {
   CommandConfirmationDialog,
   CommandStatus,

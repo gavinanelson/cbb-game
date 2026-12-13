@@ -1,4 +1,103 @@
 use std::path::{Path, PathBuf};
+use std::sync::{Arc, Mutex, OnceLock};
+
+const VERIFIED_DECODE_CACHE_CAPACITY: usize = 2;
+
+struct BoundedDecodeCache<K, V> {
+    entries: Mutex<Vec<(K, Arc<V>)>>,
+}
+
+impl<K: PartialEq, V> BoundedDecodeCache<K, V> {
+    fn new() -> Self {
+        Self {
+            entries: Mutex::new(Vec::with_capacity(VERIFIED_DECODE_CACHE_CAPACITY)),
+        }
+    }
+
+    fn get(&self, key: &K) -> Option<Arc<V>> {
+        let entries = self.entries.lock().ok()?;
+        entries
+            .iter()
+            .find(|(existing, _)| existing == key)
+            .map(|(_, value)| Arc::clone(value))
+    }
+
+    fn insert(&self, key: K, value: Arc<V>) {
+        if let Ok(mut entries) = self.entries.lock() {
+            if let Some(position) = entries.iter().position(|(existing, _)| existing == &key) {
+                entries[position].1 = value;
+                return;
+            }
+            if entries.len() >= VERIFIED_DECODE_CACHE_CAPACITY {
+                entries.remove(0);
+            }
+            entries.push((key, value));
+        }
+    }
+}
+
+type WorldCacheKey = (i64, i64, [u8; 32], [u8; 32]);
+type DependentSnapshotCacheKey = (i64, i64, [u8; 32], [u8; 32], [u8; 32]);
+type DomainPayloadCacheKey = ([u8; 32], [u8; 32]);
+
+fn world_decode_cache() -> &'static BoundedDecodeCache<WorldCacheKey, WorldSnapshot> {
+    static CACHE: OnceLock<BoundedDecodeCache<WorldCacheKey, WorldSnapshot>> = OnceLock::new();
+    CACHE.get_or_init(BoundedDecodeCache::new)
+}
+
+fn basketball_decode_cache()
+-> &'static BoundedDecodeCache<DependentSnapshotCacheKey, BasketballSnapshot> {
+    static CACHE: OnceLock<BoundedDecodeCache<DependentSnapshotCacheKey, BasketballSnapshot>> =
+        OnceLock::new();
+    CACHE.get_or_init(BoundedDecodeCache::new)
+}
+
+fn season_decode_cache() -> &'static BoundedDecodeCache<DependentSnapshotCacheKey, SeasonSnapshot> {
+    static CACHE: OnceLock<BoundedDecodeCache<DependentSnapshotCacheKey, SeasonSnapshot>> =
+        OnceLock::new();
+    CACHE.get_or_init(BoundedDecodeCache::new)
+}
+
+fn save_digest_cache() -> &'static BoundedDecodeCache<DomainPayloadCacheKey, String> {
+    static CACHE: OnceLock<BoundedDecodeCache<DomainPayloadCacheKey, String>> = OnceLock::new();
+    CACHE.get_or_init(BoundedDecodeCache::new)
+}
+
+fn recruiting_decode_cache() -> &'static BoundedDecodeCache<DomainPayloadCacheKey, RecruitingState>
+{
+    static CACHE: OnceLock<BoundedDecodeCache<DomainPayloadCacheKey, RecruitingState>> =
+        OnceLock::new();
+    CACHE.get_or_init(BoundedDecodeCache::new)
+}
+
+fn economy_decode_cache() -> &'static BoundedDecodeCache<DomainPayloadCacheKey, EconomyState> {
+    static CACHE: OnceLock<BoundedDecodeCache<DomainPayloadCacheKey, EconomyState>> =
+        OnceLock::new();
+    CACHE.get_or_init(BoundedDecodeCache::new)
+}
+
+fn hash_bytes(bytes: &[u8]) -> [u8; 32] {
+    *blake3::hash(bytes).as_bytes()
+}
+
+fn cached_authoritative_save_digest(
+    world: &WorldSnapshot,
+    world_digest: &str,
+    basketball: &BasketballSnapshot,
+    basketball_digest: &str,
+) -> Result<String, PersistenceError> {
+    let key = (
+        hash_bytes(world_digest.as_bytes()),
+        hash_bytes(basketball_digest.as_bytes()),
+    );
+    if let Some(cached) = save_digest_cache().get(&key) {
+        return Ok((*cached).clone());
+    }
+    let digest =
+        crate::basketball_state::authoritative_save_digest_from_verified(world, basketball)?;
+    save_digest_cache().insert(key, Arc::new(digest.clone()));
+    Ok(digest)
+}
 
 use rusqlite::{
     Connection, OpenFlags, OptionalExtension, Transaction, TransactionBehavior, params,
@@ -1581,9 +1680,15 @@ impl SaveStore {
         if (1..LATEST_SCHEMA_VERSION).contains(&schema_version) {
             create_automatic_backup(&connection)?;
         }
-        connection.pragma_update(None, "journal_mode", "WAL")?;
+        let current_journal_mode: String =
+            connection.pragma_query_value(None, "journal_mode", |row| row.get(0))?;
+        if !current_journal_mode.eq_ignore_ascii_case("wal") {
+            connection.pragma_update(None, "journal_mode", "WAL")?;
+        }
         connection.pragma_update(None, "synchronous", "NORMAL")?;
         connection.pragma_update(None, "foreign_keys", "ON")?;
+        connection.pragma_update(None, "temp_store", "MEMORY")?;
+        connection.pragma_update(None, "cache_size", -16_000)?;
 
         let mut store = Self { connection };
         store.migrate(schema_version)?;
@@ -2722,31 +2827,16 @@ impl SaveStore {
     }
 
     pub fn load_basketball_snapshot(&self) -> Result<Option<BasketballSnapshot>, PersistenceError> {
-        let world = self.load_world_snapshot()?;
-        let record = self
-            .connection
-            .query_row(
-                "SELECT
-                    basketball_schema_version,
-                    revision,
-                    authoritative_digest,
-                    payload_json
-                 FROM basketball_state WHERE singleton = 1",
-                [],
-                |row| {
-                    Ok((
-                        row.get::<_, i64>(0)?,
-                        row.get::<_, i64>(1)?,
-                        row.get::<_, String>(2)?,
-                        row.get::<_, String>(3)?,
-                    ))
-                },
-            )
-            .optional()?;
-        match (world, record) {
+        let world_record = load_world_record(&self.connection)?;
+        let record = load_basketball_record(&self.connection)?;
+        match (world_record, record) {
             (None, None) | (Some(_), None) => Ok(None),
             (None, Some(_)) => Err(PersistenceError::OrphanedBasketballState),
-            (Some(world), Some(record)) => decode_basketball_record(record, &world).map(Some),
+            (Some(world_record), Some(record)) => {
+                let world_digest = world_record.2.clone();
+                let world = decode_world_record(world_record)?;
+                decode_basketball_record_with_world_digest(record, &world, &world_digest).map(Some)
+            }
         }
     }
 
@@ -2754,6 +2844,41 @@ impl SaveStore {
         &self,
     ) -> Result<AuthoritativeSaveSnapshot, PersistenceError> {
         load_authoritative_save_snapshot(&self.connection)
+    }
+
+    pub fn load_authoritative_save_and_season(
+        &self,
+    ) -> Result<(AuthoritativeSaveSnapshot, SeasonSnapshot), PersistenceError> {
+        load_authoritative_save_and_season(&self.connection)
+    }
+
+    pub fn load_detailed_game_ids(
+        &self,
+        archived_season_id: Option<&str>,
+    ) -> Result<Vec<String>, PersistenceError> {
+        match archived_season_id {
+            None => {
+                let mut statement = self
+                    .connection
+                    .prepare("SELECT game_id FROM detailed_game_results ORDER BY game_id")?;
+                let rows = statement
+                    .query_map([], |row| row.get::<_, String>(0))?
+                    .collect::<Result<Vec<_>, _>>()?;
+                Ok(rows)
+            }
+            Some(season_id) => {
+                let mut statement = self.connection.prepare(
+                    "SELECT game_id
+                     FROM archived_detailed_game_results
+                     WHERE season_id = ?1
+                     ORDER BY game_id",
+                )?;
+                let rows = statement
+                    .query_map(params![season_id], |row| row.get::<_, String>(0))?
+                    .collect::<Result<Vec<_>, _>>()?;
+                Ok(rows)
+            }
+        }
     }
 
     pub fn update_program_rotation(
@@ -2804,14 +2929,22 @@ impl SaveStore {
             )
             .optional()?
             .ok_or(PersistenceError::BasketballNotFound)?;
+        let world_digest = world_record.2.clone();
         let stored_revision = basketball_record.1;
         let stored_digest = basketball_record.2.clone();
         let world = decode_world_record(world_record)?;
-        let mut basketball = decode_basketball_record(basketball_record, &world)?;
+        let mut basketball =
+            decode_basketball_record_with_world_digest(basketball_record, &world, &world_digest)?;
         if basketball.revision != expected_revision {
             return Err(PersistenceError::BasketballRevisionConflict);
         }
-        let before = create_authoritative_save_snapshot(world.clone(), basketball.clone())?;
+        let before_digest =
+            cached_authoritative_save_digest(&world, &world_digest, &basketball, &stored_digest)?;
+        let before = AuthoritativeSaveSnapshot {
+            world: world.clone(),
+            basketball: basketball.clone(),
+            authoritative_digest: before_digest,
+        };
         rotation.schema_version = ROTATION_SCHEMA_VERSION;
         let existing = basketball
             .rotations
@@ -2851,37 +2984,41 @@ impl SaveStore {
         if updated != 1 {
             return Err(PersistenceError::BasketballRevisionConflict);
         }
-        programs_persistence::bind_programs_rotation(&transaction, &before, &basketball)?;
+        let after_digest = cached_authoritative_save_digest(
+            &world,
+            &world_digest,
+            &basketball,
+            &basketball_digest,
+        )?;
+        let after = AuthoritativeSaveSnapshot {
+            world,
+            basketball,
+            authoritative_digest: after_digest,
+        };
+        programs_persistence::bind_programs_rotation(&transaction, &before, &after, &world_digest)?;
         transaction.commit()?;
-        Ok(create_authoritative_save_snapshot(world, basketball)?)
+        let cache_key = (
+            i64::from(BASKETBALL_SCHEMA_VERSION),
+            basketball_revision,
+            hash_bytes(basketball_digest.as_bytes()),
+            hash_bytes(basketball_payload.as_bytes()),
+            hash_bytes(world_digest.as_bytes()),
+        );
+        basketball_decode_cache().insert(cache_key, Arc::new(after.basketball.clone()));
+        Ok(after)
     }
 
     pub fn load_season_snapshot(&self) -> Result<Option<SeasonSnapshot>, PersistenceError> {
-        let world = self.load_world_snapshot()?;
-        let record = self
-            .connection
-            .query_row(
-                "SELECT
-                    season_schema_version,
-                    revision,
-                    authoritative_digest,
-                    payload_json
-                 FROM season_state WHERE singleton = 1",
-                [],
-                |row| {
-                    Ok((
-                        row.get::<_, i64>(0)?,
-                        row.get::<_, i64>(1)?,
-                        row.get::<_, String>(2)?,
-                        row.get::<_, String>(3)?,
-                    ))
-                },
-            )
-            .optional()?;
-        match (world, record) {
+        let world_record = load_world_record(&self.connection)?;
+        let record = load_season_record(&self.connection)?;
+        match (world_record, record) {
             (None, None) | (Some(_), None) => Ok(None),
             (None, Some(_)) => Err(PersistenceError::OrphanedSeasonState),
-            (Some(world), Some(record)) => decode_season_record(record, &world).map(Some),
+            (Some(world_record), Some(record)) => {
+                let world_digest = world_record.2.clone();
+                let world = decode_world_record(world_record)?;
+                decode_season_record_with_world_digest(record, &world, &world_digest).map(Some)
+            }
         }
     }
 
@@ -3450,13 +3587,21 @@ impl SaveStore {
         let Some(record) = load_orchestration_record(&self.connection)? else {
             return Ok(None);
         };
-        let world = self
-            .load_world_snapshot()?
-            .ok_or(PersistenceError::WorldNotFound)?;
-        let season = self
-            .load_season_snapshot()?
-            .ok_or(PersistenceError::SeasonNotFound)?;
-        validate_orchestration_record(&record, &world, &season)?;
+        let world_record =
+            load_world_record(&self.connection)?.ok_or(PersistenceError::WorldNotFound)?;
+        let world_digest = world_record.2.clone();
+        let world = decode_world_record(world_record)?;
+        let season_record =
+            load_season_record(&self.connection)?.ok_or(PersistenceError::SeasonNotFound)?;
+        let season_digest = season_record.2.clone();
+        let season = decode_season_record_with_world_digest(season_record, &world, &world_digest)?;
+        validate_orchestration_record_with_digests(
+            &record,
+            world.revision,
+            &world_digest,
+            season.revision,
+            &season_digest,
+        )?;
         Ok(Some(record))
     }
 
@@ -3936,22 +4081,24 @@ impl SaveStore {
     }
 
     pub fn load_recruiting_state(&self) -> Result<Option<RecruitingState>, PersistenceError> {
-        let world = self
-            .load_world_snapshot()?
-            .ok_or(PersistenceError::WorldNotFound)?;
-        let season = self
-            .load_season_snapshot()?
-            .ok_or(PersistenceError::SeasonNotFound)?;
+        let world_record =
+            load_world_record(&self.connection)?.ok_or(PersistenceError::WorldNotFound)?;
+        let world_digest = world_record.2.clone();
+        let world = decode_world_record(world_record)?;
+        let season_record =
+            load_season_record(&self.connection)?.ok_or(PersistenceError::SeasonNotFound)?;
+        let season = decode_season_record_with_world_digest(season_record, &world, &world_digest)?;
         load_recruiting_record(&self.connection, &world, &season)
     }
 
     pub fn load_economy_state(&self) -> Result<Option<EconomyState>, PersistenceError> {
-        let world = self
-            .load_world_snapshot()?
-            .ok_or(PersistenceError::WorldNotFound)?;
-        let season = self
-            .load_season_snapshot()?
-            .ok_or(PersistenceError::SeasonNotFound)?;
+        let world_record =
+            load_world_record(&self.connection)?.ok_or(PersistenceError::WorldNotFound)?;
+        let world_digest = world_record.2.clone();
+        let world = decode_world_record(world_record)?;
+        let season_record =
+            load_season_record(&self.connection)?.ok_or(PersistenceError::SeasonNotFound)?;
+        let season = decode_season_record_with_world_digest(season_record, &world, &world_digest)?;
         load_economy_record(&self.connection, &world, &season)
     }
 
@@ -3959,13 +4106,58 @@ impl SaveStore {
     /// checkpoint bug. Authoritative payloads and digests are verified against
     /// the current same-season save before only the stale bindings are changed.
     pub fn repair_stale_management_source_bindings(&mut self) -> Result<bool, PersistenceError> {
+        // Fast read-only check before acquiring a write transaction or decoding
+        // full snapshots. Only fall through to full verification/repair when a
+        // binding row exists and differs from the current world/season revision.
+        let world_rev = self
+            .connection
+            .query_row(
+                "SELECT revision FROM world_state WHERE singleton = 1",
+                [],
+                |row| row.get::<_, i64>(0),
+            )
+            .optional()?;
+        let season_rev = self
+            .connection
+            .query_row(
+                "SELECT revision FROM season_state WHERE singleton = 1",
+                [],
+                |row| row.get::<_, i64>(0),
+            )
+            .optional()?;
+        if let (Some(world_rev), Some(season_rev)) = (world_rev, season_rev)
+            && world_rev >= 0
+            && season_rev >= 0
+        {
+            let economy_revs = self
+                .connection
+                .query_row(
+                    "SELECT source_world_revision, source_season_revision
+                     FROM economy_state WHERE singleton = 1",
+                    [],
+                    |row| Ok((row.get::<_, i64>(0)?, row.get::<_, i64>(1)?)),
+                )
+                .optional()?;
+            let development_revs = self
+                .connection
+                .query_row(
+                    "SELECT source_world_revision, source_season_revision
+                     FROM development_state WHERE singleton = 1",
+                    [],
+                    |row| Ok((row.get::<_, i64>(0)?, row.get::<_, i64>(1)?)),
+                )
+                .optional()?;
+            let economy_fresh = economy_revs.is_none_or(|(w, s)| w == world_rev && s == season_rev);
+            let development_fresh =
+                development_revs.is_none_or(|(w, s)| w == world_rev && s == season_rev);
+            if economy_fresh && development_fresh {
+                return Ok(false);
+            }
+        }
         let transaction = self
             .connection
             .transaction_with_behavior(TransactionBehavior::Immediate)?;
-        let save = load_authoritative_save_snapshot(&transaction)?;
-        let season_record =
-            load_season_record(&transaction)?.ok_or(PersistenceError::SeasonNotFound)?;
-        let season = decode_season_record(season_record, &save.world)?;
+        let (save, season) = load_authoritative_save_and_season(&transaction)?;
         let mut repaired = false;
 
         if let Some(row) = load_economy_row(&transaction)? {
@@ -5848,10 +6040,7 @@ impl SaveStore {
         &self,
         season_id: &str,
     ) -> Result<Option<ArchivedGameSeasonContext>, PersistenceError> {
-        let save = self.load_authoritative_save_snapshot()?;
-        let season = self
-            .load_season_snapshot()?
-            .ok_or(PersistenceError::SeasonNotFound)?;
+        let (save, season) = self.load_authoritative_save_and_season()?;
         if season.season_id.as_str() == season_id {
             return Ok(Some(ArchivedGameSeasonContext { save, season }));
         }
@@ -6609,11 +6798,10 @@ fn decode_game_plan_override_record(
     })
 }
 
-fn load_authoritative_save_snapshot(
+fn load_basketball_record(
     connection: &Connection,
-) -> Result<AuthoritativeSaveSnapshot, PersistenceError> {
-    let world = load_world_snapshot(connection)?.ok_or(PersistenceError::WorldNotFound)?;
-    let record = connection
+) -> Result<Option<(i64, i64, String, String)>, PersistenceError> {
+    Ok(connection
         .query_row(
             "SELECT
                 basketball_schema_version,
@@ -6631,10 +6819,52 @@ fn load_authoritative_save_snapshot(
                 ))
             },
         )
-        .optional()?
-        .ok_or(PersistenceError::BasketballNotFound)?;
-    let basketball = decode_basketball_record(record, &world)?;
-    Ok(create_authoritative_save_snapshot(world, basketball)?)
+        .optional()?)
+}
+
+fn load_authoritative_save_snapshot(
+    connection: &Connection,
+) -> Result<AuthoritativeSaveSnapshot, PersistenceError> {
+    let world_record = load_world_record(connection)?.ok_or(PersistenceError::WorldNotFound)?;
+    let world_digest = world_record.2.clone();
+    let world = decode_world_record(world_record)?;
+    let basketball_record =
+        load_basketball_record(connection)?.ok_or(PersistenceError::BasketballNotFound)?;
+    let basketball_digest = basketball_record.2.clone();
+    let basketball =
+        decode_basketball_record_with_world_digest(basketball_record, &world, &world_digest)?;
+    let authoritative_digest =
+        cached_authoritative_save_digest(&world, &world_digest, &basketball, &basketball_digest)?;
+    Ok(AuthoritativeSaveSnapshot {
+        world,
+        basketball,
+        authoritative_digest,
+    })
+}
+
+fn load_authoritative_save_and_season(
+    connection: &Connection,
+) -> Result<(AuthoritativeSaveSnapshot, SeasonSnapshot), PersistenceError> {
+    let world_record = load_world_record(connection)?.ok_or(PersistenceError::WorldNotFound)?;
+    let world_digest = world_record.2.clone();
+    let world = decode_world_record(world_record)?;
+    let basketball_record =
+        load_basketball_record(connection)?.ok_or(PersistenceError::BasketballNotFound)?;
+    let basketball_digest = basketball_record.2.clone();
+    let basketball =
+        decode_basketball_record_with_world_digest(basketball_record, &world, &world_digest)?;
+    let authoritative_digest =
+        cached_authoritative_save_digest(&world, &world_digest, &basketball, &basketball_digest)?;
+    let season_record = load_season_record(connection)?.ok_or(PersistenceError::SeasonNotFound)?;
+    let season = decode_season_record_with_world_digest(season_record, &world, &world_digest)?;
+    Ok((
+        AuthoritativeSaveSnapshot {
+            world,
+            basketball,
+            authoritative_digest,
+        },
+        season,
+    ))
 }
 
 struct StoredPackStateRecord {
@@ -8228,7 +8458,7 @@ fn decode_economy_record(
     {
         return Err(PersistenceError::EconomyDigestMismatch);
     }
-    validate_economy_source(&state, world, season)?;
+    validate_economy_source_links(&state, world, season)?;
     Ok(state)
 }
 
@@ -8267,6 +8497,13 @@ fn decode_current_economy_record(row: EconomyRow) -> Result<EconomyState, Persis
 }
 
 fn decode_economy_payload(payload: &str, digest: &str) -> Result<EconomyState, PersistenceError> {
+    let cache_key = (
+        hash_bytes(digest.as_bytes()),
+        hash_bytes(payload.as_bytes()),
+    );
+    if let Some(cached) = economy_decode_cache().get(&cache_key) {
+        return Ok((*cached).clone());
+    }
     let state: EconomyState = serde_json::from_str(payload)?;
     state
         .validate()
@@ -8278,6 +8515,7 @@ fn decode_economy_payload(payload: &str, digest: &str) -> Result<EconomyState, P
     {
         return Err(PersistenceError::EconomyDigestMismatch);
     }
+    economy_decode_cache().insert(cache_key, Arc::new(state.clone()));
     Ok(state)
 }
 
@@ -8289,6 +8527,14 @@ fn validate_economy_source(
     state
         .validate()
         .map_err(|error| PersistenceError::InvalidEconomyState(error.to_string()))?;
+    validate_economy_source_links(state, world, season)
+}
+
+fn validate_economy_source_links(
+    state: &EconomyState,
+    world: &WorldSnapshot,
+    season: &SeasonSnapshot,
+) -> Result<(), PersistenceError> {
     let context = state.production_context.as_ref().ok_or_else(|| {
         PersistenceError::InvalidEconomyState(
             "persisted economy state requires production context".to_owned(),
@@ -8702,7 +8948,7 @@ fn decode_recruiting_record(
     {
         return Err(PersistenceError::RecruitingDigestMismatch);
     }
-    validate_recruiting_source(&state, world, season)?;
+    validate_recruiting_source_links(&state, world, season)?;
     Ok(state)
 }
 
@@ -8710,6 +8956,13 @@ fn decode_recruiting_payload(
     payload: &str,
     digest: &str,
 ) -> Result<RecruitingState, PersistenceError> {
+    let cache_key = (
+        hash_bytes(digest.as_bytes()),
+        hash_bytes(payload.as_bytes()),
+    );
+    if let Some(cached) = recruiting_decode_cache().get(&cache_key) {
+        return Ok((*cached).clone());
+    }
     let state: RecruitingState = serde_json::from_str(payload)?;
     state
         .validate()
@@ -8721,6 +8974,7 @@ fn decode_recruiting_payload(
     {
         return Err(PersistenceError::RecruitingDigestMismatch);
     }
+    recruiting_decode_cache().insert(cache_key, Arc::new(state.clone()));
     Ok(state)
 }
 
@@ -8951,6 +9205,14 @@ fn validate_recruiting_source(
     state
         .validate()
         .map_err(|error| PersistenceError::InvalidRecruitingState(error.to_string()))?;
+    validate_recruiting_source_links(state, world, season)
+}
+
+fn validate_recruiting_source_links(
+    state: &RecruitingState,
+    world: &WorldSnapshot,
+    season: &SeasonSnapshot,
+) -> Result<(), PersistenceError> {
     let context = state.production_context.as_ref().ok_or_else(|| {
         PersistenceError::InvalidRecruitingState(
             "persisted recruiting state requires production cycle context".to_owned(),
@@ -9708,6 +9970,24 @@ fn validate_orchestration_record(
     world: &WorldSnapshot,
     season: &SeasonSnapshot,
 ) -> Result<(), PersistenceError> {
+    let world_digest = authoritative_world_digest(world)?;
+    let season_digest = season_snapshot_digest(season, world)?;
+    validate_orchestration_record_with_digests(
+        record,
+        world.revision,
+        &world_digest,
+        season.revision,
+        &season_digest,
+    )
+}
+
+fn validate_orchestration_record_with_digests(
+    record: &OrchestrationCheckpointRecord,
+    world_revision: u64,
+    world_digest: &str,
+    season_revision: u64,
+    season_digest: &str,
+) -> Result<(), PersistenceError> {
     if record.boundary_schema_version == 0
         || record.engine_version.is_empty()
         || record.engine_version.len() > 64
@@ -9732,10 +10012,10 @@ fn validate_orchestration_record(
             "orchestration checkpoint metadata is malformed".to_owned(),
         ));
     }
-    if record.world_revision != world.revision
-        || record.season_revision != season.revision
-        || record.world_digest != authoritative_world_digest(world)?
-        || record.season_digest != season_snapshot_digest(season, world)?
+    if record.world_revision != world_revision
+        || record.season_revision != season_revision
+        || record.world_digest != world_digest
+        || record.season_digest != season_digest
     {
         return Err(PersistenceError::InvalidOrchestrationBoundary(
             "orchestration checkpoint source does not match world and season state".to_owned(),
@@ -9905,6 +10185,15 @@ fn decode_world_record(
     if schema_version != i64::from(WORLD_SCHEMA_VERSION) || revision < 0 {
         return Err(PersistenceError::InvalidMigrationHistory);
     }
+    let cache_key = (
+        schema_version,
+        revision,
+        hash_bytes(stored_digest.as_bytes()),
+        hash_bytes(payload.as_bytes()),
+    );
+    if let Some(cached) = world_decode_cache().get(&cache_key) {
+        return Ok((*cached).clone());
+    }
     let snapshot: WorldSnapshot = serde_json::from_str(&payload)?;
     if snapshot.schema_version != WORLD_SCHEMA_VERSION || snapshot.revision != revision as u64 {
         return Err(PersistenceError::InvalidMigrationHistory);
@@ -9913,6 +10202,7 @@ fn decode_world_record(
     if authoritative_world_digest(&snapshot)? != stored_digest {
         return Err(PersistenceError::WorldDigestMismatch);
     }
+    world_decode_cache().insert(cache_key, Arc::new(snapshot.clone()));
     Ok(snapshot)
 }
 
@@ -9920,9 +10210,28 @@ fn decode_basketball_record(
     record: (i64, i64, String, String),
     world: &WorldSnapshot,
 ) -> Result<BasketballSnapshot, PersistenceError> {
+    let world_digest = authoritative_world_digest(world)?;
+    decode_basketball_record_with_world_digest(record, world, &world_digest)
+}
+
+fn decode_basketball_record_with_world_digest(
+    record: (i64, i64, String, String),
+    world: &WorldSnapshot,
+    world_digest: &str,
+) -> Result<BasketballSnapshot, PersistenceError> {
     let (schema_version, revision, stored_digest, payload) = record;
     if schema_version != i64::from(BASKETBALL_SCHEMA_VERSION) || revision < 0 {
         return Err(PersistenceError::InvalidMigrationHistory);
+    }
+    let cache_key = (
+        schema_version,
+        revision,
+        hash_bytes(stored_digest.as_bytes()),
+        hash_bytes(payload.as_bytes()),
+        hash_bytes(world_digest.as_bytes()),
+    );
+    if let Some(cached) = basketball_decode_cache().get(&cache_key) {
+        return Ok((*cached).clone());
     }
     let basketball: BasketballSnapshot = serde_json::from_str(&payload)?;
     if basketball.schema_version != BASKETBALL_SCHEMA_VERSION
@@ -9933,6 +10242,7 @@ fn decode_basketball_record(
     if basketball_snapshot_digest(&basketball, world)? != stored_digest {
         return Err(PersistenceError::BasketballDigestMismatch);
     }
+    basketball_decode_cache().insert(cache_key, Arc::new(basketball.clone()));
     Ok(basketball)
 }
 
@@ -9940,9 +10250,28 @@ fn decode_season_record(
     record: (i64, i64, String, String),
     world: &WorldSnapshot,
 ) -> Result<SeasonSnapshot, PersistenceError> {
+    let world_digest = authoritative_world_digest(world)?;
+    decode_season_record_with_world_digest(record, world, &world_digest)
+}
+
+fn decode_season_record_with_world_digest(
+    record: (i64, i64, String, String),
+    world: &WorldSnapshot,
+    world_digest: &str,
+) -> Result<SeasonSnapshot, PersistenceError> {
     let (schema_version, revision, stored_digest, payload) = record;
     if schema_version != i64::from(SEASON_SCHEMA_VERSION) || revision < 0 {
         return Err(PersistenceError::InvalidMigrationHistory);
+    }
+    let cache_key = (
+        schema_version,
+        revision,
+        hash_bytes(stored_digest.as_bytes()),
+        hash_bytes(payload.as_bytes()),
+        hash_bytes(world_digest.as_bytes()),
+    );
+    if let Some(cached) = season_decode_cache().get(&cache_key) {
+        return Ok((*cached).clone());
     }
     let season: SeasonSnapshot = serde_json::from_str(&payload)?;
     if season.schema_version != SEASON_SCHEMA_VERSION || season.revision != revision as u64 {
@@ -9951,6 +10280,7 @@ fn decode_season_record(
     if season_snapshot_digest(&season, world)? != stored_digest {
         return Err(PersistenceError::SeasonDigestMismatch);
     }
+    season_decode_cache().insert(cache_key, Arc::new(season.clone()));
     Ok(season)
 }
 

@@ -13,6 +13,7 @@ use sim_editor::{
 };
 use sim_models::{
     ArenaIdentity, ConferenceIdentity, ProgramIdentity, RivalryIdentity, UniverseSnapshot,
+    WorldSnapshot,
 };
 use sim_packs::{AssetReference as StoredAssetReference, SourceLayerKind};
 
@@ -382,11 +383,45 @@ impl SaveStore {
     pub fn load_editor_pack_presentation(
         &self,
     ) -> Result<EditorPackPresentation, PersistenceError> {
-        let context = load_editor_context(&self.connection)?;
-        let save = load_authoritative_save_snapshot(&self.connection)?;
-        let mut universe = save.world.universe.clone();
-        universe.programs = context
-            .resolved_state
+        let world = self
+            .load_world_snapshot()?
+            .ok_or(PersistenceError::WorldNotFound)?;
+        self.load_editor_pack_presentation_for_world(&world)
+    }
+
+    pub fn load_editor_pack_presentation_for_world(
+        &self,
+        world: &WorldSnapshot,
+    ) -> Result<EditorPackPresentation, PersistenceError> {
+        let provenance = load_pack_provenance(&self.connection)?
+            .ok_or(PersistenceError::PackProvenanceNotFound)?;
+        let stored = load_stored_state(&self.connection)?;
+        if stored.is_none() && matches!(provenance, PackProvenance::LegacyGenerated(_)) {
+            return Ok(EditorPackPresentation {
+                universe: world.universe.clone(),
+                logo_references: BTreeMap::new(),
+            });
+        }
+        let assets = known_assets(&provenance);
+        let asset_catalog_digest = editor_digest(&(ASSET_CATALOG_DIGEST_DOMAIN, &assets))?;
+        let source_topology_digest = universe_topology_digest(&world.universe)?;
+        let resolved_state = if let Some(stored) = stored {
+            validate_stored_state(
+                &stored,
+                &source_topology_digest,
+                &asset_catalog_digest,
+                &assets,
+            )?;
+            stored.resolved_state
+        } else {
+            initial_resolved_state(&world.universe, &provenance)?
+        };
+        if resolved_topology_digest(&resolved_state)? != source_topology_digest {
+            return Err(PersistenceError::EditorPackDigestMismatch);
+        }
+        validate_logo_references(&resolved_state, &assets)?;
+        let mut universe = world.universe.clone();
+        universe.programs = resolved_state
             .programs
             .iter()
             .map(|program| ProgramIdentity {
@@ -400,8 +435,7 @@ impl SaveStore {
                 secondary_color: program.secondary_color.clone(),
             })
             .collect();
-        universe.conferences = context
-            .resolved_state
+        universe.conferences = resolved_state
             .conferences
             .iter()
             .map(|conference| ConferenceIdentity {
@@ -410,8 +444,7 @@ impl SaveStore {
                 short_name: conference.short_name.clone(),
             })
             .collect();
-        universe.arenas = context
-            .resolved_state
+        universe.arenas = resolved_state
             .arenas
             .iter()
             .map(|arena| ArenaIdentity {
@@ -421,8 +454,7 @@ impl SaveStore {
                 capacity: arena.capacity,
             })
             .collect();
-        universe.rivalries = context
-            .resolved_state
+        universe.rivalries = resolved_state
             .rivalries
             .iter()
             .map(|rivalry| RivalryIdentity {
@@ -433,8 +465,7 @@ impl SaveStore {
             .collect();
         universe = universe.canonicalize();
         universe.validate()?;
-        let logo_references = context
-            .resolved_state
+        let logo_references = resolved_state
             .programs
             .iter()
             .filter_map(|program| {
