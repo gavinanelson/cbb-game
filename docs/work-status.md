@@ -5494,3 +5494,34 @@ postdate packaging. No acceptance credit transfers between builds.
 - Next reverify LOOP-002 on one frozen package, then repeat all three
   completion lanes and the dependency-ordered season checks independently.
   The full visual matrix and formal product acceptance remain open.
+- LOOP-009A/009, POST-001 independent rerun by /root/integration_review,
+  df08a5b3, 2Cm3bs via season-simulation-preflight.mjs --division-one.
+  After the queue cleared, all 38 Auburn IDs matched with six tournament
+  games last. The 76–84 Miami box and 2027 opener matched on restart.
+  Reviewed 13 screenshots. No source edits, processes or ports left.
+  First discrepancy was the Miami recap showing Neville Arena despite a
+  neutral schedule. Fix the recap venue and replay. See the local
+  independent-handoff.json beside the development reports.
+- LOOP-009A/009, POST-001 and LOOP-004 follow-up, Mac arm64 package
+  `728b89fced9683aa7e265fcb0e0aebbd339bf02fa0096373b8e77596b6cf6d4f`.
+  Updated live_game.rs to display the scheduled neutral venue without
+  changing checkpoint identity. Added the venue check to
+  season-simulation-preflight.mjs. Clippy and native Watch restart passed.
+  Run 0aIPzv (--division-one) repeated the Auburn flow, 29–9, 2027 at
+  1–0 after restart, all 38 IDs, Miami 76–84 and Neutral court on both
+  recaps. Reviewed the new confirmation, review and archived final.
+  Local reports in `artifacts/verification/season-integration-728b89fc/`.
+- Independent /root/integration_review, LOOP-004, LOOP-009A/009 and
+  POST-001 on 728b89fc. verify.mjs vPgq4X repeated 3D, Watch, older
+  recap, resume with identical plays and digest, one 85–75 final after
+  restart at 1–1. court.mjs M42cDa reopened a copy of 2Cm3bs. All 38 IDs,
+  Neutral court on the Miami recap and box, score and all 32 player rows
+  matched. Original save unchanged. No failed steps, diagnostics, source
+  edits, open processes or ports. See independent-handoff.json in the same
+  directory. Independent fresh seasons on the frozen package remain open.
+- LOOP-009A/009 and POST-001, SiOEa7 on 728b89fc via
+  season-simulation-preflight.mjs --second-season. Silver Harbor repeated
+  27–10 and 31–7, restarted at 0–0 in 2028 and reopened both archives.
+  All 75 games reconciled. See silver-harbor.json alongside auburn.json.
+  Next, freeze a certification build and reverify LOOP-002 before the
+  three mode and season acceptance runs. These runs are preflight only.

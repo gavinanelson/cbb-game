@@ -396,6 +396,7 @@ struct RegistryKey {
 }
 
 struct SessionRecord {
+    venue_type: sim_models::VenueType,
     _lease: DatabaseLease,
     session: LiveGameSession,
     input: DetailedGameInput,
@@ -807,6 +808,7 @@ fn start_session(database_path: &Path, request: StartRequest) -> Result<Value, B
         return Err(BoundaryError::Conflict);
     }
     let mut record = SessionRecord {
+        venue_type: scheduled.venue_type,
         _lease: lease,
         session,
         input: context.input,
@@ -1025,6 +1027,7 @@ fn resume_session(database_path: &Path, request: ResumeRequest) -> Result<Value,
         return Err(BoundaryError::Conflict);
     }
     let record = SessionRecord {
+        venue_type: scheduled.venue_type,
         _lease: lease,
         session,
         input: payload.input,
@@ -1534,7 +1537,7 @@ fn get_analytics(database_path: &Path, request: AnalyticsRequest) -> Result<Valu
     };
     let context = build_game_context(&save, &season, &scheduled, &record.input.home.program_id)?;
     let analytics_view = build_analytics_view_from_parts(
-        &context.game,
+        &context.game.for_display(scheduled.venue_type),
         &context.players,
         &record,
         request.play_by_play_offset,
@@ -2052,6 +2055,18 @@ struct LiveGameIdentity {
     away: ProgramView,
 }
 
+impl LiveGameIdentity {
+    // The arena in the checkpoint identifies the host. Keep it unchanged
+    // for resume validation, but do not call it the venue on a neutral court.
+    fn for_display(&self, venue: sim_models::VenueType) -> Self {
+        let mut game = self.clone();
+        if venue == sim_models::VenueType::Neutral {
+            game.arena_name = "Neutral court".to_owned();
+        }
+        game
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 struct PlayerMetadata {
@@ -2096,7 +2111,7 @@ fn build_session_view(
         "snapshotDigest": snapshot.snapshot_digest,
         "revealedEventCount": snapshot.revealed_event_count,
         "checkpoint": checkpoint,
-        "game": record.game,
+        "game": record.game.for_display(record.venue_type),
         "controlledProgramId": record.controlled_program_id,
         "period": snapshot.state.period,
         "gameClockSeconds": snapshot.state.game_clock_seconds,
@@ -2321,7 +2336,13 @@ fn build_analytics_view(
     offset: usize,
     limit: usize,
 ) -> Result<Value, BoundaryError> {
-    build_analytics_view_from_parts(&session.game, &session.players, record, offset, limit)
+    build_analytics_view_from_parts(
+        &session.game.for_display(session.venue_type),
+        &session.players,
+        record,
+        offset,
+        limit,
+    )
 }
 
 fn build_analytics_view_from_parts(

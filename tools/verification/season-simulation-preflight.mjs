@@ -142,7 +142,8 @@ async function readBox(page, gameId) {
     .locator(".live-game-team-box tbody tr")
     .allTextContents();
   assert.ok(players.length > 0);
-  return { gameId, scores, players };
+  const venue = await page.locator(".game-scoreboard__state").innerText();
+  return { gameId, scores, players, venue };
 }
 const rows = (page) => page.locator("li[data-game-id]");
 // Only inspect the disposable database after the UI has reopened the archive
@@ -277,6 +278,7 @@ await run("reopened", async (page) => {
   await capture(page, "schedule");
   report.tournament = await openBox(page, finals.last());
   assert.equal(report.tournament.gameId, latestId);
+  assert.match(report.tournament.venue, /^neutral court$/i);
   assert.match(report.tournament.gameId, /^gam_2026/);
   await capture(page, "tournament");
   await nav(page, "Home");
