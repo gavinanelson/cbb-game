@@ -74,6 +74,20 @@ describe("player profile facts", () => {
     expect(rosterDevelopment(roster, "missing", plan)).toBeUndefined();
   });
 
+  it("matches the box score for a single appearance at the rounding boundary", () => {
+    const result = seasonEfficiency({
+      ...line,
+      games: 1,
+      points: 42,
+      fieldGoalsMade: 17,
+      fieldGoalsAttempted: 33,
+      threePointersMade: 6,
+      threePointersAttempted: 16
+    });
+    expect(result.trueShooting).toBe("61.9%");
+    expect(result.effectiveFieldGoal).toBe("60.6%");
+  });
+
   it("weights shot volume and distinguishes misses from absent attempts", () => {
     expect(seasonEfficiency(line)).toEqual({
       effectiveFieldGoal: "60.0%",

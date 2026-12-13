@@ -730,7 +730,8 @@
     min-height: 44px;
   }
   .ia-shell .workboard {
-    padding: 14px 20px 40px;
+    --phone-workboard-top: 14px;
+    padding: var(--phone-workboard-top) 20px 40px;
   }
   .ia-shell .workspace-heading {
     margin-bottom: 16px;
@@ -2395,7 +2396,8 @@
   }
   .ia-shell .workboard .phone-list .list-columns {
     position: sticky;
-    top: 0;
+    /* Cover the scroll container's top padding as names pass underneath. */
+    top: calc(0px - var(--phone-workboard-top));
     z-index: 1;
     background: var(--phone-ink);
     color: var(--dynasty-chalk-muted);

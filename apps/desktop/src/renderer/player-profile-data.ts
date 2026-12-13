@@ -40,15 +40,20 @@ export function shootingRate(made: number, attempts: number) {
 }
 
 export function seasonEfficiency(row: PlayerSeasonStatisticsRow) {
-  // Use season totals, so a one-shot appearance doesn't outweigh a full game.
+  // Aggregate the attempts before truncating to whole permille, as in the
+  // box score (sim-core/src/analytics.rs). A one-game season must match it.
+  const efficiency = (numerator: number, denominator: number) =>
+    denominator > 0
+      ? (Math.floor(numerator / denominator) / 10).toFixed(1) + "%"
+      : "—";
   return {
-    effectiveFieldGoal: shootingRate(
-      row.fieldGoalsMade + row.threePointersMade / 2,
+    effectiveFieldGoal: efficiency(
+      (2 * row.fieldGoalsMade + row.threePointersMade) * 500,
       row.fieldGoalsAttempted
     ),
-    trueShooting: shootingRate(
-      row.points,
-      2 * (row.fieldGoalsAttempted + 0.44 * row.freeThrowsAttempted)
+    trueShooting: efficiency(
+      row.points * 500_000,
+      row.fieldGoalsAttempted * 1_000 + row.freeThrowsAttempted * 440
     ),
     assistTurnover: row.turnovers
       ? (row.assists / row.turnovers).toFixed(2)
