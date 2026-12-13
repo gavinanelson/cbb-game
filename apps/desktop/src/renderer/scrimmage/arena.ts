@@ -137,16 +137,9 @@ function parquet(home: ProgramView, art: CourtArt) {
         c.lineTo(coords[i]!, coords[i + 1]!);
       c.stroke();
     }
-    function circle(
-      x: number,
-      r: number,
-      start = 0,
-      end = 2 * Math.PI,
-      fill = false
-    ) {
+    function circle(x: number, r: number, start: number, end: number) {
       c.beginPath();
       c.arc(x, 0, r, start, end);
-      if (fill) c.fill();
       c.stroke();
     }
     c.textAlign = "center";
@@ -156,17 +149,13 @@ function parquet(home: ProgramView, art: CourtArt) {
     c.strokeRect(-47, -25, 94, 50);
     c.strokeStyle = navy;
     line(0, -25, 0, 25);
-    c.fillStyle = color;
-    circle(0, 7.45, 0, Math.PI * 2, true);
-    c.strokeStyle = white;
-    circle(0, 7.05);
-    circle(0, 6);
-    c.fillStyle = white;
-    c.font = 'italic 900 7px "Archivo Variable",sans-serif';
     if (art.school) {
-      c.drawImage(art.school, -5.25, -5.25, 10.5, 10.5);
+      const size = 18;
+      c.drawImage(art.school, -size / 2, -size / 2, size, size);
     } else {
-      c.fillText(programMonogram(home.shortName), -0.3, 0.3, 10);
+      c.fillStyle = color;
+      c.font = 'italic 900 11px "Archivo Variable",sans-serif';
+      c.fillText(programMonogram(home.shortName), 0, 0, 17);
     }
     for (let side = 0; side < 2; side++) {
       c.save();
