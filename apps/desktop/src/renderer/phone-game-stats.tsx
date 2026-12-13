@@ -422,7 +422,12 @@ export function PlayerGameDetail({
       (s) => s.playerId === playerId && s.teamId === analytics[side].programId
     )
     .map((s) => ({
-      ...s,
+      teamId: s.teamId,
+      playerId: s.playerId,
+      made: s.made,
+      xTenths: s.xTenths,
+      yTenths: s.yTenths,
+      zone: s.zone,
       sequence: s.eventSequence,
       period: s.period,
       clock: s.gameClockSeconds

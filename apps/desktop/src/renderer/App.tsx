@@ -1,6 +1,5 @@
 import {
   type AdvanceCalendarRequest,
-  type AdvanceCalendarResult,
   type ApplyInstitutionalActionRequest,
   type ApplyProgramsActionRequest,
   type CloseLiveGameSessionRequest,
@@ -5501,35 +5500,40 @@ export function App({
   async function advanceAuthoritativeCalendar(
     offseasonAction?: "commit"
   ): Promise<void> {
-    const continueToFixture = async (first: AdvanceCalendarResult) => {
-      if (!api || !programId) return first;
-      let latest = first;
-      // New schools cross preseason markers before their first fixture.
-      // Only continue across a strictly advancing phase with the same game ahead.
-      const target = dynastyRuntime.dashboard?.nextGame?.gameId;
-      if (isPhone && target && !offseasonAction) {
-        while (
-          latest.stoppedFor === "phase-boundary" &&
-          latest.advanced &&
-          latest.toDay > latest.fromDay &&
-          latest.dashboard.nextGame?.gameId === target &&
-          !latest.dashboard.advanceBlockedByGameId
-        ) {
-          const { dashboard } = latest;
-          setDynastyRuntime((current) => ({
-            ...current,
-            summary: dashboard.summary,
-            dashboard
-          }));
-          latest = await api.advanceCalendar(
-            buildAdvanceCalendarRequest(programId, nextRequestId("advance"))
-          );
-        }
-      }
-      return latest;
-    };
-    const api = desktopApi();
+    const host = desktopApi();
     const programId = dynastyRuntime.dashboard?.program.id;
+    const target = dynastyRuntime.dashboard?.nextGame?.gameId;
+    const api =
+      isPhone && host && programId && target && !offseasonAction
+        ? {
+            ...host,
+            async advanceCalendar(request: AdvanceCalendarRequest) {
+              let latest = await host.advanceCalendar(request);
+              // Only cross advancing preseason markers for the same fixture.
+              while (
+                latest.stoppedFor === "phase-boundary" &&
+                latest.advanced &&
+                latest.toDay > latest.fromDay &&
+                latest.dashboard.nextGame?.gameId === target &&
+                !latest.dashboard.advanceBlockedByGameId
+              ) {
+                const { dashboard } = latest;
+                setDynastyRuntime((current) => ({
+                  ...current,
+                  summary: dashboard.summary,
+                  dashboard
+                }));
+                latest = await host.advanceCalendar(
+                  buildAdvanceCalendarRequest(
+                    programId,
+                    nextRequestId("advance")
+                  )
+                );
+              }
+              return latest;
+            }
+          }
+        : host;
     if (api === undefined || programId === undefined) {
       return;
     }
@@ -5544,17 +5548,15 @@ export function App({
         : {})
     }));
     try {
-      const result = await api
-        .advanceCalendar(
-          buildAdvanceCalendarRequest(
-            programId,
-            nextRequestId(
-              offseasonAction === "commit" ? "offseason-commit" : "advance"
-            ),
-            offseasonAction
-          )
+      const result = await api.advanceCalendar(
+        buildAdvanceCalendarRequest(
+          programId,
+          nextRequestId(
+            offseasonAction === "commit" ? "offseason-commit" : "advance"
+          ),
+          offseasonAction
         )
-        .then(continueToFixture);
+      );
       // A completed recap may still be open when the coach used the menu
       // to return home. It must never take precedence over the next tipoff.
       if (

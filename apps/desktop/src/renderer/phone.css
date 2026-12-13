@@ -2353,8 +2353,5 @@
     .ia-shell .profile-shooting strong {
       font-weight: 500;
     }
-    .ia-shell .stat-strip {
-      mask-image: linear-gradient(to left, transparent, #000 10px);
-    }
   }
 }

@@ -247,7 +247,6 @@ export function PhonePlayerProfile({
         {bio && (
           <div className="profile-rating">
             <RatingBadge value={bio.overall} />
-            <small>OVR</small>
           </div>
         )}
       </div>
