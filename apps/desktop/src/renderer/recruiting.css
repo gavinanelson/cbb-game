@@ -108,8 +108,8 @@
 }
 .rc-office .rc-primary,
 .rc-office .recruiting-scorebar__action button {
-  background: var(--interactive);
-  color: white;
+  background: var(--dynasty-game-plan);
+  color: var(--dynasty-on-action);
   padding-inline: 14px;
 }
 .rc-office .rc-primary:not(:disabled):hover {
@@ -151,8 +151,8 @@
   color: var(--dynasty-chalk-muted);
 }
 .rc-tabs button[aria-pressed="true"] {
-  background: var(--dynasty-clipboard);
-  color: var(--dynasty-chalk);
+  color: var(--dynasty-info);
+  font-weight: 700;
 }
 .rc-receipt {
   padding: 8px 0 12px;
@@ -520,7 +520,7 @@
     border-radius: var(--dynasty-radius-control);
   }
   & .rc-positions button[aria-pressed="true"] {
-    background: var(--dynasty-clipboard);
+    background: transparent;
     color: var(--phone-action);
     font-weight: 600;
   }

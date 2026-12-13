@@ -1,6 +1,6 @@
 # Division I rankings and bracketology
 
-A coach can open Menu → More → Rankings or Tournament. Rankings links to
+A coach can open Menu → League → Rankings or Tournament. Rankings links to
 the tournament forecast. Select a school for its program dossier. Expand a
 row for team-sheet evidence. The forecast is a snapshot of what the field
 would look like today. It never plays the rest of the schedule.
@@ -97,7 +97,7 @@ real-world final score or poll position enters the calculation.
 
 | Control | Expected result |
 | --- | --- |
-| Phone Menu → More → Rankings / Tournament | Open the active dynasty and season |
+| Phone Menu → League → Rankings / Tournament | Open the active dynasty and season |
 | Media / Coaches / Analytics / Tournament résumé | Change edition view, arrow keys move focus, first model publication explained |
 | Sort by rank / wins / schedule strength | Reorder rows without changing official positions |
 | View bracketology / Rankings | Switch between weekly and live evidence |

@@ -119,7 +119,8 @@ does not turn these failures into acceptable behavior.
 ### Chosen direction
 
 Use **precision and density in service of coaching decisions**. The canvas is a
-low-chroma near-black/navy; work surfaces are only slightly lighter. Typography
+black on phone and desktop, with subtle neutral surfaces where needed.
+Follow the [mobile decisions](../DESIGN.md) for visual treatment. Typography
 and spacing establish hierarchy. Color communicates action, identity, rating,
 or state—never decoration.
 
@@ -130,12 +131,12 @@ token names may vary, but the system must contain only these roles:
 
 | Role                                     | Required behavior                                                                                                                                 |
 | ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Canvas                                   | One near-black/navy app background.                                                                                                               |
+| Canvas                                   | One black app background.                                                                                                               |
 | Surface 1                                | Primary work surface, 3–6 lightness points above canvas.                                                                                          |
 | Surface 2                                | Popover/dialog/selected surface, 3–6 points above Surface 1.                                                                                      |
 | Rule                                     | Neutral low-contrast 1px separator.                                                                                                               |
 | Text primary/secondary/tertiary/disabled | Four visibly distinct contrast levels.                                                                                                            |
-| Interactive                              | One action blue, used only for links, focus, selection, and neutral primary actions.                                                              |
+| Interactive                              | Orange text for links, focus and choice. Black on white for the primary action.                                                              |
 | Program identity                         | Controlled-program color, confined to marks, identity chips, court paint, and explicit identity context. It never replaces the interactive color. |
 | Success/warning/danger                   | Semantic green/amber/red for state, not decoration and not ratings.                                                                               |
 | Rating scale                             | The shared screenshot-calibrated rating gradient defined below.                                                                                   |
@@ -240,7 +241,7 @@ league table without using a left stripe or recoloring their statistics.
 
 Pass conditions:
 
-- The entire owned row uses one subtle, neutral-blue selected surface.
+- The entire owned row uses one subtle, neutral selected surface.
 - The identity cell includes visible `YOUR TEAM`, `YOUR PLAYER`, or `YOU`
   text. The marker is not a pill unless it communicates a persistent status.
 - The accessible name contains the same ownership phrase.

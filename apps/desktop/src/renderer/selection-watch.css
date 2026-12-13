@@ -94,20 +94,23 @@
 .selection-watch .watch-switch button,
 .watch-sort select {
   color: inherit;
-  border: 1px solid var(--border-subtle);
+  border: 0;
   border-radius: var(--radius-md, 10px);
   min-height: 44px;
   padding: 6px 10px;
   font: inherit;
-  background: var(--surface-main);
+  background: transparent;
+}
+.watch-sort select {
+  background: var(--dynasty-clipboard);
 }
 .watch-switch button {
   flex: 1;
 }
 .selection-watch button[aria-pressed="true"] {
   font-weight: 700;
-  background: var(--surface-secondary);
-  border-color: var(--interactive);
+  color: var(--dynasty-info);
+  background: var(--dynasty-clipboard);
 }
 .selection-watch button.text-button {
   min-height: 44px;

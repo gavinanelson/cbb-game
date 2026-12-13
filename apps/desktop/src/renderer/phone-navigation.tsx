@@ -119,27 +119,33 @@ export function usePhoneBack(
   }, [isPhone, route, navigate]);
 }
 
-const destinations = [
-  ["week-dashboard", "Home"],
-  ["schedule", "Schedule"],
-  ["my-team", "Roster"],
-  ["rotation", "Rotation"],
-  ["game-plan", "Game plan"],
-  ["recruiting", "Recruiting"],
-  ["inbox-news", "Inbox"]
-] as const;
-const more = [
-  ["practice-development", "Practice"],
-  ["schemes", "Playbook"],
-  ["program-overview", "Program"],
-  ["finances-boosters", "Finances"],
-  ["league-overview", "League"],
-  ["standings", "Standings"],
-  ["rankings", "Rankings"],
-  ["national-tournament", "Tournament"],
-  ["scores", "Scores"],
-  ["history", "History"]
-] as const;
+const menuGroups = {
+  Season: [
+    ["week-dashboard", "Home"],
+    ["schedule", "Schedule"],
+    ["inbox-news", "Inbox"]
+  ],
+  Team: [
+    ["my-team", "Roster"],
+    ["rotation", "Rotation"],
+    ["game-plan", "Game plan"],
+    ["practice-development", "Practice"],
+    ["schemes", "Playbook"],
+    ["recruiting", "Recruiting"]
+  ],
+  Program: [
+    ["program-overview", "Program"],
+    ["finances-boosters", "Finances"]
+  ],
+  League: [
+    ["league-overview", "League"],
+    ["standings", "Standings"],
+    ["rankings", "Rankings"],
+    ["national-tournament", "Tournament"],
+    ["scores", "Scores"],
+    ["history", "History"]
+  ]
+} as const;
 
 export function PhoneNavigation({
   active,
@@ -259,11 +265,12 @@ export function PhoneNavigation({
             ) : null
           )}
         <nav aria-label="Phone navigation">
-          {destinations.map(link)}
-          <details>
-            <summary>More</summary>
-            {more.map(link)}
-          </details>
+          {Object.entries(menuGroups).map(([title, routes]) => (
+            <section key={title} aria-label={title}>
+              <h2>{title}</h2>
+              {routes.map(link)}
+            </section>
+          ))}
           {link(["settings", "Settings"])}
         </nav>
         {host && (
