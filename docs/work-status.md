@@ -20,6 +20,28 @@ stable scope and acceptance criteria. Only the root orchestrator updates task
 states after reviewing evidence. At session start, any existing `IN_PROGRESS`
 or `INTERRUPTED` task must be audited and resumed before unrelated work begins.
 
+### Phone game recap and box scores
+
+PAGE-002 phone recap slice, BLOCKED on Mac storage, 2026-12-13. Development
+preflight at d7f6f56 on t3/game-boxscore-mobile-layout. The broader page
+dependencies remain open. The renderer opens Game with period scores, lead
+history, comparisons, paired courts and scoring runs. Team tabs retain the
+sortable box and individual shots. The native analytics response now projects
+made shots and free throws from existing events. No save or simulation change.
+
+- Focused live-game-view and recap-scoring Vitest suites passed 26 tests.
+  Renderer typecheck, focused lint, formatting and diff checks passed.
+  Local output/recap/checked.log. No runtime or acceptance manifests.
+- The queue refused the native build before Cargo started. Local
+  output/recap/native.log reports 19.9 GiB free on the SSD, below the 20 GiB
+  reserve. No owned game or server running. No screenshots or PR yet.
+- Next, once storage admission recovers, run the queued sim-bindings
+  season_scoped_analytics_are_lossless_with_repeated_game_ids test and build
+  Android. Open a saved final through Schedule, compare periods and the final,
+  inspect both courts and filters, team tabs, table sorting, player shots and
+  Back, then reopen after relaunch. Phone and desktop visual review, diagnostics,
+  independent verification and screenshot PR delivery remain open.
+
 ### Coaching information hierarchy
 
 UX-001 through UX-006, IN_REVIEW. Root updated the shared renderer, design
