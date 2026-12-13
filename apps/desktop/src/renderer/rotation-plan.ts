@@ -86,6 +86,31 @@ export function savedPlan(roster: RotationRoster): Plan {
   };
 }
 
+// Android and desktop can serialize coaching fields in different orders.
+// Compare the actual draft, excluding the solver's cached position breakdown.
+export function samePlan(a: Plan, b: Plan) {
+  const sameIds = (left: string[], right: string[]) =>
+    left.length === right.length && left.every((id, i) => id === right[i]);
+  const { starters, groups } = a.coaching;
+  return (
+    sameIds(starters, b.coaching.starters) &&
+    Object.keys(a.minutes).length === Object.keys(b.minutes).length &&
+    Object.entries(a.minutes).every(([id, n]) => n === b.minutes[id]) &&
+    groups.length === b.coaching.groups.length &&
+    groups.every((g, i) => {
+      const other = b.coaching.groups[i]!;
+      return (
+        g.kind === other.kind &&
+        g.priority === other.priority &&
+        g.name === other.name &&
+        g.targetMinutes === other.targetMinutes &&
+        g.maxOnFloor === other.maxOnFloor &&
+        sameIds(g.playerIds, other.playerIds)
+      );
+    })
+  );
+}
+
 function fitsTogether(players: Player[], occupied: Position[] = []): boolean {
   const [first, ...rest] = players;
   return (

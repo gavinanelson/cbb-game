@@ -13,6 +13,7 @@ import {
   projectedRows,
   redistribute,
   savedPlan,
+  samePlan,
   groupMatches,
   type Player,
   type RotationRoster
@@ -187,6 +188,27 @@ describe("Auto-set rotation", () => {
         unlimited
       ).plan
     ).toEqual(plan);
+  });
+  it("recognizes an unchanged saved Android plan even when JSON fields arrive in a different order", () => {
+    const team = roster();
+    const { plan } = autoRotation(team, [pair], unlimited);
+    const reordered = {
+      minutes: plan!.minutes,
+      coaching: {
+        groups: [
+          {
+            playerIds: pair.playerIds,
+            name: pair.name,
+            kind: pair.kind,
+            priority: pair.priority
+          }
+        ],
+        starters: plan!.coaching.starters
+      }
+    };
+    expect(samePlan(plan!, reordered)).toBe(true);
+    reordered.coaching.groups[0]!.priority = "low";
+    expect(samePlan(plan!, reordered)).toBe(false);
   });
   it("uses position fit and moves minutes away from tired players", () => {
     const team = roster();

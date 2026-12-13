@@ -28,6 +28,7 @@ import {
   canPlay,
   available,
   savedPlan,
+  samePlan,
   redistribute,
   coachingIssue,
   groupIssue,
@@ -472,12 +473,6 @@ function RotationPlanEditor({
   const saveRef = useRef<HTMLButtonElement>(null);
   const { minutes, coaching } = plan;
   const { starters, groups } = coaching;
-  function samePlan(a: Plan, b: Plan) {
-    return (
-      JSON.stringify(a.coaching) === JSON.stringify(b.coaching) &&
-      roster.players.every((p) => a.minutes[p.id] === b.minutes[p.id])
-    );
-  }
   const isDirty = !samePlan(plan, baseline);
   const total = Object.values(minutes).reduce((a, b) => a + b, 0);
   const projection = useMemo(
