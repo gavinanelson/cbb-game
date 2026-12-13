@@ -20,6 +20,70 @@ stable scope and acceptance criteria. Only the root orchestrator updates task
 states after reviewing evidence. At session start, any existing `IN_PROGRESS`
 or `INTERRUPTED` task must be audited and resumed before unrelated work begins.
 
+### In-place wheel selectors
+
+UX-003 and UX-006 selector interaction subset IN_REVIEW. Root integrated
+wheel-select.ts, CSS, main.tsx, tests and the Single-choice boxes inventory
+on 1a9d38b with 96fbc7a. Development preflight only, no acceptance runs.
+Local evidence below is under output/wheel unless noted.
+
+- PR 23 sync with 9ea6387 retained both histories. Only this ledger
+  conflicted. Renderer typecheck, 40 focused tests including Rotation
+  and the Chromium touch regression passed after integration. No open
+  processes. Earlier Android and Electron runs describe 1a9d38b only.
+
+- Signed 0.13.0 Android 15 ARM64 emulator, APK SHA-256
+  4149cf4856b51114f0560043a9f0319872bc269dcbba477e833766f4749dc004.
+  Cold launch restored Alabama A&M, day 0. At 390 px, Recruiting sort
+  opened on Priority. Two swipes previewed Best chance. Back canceled.
+  Hold and drag applied Est. overall. Tapping NIL ask put Omari Hayes
+  first. At 340 px, swiped status and tapped outside to cancel. Held
+  the pool field to select JUCO, then tapped Transfer. Nine results for
+  each, with different players. Reviewed sort-390.png, sort-hold.png,
+  sort-ask.png, status-choice.png, pool-340.png and merged-transfer.png.
+  One WebView seed signature error in integrated-phone.log, no ANR.
+  Emulator 5594 closed.
+- Electron with development bindings on another Alabama A&M save.
+  Restored day 0, canceled mouse wheel preview with Escape, typed SF
+  and accepted it with Enter. Dragged to SG. Reviewed updated-*.png at
+  1280×720, 1280×800, 1440×900, 1680×1050, 1920×1080 and zoom
+  100/125/150/200%, including keyboard End with reduced motion.
+  No console, page or request errors in updated.log. Electron closed.
+  Typecheck, 497 Vitest tests with two workers and Recruiting fixture
+  passed. First fixture timed out waiting for a slot, retry succeeded.
+  See updated-tests.log, new-fixture*.log and output/pr-screenshots.
+- Independent read-only review by wheel_review on 2f6c545 plus wheel TS
+  2563fd63, CSS 24302d9b, tests aeb49c2e and entry b2b9b94b. Source
+  inspection and git diff --check, no edits, runtime or ports. Found a
+  first swipe could commit, long bold labels could shift the wheel,
+  opening animated from zero and drag could overshoot disabled ends.
+  Fixed all four. A synthetic click also closed a just-opened wheel.
+  The Chromium gesture regression passed at 340 px after the fixes.
+- Independent Android preflight by wheel_phone on 79513d3, APK baf0eb9c.
+  No edits or open processes. On the earlier Recruiting design, cold
+  launch at 390 px restored Alabama A&M. Two swipes previewed PG then SF.
+  Back kept all 36. A 1250 ms drag applied SG, seven guards led by Rashad
+  James. Tapping SF showed seven small forwards led by Rashad Reed. No
+  selector failure or ANR. One Chromium seed signature and four cache
+  errors. See review-*.png and review-logcat.log. Emulator exited 0.
+- Historical failures on 79513d3 included package service failure, an
+  Android input timeout creating the dynasty before opening a selector
+  and a desktop launch without the binding path. Retried with streamed
+  install and the staged development binding. See android-anr.log and
+  phone-final.log. The width fix in 51008a5 stopped a fractional label
+  width from forcing two-line spacing. The merged run above supersedes
+  earlier screenshots and the clipped zoom captures.
+
+- Independent integrated Android preflight by wheel_phone, 1a9d38b,
+  APK 4149cf48 above, 390 px. Restored Alabama A&M day 0. Swiped
+  Recommended and Open only through the original status line. Back
+  restored Any status and 36. Held and dragged to We lead, four prospects
+  headed by Xavier Banks. No selector failure, ANR, crash or source edits.
+  One WebView seed signature error. See verified-{ready,board,open,swipe1,
+  swipe2,cancel,hold}.png and verified-{logcat,emulator}.log. Emulator
+  5594 closed, exit 0. No open sessions or ports. Next repeat on a physical
+  phone and packaged desktop for the shared UX gate.
+
 ### Notched rotation progress bars
 
 SYS-ROT and PAGE-003A remain IN_REVIEW after integrating 96fbc7a at
