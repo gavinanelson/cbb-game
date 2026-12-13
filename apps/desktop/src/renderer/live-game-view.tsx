@@ -1321,9 +1321,10 @@ export function LiveGameSkeletonView({
     );
   }
 
-  const sectionKey = game.gameId + (analytics ? "-final" : "-live");
+  const sectionKey =
+    game.seasonId + ":" + game.gameId + (analytics ? "-final" : "-live");
   const phoneSections = analytics
-    ? ["Box score", "Plays", "Shots"]
+    ? ["Game", "Plays", "Shots"]
     : ["Plays", "Lineups", "Shots"];
   const activeSection =
     phoneSection?.key === sectionKey ? phoneSection.section : phoneSections[0];

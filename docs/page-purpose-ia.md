@@ -21,6 +21,9 @@ names and selected state across phone and desktop.
 | Location | Control | Expected result |
 | --- | --- | --- |
 | Inbox | Update row | Due decisions precede unread news. The latest final opens that exact box score. |
+| Final on phones | Game, Plays and Shots | Open the summary by default. Switch to the play feed or the selected team’s shot details. Back returns to Game before leaving the recap. |
+| Game shot chart | All, period, Makes, Misses and each court | Filter both courts together. Tap a court to inspect the same selection for that team. |
+| Phone box score | Score or team abbreviation, player row, Full box score | Select either team, open one player’s shot details or expand the sortable table with all splits. |
 | Practice on phones | Change player | Expand the roster, choose a player and return focus to the trigger. Desktop keeps the roster alongside the selected player. |
 | Practice | Ratings, eligibility and workload | Expand or collapse the selected player's report. Close it when the player changes. |
 | Practice | Save training plan and Run weekly checkpoint | A changed plan enables Save. A saved plan enables the checkpoint confirmation. |
