@@ -109,7 +109,9 @@ open races can continue through the regular season. Offers already charged
 by the older app show the guarantee year. They cannot be withdrawn or
 charged a second time against next year's budget.
 
-The top-right menu opens the other screens.
+Tap **Menu** at the top right or swipe right across at least half the screen
+on any dynasty page. You can start away from the edge. If you’ve scrolled
+a table sideways, swipe back to its first column before opening the menu.
 Android Back closes a player profile or the menu first, then returns to
 the previous screen.
 
