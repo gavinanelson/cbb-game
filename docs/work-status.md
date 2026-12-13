@@ -275,6 +275,91 @@ controller and independent acceptance checks above remain outstanding.
   All four resolution tests passed locally under both Node path implementations.
   The local suite passed 472 TypeScript and four staging tests. Hosted Windows
   verification remains pending. No production loader behavior changed.
+### 2026-12-12 — Personal 2026–27 league
+
+- User-directed work outside the 87-item certification registry takes priority
+  in this isolated worktree at `430c2b2`. LOOP-003/004/005 belong to the
+  concurrent gameplay checkout. Their diagnostic handoffs and ownership
+  are unchanged. No historical package or acceptance runs exist here.
+- REAL-01 (root, IN_REVIEW) owns data, creation, rosters and integration.
+  REAL-02 (schedule, IN_REVIEW) owns regular-season fixtures and validation.
+  REAL-03 (postseason, IN_REVIEW) owns postseason brackets and selection.
+  Reproduce with a new 2026–27 dynasty, select Auburn, inspect roster, SEC
+  and schedule, reopen from SQLite and exercise tournament progression.
+  Existing saves keep their programs, players, schedules and rules.
+- REAL-02 handoff, IN_REVIEW. Schedule table SHA-256 `e3ab7e2e…` on
+  `430c2b2`. [Sources, exclusions and corrections](../crates/sim-world/data/schedule-2026.md).
+  The TSV, season generator, Division I module and season validation model
+  passed all six generator tests and 100 randomized calendar checks. The
+  first Clippy failure in the separate roster loop was corrected by root.
+  No ports, processes or acceptance runs. Next verify a result-dependent
+  invitational and standings after restart.
+- REAL-03 handoff, IN_REVIEW. Scope digest `b0c9ac6e8f5ac2fd8febf59a23650d97c7c9ace9e03ac3953d48db2a867d136d`
+  on `430c2b2`. Changes in sim-postseason, sim-models tournament rules,
+  season seeding, orchestration boundaries and postseason progress. The
+  16 postseason tests, 4 focused Division I tests and Clippy passed.
+  No running processes, ports or acceptance runs. No failed automated step.
+  Next reproduce through a packaged dynasty. [Known limits](../crates/sim-postseason/2026-27.md)
+  include estimated team sheets and some tournament dates, fixed seeds
+  and processing conference tournaments after the regular season.
+- REAL-01/02/03 independent review at preflight base `430c2b2`, no edits,
+  sessions, ports or manifests. Nine focused binary tests passed. The audit
+  verified unique school, athlete and event counts and sampled Big Ten and
+  Auburn dates. Review found the Advance path skipped to day 364 and winless
+  rankings sorted by ID. Next verify the new checkpoint, journal reload and
+  published preseason polls on the integrated build.
+- REAL-01/02/03 independent recheck of `0570f8b` and weekly poll changes.
+  No writes, sessions, ports or acceptance runs. All 50 opening poll positions
+  and vote totals matched the source. The 397 unique logos, SHA-256 digests,
+  school names and IDs, and league keys matched across source and dist. The
+  day-287 SQL handoff and pending dashboard were confirmed in source. A stale
+  ready message still used the checkpoint day, now corrected to use the game
+  date. Next verify the integrated package and its reopened schedule.
+- REAL-01/02/03 integrated preflight, source `95d4ed5` on `bd70d75`.
+  The [opening data](../crates/sim-world/data/division1-2026.md), native
+  bindings and desktop now restore tournament games on the schedule, update
+  weekly polls and render school and league logos on the exhibition court.
+  The 475 TypeScript, four staging and 115 verification tests passed before
+  court integration. Typecheck, lint, Clippy, three roster tests, three
+  calendar tests, the SQLite Auburn season and archive test with supplied
+  tournament wins, desktop build and fixture previews passed. The local
+  arm64 release build used opt-level 1 without LTO, ad hoc signing and no
+  notarization. SHA-256 for app.asar was
+  `d0fec6c915f15875908bfcb9559e32e339e3dc040a72b2f78c3597c001c63384`
+  and for the native module
+  `dd754034abb24c36602851475b64408276860d48019f3e488f694345c750eb53`.
+- Root packaged preflight on December 12, 2026, disposable profile
+  `/tmp/cbb-real/auburn-fyfG6B`, log `/tmp/cbb-real/pack2.log`. Created
+  Auburn through visible controls. All 397 logos decoded, SEC and Big 12
+  returned 16 schools each, ACC and Big Ten 18 each. Checked roster,
+  standings, Players Era, both Alabama dates and the exhibition tipoff.
+  Returned to the matchup and completed day 163 vs SE Louisiana, event
+  401920798, in Instant. Full quit and relaunch restored the 1–0 record,
+  0–0 SEC and a single 119–48 final opening the same score. No observed
+  renderer or request failures. Reviewed the picker, standings and 3D court.
+- Independent Alabama preflight on that package, no source edits. Created
+  Alabama, opened Team, League, SEC standings and Schedule, quit, reopened
+  and compared all 15 names, 16 members and 30 scheduled pairings including
+  January 30 vs Auburn and March 6 at Auburn. The SEC and Alabama logos
+  decoded on both visits. The first text check failed on whitespace.
+  Rechecking the saved accessibility tables resolved jersey-prefix warnings.
+  No app errors or game progression in this run. Disposable evidence in
+  `/tmp/cbb-bama-preflight-JCGG6b/`. No remaining owned sessions or ports.
+  All runs are preflight, with no immutable acceptance IDs. Next reproduce
+  a conditional invitational and March progression in the package, then
+  verify all three modes, the full visual matrix and independent acceptance.
+- REAL-01 half-court follow-up, IN_REVIEW. Source `7c59c67`, packaged
+  app.asar SHA-256 `24f09dfdf8e7f289229f4fbee2a40b32c296a76217923a6a19f6da2720aef6b9`.
+  The 3D court now draws the school mark at 18 feet directly on hardwood.
+  Removed the backing disk and rings. Forty focused tests, typecheck,
+  formatting, lint and packaging passed. Repeated the Auburn journey on
+  seed 8675309, disposable profile `/tmp/cbb-real/auburn-gnxm3u`, log
+  `/tmp/cbb-real/pack3.log`. Reviewed both camera angles from tipoff through
+  moving past half court, with both SEC marks visible in Broadcast.
+  The 119–48 Instant result reopened after a full restart. No observed
+  renderer errors, failed requests, remaining game sessions or open ports.
+  Preflight only. The prior Alabama review predates this visual change.
+
 
 ### 2026-12-12 — GitHub and T3 setup
 

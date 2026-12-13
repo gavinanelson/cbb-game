@@ -426,7 +426,9 @@ function Court({
       fetchRoster(programId),
       fetchRoster(opponentId)
     ])
-      .then(([module, a, b]) => {
+      .then(async ([module, a, b]) => {
+        const home = away ? b.program : a.program;
+        const art = await module.loadCourtArt(home);
         if (cancelled) return;
         game = new Game([...lineup(a), ...lineup(b)], (effect) => {
           if (!mute) audio?.play(effect);
@@ -446,12 +448,7 @@ function Court({
         });
         const programs = [a.program, b.program];
         setTeams(programs);
-        view = module.createView(
-          surface,
-          game,
-          programs,
-          away ? b.program : a.program
-        );
+        view = module.createView(surface, game, programs, home, art);
         view.render(0, deviceName, trailing);
         change("ready");
       })

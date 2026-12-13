@@ -634,7 +634,7 @@ pub fn build_postseason_boundary_input(
         .map(|entry| (entry.program_id.clone(), entry.rank))
         .collect::<BTreeMap<_, _>>();
 
-    let resumes = programs
+    let mut resumes = programs
         .iter()
         .map(|(program_id, conference_id)| {
             let standing = standings.get(program_id).ok_or_else(|| {
@@ -719,6 +719,24 @@ pub fn build_postseason_boundary_input(
         });
     }
 
+    let division_one = world.ruleset.id.as_str() == "rul_20262027";
+    if division_one {
+        let neutral = season
+            .schedule
+            .games
+            .iter()
+            .filter(|g| g.venue_type == sim_models::VenueType::Neutral)
+            .map(|g| g.id.clone())
+            .collect();
+        sim_postseason::update_team_sheets(
+            &mut resumes,
+            &game_results,
+            &neutral,
+            season.season_year,
+        )
+        .map_err(|error| domain_error(DomainKind::Postseason, error))?;
+    }
+
     let mut automatic_bids = Vec::new();
     for format in &season.conference_formats {
         if !format.tournament.automatic_bid {
@@ -727,6 +745,7 @@ pub fn build_postseason_boundary_input(
         let champion = format
             .member_ids
             .iter()
+            .filter(|id| !division_one || sim_postseason::national_eligible(id, season.season_year))
             .min_by(|left, right| {
                 let left_standing = standings.get(*left);
                 let right_standing = standings.get(*right);
@@ -774,7 +793,7 @@ pub fn build_postseason_boundary_input(
         schema_version: POSTSEASON_SCHEMA_VERSION,
         save_seed: world.save_seed.clone(),
         season_id: season.season_id.clone(),
-        national_field_size: 68,
+        national_field_size: season.national_bracket.field_size,
         secondary_field_size: 32,
         criteria: CommitteeCriteria {
             adjusted_efficiency_weight: 250,

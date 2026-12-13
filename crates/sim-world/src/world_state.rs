@@ -26,7 +26,34 @@ pub fn create_generated_world(
     start_season: u16,
 ) -> Result<WorldSnapshot, WorldStateError> {
     let universe = generate_fictional_universe(seed)?;
-    let ruleset = default_ruleset_v1(start_season);
+    initial_world(seed, universe, default_ruleset_v1(start_season))
+}
+
+pub fn create_division_one_world(seed: u64) -> Result<WorldSnapshot, WorldStateError> {
+    let mut rules = default_ruleset_v1(2026);
+    rules.id =
+        sim_models::RulesetId::new(crate::division_one::RULESET).map_err(WorldModelError::from)?;
+    rules.roster.maximum_players = 25;
+    rules.scheduling.regular_season_games = 32;
+    rules.scheduling.conference_games = 20;
+    for phase in &mut rules.scheduling.phase_starts {
+        phase.start_day = match phase.phase {
+            sim_models::SeasonPhase::Conference => 221,
+            sim_models::SeasonPhase::ConferenceTournament => 287,
+            sim_models::SeasonPhase::NationalPostseason => 295,
+            sim_models::SeasonPhase::SeasonArchive => 316,
+            _ => phase.start_day,
+        };
+    }
+    initial_world(seed, crate::division_one::universe(seed)?, rules)
+}
+
+fn initial_world(
+    seed: u64,
+    universe: sim_models::UniverseSnapshot,
+    ruleset: sim_models::RulesetSnapshot,
+) -> Result<WorldSnapshot, WorldStateError> {
+    let start_season = ruleset.effective_season;
     let rules_hash = rules_snapshot_hash(&ruleset)?;
     let calendar = CalendarState::new(start_season, &ruleset)?;
     let snapshot = WorldSnapshot {
@@ -63,6 +90,21 @@ pub fn create_world_from_imported_pack(
     };
     validate_authoritative_world(&snapshot)?;
     Ok(snapshot)
+}
+
+/// The regular-season snapshot is frozen while the separate postseason
+/// journal advances. Its digest anchors every round and the offseason review.
+pub fn postseason_checkpoint(world: &WorldSnapshot) -> u16 {
+    let calendar = &world.ruleset.scheduling;
+    if world.ruleset.id.as_str() == crate::division_one::RULESET
+        && let Some(start) = calendar
+            .phase_starts
+            .iter()
+            .find(|p| p.phase == sim_models::SeasonPhase::ConferenceTournament)
+    {
+        return start.start_day;
+    }
+    calendar.season_length_days.saturating_sub(1)
 }
 
 pub fn rollover_world_to_next_season(

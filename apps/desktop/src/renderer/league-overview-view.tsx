@@ -3,7 +3,7 @@ import { useMemo, useState } from "react";
 
 import { RouteState } from "./command-state.js";
 import { NavigationIcon } from "./identity-system.js";
-import { ProgramMark } from "./program-mark.js";
+import { ConferenceMark, ProgramMark } from "./program-mark.js";
 import type { RouteId } from "./preview-model.js";
 import "./league-overview-view.css";
 
@@ -222,6 +222,10 @@ export function LeagueOverviewView({
             <div>
               <span className="section-kicker">Conference race</span>
               <h2 id="league-overview-conference-title">
+                <ConferenceMark
+                  conferenceId={selectedConference.conferenceId}
+                  name={selectedConference.conferenceName}
+                />
                 {selectedConference.conferenceName}
               </h2>
             </div>

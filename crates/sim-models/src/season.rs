@@ -302,7 +302,18 @@ impl SeasonSnapshot {
             .collect::<BTreeSet<_>>();
 
         validate_conference_formats(&self.conference_formats, &programs, &conferences, ruleset)?;
-        validate_schedule(&self.schedule, &programs, &arenas, ruleset)?;
+        validate_schedule(
+            &self.schedule,
+            &programs,
+            &arenas,
+            ruleset,
+            &self.conference_formats,
+        )?;
+        if ruleset.id.as_str() == "rul_20262027" && self.national_bracket.field_size != 76 {
+            return Err(SeasonModelError::InvalidBracket(
+                self.national_bracket.id.clone(),
+            ));
+        }
         validate_standings(&self.standings, &programs, &self.schedule)?;
         validate_rankings(&self.rankings, &programs, self.current_day)?;
         validate_brackets(
@@ -323,17 +334,27 @@ fn validate_conference_formats(
 ) -> Result<(), SeasonModelError> {
     let mut assigned_members = BTreeSet::new();
     for format in formats {
-        if format.schema_version != CONFERENCE_FORMAT_SCHEMA_VERSION
+        let invalid_format = if ruleset.id.as_str() == "rul_20262027" {
+            !matches!(format.conference_games_per_team, 14 | 16 | 18 | 20 | 22)
+                || format.tournament
+                    != crate::division_one_tournament(
+                        &format.conference_id,
+                        format.member_ids.len() as u16,
+                    )
+        } else {
+            format.conference_games_per_team != ruleset.scheduling.conference_games
+                || format.tournament.field_size.next_power_of_two()
+                    != format.tournament.field_size + format.tournament.bye_count
+        };
+        if invalid_format
+            || format.schema_version != CONFERENCE_FORMAT_SCHEMA_VERSION
             || !conferences.contains(&format.conference_id)
             || !strictly_sorted(&format.member_ids)
             || !strictly_sorted(&format.home_and_home_opponents)
             || (!format.protected_rivalries.is_empty()
                 && !strictly_sorted(&format.protected_rivalries))
-            || format.conference_games_per_team != ruleset.scheduling.conference_games
             || usize::from(format.tournament.field_size) > format.member_ids.len()
             || !format.tournament.single_elimination
-            || format.tournament.field_size.next_power_of_two()
-                != format.tournament.field_size + format.tournament.bye_count
             || format.tournament.double_bye_count > format.tournament.bye_count
             || format
                 .protected_rivalries
@@ -387,7 +408,9 @@ fn validate_schedule(
     programs: &BTreeMap<ProgramId, &crate::ProgramIdentity>,
     arenas: &BTreeSet<ArenaId>,
     ruleset: &RulesetSnapshot,
+    formats: &[ConferenceFormat],
 ) -> Result<(), SeasonModelError> {
+    let division_one = ruleset.id.as_str() == "rul_20262027";
     if schedule.schema_version != SCHEDULE_SCHEMA_VERSION {
         return Err(SeasonModelError::UnsupportedSchema {
             model: "schedule",
@@ -418,18 +441,27 @@ fn validate_schedule(
         if game.venue_type == VenueType::Home && game.arena_id != home.arena_id {
             return Err(SeasonModelError::InvalidGame(game.id.clone()));
         }
-        match &game.conference_id {
-            Some(conference_id)
-                if home.conference_id == *conference_id
-                    && away.conference_id == *conference_id
-                    && ruleset.phase_for_day(game.day) == Ok(SeasonPhase::Conference) => {}
-            Some(_) => return Err(SeasonModelError::InvalidGame(game.id.clone())),
-            None if home.conference_id == away.conference_id
-                || ruleset.phase_for_day(game.day) != Ok(SeasonPhase::NonConference) =>
-            {
-                return Err(SeasonModelError::InvalidGame(game.id.clone()));
+        // D-I league games can start in December, and nonleague events
+        // can involve members of the same league. The competition designation,
+        // not the current calendar phase, determines the standings impact.
+        let phase = ruleset.phase_for_day(game.day);
+        let valid_game = match &game.conference_id {
+            Some(id) => {
+                home.conference_id == *id
+                    && away.conference_id == *id
+                    && (phase == Ok(SeasonPhase::Conference)
+                        || (division_one && phase == Ok(SeasonPhase::NonConference)))
             }
-            None => {}
+            None if division_one => matches!(
+                phase,
+                Ok(SeasonPhase::NonConference | SeasonPhase::Conference)
+            ),
+            None => {
+                home.conference_id != away.conference_id && phase == Ok(SeasonPhase::NonConference)
+            }
+        };
+        if !valid_game {
+            return Err(SeasonModelError::InvalidGame(game.id.clone()));
         }
         if !day_programs.insert((game.day, game.home_program_id.clone()))
             || !day_programs.insert((game.day, game.away_program_id.clone()))
@@ -455,6 +487,23 @@ fn validate_schedule(
     for program_id in programs.keys() {
         let (games, conference_home, conference_away, nonconference_home) =
             per_program.get(program_id).copied().unwrap_or_default();
+        if division_one {
+            let league = &programs[program_id].conference_id;
+            let games_per_team = formats
+                .iter()
+                .find(|format| &format.conference_id == league)
+                .expect("conference membership validated")
+                .conference_games_per_team;
+            // D-I-only totals vary with non-D-I opponents and qualification
+            // for later invitational rounds. League counts remain exact.
+            if !(24..=33).contains(&games)
+                || conference_home + conference_away != u16::from(games_per_team)
+                || conference_home.abs_diff(conference_away) > 2
+            {
+                return Err(SeasonModelError::InvalidProgramSchedule(program_id.clone()));
+            }
+            continue;
+        }
         if games != u16::from(ruleset.scheduling.regular_season_games)
             || conference_home + conference_away != u16::from(ruleset.scheduling.conference_games)
             || conference_home.abs_diff(conference_away) > 1

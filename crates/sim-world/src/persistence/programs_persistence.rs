@@ -19,7 +19,6 @@ const PROGRAMS_REPLAY_COMPRESSION_LEVEL: i32 = 3;
 const PROGRAMS_PROJECTION_VERSION: u16 = 1;
 const MAX_PROGRAMS_REPLAY_UNCOMPRESSED_BYTES: usize = 512 * 1024;
 const MAX_PROGRAMS_REPLAY_STORED_BYTES: usize = 256 * 1024;
-const EXPECTED_PRODUCTION_PROGRAMS: usize = 364;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ProgramsPersistenceClass {
@@ -1928,18 +1927,23 @@ fn validate_production_authority(
     season: &SeasonSnapshot,
     require_exact_contract_count: bool,
 ) -> Result<(), PersistenceError> {
-    if authority.programs.len() != EXPECTED_PRODUCTION_PROGRAMS
-        || save.world.universe.programs.len() != EXPECTED_PRODUCTION_PROGRAMS
-        || authority.coaches.len() != EXPECTED_PRODUCTION_PROGRAMS
+    let expected = if save.world.ruleset.id.as_str() == crate::division_one::RULESET {
+        crate::division_one::TEAM_COUNT
+    } else {
+        crate::DEFAULT_PROGRAM_COUNT
+    };
+    if authority.programs.len() != expected
+        || save.world.universe.programs.len() != expected
+        || authority.coaches.len() != expected
         || if require_exact_contract_count {
-            authority.contracts.len() != EXPECTED_PRODUCTION_PROGRAMS
+            authority.contracts.len() != expected
         } else {
-            authority.contracts.len() < EXPECTED_PRODUCTION_PROGRAMS
+            authority.contracts.len() < expected
         }
-        || authority.coach_security.len() != EXPECTED_PRODUCTION_PROGRAMS
+        || authority.coach_security.len() != expected
     {
         return Err(PersistenceError::InvalidProgramsState(format!(
-            "production Programs authority requires exactly {EXPECTED_PRODUCTION_PROGRAMS} programs, coaches, and security records plus complete contract history"
+            "production Programs authority requires exactly {expected} programs, coaches, and security records plus complete contract history"
         )));
     }
     let world_program_ids = save

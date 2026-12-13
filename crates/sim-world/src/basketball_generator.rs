@@ -75,25 +75,51 @@ pub fn generate_basketball_snapshot(
 
     for (program_index, program) in universe.programs.iter().enumerate() {
         let coach_id = CoachId::new(format!("coa_{:08}", program_index + 1))?;
-        coaches.push(generate_coach(
-            program_index,
-            coach_id.clone(),
-            &mut random,
-        )?);
-
-        let mut player_ids = Vec::with_capacity(GENERATED_ROSTER_SIZE);
-        for (roster_index, position) in ROSTER_POSITIONS.iter().copied().enumerate() {
-            let player_index = program_index * GENERATED_ROSTER_SIZE + roster_index;
-            let player_id = PlayerId::new(format!("ply_{:08}", player_index + 1))?;
+        let mut coach = generate_coach(program_index, coach_id.clone(), &mut random)?;
+        let team = if ruleset.id.as_str() == crate::division_one::RULESET {
+            let team = crate::division_one::TEAMS
+                .get(program_index)
+                .filter(|team| program.id.as_str() == format!("prg_{:08}", team.id))
+                .ok_or_else(|| BasketballModelError::InvalidRoster(program.id.clone()))?;
+            [coach.first_name, coach.last_name] = team.coach.clone();
+            Some(team)
+        } else {
+            None
+        };
+        coaches.push(coach);
+        let size = team.map_or(GENERATED_ROSTER_SIZE, |t| t.players.len());
+        let mut player_ids = Vec::with_capacity(size);
+        for (roster_index, fallback) in ROSTER_POSITIONS
+            .iter()
+            .copied()
+            .cycle()
+            .take(size)
+            .enumerate()
+        {
+            let athlete = team.map(|t| &t.players[roster_index]);
+            let player_index = players.len();
+            let (player_id, position) = if let Some(p) = athlete {
+                (PlayerId::new(format!("ply_e{:08}", p.id))?, p.position())
+            } else {
+                (
+                    PlayerId::new(format!("ply_{:08}", player_index + 1))?,
+                    fallback,
+                )
+            };
             player_ids.push(player_id.clone());
-            players.push(generate_player(
+            let mut player = generate_player(
                 player_index,
                 roster_index,
                 player_id,
                 &program.location_name,
                 position,
                 &mut random,
-            )?);
+            )?;
+            if let (Some(t), Some(p)) = (team, athlete) {
+                p.apply(&mut player, t.strength)?;
+                player.archetype = derive_skill_archetype(position, &player.attributes);
+            }
+            players.push(player);
         }
         player_ids.sort();
         rosters.push(ProgramRoster {
@@ -104,10 +130,36 @@ pub fn generate_basketball_snapshot(
         });
     }
 
-    let rotations = rosters
-        .iter()
-        .map(|roster| solve_rotation(roster, &players, ruleset))
-        .collect::<Result<Vec<_>, _>>()?;
+    // Roster members are contiguous here, before canonical sorting. Some
+    // schools list only guards and forwards. Let the most suitable remaining
+    // forward cover center when the normal depth chart cannot fill 40 minutes.
+    let mut rotations = Vec::with_capacity(rosters.len());
+    let mut offset = 0;
+    for roster in &rosters {
+        let end = offset + roster.player_ids.len();
+        let squad = &mut players[offset..end];
+        loop {
+            match solve_rotation(roster, squad, ruleset) {
+                Ok(plan) => {
+                    rotations.push(plan);
+                    break;
+                }
+                Err(error @ RotationSolveError::MissingPositionCoverage { position, .. })
+                    if ruleset.id.as_str() == crate::division_one::RULESET =>
+                {
+                    let candidate = squad
+                        .iter_mut()
+                        .filter(|p| !p.positions.can_play(position))
+                        .max_by_key(|p| position_suitability(p, position))
+                        .ok_or(error)?;
+                    candidate.positions.secondary.push(position);
+                    candidate.positions.secondary.sort();
+                }
+                Err(error) => return Err(error.into()),
+            }
+        }
+        offset = end;
+    }
     let snapshot = BasketballSnapshot {
         schema_version: BASKETBALL_SCHEMA_VERSION,
         generator_version: BASKETBALL_GENERATOR_VERSION.to_owned(),
@@ -134,7 +186,8 @@ pub fn rollover_basketball_snapshot(
     recruiting: Option<&RecruitingState>,
 ) -> Result<BasketballSnapshot, BasketballGenerationError> {
     current.validate(universe, ruleset)?;
-    let newcomer_templates = generate_newcomer_templates(universe, save_seed, next_season_year)?;
+    let newcomer_templates =
+        generate_newcomer_templates(universe, &current.rosters, save_seed, next_season_year)?;
     let current_players = current
         .players
         .iter()
@@ -517,6 +570,7 @@ fn calibrate_attributes(
 
 fn generate_newcomer_templates(
     universe: &UniverseSnapshot,
+    rosters: &[ProgramRoster],
     save_seed: u64,
     next_season_year: u16,
 ) -> Result<Vec<Player>, BasketballGenerationError> {
@@ -529,9 +583,15 @@ fn generate_newcomer_templates(
     let cohort_offset = usize::from(next_season_year)
         .saturating_mul(universe.programs.len())
         .saturating_mul(GENERATED_ROSTER_SIZE);
-    for (program_index, program) in universe.programs.iter().enumerate() {
-        for (roster_index, position) in ROSTER_POSITIONS.iter().copied().enumerate() {
-            let player_index = program_index * GENERATED_ROSTER_SIZE + roster_index;
+    for (program, roster) in universe.programs.iter().zip(rosters) {
+        for (roster_index, position) in ROSTER_POSITIONS
+            .iter()
+            .copied()
+            .cycle()
+            .take(roster.player_ids.len())
+            .enumerate()
+        {
+            let player_index = players.len();
             players.push(generate_player(
                 cohort_offset.saturating_add(player_index),
                 roster_index,

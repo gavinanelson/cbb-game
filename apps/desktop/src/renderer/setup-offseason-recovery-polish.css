@@ -388,6 +388,7 @@
 
 .ia-shell .dynasty-program-card__arena {
   grid-column: 3;
+  grid-row: 1;
   display: grid;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -402,6 +403,7 @@
 
 .ia-shell .dynasty-program-card__selection {
   grid-column: 4;
+  grid-row: 1;
   align-self: center;
   min-width: 0;
   color: var(--dynasty-current-week);
@@ -426,7 +428,7 @@
 }
 
 .ia-shell .dynasty-program-picker__appointment-link {
-  grid-template-columns: minmax(115px, 0.68fr) 14px minmax(160px, 1fr);
+  grid-template-columns: minmax(0, 1fr);
   gap: 7px;
 }
 
@@ -750,17 +752,6 @@
         180px,
         1fr
       );
-  }
-
-  .ia-shell .dynasty-program-picker__appointment-link {
-    grid-template-columns: 1fr;
-  }
-
-  .ia-shell
-    .dynasty-program-picker__appointment-link
-    .dynasty-program-picker__role-credential,
-  .ia-shell .dynasty-program-picker__appointment-arrow {
-    display: none;
   }
 
   .ia-shell .offseason-decision-rail {

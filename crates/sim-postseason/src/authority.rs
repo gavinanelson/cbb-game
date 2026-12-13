@@ -234,8 +234,7 @@ pub fn build_conference_tournament(
     entrants.sort_by_key(|seed| (seed.regular_season_rank, seed.program_id.clone()));
     entrants.truncate(usize::from(input.format.participant_limit));
     let games = conference_games(&input.conference_id, &entrants)?;
-    let bracket_size = entrants.len().next_power_of_two();
-    let bye_count = bracket_size.saturating_sub(entrants.len());
+    let bye_count = conference_byes(&input.conference_id, entrants.len());
     let format_explanations =
         conference_format_explanations(&input.format, entrants.len(), bye_count);
     let mut bracket = ConferenceTournamentBracket {
@@ -382,11 +381,16 @@ pub fn ready_conference_games(
     bracket: &ConferenceTournamentBracket,
 ) -> Result<Vec<BracketGame>, PostseasonError> {
     validate_conference_bracket(bracket)?;
+    let active_round = sim_models::division_one_rounds(&bracket.conference_id)
+        .and_then(|_| bracket.games.iter().find(|game| game.result.is_none()))
+        .map(|game| game.round);
     Ok(bracket
         .games
         .iter()
         .enumerate()
-        .filter(|(_, game)| game.result.is_none())
+        .filter(|(_, game)| {
+            game.result.is_none() && active_round.is_none_or(|round| game.round == round)
+        })
         .filter(|(index, _)| resolve_conference_sources(bracket, *index).is_some())
         .map(|(_, game)| game.clone())
         .collect())
@@ -446,11 +450,10 @@ pub fn validate_conference_bracket(
         ));
     }
     validate_conference_seeds(&bracket.entrants)?;
-    let bracket_size = bracket.entrants.len().next_power_of_two();
     let expected_explanations = conference_format_explanations(
         &bracket.format,
         bracket.entrants.len(),
-        bracket_size.saturating_sub(bracket.entrants.len()),
+        conference_byes(&bracket.conference_id, bracket.entrants.len()),
     );
     if bracket.format_explanations != expected_explanations {
         return Err(PostseasonError::InvalidBracket(
@@ -702,10 +705,15 @@ fn conference_seed_order(
     left: &ConferenceTournamentSeed,
     right: &ConferenceTournamentSeed,
 ) -> std::cmp::Ordering {
-    right
-        .conference_wins
-        .cmp(&left.conference_wins)
-        .then_with(|| left.conference_losses.cmp(&right.conference_losses))
+    // Conference records need not contain the same number of games.
+    let percentage = |seed: &ConferenceTournamentSeed| {
+        let wins = u64::from(seed.conference_wins);
+        (wins, (wins + u64::from(seed.conference_losses)).max(1))
+    };
+    let (lw, lg) = percentage(left);
+    let (rw, rg) = percentage(right);
+    (rw * lg)
+        .cmp(&(lw * rg))
         .then_with(|| right.tiebreak_score.cmp(&left.tiebreak_score))
         .then_with(|| left.program_id.cmp(&right.program_id))
 }
@@ -750,10 +758,73 @@ fn conference_format_explanations(
     ]
 }
 
+fn conference_byes(id: &ConferenceId, size: usize) -> usize {
+    sim_models::division_one_rounds(id).map_or_else(
+        || size.next_power_of_two() - size,
+        |rounds| usize::from(2 * rounds[1] - rounds[0]),
+    )
+}
+
+// Seed positions stay fixed as winners advance. For instance, the SEC's
+// 9/16 winner faces 8, and that winner enters the quarterfinal against 1.
+fn stepped_conference_games(
+    id: &ConferenceId,
+    entrants: &[ConferenceTournamentSeed],
+    rounds: &[u16],
+) -> Result<Vec<BracketGame>, PostseasonError> {
+    if entrants.len() != usize::from(rounds[0]) {
+        return Err(PostseasonError::InvalidBracket(
+            "conference tournament field differs from its qualifying cutoff".to_owned(),
+        ));
+    }
+    let labels = [
+        TournamentRound::FirstFour,
+        TournamentRound::RoundOf64,
+        TournamentRound::RoundOf32,
+        TournamentRound::Sweet16,
+        TournamentRound::Elite8,
+        TournamentRound::FinalFour,
+        TournamentRound::Championship,
+    ];
+    let mut sources = entrants
+        .iter()
+        .map(|seed| SlotSource::Team(seed.program_id.clone()))
+        .collect::<Vec<_>>();
+    let mut games = Vec::with_capacity(entrants.len() - 1);
+    for (index, &round) in labels[labels.len() - rounds.len()..].iter().enumerate() {
+        let remaining = rounds.get(index + 1).copied().unwrap_or(1);
+        let byes = remaining * 2 - rounds[index];
+        for slot in byes..remaining {
+            let ordinal = slot - byes + 1;
+            let game_id = format!(
+                "conference-{}-{}-{ordinal:02}",
+                id.as_str(),
+                round_label(round)
+            );
+            let high = usize::from(slot);
+            let low = usize::from(2 * remaining - slot - 1);
+            games.push(BracketGame {
+                game_id: game_id.clone(),
+                round,
+                ordinal,
+                region: None,
+                sources: [sources[high].clone(), sources[low].clone()],
+                result: None,
+            });
+            sources[high] = SlotSource::Winner(game_id);
+        }
+        sources.truncate(usize::from(remaining));
+    }
+    Ok(games)
+}
+
 fn conference_games(
     conference_id: &ConferenceId,
     entrants: &[ConferenceTournamentSeed],
 ) -> Result<Vec<BracketGame>, PostseasonError> {
+    if let Some(rounds) = sim_models::division_one_rounds(conference_id) {
+        return stepped_conference_games(conference_id, entrants, rounds);
+    }
     let bracket_size = entrants.len().next_power_of_two();
     if bracket_size > 32 {
         return Err(PostseasonError::InvalidBracket(

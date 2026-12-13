@@ -1,0 +1,38 @@
+/* School artwork includes its own outline and must keep its full silhouette. */
+.ia-shell .team-mark[data-school-logo],
+.ia-shell .team-mark[data-school-logo] img {
+  border: 0;
+  border-radius: 0;
+  background: none;
+  padding: 0;
+  object-fit: contain;
+}
+
+.ia-shell .team-mark[data-school-logo] img {
+  width: 100%;
+  height: 100%;
+}
+
+.conference-logo {
+  display: inline-block;
+  width: 2.2em;
+  height: 1.55em;
+  margin-inline-end: 0.45em;
+  vertical-align: middle;
+  object-fit: contain;
+  border-radius: 4px;
+  background: #f5f7fa;
+  padding: 2px;
+}
+
+.ia-shell .dynasty-program-card__identity small:has(.conference-logo) {
+  display: flex;
+  align-items: center;
+}
+
+.today-standings .team-mark {
+  width: 20px;
+  height: 20px;
+  margin-inline-end: 7px;
+  vertical-align: middle;
+}

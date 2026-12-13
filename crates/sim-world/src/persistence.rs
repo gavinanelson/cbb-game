@@ -2360,13 +2360,29 @@ impl SaveStore {
         )
     }
 
+    pub fn create_division_one_world(
+        &mut self,
+        save_seed: u64,
+    ) -> Result<WorldSnapshot, PersistenceError> {
+        self.create_generated_world_internal(
+            save_seed,
+            crate::create_division_one_world(save_seed)?,
+            |_, _| Ok(None),
+        )
+        .map(|(world, _)| world)
+    }
+
     pub fn create_generated_world(
         &mut self,
         save_seed: u64,
         start_season: u16,
     ) -> Result<WorldSnapshot, PersistenceError> {
-        self.create_generated_world_internal(save_seed, start_season, |_, _| Ok(None))
-            .map(|(world, _)| world)
+        self.create_generated_world_internal(
+            save_seed,
+            build_generated_world(save_seed, start_season)?,
+            |_, _| Ok(None),
+        )
+        .map(|(world, _)| world)
     }
 
     pub fn create_generated_world_with_orchestration(
@@ -2378,10 +2394,11 @@ impl SaveStore {
             &SeasonSnapshot,
         ) -> Result<OrchestrationCheckpointRecord, String>,
     ) -> Result<(WorldSnapshot, OrchestrationCheckpointRecord), PersistenceError> {
-        let (world, checkpoint) =
-            self.create_generated_world_internal(save_seed, start_season, |world, season| {
-                build_checkpoint(world, season).map(Some)
-            })?;
+        let (world, checkpoint) = self.create_generated_world_internal(
+            save_seed,
+            build_generated_world(save_seed, start_season)?,
+            |world, season| build_checkpoint(world, season).map(Some),
+        )?;
         Ok((
             world,
             checkpoint.ok_or_else(|| {
@@ -2395,13 +2412,12 @@ impl SaveStore {
     fn create_generated_world_internal(
         &mut self,
         save_seed: u64,
-        start_season: u16,
+        snapshot: WorldSnapshot,
         build_checkpoint: impl FnOnce(
             &WorldSnapshot,
             &SeasonSnapshot,
         ) -> Result<Option<OrchestrationCheckpointRecord>, String>,
     ) -> Result<(WorldSnapshot, Option<OrchestrationCheckpointRecord>), PersistenceError> {
-        let snapshot = build_generated_world(save_seed, start_season)?;
         let basketball =
             generate_basketball_snapshot(&snapshot.universe, &snapshot.ruleset, save_seed)?;
         let season = generate_season_snapshot(&snapshot)?;
@@ -3525,11 +3541,7 @@ impl SaveStore {
             .ok_or(PersistenceError::OrchestrationNotFound)?;
         validate_orchestration_record(&previous_checkpoint, &current_world, &current_season)?;
 
-        let season_end = current_world
-            .ruleset
-            .scheduling
-            .season_length_days
-            .saturating_sub(1);
+        let season_end = crate::postseason_checkpoint(&current_world);
         let next_year = current_world
             .calendar
             .season_year

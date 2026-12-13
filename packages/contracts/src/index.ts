@@ -288,7 +288,7 @@ export const createDynastyRequestSchema = z
     seed: decimalU64Schema,
     rules: z
       .object({
-        preset: z.literal("coastline-v1"),
+        preset: z.enum(["coastline-v1", "division-one-2026"]),
         startSeason: z.number().int().min(2020).max(9_999)
       })
       .strict(),
@@ -1013,6 +1013,8 @@ export const scheduledGameViewSchema = z
   .object({
     gameId: boundaryIdSchema,
     day: z.number().int().nonnegative().max(365),
+    dateLabel: z.string().min(1).max(12).optional(),
+    eventName: z.string().min(1).max(180).optional(),
     opponentProgramId: boundaryIdSchema.max(64),
     opponentName: z.string().min(1).max(120),
     venue: z.enum(["home", "away", "neutral"]),
@@ -1044,8 +1046,8 @@ export const weekDashboardSchema = z
     conferenceLosses: z.number().int().nonnegative().max(100),
     rank: z.number().int().min(1).max(512).optional(),
     nextGame: scheduledGameViewSchema.optional(),
-    recentGames: z.array(scheduledGameViewSchema).max(8),
-    upcomingGames: z.array(scheduledGameViewSchema).max(8),
+    recentGames: z.array(scheduledGameViewSchema).max(64),
+    upcomingGames: z.array(scheduledGameViewSchema).max(40),
     advanceBlockedByGameId: boundaryIdSchema.optional()
   })
   .strict();
@@ -1385,7 +1387,7 @@ export const rosterPlayerViewSchema = z
     id: boundaryIdSchema.max(64),
     firstName: z.string().min(1).max(80),
     lastName: z.string().min(1).max(80),
-    jerseyNumber: z.string().regex(/^\d{2}$/),
+    jerseyNumber: z.string().regex(/^\d{1,2}$/),
     primaryPosition: positionSchema,
     secondaryPositions: z.array(positionSchema).max(4),
     classYear: z.enum([
@@ -2886,7 +2888,7 @@ export const programsViewSchema = z
     controlledContract: programsContractSchema.nullable(),
     currentJobSecurity: programsScoreSchema.nullable(),
     relevantJobOffers: z.array(programsJobOfferSchema).max(128),
-    eligibleCoaches: z.array(programsCoachSchema).max(364).optional(),
+    eligibleCoaches: z.array(programsCoachSchema).max(365).optional(),
     coachIdentities: z
       .record(boundaryIdSchema.max(128), programsCoachIdentitySchema)
       .optional()
@@ -4163,7 +4165,7 @@ const livePlayerStateViewSchema = z
     playerId: boundaryIdSchema.max(64),
     programId: boundaryIdSchema.max(64),
     displayName: z.string().min(1).max(161),
-    jerseyNumber: z.string().regex(/^\d{2}$/),
+    jerseyNumber: z.string().regex(/^\d{1,2}$/),
     fatigue: z.number().int().min(0).max(100),
     personalFouls: z.number().int().nonnegative().max(20),
     onFloor: z.boolean()
@@ -4261,7 +4263,7 @@ const teamGameAnalyticsViewSchema = z
     offensiveReboundRatePermille: z.number().int().min(0).max(2_000),
     freeThrowRatePermille: z.number().int().min(0).max(2_000),
     assistRatePermille: z.number().int().min(0).max(2_000),
-    players: z.array(playerGameBoxScoreViewSchema).min(7).max(20)
+    players: z.array(playerGameBoxScoreViewSchema).min(7).max(25)
   })
   .strict();
 

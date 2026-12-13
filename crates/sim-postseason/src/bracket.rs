@@ -304,11 +304,28 @@ pub fn apply_tournament_results(
 
 pub fn ready_games(bracket: &PostseasonBracket) -> Result<Vec<BracketGame>, PostseasonError> {
     validate_bracket(bracket)?;
+    // A first-round matchup without a play-in dependency must still wait for
+    // the opening round to finish. Preserve the legacy 68-team replay order.
+    let active_round = bracket
+        .games
+        .iter()
+        .filter(|game| game.result.is_none())
+        .map(|game| game.round)
+        .min()
+        .filter(|_| {
+            bracket.entrants.len() == 76
+                && bracket
+                    .entrants
+                    .iter()
+                    .any(|team| sim_models::division_one_rounds(&team.conference_id).is_some())
+        });
     Ok(bracket
         .games
         .iter()
         .enumerate()
-        .filter(|(_, game)| game.result.is_none())
+        .filter(|(_, game)| {
+            game.result.is_none() && active_round.is_none_or(|round| game.round == round)
+        })
         .filter(|(index, _)| resolve_sources(bracket, *index).is_some())
         .map(|(_, game)| game.clone())
         .collect())

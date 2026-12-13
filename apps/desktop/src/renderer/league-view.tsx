@@ -3,7 +3,7 @@ import { type KeyboardEvent, useId, useMemo, useRef, useState } from "react";
 
 import { RouteState } from "./command-state.js";
 import { NavigationIcon } from "./identity-system.js";
-import { ProgramMark } from "./program-mark.js";
+import { ConferenceMark, ProgramMark } from "./program-mark.js";
 
 export type LeagueViewVariant = "standings" | "rankings";
 type PollKind = keyof LeagueSnapshotView["polls"];
@@ -467,6 +467,10 @@ export function LeagueView({
                   <div>
                     <span className="section-kicker">Conference table</span>
                     <h2 id="conference-standings-title">
+                      <ConferenceMark
+                        conferenceId={selectedConference.conferenceId}
+                        name={selectedConference.conferenceName}
+                      />
                       {selectedConference.conferenceName}
                     </h2>
                   </div>
@@ -710,7 +714,15 @@ export function LeagueView({
                             programId={entry.programId}
                           />
                         </th>
-                        <td>{program?.conferenceName ?? "Independent"}</td>
+                        <td>
+                          {program && (
+                            <ConferenceMark
+                              conferenceId={program.conferenceId}
+                              name={program.conferenceName}
+                            />
+                          )}
+                          {program?.conferenceName ?? "Independent"}
+                        </td>
                         <td>
                           {standing === undefined
                             ? "—"

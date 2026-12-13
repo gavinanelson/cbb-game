@@ -2,7 +2,7 @@ import type { CSSProperties } from "react";
 import { useId, useMemo, useState } from "react";
 import type { ProgramView } from "@cbb/contracts";
 
-import { ProgramMark } from "./program-mark.js";
+import { ConferenceMark, ProgramMark } from "./program-mark.js";
 import "./program-directory-view.css";
 
 export interface ProgramDirectoryViewProps {
@@ -141,6 +141,10 @@ function ProgramDirectoryCard({
           </button>
         )}
         <span className="program-directory-card__conference">
+          <ConferenceMark
+            conferenceId={program.conferenceId}
+            name={program.conferenceName}
+          />
           {program.conferenceName}
         </span>
         <span className="program-directory-card__arena">

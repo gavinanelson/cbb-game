@@ -168,6 +168,7 @@ fn apply_game_results(
             away_score: result.away_score,
         });
     }
+    crate::season_generator::advance_invitational_rounds(&mut updated, world)?;
     if advance_revision {
         updated.revision = updated
             .revision
@@ -175,7 +176,11 @@ fn apply_game_results(
             .ok_or(SeasonStateError::RevisionOverflow)?;
     }
     updated.standings = reconcile_standings(&updated);
-    updated.rankings = calculate_rankings(&updated);
+    if world.ruleset.id.as_str() == crate::division_one::RULESET {
+        update_weekly_polls(&mut updated);
+    } else {
+        updated.rankings = calculate_rankings(&updated);
+    }
     validate_season_state(&updated, world)?;
     Ok(updated)
 }
@@ -206,6 +211,11 @@ pub fn plan_season_advance_with_results(
     let mut plan = plan_season_advance(world, season, days, |_| false)?;
     if !results.is_empty() {
         plan.season = apply_game_results(&plan.season, &plan.world, results, false)?;
+        if world.calendar.phase != SeasonPhase::ConferenceTournament
+            && plan.world.calendar.phase == SeasonPhase::ConferenceTournament
+        {
+            seed_conference_brackets(&mut plan.season);
+        }
         plan.authoritative_digest = season_snapshot_digest(&plan.season, &plan.world)?;
     }
     Ok(plan)
@@ -275,6 +285,11 @@ pub fn plan_season_advance(
         {
             seed_conference_brackets(&mut next_season);
         }
+    }
+    // Only the destination poll is observable when moving several days.
+    if world.ruleset.id.as_str() == crate::division_one::RULESET {
+        update_weekly_polls(&mut next_season);
+    } else {
         next_season.rankings = calculate_rankings(&next_season);
     }
     if should_cancel(SeasonAdvanceCheckpoint::BeforeCommit) {
@@ -430,6 +445,108 @@ fn head_to_head_wins(season: &SeasonSnapshot, left: &ProgramId, right: &ProgramI
     wins
 }
 
+// Use only games completed before the latest Monday. A multi-day advance
+// may persist several days of scores in one transaction, including Monday.
+fn update_weekly_polls(season: &mut SeasonSnapshot) {
+    season.rankings.as_of_day = season.current_day;
+    let Some(elapsed) = season.current_day.checked_sub(168) else {
+        return;
+    };
+    let cutoff = season.current_day - elapsed % 7;
+    let mut records = BTreeMap::new();
+    for team in crate::division_one::TEAMS.iter() {
+        let prior = if season.season_year == 2026 {
+            (team.strength * 100.0).round() as i64
+        } else {
+            0
+        };
+        records.insert(team.id, (prior, Vec::new()));
+    }
+    let team_key = |id: &ProgramId| {
+        id.as_str()
+            .strip_prefix("prg_")
+            .and_then(|suffix| suffix.parse::<u32>().ok())
+    };
+    for game in season.schedule.games.iter().filter(|g| g.day < cutoff) {
+        let (Some(result), Some(home), Some(away)) = (
+            &game.result,
+            team_key(&game.home_program_id),
+            team_key(&game.away_program_id),
+        ) else {
+            continue;
+        };
+        let margin = i64::from(result.home_score) - i64::from(result.away_score);
+        let venue = if game.venue_type == sim_models::VenueType::Neutral {
+            0
+        } else {
+            3
+        };
+        for (team, opponent, diff, adjustment) in
+            [(home, away, margin, venue), (away, home, -margin, -venue)]
+        {
+            if let Some((_, results)) = records.get_mut(&team) {
+                results.push((opponent, diff.signum(), (diff - adjustment).clamp(-25, 25)));
+            }
+        }
+    }
+    if records.values().all(|(_, games)| games.is_empty()) {
+        return;
+    }
+    // Shrink early samples toward preseason strength, then let the opponents
+    // and results of the simulated season take over.
+    let mut ratings = records
+        .iter()
+        .map(|(&id, (prior, _))| (id, *prior))
+        .collect::<BTreeMap<_, _>>();
+    for _ in 0..6 {
+        ratings = records
+            .iter()
+            .map(|(&id, (prior, games))| {
+                let n = games.len() as i64;
+                let weight = (6 - n / 2).max(0);
+                let total = games
+                    .iter()
+                    .map(|(opponent, _, margin)| {
+                        margin * 100 + ratings.get(opponent).copied().unwrap_or_default() * 3 / 4
+                    })
+                    .sum::<i64>();
+                (id, (total + prior * weight) / (weight + n))
+            })
+            .collect();
+    }
+    for (kind, entries) in &mut season.rankings.polls {
+        let mut scores = season
+            .standings
+            .entries
+            .iter()
+            .filter_map(|entry| {
+                let id = team_key(&entry.program_id)?;
+                let (_, games) = records.get(&id)?;
+                let balance = games.iter().map(|(_, result, _)| result).sum::<i64>();
+                let weight = match kind {
+                    PollKind::Media => 60,
+                    PollKind::Coaches => 70,
+                    PollKind::Analytics => 0,
+                    PollKind::TournamentResume => 90,
+                };
+                let score = ratings[&id] + weight * balance;
+                Some((score, entry.program_id.clone()))
+            })
+            .collect::<Vec<_>>();
+        scores.sort_by(|a, b| b.0.cmp(&a.0).then_with(|| a.1.cmp(&b.1)));
+        *entries = scores
+            .into_iter()
+            .take(25)
+            .enumerate()
+            .map(|(i, (score, program_id))| RankingEntry {
+                rank: i as u16 + 1,
+                program_id,
+                score_basis_points: score as i32,
+            })
+            .collect();
+    }
+}
+
 fn calculate_rankings(season: &SeasonSnapshot) -> RankingsSnapshot {
     let polls = PollKind::ALL
         .into_iter()
@@ -489,6 +606,14 @@ fn seed_conference_brackets(season: &mut SeasonSnapshot) {
                 format.conference_id.clone(),
                 conference_standings(season, &format.conference_id)
                     .into_iter()
+                    .filter(|standing| {
+                        sim_models::conference_eligible(
+                            &format.conference_id,
+                            &standing.program_id,
+                            season.season_year,
+                        )
+                    })
+                    .take(usize::from(format.tournament.field_size))
                     .map(|standing| standing.program_id.clone())
                     .collect::<Vec<_>>(),
             )
@@ -515,7 +640,15 @@ fn seed_conference_brackets(season: &mut SeasonSnapshot) {
 }
 
 fn first_round_games(bracket: &TournamentBracket) -> Vec<BracketGame> {
-    let bracket_size = bracket.field_size.next_power_of_two();
+    let bracket_size = match &bracket.kind {
+        BracketKind::Conference { conference_id } => sim_models::division_one_rounds(conference_id)
+            .and_then(|rounds| rounds.get(1))
+            .map_or_else(
+                || bracket.field_size.next_power_of_two(),
+                |remaining| remaining * 2,
+            ),
+        BracketKind::National => bracket.field_size.next_power_of_two(),
+    };
     let bye_count = bracket_size - bracket.field_size;
     let first_playing_seed = bye_count + 1;
     (first_playing_seed..=bracket_size / 2)

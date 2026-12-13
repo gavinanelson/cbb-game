@@ -2,10 +2,13 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
 import {
+  DIVISION_ONE,
   PROGRAM_MARK_CATALOG,
   PROGRAM_MARK_ASSET_SET_SHA256
 } from "./generated/program-mark-catalog.js";
 import {
+  ConferenceMark,
+  divisionOneSchool,
   ProgramMark,
   programMarkAssetUrl,
   programMonogram,
@@ -13,6 +16,37 @@ import {
 } from "./program-mark.js";
 
 describe("runtime program marks", () => {
+  it("resolves real logos across the entire league and rejects mismatched conferences", () => {
+    const schools = Object.entries(DIVISION_ONE);
+    expect(schools).toHaveLength(365);
+    for (const [id, details] of schools) {
+      for (const name of details.slice(0, 2)) {
+        expect(programMarkAssetUrl(id, name)).toMatch(
+          `division-one/${Number(id.slice(4))}.png`
+        );
+      }
+    }
+    expect(
+      renderToStaticMarkup(
+        <ConferenceMark conferenceId="cnf_20260025" name="SEC" />
+      )
+    ).toContain("division-one/sec.png");
+    expect(
+      renderToStaticMarkup(
+        <ConferenceMark conferenceId="cnf_20260025" name="ACC" />
+      )
+    ).toBe("");
+  });
+  it("keeps SEC identities distinct from old saves sharing their numeric IDs", () => {
+    expect(divisionOneSchool("prg_00000002", "Auburn Tigers")).toMatchObject({
+      abbreviation: "AUB",
+      coach: "Steven Pearl"
+    });
+    expect(divisionOneSchool("prg_00000333", "Alabama")).toMatchObject({
+      coach: "Nate Oats"
+    });
+    expect(divisionOneSchool("prg_00000002", "Alder Bay")).toBeUndefined();
+  });
   it("keeps the exact-name fallback catalog complete and collision-free", () => {
     const entries = Object.values(PROGRAM_MARK_CATALOG);
     expect(entries).toHaveLength(364);

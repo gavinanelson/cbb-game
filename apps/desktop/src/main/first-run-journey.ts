@@ -73,7 +73,7 @@ async function runCreatePhase(
   await clickButton(window, "Create a dynasty");
   await poll(
     () => heading(window),
-    (value) => value === "Create the league. Choose your sideline."
+    (value) => value === "New Dynasty"
   );
   const choseCoach = await evaluate<boolean>(
     window,
@@ -87,7 +87,7 @@ async function runCreatePhase(
   if (!choseCoach) {
     throw new Error("First-run journey could not choose Coach career");
   }
-  await clickButton(window, "Generate saved league");
+  await clickButton(window, "Create dynasty");
 
   const picker = await poll(
     () =>
@@ -112,7 +112,7 @@ async function runCreatePhase(
         })()`
       ),
     (value) =>
-      value.count === 364 &&
+      value.count === 365 &&
       value.secondProgramId !== null &&
       value.secondProgramName !== null,
     15_000,
@@ -220,10 +220,19 @@ async function runCreatePhase(
   if (!confirmClicked || !confirmLabel.startsWith("Sign with ")) {
     throw new Error("First-run journey could not commit program control");
   }
+  await poll(
+    () =>
+      evaluate<boolean>(
+        window,
+        `[...document.querySelectorAll("button")].some(button=>button.textContent?.trim()==="Confirm appointment")`
+      ),
+    Boolean
+  );
+  await clickButton(window, "Confirm appointment");
 
   await poll(
     () => heading(window),
-    (value) => value?.endsWith(" program control.") === true
+    (value) => value === "Day 0 · Offseason"
   );
   const result = await evaluate<{
     dashboardDay: number;
@@ -284,12 +293,13 @@ async function runCreatePhase(
     result.programId !== picker.secondProgramId ||
     result.dashboardProgramId !== picker.secondProgramId ||
     result.defaultProgramId !== picker.secondProgramId ||
-    result.heroTitle !==
-      `${result.dashboardProgramShortName} program control.` ||
+    result.heroTitle !== `Day ${result.dashboardDay} · Offseason` ||
     result.heroKicker !==
-      `${result.dashboardSeasonYear} Offseason · Day ${result.dashboardDay}` ||
+      `${result.dashboardSeasonYear} season · ${result.dashboardProgramShortName}` ||
     result.dashboardPhase !== "offseason" ||
-    !result.heroDescription?.startsWith(result.dashboardProgramShortName) ||
+    !result.heroDescription?.startsWith(
+      `Next: ${result.dashboardProgramShortName}`
+    ) ||
     result.staleHeroCopyPresent
   ) {
     throw new Error(
@@ -311,7 +321,7 @@ async function runResumePhase(
 ): Promise<object> {
   await poll(
     () => heading(window),
-    (value) => value?.endsWith(" program control.") === true
+    (value) => value === "Day 0 · Offseason"
   );
   const result = await evaluate<{
     activeProgramId: string | null;
@@ -375,12 +385,13 @@ async function runResumePhase(
     result.activeProgramId !== expectedProgramId ||
     result.mode !== expectedMode ||
     result.pickerPresent ||
-    result.heroTitle !==
-      `${result.dashboardProgramShortName} program control.` ||
+    result.heroTitle !== `Day ${result.dashboardDay} · Offseason` ||
     result.heroKicker !==
-      `${result.dashboardSeasonYear} Offseason · Day ${result.dashboardDay}` ||
+      `${result.dashboardSeasonYear} season · ${result.dashboardProgramShortName}` ||
     result.dashboardPhase !== "offseason" ||
-    !result.heroDescription?.startsWith(result.dashboardProgramShortName) ||
+    !result.heroDescription?.startsWith(
+      `Next: ${result.dashboardProgramShortName}`
+    ) ||
     result.staleHeroCopyPresent
   ) {
     throw new Error(

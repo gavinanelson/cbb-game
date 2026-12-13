@@ -1,3 +1,7 @@
+mod division_one;
+pub(crate) use division_one::advance_invitational_rounds;
+pub use division_one::{invitational_label, next_invitational_checkpoint};
+
 use std::collections::{BTreeMap, BTreeSet};
 
 use sim_models::{
@@ -45,6 +49,82 @@ struct UndirectedMatchup {
 pub fn generate_season_snapshot(
     world: &WorldSnapshot,
 ) -> Result<SeasonSnapshot, SeasonGenerationError> {
+    let universe = &world.universe;
+    let ruleset = &world.ruleset;
+    let real = ruleset.id.as_str() == crate::division_one::RULESET;
+    let (conference_formats, games) = if real {
+        division_one::schedule(world)?
+    } else {
+        generated_schedule(world)?
+    };
+    let standings = StandingsSnapshot {
+        schema_version: STANDINGS_SCHEMA_VERSION,
+        entries: universe
+            .programs
+            .iter()
+            .map(|program| StandingEntry::empty(program.id.clone()))
+            .collect(),
+    };
+    let mut rankings = initial_rankings(universe, 0);
+    if real {
+        division_one::opening_polls(&mut rankings, world.calendar.season_year)?;
+    }
+    let conference_brackets = conference_formats
+        .iter()
+        .enumerate()
+        .map(|(index, format)| {
+            Ok(TournamentBracket {
+                schema_version: BRACKET_SCHEMA_VERSION,
+                id: BracketId::new(format!("brk_{:08}", index + 1))?,
+                kind: BracketKind::Conference {
+                    conference_id: format.conference_id.clone(),
+                },
+                field_size: format.tournament.field_size,
+                status: BracketStatus::Pending,
+                neutral_site: format.tournament.neutral_site,
+                entrants: Vec::new(),
+                games: Vec::new(),
+            })
+        })
+        .collect::<Result<Vec<_>, sim_models::StableIdError>>()?;
+    let national_bracket = TournamentBracket {
+        schema_version: BRACKET_SCHEMA_VERSION,
+        id: BracketId::new(format!("brk_{:08}", conference_formats.len() + 1))?,
+        kind: BracketKind::National,
+        field_size: if real { 76 } else { NATIONAL_FIELD_SIZE },
+        status: BracketStatus::Pending,
+        neutral_site: true,
+        entrants: Vec::new(),
+        games: Vec::new(),
+    };
+    let snapshot = SeasonSnapshot {
+        schema_version: SEASON_SCHEMA_VERSION,
+        generator_version: SEASON_GENERATOR_VERSION.to_owned(),
+        rng_version: RNG_VERSION.to_owned(),
+        generator_seed: world.save_seed.clone(),
+        revision: 0,
+        season_id: world.calendar.season_id.clone(),
+        season_year: world.calendar.season_year,
+        current_day: world.calendar.day_of_season,
+        conference_formats,
+        schedule: ScheduleSnapshot {
+            schema_version: SCHEDULE_SCHEMA_VERSION,
+            season_id: world.calendar.season_id.clone(),
+            games,
+        },
+        standings,
+        rankings,
+        conference_brackets,
+        national_bracket,
+    }
+    .canonicalize();
+    snapshot.validate(universe, ruleset)?;
+    Ok(snapshot)
+}
+
+fn generated_schedule(
+    world: &WorldSnapshot,
+) -> Result<(Vec<ConferenceFormat>, Vec<ScheduledGame>), SeasonGenerationError> {
     let universe = &world.universe;
     let ruleset = &world.ruleset;
     let members_by_conference = conference_members(universe);
@@ -113,66 +193,7 @@ pub fn generate_season_snapshot(
             })
         })
         .collect::<Result<Vec<_>, sim_models::StableIdError>>()?;
-    let standings = StandingsSnapshot {
-        schema_version: STANDINGS_SCHEMA_VERSION,
-        entries: universe
-            .programs
-            .iter()
-            .map(|program| StandingEntry::empty(program.id.clone()))
-            .collect(),
-    };
-    let rankings = initial_rankings(universe, 0);
-    let conference_brackets = conference_formats
-        .iter()
-        .enumerate()
-        .map(|(index, format)| {
-            Ok(TournamentBracket {
-                schema_version: BRACKET_SCHEMA_VERSION,
-                id: BracketId::new(format!("brk_{:08}", index + 1))?,
-                kind: BracketKind::Conference {
-                    conference_id: format.conference_id.clone(),
-                },
-                field_size: format.tournament.field_size,
-                status: BracketStatus::Pending,
-                neutral_site: format.tournament.neutral_site,
-                entrants: Vec::new(),
-                games: Vec::new(),
-            })
-        })
-        .collect::<Result<Vec<_>, sim_models::StableIdError>>()?;
-    let national_bracket = TournamentBracket {
-        schema_version: BRACKET_SCHEMA_VERSION,
-        id: BracketId::new(format!("brk_{:08}", conference_formats.len() + 1))?,
-        kind: BracketKind::National,
-        field_size: NATIONAL_FIELD_SIZE,
-        status: BracketStatus::Pending,
-        neutral_site: true,
-        entrants: Vec::new(),
-        games: Vec::new(),
-    };
-    let snapshot = SeasonSnapshot {
-        schema_version: SEASON_SCHEMA_VERSION,
-        generator_version: SEASON_GENERATOR_VERSION.to_owned(),
-        rng_version: RNG_VERSION.to_owned(),
-        generator_seed: world.save_seed.clone(),
-        revision: 0,
-        season_id: world.calendar.season_id.clone(),
-        season_year: world.calendar.season_year,
-        current_day: world.calendar.day_of_season,
-        conference_formats,
-        schedule: ScheduleSnapshot {
-            schema_version: SCHEDULE_SCHEMA_VERSION,
-            season_id: world.calendar.season_id.clone(),
-            games,
-        },
-        standings,
-        rankings,
-        conference_brackets,
-        national_bracket,
-    }
-    .canonicalize();
-    snapshot.validate(universe, ruleset)?;
-    Ok(snapshot)
+    Ok((conference_formats, games))
 }
 
 fn conference_members(universe: &UniverseSnapshot) -> BTreeMap<ConferenceId, Vec<ProgramId>> {

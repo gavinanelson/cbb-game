@@ -1,15 +1,18 @@
 import { shotText } from "./timing.js";
 import * as T from "three";
 import type { ProgramView } from "@cbb/contracts";
-import { arena, ink, mesh, paint } from "./arena.js";
+import { arena, ink, mesh, paint, type CourtArt } from "./arena.js";
 import { athlete } from "./player.js";
 import { clamp, type Game, release, windowSize } from "./game.js";
+
+export { loadCourtArt } from "./arena.js";
 
 export function createView(
   canvas: HTMLCanvasElement,
   game: Game,
   teams: ProgramView[],
-  home: ProgramView
+  home: ProgramView,
+  art: CourtArt
 ) {
   const renderer = new T.WebGLRenderer({
     canvas,
@@ -44,7 +47,7 @@ export function createView(
   scene.add(key, new T.HemisphereLight(0xe6f2ff, 0xffe4ce, 1.63));
   const building = new T.Group();
   scene.add(building);
-  const baskets = arena(building, home);
+  const baskets = arena(building, home, art);
   const dark =
     ink(teams[1]!.primaryColor) === "#102039"
       ? "#162441"

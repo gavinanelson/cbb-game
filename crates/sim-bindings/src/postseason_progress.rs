@@ -71,6 +71,14 @@ pub(crate) struct PendingPostseasonGame {
     pub result: Option<PendingPostseasonResult>,
 }
 
+fn tournament_venue(conference: Option<&ConferenceId>) -> VenueType {
+    if conference.is_some_and(|id| !sim_models::division_one_tournament(id, 0).neutral_site) {
+        VenueType::Home
+    } else {
+        VenueType::Neutral
+    }
+}
+
 impl PendingPostseasonGame {
     pub(crate) fn scheduled_game(&self, season_id: &SeasonId) -> ScheduledGame {
         ScheduledGame {
@@ -80,7 +88,7 @@ impl PendingPostseasonGame {
             home_program_id: self.participants[0].clone(),
             away_program_id: self.participants[1].clone(),
             arena_id: self.arena_id.clone(),
-            venue_type: VenueType::Neutral,
+            venue_type: tournament_venue(self.conference_id.as_ref()),
             conference_id: self.conference_id.clone(),
             status: GameStatus::Scheduled,
             result: None,
@@ -203,6 +211,13 @@ fn build_initial_progress(
             },
             seeds: standings
                 .iter()
+                .filter(|standing| {
+                    sim_models::conference_eligible(
+                        &format.conference_id,
+                        &standing.program_id,
+                        season.season_year,
+                    )
+                })
                 .take(usize::from(format.tournament.field_size))
                 .enumerate()
                 .map(|(index, standing)| {
@@ -287,7 +302,7 @@ pub(crate) fn advance_postseason_progress(
         match progress.phase {
             PostseasonPhase::Conference { next_index } => {
                 if next_index >= progress.conference_brackets.len() {
-                    begin_national_phase(&mut progress)?;
+                    begin_national_phase(&mut progress, season)?;
                     continue;
                 }
                 if progress.conference_brackets[next_index].status == TournamentStatus::Complete {
@@ -339,11 +354,12 @@ pub(crate) fn advance_postseason_progress(
                     continue;
                 }
                 if progress.ready_game_ids.is_empty() {
-                    progress.ready_game_ids = ready_games(bracket)
-                        .map_err(|_| PostseasonProgressError::Validation)?
-                        .iter()
-                        .map(|game| game.game_id.clone())
-                        .collect();
+                    let mut ready =
+                        ready_games(bracket).map_err(|_| PostseasonProgressError::Validation)?;
+                    if bracket.entrants.len() == 76 {
+                        ready.sort_by_key(|game| sim_postseason::national_game_day(bracket, game));
+                    }
+                    progress.ready_game_ids = ready.into_iter().map(|game| game.game_id).collect();
                 }
                 let game_id = progress
                     .ready_game_ids
@@ -592,6 +608,105 @@ fn validate_progress(
     Ok(())
 }
 
+fn secondary_day(round: sim_postseason::TournamentRound) -> u16 {
+    use sim_postseason::TournamentRound::*;
+    match round {
+        FirstFour | RoundOf64 | RoundOf32 => 295,
+        Sweet16 => 300,
+        Elite8 => 303,
+        FinalFour => 309,
+        Championship => 311,
+    }
+}
+
+impl PostseasonProgress {
+    /// Resolve finals from the same bracket and score records used by the archive.
+    /// The current game only enters games when Advance consumes the result.
+    pub(crate) fn controlled_finals(
+        &self,
+        save: &AuthoritativeSaveSnapshot,
+    ) -> Result<Vec<(PendingTournamentKind, ScheduledGame)>, PostseasonProgressError> {
+        let mut finals = Vec::new();
+        for score in self
+            .games
+            .iter()
+            .skip(self.regular_game_count)
+            .filter(|game| {
+                game.home_program_id == self.controlled_program_id
+                    || game.away_program_id == self.controlled_program_id
+            })
+        {
+            let matches = |g: &&sim_postseason::BracketGame| {
+                g.result
+                    .as_ref()
+                    .is_some_and(|r| r.source_game_id == score.game_id)
+            };
+            let (kind, conference_id, day) = if let Some((id, game)) =
+                self.conference_brackets.iter().find_map(|b| {
+                    b.games
+                        .iter()
+                        .find(matches)
+                        .map(|game| (&b.conference_id, game))
+                }) {
+                (
+                    PendingTournamentKind::Conference,
+                    Some(id.clone()),
+                    sim_postseason::conference_game_day(id, game),
+                )
+            } else if let Some((bracket, game)) = self
+                .national_bracket
+                .as_ref()
+                .and_then(|b| b.games.iter().find(matches).map(|game| (b, game)))
+            {
+                (
+                    PendingTournamentKind::National,
+                    None,
+                    sim_postseason::national_game_day(bracket, game),
+                )
+            } else if let Some(game) = self
+                .secondary_bracket
+                .as_ref()
+                .and_then(|b| b.games.iter().find(matches))
+            {
+                (
+                    PendingTournamentKind::Secondary,
+                    None,
+                    secondary_day(game.round),
+                )
+            } else {
+                return Err(PostseasonProgressError::Validation);
+            };
+            let host = save
+                .world
+                .universe
+                .programs
+                .iter()
+                .find(|p| p.id == score.home_program_id)
+                .ok_or(PostseasonProgressError::Validation)?;
+            let venue_type = tournament_venue(conference_id.as_ref());
+            finals.push((
+                kind,
+                ScheduledGame {
+                    id: score.game_id.clone(),
+                    season_id: self.season_id.clone(),
+                    day,
+                    home_program_id: score.home_program_id.clone(),
+                    away_program_id: score.away_program_id.clone(),
+                    arena_id: host.arena_id.clone(),
+                    venue_type,
+                    conference_id,
+                    status: GameStatus::Final,
+                    result: Some(sim_models::GameResult {
+                        home_score: score.home_score,
+                        away_score: score.away_score,
+                    }),
+                },
+            ));
+        }
+        Ok(finals)
+    }
+}
+
 fn reserve_game(
     save: &AuthoritativeSaveSnapshot,
     progress: &mut PostseasonProgress,
@@ -617,6 +732,44 @@ fn reserve_game(
         .find(|program| program.id == participants[0])
         .map(|program| program.arena_id.clone())
         .ok_or(PostseasonProgressError::Validation)?;
+    let day = if progress.selection_input.national_field_size != 76 {
+        if conference_id.is_some() { 300 } else { 315 }
+    } else {
+        match tournament_kind {
+            PendingTournamentKind::Conference => {
+                let id = conference_id
+                    .as_ref()
+                    .ok_or(PostseasonProgressError::Validation)?;
+                let game = progress
+                    .conference_brackets
+                    .iter()
+                    .find(|b| &b.conference_id == id)
+                    .and_then(|b| b.games.iter().find(|g| g.game_id == bracket_game_id))
+                    .ok_or(PostseasonProgressError::Validation)?;
+                sim_postseason::conference_game_day(id, game)
+            }
+            PendingTournamentKind::National => {
+                let bracket = progress
+                    .national_bracket
+                    .as_ref()
+                    .ok_or(PostseasonProgressError::Validation)?;
+                let game = bracket
+                    .games
+                    .iter()
+                    .find(|g| g.game_id == bracket_game_id)
+                    .ok_or(PostseasonProgressError::Validation)?;
+                sim_postseason::national_game_day(bracket, game)
+            }
+            PendingTournamentKind::Secondary => {
+                let game = progress
+                    .secondary_bracket
+                    .as_ref()
+                    .and_then(|b| b.games.iter().find(|g| g.game_id == bracket_game_id))
+                    .ok_or(PostseasonProgressError::Validation)?;
+                secondary_day(game.round)
+            }
+        }
+    };
     progress.pending_game = Some(PendingPostseasonGame {
         tournament_kind,
         conference_id: conference_id.clone(),
@@ -628,7 +781,7 @@ fn reserve_game(
         ),
         participants,
         arena_id,
-        day: if conference_id.is_some() { 300 } else { 315 },
+        day,
         result: None,
     });
     Ok(())
@@ -769,7 +922,23 @@ fn finish_conference(
         .conference_brackets
         .get(next_index)
         .ok_or(PostseasonProgressError::Validation)?;
-    if let Some(bid) = &bracket.automatic_bid {
+    if let Some(earned_bid) = &bracket.automatic_bid {
+        let mut bid = earned_bid.clone();
+        if progress.selection_input.national_field_size == 76
+            && !sim_postseason::national_eligible(&bid.champion_id, progress.season_year)
+        {
+            // A transitioning school may win the league but not receive its
+            // national berth. Use the highest eligible regular-season seed.
+            bid.champion_id = bracket
+                .entrants
+                .iter()
+                .find(|seed| {
+                    sim_postseason::national_eligible(&seed.program_id, progress.season_year)
+                })
+                .ok_or(PostseasonProgressError::Validation)?
+                .program_id
+                .clone();
+        }
         if progress
             .automatic_bids
             .iter()
@@ -783,12 +952,13 @@ fn finish_conference(
             kind: FactKind::ConferenceChampion,
             subjects: vec![HistoricalEntity::Program(bid.champion_id.clone())],
             numeric_value: None,
-            summary: format!(
-                "{} won the {} conference tournament.",
-                bid.champion_id, bid.conference_id
-            ),
+            summary: if bid.champion_id == earned_bid.champion_id {
+                format!("{} won the {} conference tournament.", bid.champion_id, bid.conference_id)
+            } else {
+                format!("{} won the {} tournament. {} receives the automatic bid as the highest eligible seed.", earned_bid.champion_id, bid.conference_id, bid.champion_id)
+            },
         });
-        progress.automatic_bids.push(bid.clone());
+        progress.automatic_bids.push(bid);
     }
     progress.phase = PostseasonPhase::Conference {
         next_index: next_index.saturating_add(1),
@@ -796,7 +966,10 @@ fn finish_conference(
     Ok(())
 }
 
-fn begin_national_phase(progress: &mut PostseasonProgress) -> Result<(), PostseasonProgressError> {
+fn begin_national_phase(
+    progress: &mut PostseasonProgress,
+    season: &SeasonSnapshot,
+) -> Result<(), PostseasonProgressError> {
     if !progress.ready_game_ids.is_empty() {
         return Err(PostseasonProgressError::Validation);
     }
@@ -805,6 +978,34 @@ fn begin_national_phase(progress: &mut PostseasonProgress) -> Result<(), Postsea
         .sort_by(|left, right| left.conference_id.cmp(&right.conference_id));
     let mut input = progress.selection_input.clone();
     input.automatic_bids = progress.automatic_bids.clone();
+    if input.national_field_size == 76 {
+        let mut neutral = season
+            .schedule
+            .games
+            .iter()
+            .filter(|g| g.venue_type == VenueType::Neutral)
+            .map(|g| g.id.clone())
+            .collect::<BTreeSet<_>>();
+        for bracket in progress
+            .conference_brackets
+            .iter()
+            .filter(|bracket| bracket.format.neutral_site)
+        {
+            neutral.extend(
+                bracket
+                    .games
+                    .iter()
+                    .filter_map(|g| g.result.as_ref().map(|r| r.source_game_id.clone())),
+            );
+        }
+        sim_postseason::update_team_sheets(
+            &mut input.resumes,
+            &progress.games,
+            &neutral,
+            season.season_year,
+        )
+        .map_err(|_| PostseasonProgressError::Validation)?;
+    }
     let selection = run_selection(&input).map_err(|_| PostseasonProgressError::Validation)?;
     let national =
         build_national_bracket(&selection).map_err(|_| PostseasonProgressError::Validation)?;

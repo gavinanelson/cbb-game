@@ -110,7 +110,7 @@ import { PlayerDossierOverlay } from "./player-dossier-overlay.js";
 import { createPlayerSeasonStatisticsLoader } from "./player-season-statistics-loader.js";
 import { ProgramDirectoryView } from "./program-directory-view.js";
 import { ProgramDossierView } from "./program-dossier-view.js";
-import { ProgramMark } from "./program-mark.js";
+import { ConferenceMark, ProgramMark } from "./program-mark.js";
 import "./program-overview-view.css";
 import { PregameFunnel, type PregamePlanState } from "./pregame-funnel.js";
 import {
@@ -191,7 +191,7 @@ export function resolveLiveGameLaunch(
     playableGameId: undefined,
     blockReason:
       dueGame === undefined
-        ? `${previewGame.opponentName} is scheduled for day ${previewGame.day}. Advance the calendar to day ${previewGame.day} before starting this game.`
+        ? `${previewGame.opponentName} is scheduled for ${previewGame.dateLabel ?? `day ${previewGame.day}`}. Advance the calendar to ${previewGame.dateLabel ?? `day ${previewGame.day}`} before starting this game.`
         : `${previewGame.opponentName} is not the matchup at tipoff. Open ${dueGame.opponentName} from Home or Schedule to play the game currently due.`
   };
 }
@@ -677,6 +677,7 @@ type AuthoritativeWeekContext = Pick<
 >;
 
 interface AuthoritativeNextGameContext {
+  dateLabel?: string | undefined;
   day: number;
   opponentName: string;
   venue: "away" | "home" | "neutral";
@@ -718,7 +719,7 @@ export function authoritativeWeekDashboardRouteCopy(
         : `meets ${nextGame.opponentName} at a neutral site`;
   return {
     ...shared,
-    description: `Next: ${programShortName} ${matchup} on day ${nextGame.day}.`
+    description: `Next: ${programShortName} ${matchup} on ${nextGame.dateLabel ?? `day ${nextGame.day}`}.`
   };
 }
 
@@ -862,8 +863,8 @@ export function ControlRoomOverview({
           <StatusFlag tone="warning">Preview</StatusFlag>
         </header>
         <div className="hud-module__score">
-          <strong>364</strong>
-          <span>program slots</span>
+          <strong>365</strong>
+          <span>Division I programs</span>
         </div>
         <dl>
           <div>
@@ -1293,7 +1294,7 @@ export function WeekDashboardView({
               <header>
                 <h2>{due ? "Game day" : "Next game"}</h2>
                 <span>
-                  Day {nextGame.day} ·{" "}
+                  {nextGame.dateLabel ?? `Day ${nextGame.day}`} ·{" "}
                   {nextGame.venue === "home"
                     ? "Home"
                     : nextGame.venue === "away"
@@ -1406,7 +1407,7 @@ export function WeekDashboardView({
                   onClick={() => void openResult(game.gameId)}
                   disabled={!onOpenResult || !!openingRecapId}
                 >
-                  <span>Day {game.day}</span>
+                  <span>{game.dateLabel ?? `Day ${game.day}`}</span>
                   <ProgramMark
                     decorative
                     displayName={game.opponentName}
@@ -1434,7 +1435,7 @@ export function WeekDashboardView({
                 onClick={() => onChooseGame?.(game.gameId)}
                 disabled={!onChooseGame}
               >
-                <span>Day {game.day}</span>
+                <span>{game.dateLabel ?? `Day ${game.day}`}</span>
                 <ProgramMark
                   decorative
                   displayName={game.opponentName}
@@ -1455,7 +1456,13 @@ export function WeekDashboardView({
             aria-label="Conference standings"
           >
             <header>
-              <h2>{conference.conferenceName}</h2>
+              <h2>
+                <ConferenceMark
+                  conferenceId={conference.conferenceId}
+                  name={conference.conferenceName}
+                />
+                {conference.conferenceName}
+              </h2>
               <button type="button" onClick={() => go("standings")}>
                 Standings →
               </button>
@@ -1485,6 +1492,13 @@ export function WeekDashboardView({
                         className={owned ? "is-user-affiliated" : undefined}
                       >
                         <th scope="row">
+                          <ProgramMark
+                            decorative
+                            displayName={
+                              school?.displayName ?? program.displayName
+                            }
+                            programId={item.programId}
+                          />
                           {school?.shortName ?? program.shortName}{" "}
                           {owned && <small>Your team</small>}
                         </th>
@@ -2408,7 +2422,7 @@ export function InboxNewsView({
       title:
         nextGame === undefined
           ? "No scheduled game is currently blocking advance."
-          : `${nextGame.venue === "home" ? "Host" : "Visit"} ${nextGame.opponentName} on day ${nextGame.day}.`,
+          : `${nextGame.venue === "home" ? "Host" : nextGame.venue === "neutral" ? "Meet" : "Visit"} ${nextGame.opponentName} on ${nextGame.dateLabel ?? `day ${nextGame.day}`}.`,
       detail:
         dashboard?.advanceBlockedByGameId === nextGame?.gameId
           ? "Game ready · choose an experience mode before the season can continue."
@@ -2683,6 +2697,12 @@ export function ProgramOverviewView({
           />
           <div>
             <span className="section-kicker">
+              {program && (
+                <ConferenceMark
+                  conferenceId={program.conferenceId}
+                  name={program.conferenceName}
+                />
+              )}
               {program?.conferenceName ?? "Atlantic Frontier Conference"}
             </span>
             <h2 id="program-overview-title">{programName}</h2>
@@ -3203,7 +3223,7 @@ export function NewDynastyView({
         <header className="panel-heading">
           <div>
             <span className="section-kicker">League preview</span>
-            <h2 id="blueprint-title">Your basketball world</h2>
+            <h2 id="blueprint-title">2026–27 Division I</h2>
           </div>
           <span className="seed-stamp">SEED {state.previewSeed}</span>
         </header>
@@ -3211,15 +3231,15 @@ export function NewDynastyView({
         <div className="association-tally" aria-label="Universe preview totals">
           <div>
             <strong>{starterUniversePreview.programCount}</strong>
-            <span>program slots</span>
+            <span>Division I programs</span>
           </div>
           <div>
             <strong>{starterUniversePreview.conferenceCount}</strong>
-            <span>regional conferences</span>
+            <span>conferences</span>
           </div>
           <div>
-            <strong>{starterUniversePreview.regions.length}</strong>
-            <span>identity regions</span>
+            <strong>76</strong>
+            <span>NCAA tournament teams</span>
           </div>
         </div>
 
@@ -3229,7 +3249,7 @@ export function NewDynastyView({
               <span>{region.name}</span>
               <strong>{region.count}</strong>
               <i aria-hidden="true">
-                <b style={{ width: `${(region.count / 92) * 100}%` }} />
+                <b style={{ width: `${(region.count / 165) * 100}%` }} />
               </i>
               <small>{region.descriptor}</small>
             </div>
@@ -3237,8 +3257,8 @@ export function NewDynastyView({
         </div>
 
         <p className="fixture-disclaimer">
-          The league includes complete program identities, schedules, and
-          rosters. Reusing the seed recreates the same world.
+          The 2026–27 season uses Division I matchups and estimated ratings.
+          Reusing the seed recreates the same world.
         </p>
       </section>
 
@@ -3253,11 +3273,11 @@ export function NewDynastyView({
         <dl>
           <div>
             <dt>World scale</dt>
-            <dd>364 fictional programs</dd>
+            <dd>365 Division I programs</dd>
           </div>
           <div>
             <dt>Team roster</dt>
-            <dd>15 active slots</dd>
+            <dd>2026–27 rosters</dd>
           </div>
           <div>
             <dt>Game modes</dt>
@@ -3265,7 +3285,7 @@ export function NewDynastyView({
           </div>
           <div>
             <dt>Season structure</dt>
-            <dd>Conference + national postseason</dd>
+            <dd>Conference tournaments and March Madness</dd>
           </div>
           <div>
             <dt>Control mode</dt>
@@ -4115,8 +4135,8 @@ export function ContextInspector({
           <p>UNSIGNED · PROGRAM ASSIGNMENT PENDING</p>
         </header>
         <div className="association-seal" aria-hidden="true">
-          <strong>364</strong>
-          <span>fictional programs</span>
+          <strong>365</strong>
+          <span>Division I programs</span>
         </div>
         <dl className="inspector-metrics">
           <div>
@@ -4554,7 +4574,7 @@ export function App({
       setDynastyRuntime((current) => ({
         ...current,
         status: "ready",
-        summary: summaryResult.summary,
+        summary: dashboardResult.dashboard.summary,
         dashboard: dashboardResult.dashboard,
         message: "Dynasty ready. Loading the remaining workspaces…"
       }));
@@ -4704,7 +4724,7 @@ export function App({
         requestId: nextRequestId("create"),
         mode: state.dynastyMode,
         seed: state.seedDraft,
-        rules: { preset: "coastline-v1", startSeason: 2026 }
+        rules: { preset: "division-one-2026", startSeason: 2026 }
       });
       await hydrateDynasty();
     } catch (error) {
@@ -5345,7 +5365,7 @@ export function App({
       const stopMessage =
         result.stoppedFor === "scheduled-game" ||
         result.stoppedFor === "postseason-game"
-          ? `Day ${result.toDay} · Your next game is ready.`
+          ? `${result.dashboard.nextGame?.dateLabel ?? `Day ${result.dashboard.summary.day}`} · Your next game is ready.`
           : `Advanced to day ${result.toDay}; stopped for ${result.stoppedFor.replaceAll("-", " ")}.`;
       setCalendarAction({
         status: "idle",
@@ -5474,7 +5494,7 @@ export function App({
         message:
           dynastyRuntime.dashboard?.advanceBlockedByGameId === game.gameId
             ? `${game.opponentName} is stopped at tipoff. Choose Instant, Watch, or Live Coach.`
-            : `${game.opponentName} is scheduled for day ${game.day}. Advance the calendar to make it playable.`
+            : `${game.opponentName} is scheduled for ${game.dateLabel ?? `day ${game.day}`}. Advance the calendar to make it playable.`
       }));
     }
     dispatch({ type: "navigate", route: "live-game" });
@@ -6522,6 +6542,12 @@ export function App({
                   )}
                 </div>
                 <small>
+                  {seasonSummary && activeProgram && (
+                    <ConferenceMark
+                      conferenceId={activeProgram.conferenceId}
+                      name={activeProgram.conferenceName}
+                    />
+                  )}
                   {seasonSummary === undefined
                     ? "Choose a program"
                     : activeProgram?.conferenceName}
