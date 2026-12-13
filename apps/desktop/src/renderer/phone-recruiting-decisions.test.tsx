@@ -17,7 +17,7 @@ const b = {
   attentionRemaining: 70,
   visitsRemaining: 3,
   availableCents: 390875000,
-  program: { id: "home" }
+  program: { id: "home", shortName: "Akron" }
 } as RecruitingBoardView;
 const p = {
   firstName: "Darius",
@@ -35,12 +35,16 @@ const p = {
   position: "SG",
   commitmentStatus: "Open",
   scheduledVisits: [],
+  completedVisits: [],
+  priority: "priority",
+  attentionThisWeek: 0,
+  totalAttention: 0,
   onBoard: true,
   topPriorities: ["Playing time"]
 } as unknown as RecruitingProspectView;
 
 describe("touch recruiting", () => {
-  it("compares the public ranking, roster estimate and NIL price before adding a target", () => {
+  function classList() {
     const r: RecruitingProspectView = {
       ...p,
       playerId: "new-player",
@@ -93,6 +97,10 @@ describe("touch recruiting", () => {
       renderToStaticMarkup(
         <PhoneRecruiting {...props} needs={["SG ×1"]} prospects={[player]} />
       );
+    return { r, render, props };
+  }
+  it("compares the public ranking, roster estimate and NIL price before adding a target", () => {
+    const { r, render } = classList();
     const markup = render(r);
     for (const text of [
       "#84",
@@ -107,6 +115,9 @@ describe("touch recruiting", () => {
       "Add Darius Price to targets"
     ])
       expect(markup).toContain(text);
+    expect(markup).toContain("Worked on");
+    expect(markup).toContain("Spent this week");
+    expect(markup).not.toContain("No actions yet");
     for (const player of [
       { ...r, onBoard: true },
       { ...r, signingWeek: b.week },
@@ -115,6 +126,148 @@ describe("touch recruiting", () => {
       expect(render(player)).not.toContain("Add Darius Price to targets");
     }
   });
+  it("separates suggestions, saved work and due reminders on the same row", () => {
+    const { r, render } = classList();
+    const suggested = render({ ...r, onBoard: true });
+    expect(suggested).toContain("Target · Priority");
+    expect(suggested).toContain("Not scouted");
+    expect(suggested).toContain("No pitch");
+    expect(suggested).toContain("No visit");
+    expect(suggested).toContain("No offer");
+    expect(suggested).not.toContain("is-done");
+    const worked: RecruitingProspectView = {
+      ...r,
+      onBoard: true,
+      priority: "must-have",
+      scouted: true,
+      pitch: {
+        week: 25,
+        points: 10,
+        impact: 80,
+        coach: "head-coach",
+        theme: "winning"
+      },
+      offer: {
+        annualCents: 25000000,
+        pending: true,
+        low: 12,
+        high: 16,
+        role: "reserve"
+      },
+      scheduledVisits: [{ visitId: "next", week: 26, status: "scheduled" }],
+      completedVisits: [{ visitId: "last", week: 22, status: "completed" }],
+      attentionThisWeek: 15,
+      totalAttention: 25
+    };
+    const activity = render(worked);
+    for (const label of [
+      "Must have",
+      "15 pts this week",
+      "Scouted",
+      "Pitched this week",
+      "Offered $250,000",
+      "Visit W26",
+      "Visited",
+      "$250K"
+    ])
+      expect(activity).toContain(label);
+    expect(activity).not.toContain("No actions yet");
+    expect(render({ ...worked, marketCents: 99_400_000 })).toContain(
+      "Ask $994K"
+    );
+    const due = render({
+      ...worked,
+      attentionThisWeek: 0,
+      pitch: { ...worked.pitch!, week: 24 },
+      scheduledVisits: [{ visitId: "due", week: 25, status: "scheduled" }]
+    });
+    for (const label of [
+      "Visit due",
+      "Must have",
+      "Pitched W24",
+      "0 pts this week",
+      "Offered $250,000"
+    ])
+      expect(due).toContain(label);
+    expect(due).not.toContain("Pitched this week");
+    const offerOnly = render({
+      ...r,
+      onBoard: true,
+      offer: worked.offer
+    });
+    expect(offerOnly).toContain("Offered $250,000");
+    expect(offerOnly).toContain("0 pts this week");
+    expect(offerOnly).not.toContain("No actions yet");
+    const offBoard = render({
+      ...worked,
+      onBoard: false,
+      offer: undefined,
+      scheduledVisits: []
+    });
+    expect(offBoard).toContain("Off board");
+    expect(offBoard).not.toContain("Must have");
+    expect(offBoard).toContain("Scouted");
+    expect(offBoard).not.toContain("Offered");
+  });
+  it("expands the right race, including our score outside the leaders, with scoped decisions", () => {
+    const { r, props } = classList();
+    const row = {
+      ...r,
+      onBoard: true,
+      standing: 12,
+      interestScore: 410,
+      topSchools: [
+        { programId: "rival", programName: "Ohio", score: 600, offered: true }
+      ]
+    };
+    const expand = (selected: RecruitingProspectView, points = 70) =>
+      renderToStaticMarkup(
+        <PhoneRecruiting
+          {...props}
+          deadline={42}
+          board={{ ...props.board, attentionRemaining: points }}
+          needs={[]}
+          prospects={[{ ...r, playerId: "other" }, selected]}
+          selected={selected}
+        />
+      );
+    const markup = expand(row);
+    expect(markup.match(/aria-expanded="true"/g)).toHaveLength(1);
+    expect(markup).toContain('aria-controls="race-new-player"');
+    expect(markup).toContain("Recruiting race");
+    expect(markup).toContain("190 behind vs Ohio");
+    expect(expand({ ...row, commitmentStatus: "Finalist" })).toContain(
+      "Finalist"
+    );
+    expect(markup).toContain("Akron · You");
+    expect(markup).toContain(">12</span>");
+    expect(markup).toContain(">410</span>");
+    for (const label of [
+      "Scout player",
+      "Pitch",
+      "Schedule visit",
+      "Make offer",
+      "Full profile"
+    ])
+      expect(markup).toContain(label);
+    expect(markup).not.toContain("Scouting report");
+    expect(expand(row, 0)).toContain("Needs 5 pts");
+    const due = expand({
+      ...row,
+      scouted: true,
+      standing: 1,
+      topSchools: [{ programId: "home", programName: "Akron", score: 800 }],
+      scheduledVisits: [{ visitId: "visit", week: b.week, status: "scheduled" }]
+    });
+    expect(due.match(/Akron · You/g)).toHaveLength(1);
+    expect(due).toContain("Complete visit");
+    expect(due).not.toContain("Scout player");
+    expect(due).not.toContain("Schedule visit");
+    const closed = expand({ ...row, commitmentStatus: "Signed" });
+    expect(closed).not.toContain("Quick actions");
+    expect(closed).toContain("Full profile");
+  });
+
   it("prioritizes a due visit, a signing deadline and scouting before a discretionary pitch", () => {
     expect(nextDecision(p, b, 41, true)).toBe("scout");
     expect(nextDecision(p, b, 26, true)).toBe("offer");

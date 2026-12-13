@@ -8,7 +8,7 @@ const sorts: Record<NonNullable<Query["sort"]>, string> = {
   overall: "Est. overall",
   interest: "Best chance",
   standing: "School rank",
-  points: "Points spent",
+  points: "Weekly points",
   deadline: "Signing week",
   priority: "Priority"
 };
@@ -113,6 +113,8 @@ export function RecruitingFilters({
       }
     >
       <option value="">Any status</option>
+      <option value="workedOn">Worked on</option>
+      <option value="spentThisWeek">Spent this week</option>
       <option value="recommended">Recommended</option>
       <option value="open">Open only</option>
       <option value="leading">We lead</option>
