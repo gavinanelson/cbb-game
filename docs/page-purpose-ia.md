@@ -149,7 +149,7 @@ are not equivalent.
 ### Phone menu and roster controls
 
 Tap Menu to open the navigation sheet immediately. A one-finger right
-swipe across at least half the screen takes one Back step first. It can
+swipe across at least a quarter of the screen takes one Back step first. It can
 start away from the edge. Handle the open dialog or selector first, then
 the current editor, detail or box score subview, then the previous page.
 At Home with nothing open, the same swipe opens Menu. For example, from

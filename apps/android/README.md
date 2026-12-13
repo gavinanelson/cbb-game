@@ -114,7 +114,7 @@ open races can continue through the regular season. Offers already charged
 by the older app show the guarantee year. They cannot be withdrawn or
 charged a second time against next year's budget.
 
-Swipe right across at least half the screen to go back one step. For
+Swipe right across at least a quarter of the screen to go back one step. For
 example, if you opened Roster from Home and tapped a player, the first
 swipe closes the profile, the next returns to Home and the next opens
 **Menu**. Tap **Menu** at the top right to open it immediately.

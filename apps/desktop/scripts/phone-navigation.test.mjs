@@ -81,7 +81,9 @@ test("a right swipe backs out one step before opening the phone menu", async (t)
     }
     await touch(end);
   }
-  await swipe(100, 400, 180);
+  // At 390 px the quarter-width threshold falls between 97 and 98 px.
+  await swipe(100, 400, 97);
+  assert.equal(await menu.isVisible(), false);
   await swipe(340, 400, -250);
   await swipe(80, 400, 250, 180);
   await swipe(80, 400, 250, 0, "touchCancel");
@@ -118,16 +120,18 @@ test("a right swipe backs out one step before opening the phone menu", async (t)
   await page.waitForFunction(() => window.scrollY > 0);
   assert.equal(await menu.isVisible(), false);
 
-  await swipe(100, 400, 240, -45);
+  await swipe(100, 400, 98, -30);
   await menu.getByRole("button", { name: "Roster" }).tap();
   assert.equal(await menu.isVisible(), false);
   const tap = (name) => page.getByRole("button", { name, exact: true }).tap();
   const backTo = async (route) => {
-    await swipe(60, 360, 180);
+    await swipe(60, 360, 85);
     await page.getByText(route, { exact: true }).waitFor();
     assert.equal(await menu.isVisible(), false);
   };
   await page.setViewportSize({ width: 340, height: 812 });
+  await swipe(60, 360, 84);
+  await page.getByText("my-team", { exact: true }).waitFor();
   await tap("Edit rotation");
   await page.locator("main dialog").evaluate((el) => el.showModal());
   await backTo("rotation");

@@ -197,7 +197,7 @@ function useBackSwipe(
       if (!to || from.identifier !== to.identifier) return;
       const dx = to.clientX - from.clientX;
       const dy = Math.abs(to.clientY - from.clientY);
-      if (dx < window.innerWidth / 2 || dx < 2 * dy) return;
+      if (dx < window.innerWidth / 4 || dx < 2 * dy) return;
       // A dialog that closed during the drag already used this gesture.
       if (document.querySelector(modal) !== overlay) return;
       if (!requestBack() && !overlay) openMenu(dialog.current);
