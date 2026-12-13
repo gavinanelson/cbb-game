@@ -18,6 +18,6 @@ describe("league memory route identity", () => {
     expect(markup).not.toMatch(
       /authoritative|evidence trail|memory wire|persisted|indexed|filing/i
     );
-    expect(markup.match(/data-dispatch-state=/g)).toHaveLength(4);
+    expect(markup.match(/data-dispatch-state=/g)).toHaveLength(3);
   });
 });

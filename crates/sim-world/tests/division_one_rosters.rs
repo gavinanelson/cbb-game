@@ -110,6 +110,10 @@ fn changing_the_seed_does_not_shuffle_real_programs_or_players() {
 #[test]
 fn opening_polls_survive_calendar_advances_until_tipoff() {
     use sim_models::PollKind;
+    assert_eq!(sim_world::weekly_poll_days(167), (None, 168));
+    assert_eq!(sim_world::weekly_poll_days(168), (Some(168), 175));
+    assert_eq!(sim_world::weekly_poll_days(174), (Some(168), 175));
+    assert_eq!(sim_world::weekly_poll_days(190), (Some(189), 196));
     let world = create_division_one_world(42).unwrap();
     let season = sim_world::generate_season_snapshot(&world).unwrap();
     let before = &season.rankings.polls;

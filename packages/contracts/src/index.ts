@@ -1189,6 +1189,13 @@ export const offseasonReviewSchema = z
 
 export const weekDashboardSchema = z
   .object({
+    pollSchedule: z
+      .object({
+        published: z.string().min(1).max(24).optional(),
+        next: z.string().min(1).max(24).optional()
+      })
+      .strict()
+      .optional(),
     nextAdvanceDay: z.number().int().nonnegative().max(365).optional(),
     calendarDay: z.number().int().nonnegative().max(365).optional(),
     summary: dynastySummarySchema,
