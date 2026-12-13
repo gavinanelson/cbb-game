@@ -119,14 +119,15 @@ async function pollInitialHeading(window: BrowserWindow): Promise<void> {
 
 async function pollText(
   window: BrowserWindow,
-  expected: string
+  expected: string,
+  scope = "body"
 ): Promise<void> {
   const deadline = Date.now() + 15_000;
   let found = false;
   while (!found && Date.now() < deadline) {
     found = await evaluate<boolean>(
       window,
-      `document.body.textContent?.includes(${JSON.stringify(expected)}) ?? false`
+      `document.querySelector(${JSON.stringify(scope)})?.textContent?.includes(${JSON.stringify(expected)}) ?? false`
     );
     if (!found) {
       await wait(60);
@@ -4908,7 +4909,8 @@ async function verifyRecruitingDecisionFlow(
     confirmation.title !== "Advance the recruiting week?" ||
     !confirmation.description.includes("week 3 to week 4") ||
     !confirmation.description.includes("visits, commitments") ||
-    !confirmation.description.includes("every other program")
+    !confirmation.description.includes("every other program") ||
+    !confirmation.description.includes("50 unused points expire on day 52")
   ) {
     throw new Error(
       `Recruiting week confirmation contract failed: ${JSON.stringify(confirmation)}`
@@ -6182,6 +6184,8 @@ function createInitialFixturePreload(
             ? { economyRevision: 14, economyDigest: digestA }
             : {}),
           week: 3,
+          day: 48,
+          weekPlan: { resetDay: 52, open: true, visitsDue: 0, finalOffers: 0 },
           seasonYear: 2026,
           phase: "offseason",
           program: {
@@ -8923,6 +8927,8 @@ async function installRecruitingFixture(window: BrowserWindow): Promise<void> {
                 }
               : {}),
             week: 3,
+            day: 48,
+            weekPlan: { resetDay: 52, open: true, visitsDue: 0, finalOffers: 0 },
             seasonYear: 2026,
             phase: "offseason",
             program: {
@@ -10122,7 +10128,14 @@ async function run(): Promise<void> {
         console.log(`opened retained decision route ${route.route}`);
       }
       if ("readyText" in route) {
-        await pollText(window, route.readyText);
+        // Home also says "Recruiting board" while the lazy workspace loads.
+        await pollText(
+          window,
+          route.readyText,
+          "recruitingFixture" in route
+            ? ".recruiting-workspace:has(.recruiting-prospect-identity:enabled)"
+            : "body"
+        );
         console.log(`resolved ready state for ${route.route}`);
       }
       if ("statisticsSection" in route) {

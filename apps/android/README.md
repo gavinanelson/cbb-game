@@ -42,6 +42,16 @@ Use **Undo** to reverse a change or **Save → Commit rotation** to keep it.
 The game adjusts substitutions for fouls, fatigue and the score. Targets and
 group instructions are preferences, so actual minutes can vary.
 
+**Home** shows weekly recruiting points left and the next reset once you
+open Recruiting. The points pay for scouting and pitches. Use them before
+the reset or they expire. Visits due and targets in their final offer week
+also appear here. Tap the reminder to open the board.
+
+When **Advance to next game** crosses the reset with points you can spend
+or decisions due, choose **Review recruiting** to stay on the same day or
+**Advance anyway** to continue. Games in the same recruiting week need no
+extra confirmation. **Sim season** skips these weekly reminders.
+
 **Recruiting** opens **Targets**. Check projected openings, position needs
 and the available NIL budget. Use **Class** to search by name, region, rank
 or playing style across all four pools. Tap **You** to sort by your school's

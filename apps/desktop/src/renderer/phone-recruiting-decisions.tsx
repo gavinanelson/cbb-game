@@ -4,6 +4,7 @@ import type {
   RecruitingProspectView as Prospect,
   RecruitingTheme
 } from "@cbb/contracts";
+import { signed } from "./recruiting-week.js";
 import {
   coachFor,
   courtRoles,
@@ -15,7 +16,6 @@ import {
   offerConflict,
   recruitingTerms,
   roles,
-  signed,
   themes,
   topics,
   type RecruitAction,

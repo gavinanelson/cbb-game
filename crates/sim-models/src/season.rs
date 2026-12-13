@@ -1,4 +1,4 @@
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
@@ -285,21 +285,20 @@ impl SeasonSnapshot {
             ));
         }
 
-        let programs = universe
-            .programs
-            .iter()
-            .map(|program| (program.id.clone(), program))
-            .collect::<BTreeMap<_, _>>();
+        let mut programs = HashMap::with_capacity(universe.programs.len());
+        for program in &universe.programs {
+            programs.insert(&program.id, program);
+        }
         let conferences = universe
             .conferences
             .iter()
-            .map(|conference| conference.id.clone())
-            .collect::<BTreeSet<_>>();
+            .map(|conference| &conference.id)
+            .collect::<HashSet<_>>();
         let arenas = universe
             .arenas
             .iter()
-            .map(|arena| arena.id.clone())
-            .collect::<BTreeSet<_>>();
+            .map(|arena| &arena.id)
+            .collect::<HashSet<_>>();
 
         validate_conference_formats(&self.conference_formats, &programs, &conferences, ruleset)?;
         validate_schedule(
@@ -328,11 +327,11 @@ impl SeasonSnapshot {
 
 fn validate_conference_formats(
     formats: &[ConferenceFormat],
-    programs: &BTreeMap<ProgramId, &crate::ProgramIdentity>,
-    conferences: &BTreeSet<ConferenceId>,
+    programs: &HashMap<&ProgramId, &crate::ProgramIdentity>,
+    conferences: &HashSet<&ConferenceId>,
     ruleset: &RulesetSnapshot,
 ) -> Result<(), SeasonModelError> {
-    let mut assigned_members = BTreeSet::new();
+    let mut assigned_members = HashSet::with_capacity(programs.len());
     for format in formats {
         let invalid_format = if ruleset.id.as_str() == "rul_20262027" {
             !matches!(format.conference_games_per_team, 14 | 16 | 18 | 20 | 22)
@@ -371,8 +370,7 @@ fn validate_conference_formats(
                     format.conference_id.clone(),
                 ));
             };
-            if program.conference_id != format.conference_id
-                || !assigned_members.insert(member_id.clone())
+            if program.conference_id != format.conference_id || !assigned_members.insert(member_id)
             {
                 return Err(SeasonModelError::InvalidConferenceFormat(
                     format.conference_id.clone(),
@@ -405,8 +403,8 @@ fn validate_conference_formats(
 
 fn validate_schedule(
     schedule: &ScheduleSnapshot,
-    programs: &BTreeMap<ProgramId, &crate::ProgramIdentity>,
-    arenas: &BTreeSet<ArenaId>,
+    programs: &HashMap<&ProgramId, &crate::ProgramIdentity>,
+    arenas: &HashSet<&ArenaId>,
     ruleset: &RulesetSnapshot,
     formats: &[ConferenceFormat],
 ) -> Result<(), SeasonModelError> {
@@ -417,9 +415,10 @@ fn validate_schedule(
             found: schedule.schema_version,
         });
     }
-    let mut per_program = BTreeMap::<ProgramId, (u16, u16, u16, u16)>::new();
-    let mut day_programs = BTreeSet::new();
-    let mut day_arenas = BTreeSet::new();
+    let mut per_program =
+        HashMap::<&ProgramId, (u16, u16, u16, u16)>::with_capacity(programs.len());
+    let mut day_programs = HashSet::with_capacity(schedule.games.len() * 2);
+    let mut day_arenas = HashSet::with_capacity(schedule.games.len());
     for game in &schedule.games {
         if game.season_id != schedule.season_id
             || game.day >= ruleset.scheduling.season_length_days
@@ -463,15 +462,15 @@ fn validate_schedule(
         if !valid_game {
             return Err(SeasonModelError::InvalidGame(game.id.clone()));
         }
-        if !day_programs.insert((game.day, game.home_program_id.clone()))
-            || !day_programs.insert((game.day, game.away_program_id.clone()))
-            || !day_arenas.insert((game.day, game.arena_id.clone()))
+        if !day_programs.insert((game.day, &game.home_program_id))
+            || !day_programs.insert((game.day, &game.away_program_id))
+            || !day_arenas.insert((game.day, &game.arena_id))
         {
             return Err(SeasonModelError::ScheduleConflict(game.day));
         }
         let conference_game = u16::from(game.is_conference_game());
         {
-            let home_counts = per_program.entry(game.home_program_id.clone()).or_default();
+            let home_counts = per_program.entry(&game.home_program_id).or_default();
             home_counts.0 += 1;
             home_counts.1 += conference_game;
             if !game.is_conference_game() {
@@ -479,12 +478,12 @@ fn validate_schedule(
             }
         }
         {
-            let away_counts = per_program.entry(game.away_program_id.clone()).or_default();
+            let away_counts = per_program.entry(&game.away_program_id).or_default();
             away_counts.0 += 1;
             away_counts.2 += conference_game;
         }
     }
-    for program_id in programs.keys() {
+    for &program_id in programs.keys() {
         let (games, conference_home, conference_away, nonconference_home) =
             per_program.get(program_id).copied().unwrap_or_default();
         if division_one {
@@ -520,7 +519,7 @@ fn validate_schedule(
 
 fn validate_standings(
     standings: &StandingsSnapshot,
-    programs: &BTreeMap<ProgramId, &crate::ProgramIdentity>,
+    programs: &HashMap<&ProgramId, &crate::ProgramIdentity>,
     schedule: &ScheduleSnapshot,
 ) -> Result<(), SeasonModelError> {
     if standings.schema_version != STANDINGS_SCHEMA_VERSION
@@ -528,10 +527,10 @@ fn validate_standings(
     {
         return Err(SeasonModelError::InvalidStandings);
     }
-    let mut expected = programs
-        .keys()
-        .map(|program_id| (program_id.clone(), StandingEntry::empty(program_id.clone())))
-        .collect::<BTreeMap<_, _>>();
+    let mut expected = HashMap::with_capacity(programs.len());
+    for &program_id in programs.keys() {
+        expected.insert(program_id, StandingEntry::empty(program_id.clone()));
+    }
     for game in schedule
         .games
         .iter()
@@ -552,7 +551,7 @@ fn validate_standings(
 
 fn validate_rankings(
     rankings: &RankingsSnapshot,
-    programs: &BTreeMap<ProgramId, &crate::ProgramIdentity>,
+    programs: &HashMap<&ProgramId, &crate::ProgramIdentity>,
     current_day: u16,
 ) -> Result<(), SeasonModelError> {
     if rankings.schema_version != RANKINGS_SCHEMA_VERSION
@@ -570,7 +569,7 @@ fn validate_rankings(
             || entries
                 .iter()
                 .map(|entry| &entry.program_id)
-                .collect::<BTreeSet<_>>()
+                .collect::<HashSet<_>>()
                 .len()
                 != entries.len()
         {
@@ -584,17 +583,17 @@ fn validate_brackets(
     conference_brackets: &[TournamentBracket],
     national_bracket: &TournamentBracket,
     formats: &[ConferenceFormat],
-    programs: &BTreeMap<ProgramId, &crate::ProgramIdentity>,
+    programs: &HashMap<&ProgramId, &crate::ProgramIdentity>,
 ) -> Result<(), SeasonModelError> {
-    let formats = formats
-        .iter()
-        .map(|format| (format.conference_id.clone(), format))
-        .collect::<BTreeMap<_, _>>();
+    let mut format_map = HashMap::with_capacity(formats.len());
+    for format in formats {
+        format_map.insert(&format.conference_id, format);
+    }
     for bracket in conference_brackets {
         let BracketKind::Conference { conference_id } = &bracket.kind else {
             return Err(SeasonModelError::InvalidBracket(bracket.id.clone()));
         };
-        let Some(format) = formats.get(conference_id) else {
+        let Some(format) = format_map.get(conference_id) else {
             return Err(SeasonModelError::InvalidBracket(bracket.id.clone()));
         };
         if bracket.schema_version != BRACKET_SCHEMA_VERSION
@@ -618,7 +617,7 @@ fn validate_brackets(
 
 fn validate_bracket_entries(
     bracket: &TournamentBracket,
-    programs: &BTreeMap<ProgramId, &crate::ProgramIdentity>,
+    programs: &HashMap<&ProgramId, &crate::ProgramIdentity>,
     eligible_members: Option<&[ProgramId]>,
 ) -> Result<(), SeasonModelError> {
     if bracket.status == BracketStatus::Pending {
@@ -673,7 +672,7 @@ fn validate_bracket_entries(
 }
 
 fn apply_result(
-    standings: &mut BTreeMap<ProgramId, StandingEntry>,
+    standings: &mut HashMap<&ProgramId, StandingEntry>,
     game: &ScheduledGame,
     result: &GameResult,
 ) -> Result<(), SeasonModelError> {

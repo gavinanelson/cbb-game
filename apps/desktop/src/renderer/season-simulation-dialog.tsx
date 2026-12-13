@@ -59,7 +59,8 @@ export function SeasonSimulationDialog({
         <p>
           Use Instant for every remaining game, including tournaments. Each
           result saves as you go. You can pause between games and review the
-          season before starting {run.year + 1}.
+          season before starting {run.year + 1}. Recruiting weeks pass without
+          reminders, and unused points expire.
         </p>
       ) : (
         <>

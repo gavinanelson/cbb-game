@@ -14,10 +14,11 @@ use sim_careers::project_player_careers_onto_basketball;
 use sim_core::{LiveGameError, LiveGameSession, build_postgame_analytics};
 use sim_development::project_development_program_onto_basketball;
 use sim_models::{
-    DefensiveSystem, DetailedGameInput, GameCheckpoint, GameCommand, GameCommandKind, GameEvent,
-    GameEventKind, GameExperienceMode, GamePlayerInput, GameStrategy, GameTeamInput,
-    LiveGameSessionSnapshot, LiveGameSessionStatus, OffensiveSystem, PacePreference, Player,
-    PlayerId, ProgramId, ProgramIdentity, Scale100, ScheduledGame, SeasonSnapshot, ShotZone,
+    Coach, CoachId, DefensiveSystem, DetailedGameInput, GameCheckpoint, GameCommand,
+    GameCommandKind, GameEvent, GameEventKind, GameExperienceMode, GamePlayerInput, GameStrategy,
+    GameTeamInput, LiveGameSessionSnapshot, LiveGameSessionStatus, OffensiveSystem, PacePreference,
+    Player, PlayerId, ProgramId, ProgramIdentity, ProgramRoster, RotationPlan, Scale100,
+    ScheduledGame, SeasonSnapshot, ShotZone,
 };
 use sim_orchestrator::{
     PersistedSeasonBoundary, advance_persisted_season_boundary_preserving_supplemental,
@@ -1913,6 +1914,97 @@ fn build_game_context(
     })
 }
 
+pub(crate) struct AuthoritativeTeamIndex<'a> {
+    rosters: HashMap<&'a ProgramId, &'a ProgramRoster>,
+    rotations: HashMap<&'a ProgramId, &'a RotationPlan>,
+    coaches: HashMap<&'a CoachId, &'a Coach>,
+    players: HashMap<&'a PlayerId, &'a Player>,
+}
+
+impl<'a> AuthoritativeTeamIndex<'a> {
+    pub(crate) fn new(save: &'a AuthoritativeSaveSnapshot) -> Self {
+        let mut rosters = HashMap::with_capacity(save.basketball.rosters.len());
+        for roster in &save.basketball.rosters {
+            rosters.insert(&roster.program_id, roster);
+        }
+        let mut rotations = HashMap::with_capacity(save.basketball.rotations.len());
+        for rotation in &save.basketball.rotations {
+            rotations.insert(&rotation.program_id, rotation);
+        }
+        let mut coaches = HashMap::with_capacity(save.basketball.coaches.len());
+        for coach in &save.basketball.coaches {
+            coaches.insert(&coach.id, coach);
+        }
+        let mut players = HashMap::with_capacity(save.basketball.players.len());
+        for player in &save.basketball.players {
+            players.insert(&player.id, player);
+        }
+        Self {
+            rosters,
+            rotations,
+            coaches,
+            players,
+        }
+    }
+
+    fn build_team_input(&self, program_id: &ProgramId) -> Result<GameTeamInput, BoundaryError> {
+        let roster = *self
+            .rosters
+            .get(program_id)
+            .ok_or(BoundaryError::NotFound)?;
+        let rotation = *self
+            .rotations
+            .get(program_id)
+            .ok_or(BoundaryError::NotFound)?;
+        let coach = *self
+            .coaches
+            .get(&roster.head_coach_id)
+            .ok_or(BoundaryError::NotFound)?;
+        let players = roster
+            .player_ids
+            .iter()
+            .filter_map(|player_id| {
+                let player = *self.players.get(player_id)?;
+                (player.eligibility.can_compete() && player.health.can_compete())
+                    .then(|| game_player(player))
+            })
+            .collect::<Vec<_>>();
+        if !(7..=25).contains(&players.len()) {
+            return Err(BoundaryError::Validation);
+        }
+        let starters = rotation.opening_five().ok_or(BoundaryError::Validation)?;
+        let neutral = Scale100::new(50).map_err(|_| BoundaryError::Native)?;
+        Ok(GameTeamInput {
+            rotation: Some(rotation.clone()),
+            program_id: program_id.clone(),
+            players,
+            starters,
+            strategy: GameStrategy {
+                pace: coach.pace_preference,
+                offense: coach.preferred_offense,
+                defense: coach.preferred_defense,
+                three_point_emphasis: neutral,
+                rim_pressure: neutral,
+                defensive_pressure: neutral,
+            },
+        })
+    }
+}
+
+pub(crate) fn build_authoritative_game_input_indexed(
+    save: &AuthoritativeSaveSnapshot,
+    index: &AuthoritativeTeamIndex<'_>,
+    scheduled: &ScheduledGame,
+) -> Result<DetailedGameInput, ()> {
+    let home = index
+        .build_team_input(&scheduled.home_program_id)
+        .map_err(|_| ())?;
+    let away = index
+        .build_team_input(&scheduled.away_program_id)
+        .map_err(|_| ())?;
+    Ok(detailed_game_input(save, scheduled, home, away))
+}
+
 pub(crate) fn build_authoritative_game_input(
     save: &AuthoritativeSaveSnapshot,
     scheduled: &ScheduledGame,
@@ -1968,12 +2060,10 @@ fn build_team(
         .iter()
         .find(|coach| coach.id == roster.head_coach_id)
         .ok_or(BoundaryError::NotFound)?;
-    let players_by_id = save
-        .basketball
-        .players
-        .iter()
-        .map(|player| (&player.id, player))
-        .collect::<BTreeMap<_, _>>();
+    let mut players_by_id = HashMap::with_capacity(save.basketball.players.len());
+    for player in &save.basketball.players {
+        players_by_id.insert(&player.id, player);
+    }
     let mut metadata = BTreeMap::new();
     let players = roster
         .player_ids

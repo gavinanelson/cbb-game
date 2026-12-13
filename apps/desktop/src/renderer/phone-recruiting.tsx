@@ -1,4 +1,10 @@
 import {
+  boardReminder,
+  signed,
+  targetReminder,
+  visitStatus
+} from "./recruiting-week.js";
+import {
   PhoneDecisions,
   PhoneEditor,
   type Editor
@@ -14,7 +20,6 @@ import {
   MarketValue,
   recap,
   leadText,
-  signed,
   owner,
   RecruitingReport,
   type RecruitAction,
@@ -275,13 +280,18 @@ export function PhoneRecruiting(props: Props) {
               <small>{props.openSpots ?? "—"} openings</small>
             </div>
             <div>
-              <strong>{b.attentionRemaining}</strong>
+              <strong>
+                {b.attentionRemaining}/{b.weeklyAttentionBudget}
+              </strong>
               <small>Points left</small>
             </div>
             <div>
               <strong>{b.visitsRemaining}</strong>
               <small>Visits left</small>
             </div>
+          </div>
+          <div role="status" className="rc-reminder">
+            {boardReminder(b)}
           </div>
           {needs.length > 0 && <small>Needs · {needs.join("  ·  ")}</small>}
           {budgetReady ? (
@@ -414,9 +424,7 @@ export function PhoneRecruiting(props: Props) {
                     {tab === "Review"
                       ? recap(r, b)
                       : tab === "Visits"
-                        ? r.scheduledVisits.length
-                          ? "Week " + r.scheduledVisits[0]?.week
-                          : "Visited"
+                        ? visitStatus(r, b)
                         : tab === "Offers" && r.offer
                           ? money(r.offer.annualCents) +
                             (r.offer.guaranteedSeason
@@ -425,10 +433,11 @@ export function PhoneRecruiting(props: Props) {
                           : tab === "Commits" || tab === "Offers"
                             ? r.commitmentStatus
                             : tab === "Targets"
-                              ? priorities[r.priority] +
-                                " · " +
-                                (r.committedTo?.shortName ??
-                                  "W" + r.signingWeek)
+                              ? (targetReminder(r, b, props.openSpots) ??
+                                priorities[r.priority] +
+                                  " · " +
+                                  (r.committedTo?.shortName ??
+                                    "W" + r.signingWeek))
                               : money(r.marketCents) +
                                 " · " +
                                 pools[r.pool] +

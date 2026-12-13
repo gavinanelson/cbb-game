@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { memo, useEffect, useState } from "react";
 
 import {
   DIVISION_ONE,
@@ -93,7 +93,7 @@ export function divisionOneSchool(
   return { abbreviation, backgroundColor, color, coach };
 }
 
-export function ProgramMark({
+export const ProgramMark = memo(function ProgramMark({
   className,
   decorative = false,
   displayName,
@@ -123,6 +123,7 @@ export function ProgramMark({
           aria-hidden={decorative || undefined}
           decoding="async"
           draggable={false}
+          loading="lazy"
           onError={() => setFailed(true)}
           src={source}
         />
@@ -149,7 +150,7 @@ export function ProgramMark({
       )}
     </span>
   );
-}
+});
 
 // Ordered by the stable conference IDs in the Division I roster snapshot.
 const leagueNames = [
@@ -187,7 +188,7 @@ const leagueNames = [
   "WCC"
 ] as const;
 
-export function ConferenceMark({
+export const ConferenceMark = memo(function ConferenceMark({
   conferenceId,
   name
 }: {
@@ -203,10 +204,11 @@ export function ConferenceMark({
       aria-hidden="true"
       decoding="async"
       draggable={false}
+      loading="lazy"
       src={src}
     />
   );
-}
+});
 
 export function conferenceMarkAssetUrl(conferenceId: string, name: string) {
   const league = leagueNames[Number(conferenceId.slice(-4)) - 1];

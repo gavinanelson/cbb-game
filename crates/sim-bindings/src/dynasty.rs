@@ -49,7 +49,9 @@ use sim_world::{
     rollover_world_to_next_season,
 };
 
+#[cfg(test)]
 use crate::live_game::build_authoritative_game_input;
+use crate::live_game::{AuthoritativeTeamIndex, build_authoritative_game_input_indexed};
 use crate::postseason_progress::{
     PendingPostseasonGame, PendingTournamentKind, PostseasonAdvance, PostseasonProgressError,
     advance_postseason_progress, initialize_postseason_progress, progress_from_record,
@@ -750,8 +752,8 @@ fn execute(
                 &request.request_id,
             )?;
             let store = SaveStore::open(database_path)?;
-            let (save, _) = load_save(&store)?;
-            let presentation = store.load_editor_pack_presentation()?;
+            let save = store.load_authoritative_save_snapshot()?;
+            let presentation = store.load_editor_pack_presentation_for_world(&save.world)?;
             encode(&ListProgramsResult {
                 contract_version: CONTRACT_VERSION,
                 request_id: request.request_id,
@@ -770,7 +772,7 @@ fn execute(
             let store = SaveStore::open(database_path)?;
             let (save, season) = load_save(&store)?;
             let control = load_dynasty_control(&store)?;
-            let presentation = store.load_editor_pack_presentation()?;
+            let presentation = store.load_editor_pack_presentation_for_world(&save.world)?;
             let mut roster = build_roster(
                 &save,
                 &season,
@@ -850,7 +852,7 @@ fn execute(
                 .load_season_snapshot()?
                 .ok_or(DynastyError::NotFound)?;
             let control = load_dynasty_control(&store)?;
-            let presentation = store.load_editor_pack_presentation()?;
+            let presentation = store.load_editor_pack_presentation_for_world(&save.world)?;
             encode(&UpdateProgramRotationResult {
                 contract_version: CONTRACT_VERSION,
                 request_id: request.request_id,
@@ -925,48 +927,9 @@ fn execute(
                 });
             }
 
-            let next_game = season
-                .schedule
-                .games
-                .iter()
-                .filter(|game| {
-                    game.status == GameStatus::Scheduled
-                        && game.day > from_day
-                        && (game.home_program_id == program_id
-                            || game.away_program_id == program_id)
-                })
-                .min_by_key(|game| (game.day, game.id.clone()));
-            let next_phase = save
-                .world
-                .ruleset
-                .scheduling
-                .phase_starts
-                .iter()
-                .find(|phase| phase.start_day > from_day);
             let season_end = sim_world::postseason_checkpoint(&save.world);
-            let mut target_day = season_end;
-            let mut stopped_for = AdvanceStop::SeasonEnd;
-            let mut blocked_by_game_id = None;
-            if let Some(phase) = next_phase
-                && phase.start_day < target_day
-            {
-                target_day = phase.start_day;
-                stopped_for = AdvanceStop::PhaseBoundary;
-            }
-            if let Some(game) = next_game
-                && game.day <= target_day
-            {
-                target_day = game.day;
-                stopped_for = AdvanceStop::ScheduledGame;
-                blocked_by_game_id = Some(game.id.to_string());
-            }
-            if let Some(day) = sim_world::next_invitational_checkpoint(&season, &program_id)
-                && day < target_day
-            {
-                target_day = day;
-                stopped_for = AdvanceStop::PhaseBoundary;
-                blocked_by_game_id = None;
-            }
+            let (target_day, mut stopped_for, mut blocked_by_game_id) =
+                next_calendar_stop(&save, &season, &program_id);
             if target_day <= from_day {
                 if from_day == season_end {
                     let results = simulate_national_slate(&save, &season, &program_id, from_day)?;
@@ -2036,11 +1999,14 @@ fn simulate_national_slate(
                 &right.away_program_id,
             ))
     });
-    games
-        .into_iter()
-        .map(|game| {
-            let input =
-                build_authoritative_game_input(save, game).map_err(|_| DynastyError::Validation)?;
+    if games.is_empty() {
+        return Ok(Vec::new());
+    }
+    let index = AuthoritativeTeamIndex::new(save);
+    let simulate_one =
+        |game: &sim_models::ScheduledGame| -> Result<ScheduledGameResult, DynastyError> {
+            let input = build_authoritative_game_input_indexed(save, &index, game)
+                .map_err(|_| DynastyError::Validation)?;
             let result =
                 sim_core::simulate_detailed_game(&input).map_err(|_| DynastyError::Native)?;
             Ok(ScheduledGameResult {
@@ -2048,8 +2014,47 @@ fn simulate_national_slate(
                 home_score: result.home.points,
                 away_score: result.away.points,
             })
-        })
-        .collect()
+        };
+    let workers = std::thread::available_parallelism()
+        .map(std::num::NonZeroUsize::get)
+        .unwrap_or(1)
+        .clamp(1, 8)
+        .min(games.len());
+    if workers <= 1 || games.len() < 4 {
+        return games.into_iter().map(simulate_one).collect();
+    }
+    let chunk_size = games.len().div_ceil(workers);
+    let mut results = Vec::with_capacity(games.len());
+    std::thread::scope(|scope| {
+        let handles = games
+            .chunks(chunk_size)
+            .map(|chunk| {
+                let index_ref = &index;
+                scope.spawn(move || {
+                    chunk
+                        .iter()
+                        .map(|game| {
+                            let input =
+                                build_authoritative_game_input_indexed(save, index_ref, game)
+                                    .map_err(|_| DynastyError::Validation)?;
+                            let result = sim_core::simulate_detailed_game(&input)
+                                .map_err(|_| DynastyError::Native)?;
+                            Ok(ScheduledGameResult {
+                                game_id: game.id.clone(),
+                                home_score: result.home.points,
+                                away_score: result.away.points,
+                            })
+                        })
+                        .collect::<Result<Vec<_>, DynastyError>>()
+                })
+            })
+            .collect::<Vec<_>>();
+        for handle in handles {
+            let chunk_results = handle.join().map_err(|_| DynastyError::Native)??;
+            results.extend(chunk_results);
+        }
+        Ok(results)
+    })
 }
 
 fn persist_calendar_and_slate(
@@ -2314,11 +2319,8 @@ fn league_memory_request_hash(value: &impl Serialize) -> Result<String, DynastyE
 pub(crate) fn load_save(
     store: &SaveStore,
 ) -> Result<(AuthoritativeSaveSnapshot, SeasonSnapshot), DynastyError> {
-    let mut save = store.load_authoritative_save_snapshot()?;
+    let (mut save, season) = store.load_authoritative_save_and_season()?;
     project_development_onto_save(store, &mut save)?;
-    let season = store
-        .load_season_snapshot()?
-        .ok_or(DynastyError::NotFound)?;
     Ok((save, season))
 }
 
@@ -2698,6 +2700,7 @@ struct ResumableGame {
 struct WeekDashboard {
     // The bracket can display a later game date without advancing the save.
     calendar_day: u16,
+    next_advance_day: u16,
     #[serde(skip_serializing_if = "Option::is_none")]
     resumable_game: Option<ResumableGame>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -3499,6 +3502,57 @@ fn project_tournament_game(
     Ok(())
 }
 
+// Use the same stop for the recruiting reminder and the advance itself.
+fn next_calendar_stop(
+    save: &AuthoritativeSaveSnapshot,
+    season: &SeasonSnapshot,
+    program_id: &ProgramId,
+) -> (u16, AdvanceStop, Option<String>) {
+    let from_day = save.world.calendar.day_of_season;
+    let next_game = season
+        .schedule
+        .games
+        .iter()
+        .filter(|game| {
+            game.status == GameStatus::Scheduled
+                && game.day > from_day
+                && (game.home_program_id == *program_id || game.away_program_id == *program_id)
+        })
+        .min_by_key(|game| (game.day, game.id.clone()));
+    let next_phase = save
+        .world
+        .ruleset
+        .scheduling
+        .phase_starts
+        .iter()
+        .find(|phase| phase.start_day > from_day);
+    let season_end = sim_world::postseason_checkpoint(&save.world);
+    let mut target_day = season_end;
+    let mut stopped_for = AdvanceStop::SeasonEnd;
+    let mut blocked_by_game_id = None;
+    if let Some(phase) = next_phase
+        && phase.start_day < target_day
+    {
+        target_day = phase.start_day;
+        stopped_for = AdvanceStop::PhaseBoundary;
+    }
+    if let Some(game) = next_game
+        && game.day <= target_day
+    {
+        target_day = game.day;
+        stopped_for = AdvanceStop::ScheduledGame;
+        blocked_by_game_id = Some(game.id.to_string());
+    }
+    if let Some(day) = sim_world::next_invitational_checkpoint(season, program_id)
+        && day < target_day
+    {
+        target_day = day;
+        stopped_for = AdvanceStop::PhaseBoundary;
+        blocked_by_game_id = None;
+    }
+    (target_day, stopped_for, blocked_by_game_id)
+}
+
 fn build_dashboard(
     save: &AuthoritativeSaveSnapshot,
     season: &SeasonSnapshot,
@@ -3554,6 +3608,13 @@ fn build_dashboard(
         .map(|game| game.id.to_string());
     Ok(WeekDashboard {
         calendar_day: season.current_day,
+        next_advance_day: if advance_blocked_by_game_id.is_some() {
+            season.current_day
+        } else {
+            next_calendar_stop(save, season, program_id)
+                .0
+                .max(season.current_day)
+        },
         summary: build_summary(save, season, program_id, control),
         program,
         offseason_review: None,
@@ -3572,7 +3633,7 @@ fn build_dashboard(
 
 // Day 160 is November 1 in the Division I calendar. The imported
 // schedule contains local basketball dates, independent of the host timezone.
-fn regular_date_label(day: u16, year: u16) -> Option<String> {
+pub(crate) fn regular_date_label(day: u16, year: u16) -> Option<String> {
     let mut offset = day.checked_sub(160)?;
     let leap = (year + 1).is_multiple_of(4)
         && (!(year + 1).is_multiple_of(100) || (year + 1).is_multiple_of(400));
@@ -5828,6 +5889,7 @@ mod tests {
         drop(reopened);
 
         let game = advance("calendar-composite-day-160");
+        assert_eq!(phase["dashboard"]["nextAdvanceDay"], game["toDay"]);
         assert_eq!(game["fromDay"], 120);
         assert_eq!(game["toDay"], 160);
         let reopened = SaveStore::open(&database_path).expect("reopen at game");
@@ -5855,6 +5917,7 @@ mod tests {
         let replay = advance("calendar-composite-day-160");
         assert_eq!(replay["advanced"], false);
         assert_eq!(replay["toDay"], 160);
+        assert_eq!(game["dashboard"]["nextAdvanceDay"], replay["toDay"]);
         let reopened = SaveStore::open(&database_path).expect("reopen after replay");
         assert_eq!(
             reopened
