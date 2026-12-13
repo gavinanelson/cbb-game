@@ -5998,3 +5998,51 @@ Separate work is bounded to the simulator and Rotation editor.
   `output/rotation-review/flow-QOrhK8` reran the saved-draft flow after
   scoping a duplicate Home/menu label to the dialog. Both one-minute
   messages are correct. The control inventory is in docs/page-purpose-ia.md.
+- Root final phone preflight, SYS-ROT and PAGE-003A remain IN_REVIEW.
+  Product 19e2b4151786 and merge dbf5763 share tree
+  `6231160e0bb13d8b14eb8ceae7aa559bfd11f0b0`. Android could mark an
+  unchanged plan dirty after JSON keys were reordered. Comparing values
+  fixed that on a repeated Auto-set. Signed 0.10.0 (11) at
+  `output/mobile/CBB-Dynasty.apk`, SHA-256
+  `656113445d777df0a9932ca8c15aa10420bed5c5fe66999b0a159bf5d714a92d`.
+  Updated the isolated Android 15 emulator in place. The 61–62 result
+  and all three groups survived. Transferred one minute from Ari to Caleb,
+  committed and reopened at 34/26. Auto-set drafted 35/25 with the groups
+  preserved. See `output/rotation/apk-{recommend,edit,top,results,reopen,auto,narrow}.png`.
+  Focused tests (44) and all 558 Vitest cases passed.
+- Mac preflight on dbf5763. Queued `npm run package:dir` produced
+  `apps/desktop/release/mac-arm64/cbb-dynasty.app`. SHA-256 of executable
+  `837b8fb2f60394477fe7d502d7c3176cbaea359e64a36836f17ba9ac677aa628`
+  and app.asar `2022bb904859be5221837fafca62cf453461fe1dde6d60b806f493f4bae13f77`.
+  Corrected the scratch launcher's bundle name, then ran
+  `mac-queue game -- mise exec node@24.18.0 -- node output/rotation/full.cjs <mode>`.
+  Under `output/rotation/`, see `run-instant-RdFVzW`, `run-watch-dlkYpY`
+  and `run-live-coach-aKtVS3` for report.json, plan.json, verified.json
+  and captures. On separate canonical Day 160 saves, edited and committed
+  Auto-set, quit and reopened, played gam_00000001 and relaunched to
+  compare results. Exactly one final per save, 60–54, 60–54 and 58–55
+  respectively. Verified the manual change on the next possession in
+  Live Coach, exact saved input and starters, 200 player-minutes, 40:00
+  of lineup data, standings and team totals. No page, console or network
+  errors. Reviewed the five desktop sizes at four CSS zoom settings in
+  run-instant-RdFVzW/matrix.png. The global header clips at high zoom.
+  PR #12 CI flagged a line wrap in App.tsx. Prettier changed only whitespace.
+  Formatting, lint (warnings) and workspace typechecks then passed locally.
+- Dec 13, same signed APK and offline emulator at 390×812. Started with
+  `mac-queue game -- bash output/rotation/update.sh`. Imported fresh Day 160
+  mode saves with the Android picker. Committed Auto-set from Home → Rotation
+  in each. Instant and Watch ended 51–60 after advancing Watch a segment.
+  Live Coach ended 57–50 after subbing Bennett for Ari between checkpoints.
+  Each cold start showed the same final and record on Home and a saved
+  200-minute plan in Rotation. Results showed 18:52 together for the ball
+  handlers in Instant and Watch, 19:24 in Live Coach and 0:00 with neither
+  in all three. Captures in `output/rotation/{i,w,l}-{draft,saved,mode,final,restored,results}.png`,
+  plus w-step, l-step, l-sub and l-next. Empty modes-crash.log. On cold
+  launch instant-logcat.log records debugger, WebView variations seed
+  and emulator EGL startup errors. No physical-device evidence.
+  No test processes or ports remain. These are development checks only,
+  before integrating f36da8d (CI and backup flush, same Careers fixture
+  and digest mutation). No immutable acceptance run. Next verify the merged
+  source independently on a frozen package, including the high-zoom header,
+  stress states, shared preview and outstanding full game-loop evidence.
+  SYS-ROT and PAGE-003A stay IN_REVIEW. The release P0 remains open.
