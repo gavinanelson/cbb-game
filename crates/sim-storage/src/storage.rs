@@ -1261,7 +1261,11 @@ fn copy_new(source: &Path, destination: &Path) -> Result<()> {
 }
 
 fn sync_file(path: &Path) -> Result<()> {
-    let file = File::open(path).map_err(|error| StorageError::io(path, error))?;
+    // Windows requires write access to flush the existing staging file.
+    let file = OpenOptions::new()
+        .write(true)
+        .open(path)
+        .map_err(|error| StorageError::io(path, error))?;
     file.sync_all()
         .map_err(|error| StorageError::io(path, error))
 }
