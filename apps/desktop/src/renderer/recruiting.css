@@ -84,6 +84,12 @@
   gap: 14px 20px;
   padding-bottom: 14px;
 }
+.rc-week-summary {
+  flex: 1 1 150px;
+  max-width: 240px;
+  font-size: 13px;
+  text-wrap: balance;
+}
 .rc-reminder {
   font-size: 14px;
   line-height: 1.4;

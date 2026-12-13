@@ -4908,7 +4908,8 @@ async function verifyRecruitingDecisionFlow(
     confirmation.title !== "Advance the recruiting week?" ||
     !confirmation.description.includes("week 3 to week 4") ||
     !confirmation.description.includes("visits, commitments") ||
-    !confirmation.description.includes("every other program")
+    !confirmation.description.includes("every other program") ||
+    !confirmation.description.includes("50 unused points expire on day 52")
   ) {
     throw new Error(
       `Recruiting week confirmation contract failed: ${JSON.stringify(confirmation)}`
@@ -6182,6 +6183,8 @@ function createInitialFixturePreload(
             ? { economyRevision: 14, economyDigest: digestA }
             : {}),
           week: 3,
+          day: 48,
+          weekPlan: { resetDay: 52, open: true, visitsDue: 0, finalOffers: 0 },
           seasonYear: 2026,
           phase: "offseason",
           program: {
@@ -8923,6 +8926,8 @@ async function installRecruitingFixture(window: BrowserWindow): Promise<void> {
                 }
               : {}),
             week: 3,
+            day: 48,
+            weekPlan: { resetDay: 52, open: true, visitsDue: 0, finalOffers: 0 },
             seasonYear: 2026,
             phase: "offseason",
             program: {

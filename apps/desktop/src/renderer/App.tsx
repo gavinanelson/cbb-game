@@ -1398,6 +1398,11 @@ export function WeekDashboardView({
     `Open ${formatDashboardResult(game)} ${game.venue === "away" ? "at" : "versus"} ${game.opponentName} box score`;
   const preparation = [
     [
+      "recruiting",
+      "Recruiting board",
+      recruitingStatus ?? "Review prospects, attention and visits"
+    ],
+    [
       "my-team",
       "Roster",
       `${program.rosterCount} players · Check availability and roles`
@@ -1412,11 +1417,6 @@ export function WeekDashboardView({
       "practice-development",
       "Practice & development",
       "Review training and recovery"
-    ],
-    [
-      "recruiting",
-      "Recruiting board",
-      recruitingStatus ?? "Review prospects, attention and visits"
     ]
   ] as const;
   return (

@@ -1019,6 +1019,7 @@ export function RecruitingView({
       !canAdvance
     )
       return;
+    const warning = weekWarning(board, (board.day ?? 0) + 7, board.day ?? 0);
     setConfirmation({
       subject: board.seasonYear + " recruiting cycle",
       title: "Advance the recruiting week?",
@@ -1027,9 +1028,8 @@ export function RecruitingView({
         board.week +
         " to week " +
         (board.week + 1) +
-        ". Seven days will pass. " +
-        (weekWarning(board, (board.day ?? 0) + 7, board.day ?? 0) ??
-          "Recruiting decisions will resolve for all programs."),
+        ". Seven days will pass. This resolves visits, commitments and recruiting for every other program." +
+        (warning ? " " + warning : ""),
       confirmLabel: "Advance to week " + (board.week + 1),
       run: () =>
         runMutation(
@@ -1162,6 +1162,9 @@ export function RecruitingView({
                 : "—"}
             </strong>
           </div>
+          <div role="status" className="rc-week-summary">
+            {boardReminder(board)}
+          </div>
           {canAdvance ? (
             <div className="recruiting-scorebar__action">
               <button
@@ -1180,9 +1183,6 @@ export function RecruitingView({
                 : "Recruiting advances with the calendar."}
             </span>
           )}
-        </div>
-        <div role="status" className="rc-reminder">
-          {boardReminder(board)}
         </div>
         {!ready && (
           <div className="rc-gate" data-recruiting-onboarding="">
