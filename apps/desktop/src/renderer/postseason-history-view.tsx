@@ -2215,8 +2215,13 @@ export function HistoryView({
           Day {dashboard.summary.day} ·{" "}
           {connectedSeasonPhaseLabel(dashboard.summary.phase)}
         </span>
-        <span>
+        <span role="status" data-command-state="neutral" aria-atomic="true">
           {archives.length + 1} {archives.length === 0 ? "season" : "seasons"}
+          <span className="sr-only">
+            {". "}
+            {perspective === "program" ? "My Program" : "National"} · {page} ·{" "}
+            {activeSelection.year} {activeSelection.label}
+          </span>
         </span>
       </SeasonContext>
 
