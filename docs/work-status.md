@@ -6197,3 +6197,27 @@ Separate work is bounded to the simulator and Rotation editor.
   PAGE-003A remain IN_REVIEW. Next run the independent packaged acceptance
   matrix, physical phone review and high-zoom check. These preflight runs
   do not certify the game-loop P0 or replace immutable acceptance evidence.
+
+### 2026-12-13 · Rotation base refresh (SYS-ROT, PAGE-003A)
+
+- IN_REVIEW. Integrated main 46c9d9b (#8) at 442ca16. Retained the editable
+  Auto-set sheet, slider, menu and group controls. Reused main's starter
+  labels, immutable role exchange and phone Results layout. Kept swap
+  validation for availability, limits, groups and position coverage.
+- Signed Android 0.10.1 (12), SHA-256
+  `ee7dfad15ebcd3d37bf8ce17117fa52396ce8483f1c914a13df543074d894dbd`.
+  Updated the isolated Android 15 ARM64 emulator offline. At 390×812 and
+  340×740, Both, One, Neither and Team stayed readable while swiping
+  Results between possessions and efficiency. Auto-set retained all three
+  groups. Swapped Caleb and Ari, used Undo, committed and cold-started
+  back to 25/35 minutes and the same three groups. Empty crash log.
+  See `output/rotation/merge-{results,efficiency,340,340-start,swap,reopen,groups}-small.png`.
+- Queued Android build, 561 Vitest and 132 Node checks, formatting, lint
+  (warnings) and typechecks passed. See `output/rotation/merge-build.log`.
+  Desktop Instant on the Day 160 fixture ended 60–54 with the exact plan
+  and 200 player-minutes on reload. See `output/rotation/run-instant-Pv3pr0`
+  for verified.json, report.json and matrix.png. No console, page or network
+  failures. Rotation fixture capture passed at 1680. Processes and ports
+  closed. Development preflight only. Next verify the integrated package
+  independently, including physical touch, high zoom and all game modes.
+  No new acceptance manifest or change to the open game-loop P0.
