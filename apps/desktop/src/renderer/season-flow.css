@@ -74,15 +74,6 @@
   grid-row: 5;
 }
 
-.season-flow-panel::after {
-  position: absolute;
-  inset: 0;
-  border-top: 2px solid
-    color-mix(in srgb, var(--program-accent) 72%, transparent);
-  content: "";
-  pointer-events: none;
-}
-
 .season-flow-panel__copy {
   position: relative;
   z-index: 1;

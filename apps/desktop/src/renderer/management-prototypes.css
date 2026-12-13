@@ -652,7 +652,6 @@
 .mgmt-player-ref .character-avatar {
   width: 34px;
   height: 34px;
-  border-bottom: 2px solid var(--whistle-orange);
 }
 
 .mgmt-player-ref__copy {
@@ -676,10 +675,6 @@
 .mgmt-player-ref__copy small,
 .mgmt-player-ref__status {
   font-size: 10px;
-}
-
-.mgmt-player-ref--recruit .character-avatar {
-  border-bottom-color: var(--caution-gold);
 }
 
 .mgmt-player-ref--compact {
@@ -718,7 +713,6 @@
 .mgmt-inspector__identity .character-avatar {
   width: 62px;
   height: 62px;
-  border-bottom: 3px solid var(--whistle-orange);
 }
 
 .mgmt-inspector__identity > div:nth-child(2),
@@ -2085,7 +2079,6 @@
 .mgmt-player-hero .character-avatar {
   width: 72px;
   height: 72px;
-  border-bottom: 3px solid var(--whistle-orange);
 }
 
 .mgmt-player-hero p,
@@ -2727,7 +2720,6 @@
 .mgmt-recruit-hero .character-avatar {
   width: 63px;
   height: 63px;
-  border-bottom: 3px solid var(--caution-gold);
 }
 
 .mgmt-recruit-hero p,
@@ -3187,7 +3179,6 @@
 .mgmt-profile-identity > .character-avatar {
   width: 88px;
   height: 88px;
-  border-bottom: 3px solid var(--whistle-orange);
 }
 
 .mgmt-profile-name {
@@ -3771,7 +3762,6 @@
 .mgmt-relationship-focus .character-avatar {
   width: 42px;
   height: 42px;
-  border-bottom: 2px solid var(--whistle-orange);
 }
 
 .mgmt-relationship-focus > div > span strong {
@@ -4255,7 +4245,6 @@
   color: var(--chalk-muted);
   background: transparent;
   border: 0;
-  border-bottom: 2px solid transparent;
   font-size: 12px;
 }
 
@@ -4265,7 +4254,6 @@
 
 .fcd-rotation__controlbar nav button[aria-current="page"] {
   color: var(--chalk-primary);
-  border-bottom-color: var(--program-gold);
 }
 
 .fcd-timeline {
@@ -4389,7 +4377,6 @@
 .fcd-timeline__lineups span.is-closing {
   color: var(--chalk-primary);
   background: var(--program-gold-wash);
-  border-bottom: 2px solid var(--program-gold);
 }
 
 .fcd-minute-ledger {
@@ -4533,7 +4520,6 @@
 .fcd-rotation__trace > header .character-avatar {
   width: 52px;
   height: 52px;
-  border-bottom: 2px solid var(--program-gold);
 }
 
 .fcd-rotation__trace > header > div {

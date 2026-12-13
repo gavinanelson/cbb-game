@@ -131,14 +131,6 @@
   cursor: pointer;
 }
 
-.ia-shell .league-score-weekrail > button:first-child {
-  border-right: 1px solid var(--border-subtle);
-}
-
-.ia-shell .league-score-weekrail > button:last-child {
-  border-left: 1px solid var(--border-subtle);
-}
-
 .ia-shell .league-score-weekrail > button:hover:not(:disabled),
 .ia-shell .league-score-weekrail > button:focus-visible {
   color: var(--text-primary);

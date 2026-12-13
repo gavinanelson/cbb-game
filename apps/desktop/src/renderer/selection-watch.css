@@ -17,7 +17,6 @@
 }
 .selection-watch li.is-user-affiliated {
   background: color-mix(in srgb, var(--interactive) 10%, var(--surface-main));
-  border-radius: var(--radius-md, 10px);
 }
 .selection-watch h3 {
   margin: 0;

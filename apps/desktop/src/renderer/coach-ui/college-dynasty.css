@@ -342,7 +342,6 @@ body,
     .game-controls-preview,
     .league-feature-card,
     .connected-feed,
-    .program-directory-card,
     .recovery-command-grid,
     .editor-pack-authority,
     .programs-decision-strip,
@@ -1183,7 +1182,7 @@ body,
   background: transparent !important;
   background-image: none !important;
   border: 0;
-  border-radius: var(--dynasty-radius-control);
+  border-radius: 0;
   box-shadow: none !important;
   border-bottom: 1px solid var(--dynasty-rule-soft);
 }
@@ -1195,7 +1194,6 @@ body,
   gap: 12px;
 }
 
-.ia-shell .program-directory-card,
 .ia-shell .programs-coach-card,
 .ia-shell .programs-facility-grid > *,
 .ia-shell .programs-project-grid > *,
@@ -1208,7 +1206,7 @@ body,
   background: transparent !important;
   background-image: none !important;
   border: 0;
-  border-radius: var(--dynasty-radius-panel);
+  border-radius: 0;
   box-shadow: none !important;
   border-bottom: 1px solid var(--dynasty-rule-soft);
 }
@@ -1217,11 +1215,6 @@ body,
 .ia-shell .programs-coach-card:hover {
   background: var(--dynasty-clipboard) !important;
   border-color: var(--dynasty-rule);
-}
-
-.ia-shell .program-directory-card__controlled,
-.ia-shell .program-directory-card[aria-current="true"] {
-  border-color: var(--dynasty-current-week);
 }
 
 .ia-shell .program-directory-card__mark,

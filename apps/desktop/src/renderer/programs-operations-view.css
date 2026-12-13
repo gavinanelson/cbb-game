@@ -668,7 +668,6 @@
 
 .programs-contract {
   padding-top: var(--space-2);
-  border-top: 2px solid var(--interactive);
 }
 
 .programs-security {
@@ -1277,7 +1276,6 @@
   gap: var(--space-3);
   min-width: 0;
   padding: var(--space-4);
-  border-top: 2px solid var(--interactive);
   border-bottom: 1px solid var(--arena-border);
   background: var(--surface-main);
 }

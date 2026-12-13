@@ -76,6 +76,8 @@
 }
 .program-directory-card > article {
   padding: 8px;
+}
+.program-directory-card + .program-directory-card {
   border-top: 1px solid var(--dynasty-rule-soft);
 }
 .program-directory-card__conference,

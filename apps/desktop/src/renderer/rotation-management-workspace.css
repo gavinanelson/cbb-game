@@ -838,7 +838,8 @@
     font-size: 20px;
     color: var(--rotation-ink);
     text-align: center;
-    border-bottom: 1px solid var(--rotation-bench-light) !important;
+    border: 1px solid var(--dynasty-field-edge) !important;
+    border-radius: var(--dynasty-radius-control) !important;
   }
   .ia-shell .rotation-workspace .rp-target input:is([type="range"], [type="number"]) {
     height: 48px;
@@ -1025,21 +1026,6 @@
   }
   .rp-group .rp-row > * {
     min-width: 0;
-  }
-}
-
-
-/* The shared phone focus treatment draws a rectangle, even for text entry.
-   Mark the baseline of a focused field and retain the ring for buttons. */
-@layer phone {
-  @media (max-width: 700px), (pointer: coarse) and (max-width: 1100px) {
-    .ia-shell .rotation-workspace .rp-target input[type="range"]:focus-visible {
-      outline: none !important;
-    }
-  }
-  .ia-shell .rotation-workspace :is(.rp-editor, .rp-inspector, .rp-group, .rp-starters, .rp-player-detail, .rotation-results__filters, .rp-target) :is(input:not([type="checkbox"]):not([type="range"]), select):focus-visible {
-    outline: none !important;
-    border-bottom: 2px solid var(--rotation-bench-light) !important;
   }
 }
 

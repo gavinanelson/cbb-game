@@ -137,7 +137,8 @@
     color: var(--phone-action) !important;
   }
   .ia-shell .phone-stats .recap-tabs button[aria-pressed="true"] {
-    border-bottom: 2px solid currentColor !important;
+    text-decoration: underline;
+    text-underline-offset: 5px;
   }
   .recap-overview {
     --away-ink: color-mix(in srgb, var(--away-color) 70%, #444a57);

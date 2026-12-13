@@ -386,10 +386,6 @@ body,
 
 /* Dashboard */
 
-.season-flow-panel {
-  border-top-color: rgba(240, 82, 18, 0.62);
-}
-
 .season-flow-step {
   color: var(--text-secondary);
   background: #06111a;
@@ -602,7 +598,6 @@ body,
   overflow: hidden;
   background: var(--surface-elevated);
   border: 1px solid var(--arena-border);
-  border-top-color: rgba(240, 82, 18, 0.55);
   border-radius: var(--radius-card);
 }
 
@@ -930,7 +925,6 @@ body,
   overflow: hidden;
   background: var(--surface-elevated);
   border: 1px solid var(--arena-border);
-  border-top: 2px solid var(--interactive);
   border-radius: var(--radius-card);
 }
 
@@ -1322,7 +1316,6 @@ body,
 
 .ia-shell .lineup-group--starters {
   grid-column: 1 / -1;
-  border-top-color: rgba(240, 82, 18, 0.58);
 }
 
 .ia-shell .lineup-group--bench {
@@ -1806,10 +1799,6 @@ body,
   border-radius: 3px;
 }
 
-.ia-shell .careers-player-button > span:first-child {
-  border-top: 2px solid var(--interactive);
-}
-
 .development-assignment,
 .economy-market-row,
 .careers-contributions li,
@@ -2133,7 +2122,6 @@ body,
   padding: 14px;
   background: #07131d;
   border: 1px solid var(--arena-border);
-  border-top-color: rgba(240, 82, 18, 0.55);
   border-radius: var(--radius-card);
 }
 
@@ -2953,19 +2941,10 @@ body,
   border-top-color: var(--arena-border);
 }
 
-.ia-shell .lineup-group--starters {
-  border-top-color: color-mix(
-    in srgb,
-    var(--interactive) 62%,
-    var(--arena-border)
-  );
-}
-
 .ia-shell .rotation-player-card {
   padding: 7px 4px 5px;
   background: transparent;
   border: 0;
-  border-bottom: 2px solid transparent;
   border-radius: 0;
 }
 
@@ -2985,12 +2964,10 @@ body,
 .ia-shell .rotation-player-card.is-selected,
 .ia-shell .rotation-player-card.is-minute-target {
   background: rgba(240, 82, 18, 0.07);
-  border-bottom-color: var(--interactive);
 }
 
 .ia-shell .rotation-player-card.is-minute-redistributed {
   background: rgba(255, 255, 255, 0.035);
-  border-bottom-color: var(--signal-info);
 }
 
 .ia-shell .rotation-minute-control {
@@ -3129,7 +3106,6 @@ body,
 .ia-shell .development-player-list li > button.is-selected {
   background: rgba(240, 82, 18, 0.07);
   border-left: 0;
-  border-bottom-color: var(--interactive);
 }
 
 .ia-shell .team-command-actions {

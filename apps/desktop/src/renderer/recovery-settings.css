@@ -54,11 +54,6 @@
     ),
     linear-gradient(105deg, var(--program-selection), transparent 45%),
     var(--arena-elevated);
-  border-top-color: color-mix(
-    in srgb,
-    var(--program-accent) 58%,
-    var(--arena-border-strong)
-  );
   border-radius: var(--radius-hero);
 }
 
@@ -1085,7 +1080,6 @@
   color: var(--dynasty-info);
   background: transparent;
   border: 0;
-  border-bottom: 2px solid var(--interactive);
   border-radius: 0;
   box-shadow: none;
 }

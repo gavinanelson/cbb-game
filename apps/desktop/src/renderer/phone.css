@@ -587,14 +587,13 @@
     min-height: 48px;
     text-align: left;
     border: 0;
-    border-block: 1px solid var(--dynasty-rule);
     border-radius: 0;
     background: transparent;
     color: var(--phone-action);
     font: 500 16px/1.4 system-ui, sans-serif;
   }
   .ia-shell .workboard .today .phone-reminders button + button {
-    border-top: 0;
+    border-top: 1px solid var(--dynasty-rule-soft);
   }
   .ia-shell .workboard .phone-reminders small {
     display: block;

@@ -956,11 +956,6 @@ body {
     ),
     linear-gradient(180deg, rgba(255, 255, 255, 0.035), transparent 160px),
     var(--arena-elevated);
-  border-top-color: color-mix(
-    in srgb,
-    var(--program-accent) 58%,
-    var(--arena-border-strong)
-  );
   box-shadow:
     inset 0 1px var(--arena-highlight),
     -12px 0 32px rgba(0, 0, 0, 0.18);
@@ -1179,7 +1174,6 @@ body {
     linear-gradient(135deg, rgba(47, 120, 157, 0.16), transparent 38%),
     var(--arena-elevated);
   border-color: var(--arena-border-strong);
-  border-top: 3px solid var(--program-accent);
   border-radius: var(--radius-hero);
   box-shadow:
     inset 0 1px var(--arena-highlight),
@@ -1742,7 +1736,6 @@ body {
   background:
     linear-gradient(135deg, var(--program-selection), transparent 52%),
     var(--arena-elevated);
-  border-top-color: var(--program-accent);
 }
 
 .placeholder-scoreboard > span {
@@ -2627,8 +2620,6 @@ body {
     ),
     linear-gradient(180deg, rgba(255, 255, 255, 0.05), transparent 170px),
     var(--surface-elevated);
-  border-top: 2px solid
-    color-mix(in srgb, var(--program-accent) 56%, var(--arena-border-strong));
   box-shadow:
     inset 0 1px rgba(255, 255, 255, 0.06),
     -16px 0 38px rgba(0, 0, 0, 0.2);
@@ -2785,7 +2776,6 @@ body {
     ),
     var(--surface-elevated);
   border: 1px solid rgba(170, 195, 214, 0.18);
-  border-top: 3px solid var(--program-accent);
   border-radius: 11px;
   box-shadow:
     inset 0 1px rgba(255, 255, 255, 0.07),

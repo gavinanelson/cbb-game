@@ -156,7 +156,6 @@
 }
 .today :is(.week-list button, .prep-row):enabled:hover {
   background: var(--dynasty-clipboard);
-  border-radius: var(--dynasty-radius-control) !important;
 }
 .ia-shell .today-standings table {
   width: 100%;

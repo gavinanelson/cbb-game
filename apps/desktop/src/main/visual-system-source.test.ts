@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 
 import { describe, expect, it } from "vitest";
 
@@ -123,6 +123,24 @@ describe("Arena Night visual-system contract", () => {
     expect(accessibility).not.toMatch(/color-scheme\s*:/);
     expect(accessibility).not.toMatch(
       /--surface-(?:app|shell|main|elevated|secondary|hover)\s*:/
+    );
+  });
+
+  it("keeps straight separators thin and leaves button geometry to each control", () => {
+    const renderer = new URL("../renderer/", import.meta.url);
+    const sheets = readdirSync(renderer, {
+      recursive: true,
+      encoding: "utf8"
+    }).filter((name) => name.endsWith(".css"));
+    expect(sheets).toContain("interface-contract.css");
+    for (const name of sheets) {
+      const css = readFileSync(new URL(name, renderer), "utf8");
+      expect(css, name).not.toMatch(
+        /border-(?:top|bottom|left|right|(?:inline|block)(?:-start|-end)?)(?:-width)?:\s*(?:[2-9]|\d{2,})px\b/
+      );
+    }
+    expect(controls).not.toMatch(
+      /:where\(\s*button\s*[,)]?[^{}]*\{[^}]*border-radius:\s*var\([^)]+\)\s*!important/
     );
   });
 

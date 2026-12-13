@@ -667,7 +667,6 @@
   position: relative;
   background:
     linear-gradient(180deg, rgba(30, 62, 81, 0.48), transparent 150px), #06141e;
-  border-top-color: rgba(240, 90, 0, 0.62);
   box-shadow: -8px 0 24px rgba(0, 0, 0, 0.16);
 }
 
@@ -994,7 +993,6 @@
   padding: 8px 18px;
   background: #061622;
   border: 1px solid var(--arena-rule-strong);
-  border-top: 2px solid var(--signal-orange);
 }
 
 .game-scoreboard > div {
@@ -1223,7 +1221,6 @@
 
 .placeholder-scoreboard {
   min-height: 120px;
-  border-top-color: var(--signal-orange);
 }
 
 .placeholder-scoreboard > span {
