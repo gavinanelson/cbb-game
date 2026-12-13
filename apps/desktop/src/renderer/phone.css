@@ -711,21 +711,39 @@
     touch-action: manipulation;
   }
   @media (prefers-reduced-motion: no-preference) {
-    .phone-header dialog[open] {
-      animation: phone-enter 145ms ease-out;
-    }
     .ia-shell button:active {
       opacity: 0.72;
     }
-    @keyframes phone-enter {
-      from {
-        opacity: 0;
-        transform: translateY(4px);
-      }
-      to {
-        opacity: 1;
-        transform: none;
-      }
+    .phone-header dialog[data-swiping]:not([open]) {
+      display: block;
+      position: fixed;
+      z-index: 1000;
+      pointer-events: none;
+    }
+    .ia-shell:has(.phone-header dialog[data-swiping]) .workspace {
+      opacity: 0.45;
+    }
+    .phone-header dialog[data-swiping]::backdrop,
+    .ia-shell dialog.phone-profile[data-swiping]::backdrop {
+      background: transparent;
+    }
+    [data-swiping] {
+      will-change: translate;
+    }
+    #root[data-back-swipe] {
+      background: var(--dynasty-film-room);
+      overflow: clip;
+    }
+    #root[data-back-swipe]::before {
+      content: "";
+      position: fixed;
+      top: 50%;
+      left: 26px;
+      width: 14px;
+      height: 14px;
+      border: solid var(--phone-action);
+      border-width: 0 0 2px 2px;
+      rotate: 45deg;
     }
   }
   .ia-shell .page-tabs {

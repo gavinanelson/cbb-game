@@ -172,12 +172,16 @@ are not equivalent.
 ### Phone menu and roster controls
 
 Tap Menu to open the navigation sheet immediately. A one-finger right
-swipe across at least half the screen takes one Back step first. It can
+swipe across at least a quarter of the screen takes one Back step first. It can
 start away from the edge. Handle the open dialog or selector first, then
 the current editor, detail or box score subview, then the previous page.
 At Home with nothing open, the same swipe opens Menu. For example, from
 a prospect pitch, successive swipes return to the prospect, the recruiting
 board, its source page and eventually Menu. Back never submits an edit.
+In the phone layout the menu, full-screen player profile or current page
+follows a horizontal touch or mouse drag. Release below the threshold to
+return to the starting position. An open menu can slide off either side.
+Reduced motion skips the movement and keeps the same release threshold.
 Form fields, rotation minute bars and live court controls keep their own
 gestures. If a table has columns hidden to the left, a right swipe reveals
 them before navigating. In Rotation, close visible minute and starter

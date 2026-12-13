@@ -4,6 +4,7 @@ import {
   useSyncExternalStore,
   type ReactNode
 } from "react";
+import { allowsPhoneMotion, installPhoneSwipe } from "./phone-swipe.js";
 import type { RouteId } from "./preview-model.js";
 
 const phone =
@@ -153,65 +154,16 @@ const menuGroups = {
   ]
 } as const;
 
-function openMenu(menu: HTMLDialogElement | null) {
+function openMenu(menu: HTMLDialogElement | null, animate = false) {
   if (!menu || menu.open) return;
   menu.showModal();
   menu.scrollTop = 0;
-}
-
-function useBackSwipe(
-  active: RouteId,
-  dialog: React.RefObject<HTMLDialogElement | null>
-) {
-  useLayoutEffect(() => {
-    let start: { touch: Touch; overlay: Element | null } | undefined;
-    const modal = 'dialog[open], [role="dialog"], [role="alertdialog"]';
-    function begin(event: TouchEvent) {
-      start = undefined;
-      const target = event.target;
-      if (
-        event.touches.length !== 1 ||
-        !(target instanceof Element) ||
-        target.closest(
-          'input, textarea, select, [contenteditable], [role="slider"], .rp-minute-bar, .touch-court'
-        )
-      )
-        return;
-
-      // A table panned to later columns gets the entire return swipe,
-      // even if it reaches its first column before the finger lifts.
-      for (let el: Element | null = target; el; el = el.parentElement) {
-        if (el.scrollLeft > 0) return;
-      }
-      const touch = event.touches[0];
-      if (touch) start = { touch, overlay: document.querySelector(modal) };
-    }
-    function cancel() {
-      start = undefined;
-    }
-    function finish(event: TouchEvent) {
-      const gesture = start;
-      cancel();
-      if (!gesture) return;
-      const { touch: from, overlay } = gesture;
-      const to = event.changedTouches[0];
-      if (!to || from.identifier !== to.identifier) return;
-      const dx = to.clientX - from.clientX;
-      const dy = Math.abs(to.clientY - from.clientY);
-      if (dx < window.innerWidth / 2 || dx < 2 * dy) return;
-      // A dialog that closed during the drag already used this gesture.
-      if (document.querySelector(modal) !== overlay) return;
-      if (!requestBack() && !overlay) openMenu(dialog.current);
-    }
-    // Passive touch events let the WebView scroll normally, even when
-    // it cancels pointer events as soon as a pan begins.
-    const controller = new AbortController();
-    const options = { passive: true, signal: controller.signal };
-    document.addEventListener("touchstart", begin, options);
-    document.addEventListener("touchcancel", cancel, options);
-    document.addEventListener("touchend", finish, options);
-    return () => controller.abort();
-  }, [active, dialog]);
+  if (animate && allowsPhoneMotion()) {
+    menu.animate([{ opacity: 0 }, { opacity: 1 }], {
+      duration: 145,
+      easing: "ease-out"
+    });
+  }
 }
 
 export function PhoneNavigation({
@@ -234,7 +186,13 @@ export function PhoneNavigation({
   season: string;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
-  useBackSwipe(active, dialog);
+  useLayoutEffect(() => {
+    const menu = dialog.current;
+    if (!menu) return;
+    return installPhoneSwipe(menu, active === "week-dashboard", () => {
+      if (!requestBack()) openMenu(menu);
+    });
+  }, [active]);
   const host = window.CbbAndroid;
   const home = active === "week-dashboard";
   function choose(action: () => void) {
@@ -289,7 +247,7 @@ export function PhoneNavigation({
         type="button"
         aria-label="Menu"
         aria-haspopup="dialog"
-        onClick={() => openMenu(dialog.current)}
+        onClick={() => openMenu(dialog.current, true)}
       >
         <svg
           width="24"
