@@ -1,55 +1,37 @@
-/*
- * College Dynasty management interface
- *
- * This file is intentionally a last-import compatibility layer over the
- * existing renderer. It translates the current production DOM into a calm,
- * desktop-first coaching simulation without changing runtime behavior.
- *
- * Domain tokens:
- * - film room: the application canvas and navigation shell
- * - scouting desk: primary work surfaces and ledgers
- * - clipboard: raised controls, inspectors, and editable plans
- * - current week: active navigation and time-sensitive context
- * - game plan: utility controls and neutral selection
- * - advance: the one action that moves the dynasty clock
- */
-
 :root {
   color-scheme: dark;
-  color: #f4f7fa;
-  background: #141c25;
-
-  --dynasty-film-room: #11181f;
-  --dynasty-navigation: #151d25;
-  --dynasty-scouting-desk: #202a34;
-  --dynasty-clipboard: #27333e;
-  --dynasty-clipboard-hover: #2d3b47;
-  --dynasty-input: #121c25;
-  --dynasty-rule: #394754;
-  --dynasty-rule-soft: rgba(169, 185, 200, 0.16);
-  --dynasty-rule-dotted: rgba(190, 203, 216, 0.3);
-  --dynasty-chalk: #f4f7fa;
-  --dynasty-chalk-muted: #b5c0cc;
-  --dynasty-chalk-faint: #8493a2;
-  --dynasty-current-week: #f2a91d;
-  --dynasty-current-week-soft: rgba(242, 169, 29, 0.12);
-  --dynasty-game-plan: #4169e1;
-  --dynasty-game-plan-hover: #5279eb;
-  --dynasty-game-plan-soft: rgba(71, 117, 209, 0.16);
-  --dynasty-advance: #55c86b;
-  --dynasty-advance-hover: #66d77a;
-  --dynasty-success: #65d17a;
-  --dynasty-danger: #ed7676;
-  --dynasty-warning: #e1aa45;
-  --dynasty-info: #79a4ef;
-  --dynasty-radius-control: 2px;
-  --dynasty-radius-panel: 2px;
-  --dynasty-radius-dialog: 4px;
-  --dynasty-sidebar-width: 260px;
-  --dynasty-font-ui:
-    "Archivo Variable", "Archivo", Inter, "Segoe UI", system-ui, -apple-system,
-    sans-serif;
-  --dynasty-font-data: "IBM Plex Mono", "SFMono-Regular", Consolas, monospace;
+  --dynasty-film-room: #10141d;
+  --dynasty-navigation: #161c28;
+  --dynasty-scouting-desk: #1a2130;
+  --dynasty-clipboard: #242e41;
+  --dynasty-clipboard-hover: #303e55;
+  --dynasty-input: #111823;
+  --dynasty-rule: #364155;
+  --dynasty-rule-soft: rgb(173 194 226 / 15%);
+  --dynasty-rule-dotted: rgb(173 194 226 / 28%);
+  --dynasty-chalk: #f4f7ff;
+  --dynasty-chalk-muted: #bdc8db;
+  --dynasty-chalk-faint: #98a8c1;
+  --dynasty-game-plan: #3064ce;
+  --dynasty-game-plan-hover: #2759ba;
+  --dynasty-game-plan-soft: rgb(88 149 255 / 17%);
+  --dynasty-info: #99c1ff;
+  --dynasty-current-week: var(--dynasty-info);
+  --dynasty-current-week-soft: var(--dynasty-game-plan-soft);
+  --dynasty-advance: var(--dynasty-game-plan);
+  --dynasty-advance-hover: var(--dynasty-game-plan-hover);
+  --dynasty-success: #7ae0af;
+  --dynasty-danger: #ff9391;
+  --dynasty-warning: #f1c279;
+  --dynasty-radius-control: 8px;
+  --dynasty-radius-panel: 12px;
+  --dynasty-radius-dialog: 16px;
+  --dynasty-sidebar-width: 216px;
+  --dynasty-gutter: 24px;
+  --dynasty-font-ui: system-ui, "Segoe UI", sans-serif;
+  --dynasty-font-data: var(--dynasty-font-ui);
+  color: var(--dynasty-chalk);
+  background: var(--dynasty-film-room);
 
   /* Compatibility aliases used throughout the existing renderer. */
   --surface-app: var(--dynasty-film-room);
@@ -84,23 +66,6 @@ body,
   background: var(--dynasty-film-room) !important;
 }
 
-.app-shell.ia-shell {
-  grid-template-areas:
-    "sidebar season"
-    "sidebar workspace";
-  grid-template-columns: var(--dynasty-sidebar-width) minmax(0, 1fr);
-  grid-template-rows: 68px minmax(0, 1fr);
-  width: 100%;
-  height: 100vh;
-  min-height: 100vh;
-  color: var(--dynasty-chalk);
-  background: var(--dynasty-film-room) !important;
-  background-image: none !important;
-  font-family: var(--dynasty-font-ui);
-  font-size: 15px;
-  line-height: 1.45;
-}
-
 .ia-shell,
 .ia-shell button,
 .ia-shell input,
@@ -124,11 +89,11 @@ body,
 }
 
 .ia-shell h1 {
-  font-size: clamp(1.75rem, 2.1vw, 2.25rem);
+  font-size: 24px;
 }
 
 .ia-shell h2 {
-  font-size: 1.25rem;
+  font-size: 16px;
 }
 
 .ia-shell h3 {
@@ -140,7 +105,7 @@ body,
 .ia-shell label,
 .ia-shell td,
 .ia-shell dd {
-  font-size: 0.92rem;
+  font-size: 14px;
 }
 
 .ia-shell .section-kicker {
@@ -155,598 +120,6 @@ body,
 .ia-shell :focus-visible {
   outline: 2px solid #8fb1ef !important;
   outline-offset: 2px;
-}
-
-/* Application navigation */
-
-.ia-shell .sidebar-brand {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 12px;
-  align-items: center;
-  flex: 0 0 52px;
-  min-height: 52px;
-  padding: 9px 14px;
-  border-bottom: 1px solid var(--dynasty-rule-soft);
-}
-
-.ia-shell .sidebar-brand > span:first-child {
-  display: grid;
-  min-width: 0;
-}
-
-.ia-shell .sidebar-brand strong {
-  color: var(--dynasty-chalk);
-  font-size: 0.9rem;
-  font-weight: 720;
-}
-
-.ia-shell .sidebar-brand small {
-  color: var(--dynasty-chalk-faint);
-  font-size: 0.75rem;
-  font-weight: 650;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-
-.ia-shell .sidebar-brand__edition {
-  color: var(--dynasty-current-week);
-  font-family: var(--dynasty-font-data);
-  font-size: 0.72rem;
-  font-weight: 700;
-}
-
-.ia-shell .command-rail {
-  grid-area: sidebar;
-  width: var(--dynasty-sidebar-width);
-  min-width: var(--dynasty-sidebar-width);
-  height: 100vh;
-  min-height: 0;
-  padding: 0;
-  color: var(--dynasty-chalk);
-  background: var(--dynasty-navigation) !important;
-  background-image: none !important;
-  border: 0;
-  border-right: 1px solid var(--dynasty-rule);
-  box-shadow: none !important;
-}
-
-.ia-shell .sidebar-program {
-  grid-template-columns: 44px minmax(0, 1fr);
-  gap: 10px;
-  flex-basis: 118px;
-  min-height: 118px;
-  padding: 13px 14px;
-  background: transparent !important;
-  border-bottom: 1px solid var(--dynasty-rule-soft);
-}
-
-.ia-shell .sidebar-program__mark {
-  width: 44px;
-  height: 44px;
-  color: var(--dynasty-chalk);
-  background: var(--dynasty-game-plan) !important;
-  background-image: none !important;
-  border: 0;
-  border-radius: 50%;
-  box-shadow: none !important;
-  font-family: var(--dynasty-font-ui);
-  font-size: 0.95rem;
-  font-weight: 750;
-}
-
-.ia-shell .sidebar-program__copy {
-  gap: 2px;
-}
-
-.ia-shell .sidebar-program__copy > span,
-.ia-shell .sidebar-program__copy > small {
-  color: var(--dynasty-chalk-faint);
-  font-family: var(--dynasty-font-ui);
-  font-size: 0.75rem;
-  font-weight: 600;
-  letter-spacing: 0.045em;
-  text-transform: uppercase;
-}
-
-.ia-shell .sidebar-program__copy > strong {
-  color: var(--dynasty-chalk);
-  font-family: var(--dynasty-font-ui);
-  font-size: 0.98rem;
-  font-weight: 680;
-  letter-spacing: -0.01em;
-  line-height: 1.2;
-  text-transform: none;
-}
-
-.ia-shell .sidebar-program__eyebrow {
-  color: var(--dynasty-current-week) !important;
-  font-size: 0.75rem !important;
-}
-
-.ia-shell .sidebar-program__record {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  min-width: 0;
-}
-
-.ia-shell .sidebar-program__record span {
-  flex: 0 0 auto;
-  color: var(--dynasty-chalk-muted);
-  font-family: var(--dynasty-font-data);
-  font-size: 0.75rem;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-
-.ia-shell .sidebar-program__record span + span::before {
-  margin-right: 6px;
-  color: var(--dynasty-chalk-faint);
-  content: "·";
-}
-
-.ia-shell .sidebar-program__coach {
-  margin-top: 3px;
-}
-
-.ia-shell .sidebar-program__coach .coach-identity {
-  gap: 5px;
-}
-
-.ia-shell .sidebar-program__copy .sidebar-program__coach .coach-identity__copy {
-  display: flex;
-  align-items: baseline;
-  gap: 4px;
-}
-
-.ia-shell
-  .sidebar-program__copy
-  .sidebar-program__coach
-  .coach-identity__copy
-  span::before {
-  margin-right: 4px;
-  color: var(--dynasty-chalk-faint);
-  content: "·";
-}
-
-.ia-shell .sidebar-program__coach .character-avatar {
-  width: 20px;
-  height: 20px;
-}
-
-.ia-shell .command-rail nav {
-  flex: 1 1 0;
-  width: 100%;
-  min-height: 0;
-  margin: 0;
-  padding: 8px 10px 10px;
-  overflow-x: hidden;
-  overflow-y: auto;
-  scrollbar-color: #4b5e70 transparent;
-}
-
-.ia-shell .sidebar-group {
-  gap: 1px;
-  margin-bottom: 8px;
-}
-
-.ia-shell .sidebar-group h2 {
-  margin: 3px 8px 3px;
-  color: var(--dynasty-chalk-faint);
-  font-family: var(--dynasty-font-ui);
-  font-size: 0.75rem;
-  font-weight: 650;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-
-.ia-shell .sidebar-link {
-  grid-template-columns: 22px minmax(0, 1fr) auto;
-  gap: 8px;
-  min-height: 30px;
-  padding: 4px 8px;
-  color: var(--dynasty-chalk-muted);
-  background: transparent !important;
-  background-image: none !important;
-  border: 1px solid transparent;
-  border-radius: var(--dynasty-radius-control);
-  box-shadow: none !important;
-}
-
-.ia-shell .sidebar-link:hover {
-  color: var(--dynasty-chalk);
-  background: var(--dynasty-clipboard) !important;
-}
-
-.ia-shell .sidebar-link--active {
-  color: #fff7e4;
-  background: var(--dynasty-current-week-soft) !important;
-  border-color: color-mix(
-    in srgb,
-    var(--dynasty-current-week) 30%,
-    transparent
-  );
-}
-
-.ia-shell .sidebar-link__icon {
-  display: grid;
-  place-items: center;
-  width: 20px;
-  height: 20px;
-  color: var(--dynasty-chalk-muted);
-  background: transparent !important;
-  background-image: none !important;
-  border: 0;
-  border-radius: 0;
-  box-shadow: none !important;
-  font-family: var(--dynasty-font-ui);
-  font-size: 0.65rem;
-}
-
-.ia-shell .sidebar-link--active .sidebar-link__icon {
-  color: var(--dynasty-current-week);
-  background: transparent !important;
-}
-
-.ia-shell .sidebar-link__label {
-  font-family: var(--dynasty-font-ui);
-  font-size: 0.8rem;
-  font-weight: 590;
-  letter-spacing: -0.005em;
-  text-transform: none;
-}
-
-.ia-shell .notification-badge {
-  min-width: 22px;
-  height: 20px;
-  padding: 0 6px;
-  color: var(--dynasty-chalk);
-  background: #334456 !important;
-  border: 0;
-  border-radius: 999px;
-  font-family: var(--dynasty-font-ui);
-  font-size: 0.7rem;
-  font-weight: 700;
-}
-
-.ia-shell .sidebar-settings {
-  width: calc(100% - 24px);
-  margin: 0 12px 8px;
-  border-top: 0;
-}
-
-.ia-shell .rail-status {
-  flex: 0 0 auto;
-  min-height: 46px;
-  padding: 8px 14px;
-  background: transparent !important;
-  border: 0;
-  border-top: 1px solid var(--dynasty-rule-soft);
-}
-
-.ia-shell .rail-status strong {
-  font-family: var(--dynasty-font-ui);
-  font-size: 0.75rem;
-  font-weight: 650;
-  text-transform: none;
-}
-
-.ia-shell .rail-status span {
-  color: var(--dynasty-chalk-faint);
-  font-size: 0.75rem;
-}
-
-.ia-shell .status-light {
-  width: 8px;
-  height: 8px;
-  background: var(--dynasty-success) !important;
-  border: 0;
-  border-radius: 999px;
-  box-shadow: none !important;
-}
-
-.ia-shell .status-light--preview {
-  background: var(--dynasty-warning) !important;
-}
-
-/* Persistent season bar */
-
-.ia-shell .season-strip {
-  grid-area: season;
-  grid-template-columns: minmax(330px, 1fr) auto minmax(170px, auto) auto;
-  gap: 14px;
-  height: 68px;
-  padding: 0 18px;
-  color: var(--dynasty-chalk);
-  background: var(--dynasty-navigation) !important;
-  background-image: none !important;
-  border: 0;
-  border-bottom: 1px solid var(--dynasty-rule);
-  box-shadow: none !important;
-}
-
-.ia-shell .season-context {
-  display: flex;
-  min-width: 0;
-  gap: 8px;
-  align-items: center;
-}
-
-.ia-shell .season-shortcuts {
-  display: flex;
-  align-items: stretch;
-  height: 36px;
-  border: 1px solid var(--dynasty-rule);
-}
-
-.ia-shell .season-shortcuts button {
-  min-width: 74px;
-  padding: 0 11px;
-  color: var(--dynasty-chalk-muted);
-  background: transparent !important;
-  border: 0;
-  border-right: 1px solid var(--dynasty-rule);
-  border-radius: 0;
-  font-size: 0.75rem;
-  font-weight: 620;
-}
-
-.ia-shell .season-shortcuts button:last-child {
-  border-right: 0;
-}
-
-.ia-shell .season-shortcuts button:hover,
-.ia-shell .season-shortcuts button[aria-current="page"] {
-  color: var(--dynasty-chalk);
-  background: var(--dynasty-clipboard) !important;
-}
-
-.ia-shell .season-phase-button {
-  min-height: 36px;
-  max-width: 310px;
-  padding: 7px 14px;
-  overflow: hidden;
-  color: #211806;
-  background: var(--dynasty-current-week) !important;
-  border: 1px solid #ffc654;
-  border-radius: var(--dynasty-radius-control);
-  box-shadow: none !important;
-  font-size: 0.82rem;
-  font-weight: 720;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.ia-shell .season-phase-button:hover {
-  background: #edba57 !important;
-}
-
-.ia-shell .season-context span {
-  color: var(--dynasty-current-week);
-  font-family: var(--dynasty-font-ui);
-  font-size: 0.72rem;
-  font-weight: 650;
-  letter-spacing: 0.055em;
-  text-transform: uppercase;
-}
-
-.ia-shell .season-context strong {
-  color: var(--dynasty-chalk);
-  font-family: var(--dynasty-font-ui);
-  font-size: 0.95rem;
-  font-weight: 650;
-  letter-spacing: -0.01em;
-  text-transform: none;
-}
-
-.ia-shell .season-tools {
-  display: flex;
-  gap: 0;
-  height: 36px;
-  border: 1px solid var(--dynasty-rule);
-}
-
-.ia-shell .season-tools button {
-  min-height: 34px;
-  padding: 6px 11px;
-  color: var(--dynasty-chalk-muted);
-  background: transparent !important;
-  border: 0;
-  border-right: 1px solid var(--dynasty-rule);
-  border-radius: 0;
-  font-size: 0.8rem;
-  font-weight: 580;
-  text-transform: none;
-}
-
-.ia-shell .season-tools button:last-child {
-  border-right: 0;
-}
-
-.ia-shell .season-tools button:hover,
-.ia-shell .season-tools button[aria-current="page"] {
-  color: var(--dynasty-chalk);
-  background: var(--dynasty-clipboard) !important;
-}
-
-.ia-shell .season-tools button[aria-current="page"] {
-  color: var(--dynasty-current-week);
-  box-shadow: inset 0 -2px var(--dynasty-current-week) !important;
-}
-
-.ia-shell .advance-warning {
-  min-width: 210px;
-  padding: 0;
-  background: transparent !important;
-  border: 0;
-  border-radius: 0;
-  box-shadow: none !important;
-}
-
-.ia-shell .advance-warning > span {
-  color: var(--dynasty-current-week);
-  background: var(--dynasty-current-week-soft) !important;
-  border-radius: var(--dynasty-radius-control);
-}
-
-.ia-shell .advance-warning strong {
-  color: var(--dynasty-chalk);
-  font-family: var(--dynasty-font-ui);
-  font-size: 0.76rem;
-  text-transform: none;
-}
-
-.ia-shell .advance-warning small {
-  color: var(--dynasty-chalk-faint);
-  font-size: 0.66rem;
-}
-
-.ia-shell .advance-button {
-  min-height: 44px;
-  padding: 7px 16px;
-  color: #08150b;
-  background: var(--dynasty-advance) !important;
-  background-image: none !important;
-  border: 1px solid #79df8b;
-  border-radius: var(--dynasty-radius-control);
-  box-shadow: none !important;
-  font-size: 0.82rem;
-  font-weight: 750;
-  text-transform: none;
-}
-
-.ia-shell .advance-button:hover:not(:disabled) {
-  background: var(--dynasty-advance-hover) !important;
-}
-
-.ia-shell .advance-button span {
-  color: #16301b;
-  font-size: 0.66rem;
-  font-weight: 560;
-}
-
-.ia-shell .advance-button:disabled {
-  color: var(--dynasty-chalk-faint);
-  background: #2e3a46 !important;
-  border-color: #40505f;
-}
-
-/* Workspace and route chrome */
-
-.ia-shell .workspace {
-  grid-area: workspace;
-  min-width: 0;
-  min-height: 0;
-  background: var(--dynasty-film-room) !important;
-  background-image: none !important;
-}
-
-.ia-shell .workboard {
-  width: min(100%, 1500px);
-  height: calc(100vh - 68px);
-  margin: 0 auto;
-  padding: 24px clamp(20px, 2.2vw, 34px) 44px;
-  overflow: auto;
-  background: transparent !important;
-}
-
-.ia-shell .page-header {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 14px 24px;
-  margin: 0 0 18px;
-  padding: 0;
-  background: transparent !important;
-  background-image: none !important;
-  border: 0;
-  box-shadow: none !important;
-}
-
-.ia-shell .page-header__title {
-  gap: 4px;
-}
-
-.ia-shell .page-header h1 {
-  max-width: none;
-  margin: 2px 0 0;
-  color: var(--dynasty-chalk);
-  font-family: var(--dynasty-font-ui);
-  font-size: clamp(1.65rem, 2vw, 2rem);
-  font-weight: 690;
-  letter-spacing: -0.025em;
-  line-height: 1.12;
-  text-transform: none;
-}
-
-.ia-shell .page-header p {
-  max-width: 900px;
-  margin-top: 5px;
-  color: var(--dynasty-chalk-muted);
-  font-size: 0.94rem;
-  line-height: 1.5;
-}
-
-.ia-shell .page-actions {
-  align-self: center;
-  gap: 8px;
-}
-
-.ia-shell[data-route="week-dashboard"] .page-actions {
-  display: none;
-}
-
-.ia-shell .recruiting-scorebar__action button:not(:disabled) {
-  border-color: var(--dynasty-advance);
-  background: var(--dynasty-advance);
-  color: #07130b;
-}
-
-.ia-shell .recruiting-scorebar__action button:hover:not(:disabled) {
-  border-color: var(--dynasty-advance-hover);
-  background: var(--dynasty-advance-hover);
-}
-
-.ia-shell .page-tabs {
-  grid-column: 1 / -1;
-  display: flex;
-  gap: 4px;
-  min-height: 42px;
-  margin: 2px 0 0;
-  padding: 4px;
-  background: var(--dynasty-navigation) !important;
-  border: 1px solid var(--dynasty-rule-soft);
-  border-radius: var(--dynasty-radius-panel);
-  box-shadow: none !important;
-}
-
-.ia-shell .page-tabs button {
-  min-height: 34px;
-  padding: 6px 13px;
-  color: var(--dynasty-chalk-muted);
-  background: transparent !important;
-  border: 0;
-  border-radius: var(--dynasty-radius-control);
-  font-size: 0.81rem;
-  font-weight: 590;
-  letter-spacing: 0;
-  text-transform: none;
-}
-
-.ia-shell .page-tabs button:hover {
-  color: var(--dynasty-chalk);
-  background: var(--dynasty-clipboard) !important;
-}
-
-.ia-shell .page-tabs button.is-active,
-.ia-shell .page-tabs button[aria-selected="true"] {
-  color: #211806;
-  background: var(--dynasty-current-week) !important;
-  box-shadow: none !important;
-}
-
-.ia-shell .route-tabpanel {
-  min-width: 0;
 }
 
 /* Buttons and controls */
@@ -764,11 +137,11 @@ body,
 .ia-shell .programs-operations__tabs button,
 .ia-shell .development-section-tabs button {
   min-height: 38px;
-  padding: 7px 13px;
+  padding: 8px 12px;
   color: var(--dynasty-chalk);
   background: var(--dynasty-clipboard) !important;
   background-image: none !important;
-  border: 1px solid #46596b;
+  border: 1px solid var(--dynasty-rule);
   border-radius: var(--dynasty-radius-control);
   box-shadow: none !important;
   font-family: var(--dynasty-font-ui);
@@ -813,7 +186,7 @@ body,
 .ia-shell .text-button {
   min-height: 34px;
   padding: 5px 8px;
-  color: #9fbdf2;
+  color: var(--dynasty-info);
   background: transparent !important;
   border-color: transparent;
 }
@@ -1273,7 +646,6 @@ body,
 
 /* Dashboard and season flow */
 
-.ia-shell .week-dashboard,
 .ia-shell .season-games-columns,
 .ia-shell .season-flow-panel {
   gap: 16px;
@@ -1283,105 +655,16 @@ body,
   padding: 18px;
 }
 
-.ia-shell .week-dashboard--connected {
-  grid-template-rows:
-    minmax(90px, auto) minmax(242px, auto) minmax(112px, auto)
-    minmax(286px, auto) minmax(142px, auto);
-}
-
-.ia-shell .season-week-timeline {
-  grid-column: 1 / -1;
-  grid-row: 1;
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-  min-width: 0;
-  overflow: hidden;
-  background: transparent;
-  border-bottom: 1px solid var(--dynasty-rule-soft);
-}
-
-.ia-shell .season-week-timeline__game {
-  display: grid;
-  gap: 4px;
-  align-content: center;
-  min-width: 0;
-  min-height: 88px;
-  padding: 12px 16px;
-  color: var(--dynasty-chalk-muted);
-  text-align: center;
-  background: transparent !important;
-  border: 0;
-  border-right: 1px solid var(--dynasty-rule-soft);
-  border-radius: 0;
-  box-shadow: none !important;
-}
-
-.ia-shell .season-week-timeline__game:last-child {
-  border-right: 0;
-}
-
-.ia-shell .season-week-timeline__game:hover {
-  background: var(--dynasty-clipboard) !important;
-}
-
-.ia-shell .season-week-timeline__game span,
-.ia-shell .season-week-timeline__game small {
-  overflow: hidden;
-  color: var(--dynasty-chalk-faint);
-  font-size: 0.72rem;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.ia-shell .season-week-timeline__game strong {
-  overflow: hidden;
-  color: var(--dynasty-chalk);
-  font-size: 0.94rem;
-  font-weight: 650;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.ia-shell .season-week-timeline__game strong.is-win {
-  color: var(--dynasty-success);
-}
-
-.ia-shell .season-week-timeline__game strong.is-loss {
-  color: var(--dynasty-danger);
-}
-
-.ia-shell .season-week-timeline__game.is-current {
-  background: var(--dynasty-current-week-soft) !important;
-  box-shadow: inset 0 -3px var(--dynasty-current-week) !important;
-}
-
-.ia-shell .season-week-timeline__game.is-current strong {
-  color: #f7ca72;
-}
-
 /* Operational metadata stays legible at the reference desktop viewport. */
 .ia-shell small,
-.ia-shell .sidebar-group h2,
-.ia-shell .sidebar-brand small,
-.ia-shell .sidebar-program > div > span,
-.ia-shell .sidebar-program > div > small,
-.ia-shell .advance-warning small,
-.ia-shell .advance-button span,
-.ia-shell .rail-status span,
 .ia-shell .pregame-step__number {
   font-size: 0.75rem;
-}
-
-.ia-shell .week-dashboard--connected > .season-flow-panel--demo {
-  grid-row: 2;
 }
 
 .ia-shell .dashboard-panel__heading {
   padding-bottom: 11px;
 }
 
-.ia-shell .program-brief,
-.ia-shell .matchup-board,
 .ia-shell .performer-strip,
 .ia-shell .season-games-hero,
 .ia-shell .season-latest-result,
@@ -1394,12 +677,10 @@ body,
   box-shadow: none !important;
 }
 
-.ia-shell .matchup-board,
 .ia-shell .season-games-hero {
   overflow: hidden;
 }
 
-.ia-shell .matchup-team,
 .ia-shell .season-game-opponent,
 .ia-shell .season-games-hero__status {
   background: var(--dynasty-clipboard) !important;
@@ -1407,7 +688,6 @@ body,
   border-color: var(--dynasty-rule-soft);
 }
 
-.ia-shell .matchup-time,
 .ia-shell .fixture-count,
 .ia-shell .rank-stamp,
 .ia-shell .season-score-index__count {
@@ -1416,7 +696,6 @@ body,
 }
 
 .ia-shell .schedule-row,
-.ia-shell .decision-list > li,
 .ia-shell .news-feed > li,
 .ia-shell .update-feed > li,
 .ia-shell .ranking-list > li,
@@ -2073,13 +1352,7 @@ body,
 /* 1680: full management desk with persistent 280px navigation. */
 
 @media (min-width: 1440px) {
-  :root {
-    --dynasty-sidebar-width: 280px;
-  }
 
-  .ia-shell .workboard {
-    padding-inline: 32px;
-  }
 
   .ia-shell .recruiting-layout {
     grid-template-columns: minmax(0, 1.65fr) minmax(360px, 0.85fr);
@@ -2089,19 +1362,7 @@ body,
 /* 1280: retain labels while returning more width to the working ledger. */
 
 @media (max-width: 1439px) {
-  :root {
-    --dynasty-sidebar-width: 240px;
-  }
 
-  .ia-shell .season-strip {
-    grid-template-columns: auto minmax(280px, auto) minmax(0, 1fr) auto;
-    gap: 12px;
-    padding-inline: 18px;
-  }
-
-  .ia-shell .advance-warning {
-    display: none;
-  }
 
   .ia-shell .recruiting-scorebar {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -2117,17 +1378,6 @@ body,
 }
 
 @media (max-width: 1240px) {
-  .ia-shell .advance-warning {
-    display: none;
-  }
-
-  .ia-shell .season-tools {
-    display: none;
-  }
-
-  .ia-shell .season-strip {
-    grid-template-columns: auto minmax(0, 1fr) auto;
-  }
 
   .ia-shell .recruiting-layout,
   .ia-shell .team-command-layout,
@@ -2151,129 +1401,10 @@ body,
 /* 1024: keep the operating map readable; laptop width is not a mobile state. */
 
 @media (max-width: 1120px) {
-  :root {
-    --dynasty-sidebar-width: 160px;
-  }
+
 
   .app-shell.ia-shell {
     grid-template-rows: 62px minmax(0, 1fr);
-  }
-
-  .ia-shell .command-rail {
-    width: var(--dynasty-sidebar-width);
-    min-width: var(--dynasty-sidebar-width);
-  }
-
-  .ia-shell .sidebar-brand {
-    grid-template-columns: minmax(0, 1fr) auto;
-    min-height: 48px;
-    padding: 8px 12px;
-  }
-
-  .ia-shell .sidebar-program {
-    display: grid;
-    place-items: initial;
-    grid-template-columns: minmax(0, 1fr);
-    min-height: 106px;
-    padding: 11px 12px;
-  }
-
-  .ia-shell .sidebar-program__copy {
-    display: grid;
-  }
-
-  .ia-shell .sidebar-program__mark {
-    display: none;
-  }
-
-  .ia-shell .sidebar-program__record {
-    display: grid;
-    grid-template-columns: auto auto;
-    justify-content: start;
-  }
-
-  .ia-shell .command-rail nav {
-    padding: 7px 8px 9px;
-  }
-
-  .ia-shell .sidebar-group {
-    margin-bottom: 6px;
-  }
-
-  .ia-shell .sidebar-group h2,
-  .ia-shell .sidebar-link__label,
-  .ia-shell .rail-status > div {
-    display: initial;
-  }
-
-  .ia-shell .sidebar-link {
-    grid-template-columns: 20px minmax(0, 1fr) auto;
-    place-items: initial;
-    align-items: center;
-    min-height: 28px;
-    padding: 3px 7px;
-    border: 1px solid transparent;
-  }
-
-  .ia-shell .sidebar-link--active {
-    border-color: color-mix(
-      in srgb,
-      var(--dynasty-current-week) 42%,
-      transparent
-    );
-    box-shadow: none !important;
-  }
-
-  .ia-shell .sidebar-link__icon {
-    width: 18px;
-    height: 18px;
-  }
-
-  .ia-shell .sidebar-settings {
-    width: calc(100% - 16px);
-    margin-inline: 8px;
-  }
-
-  .ia-shell .rail-status {
-    display: flex;
-    place-items: initial;
-    min-height: 44px;
-    padding: 8px;
-  }
-
-  .ia-shell .season-strip {
-    grid-template-columns: auto minmax(0, 1fr) auto;
-    height: 62px;
-    padding-inline: 14px;
-  }
-
-  .ia-shell .season-context {
-    min-width: 0;
-  }
-
-  .ia-shell .season-phase-button {
-    min-width: 0;
-  }
-
-  .ia-shell .season-tools {
-    display: none;
-  }
-
-  .ia-shell .workboard {
-    height: calc(100vh - 62px);
-    padding: 16px 16px 32px;
-  }
-
-  .ia-shell .page-header {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .ia-shell .page-actions {
-    justify-self: start;
-  }
-
-  .ia-shell .page-tabs {
-    overflow-x: auto;
   }
 
   .ia-shell .pregame-funnel__steps {
@@ -2296,44 +1427,13 @@ body,
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .ia-shell .season-week-timeline {
-    grid-template-columns: repeat(auto-fit, minmax(135px, 1fr));
-    overflow-x: auto;
-  }
-
   .ia-shell :is(table, .data-table) th,
   .ia-shell :is(table, .data-table) td {
     padding-inline: 9px;
   }
 }
 
-@media (max-width: 1120px) {
-  .ia-shell .sidebar-program__record:has(> :only-child) {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .ia-shell .sidebar-program__record > :only-child {
-    white-space: normal;
-  }
-}
-
 @media (max-width: 760px) {
-  .ia-shell .season-context span,
-  .ia-shell .advance-button span {
-    display: none;
-  }
-
-  .ia-shell .season-strip {
-    grid-template-columns: minmax(0, 1fr) auto;
-  }
-
-  .ia-shell .page-header h1 {
-    font-size: 1.65rem;
-  }
-
-  .ia-shell .page-tabs button {
-    white-space: nowrap;
-  }
 
   .ia-shell .compact-metrics,
   .ia-shell .team-metric-strip,
@@ -2359,346 +1459,7 @@ body,
 }
 
 @media (forced-colors: active) {
-  .ia-shell .sidebar-link--active,
-  .ia-shell .page-tabs button[aria-selected="true"],
   .ia-shell .pregame-step[aria-current="step"] {
     border: 2px solid Highlight;
-  }
-}
-
-/* Workspace navigation and first-viewport layout, consolidated after route audit. */
-
-:root {
-  --dynasty-sidebar-width: 240px;
-}
-
-.ia-shell .command-rail {
-  width: var(--dynasty-sidebar-width);
-  min-width: var(--dynasty-sidebar-width);
-}
-
-.ia-shell .sidebar-brand {
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 12px;
-  min-height: 52px;
-  padding: 9px 14px;
-}
-
-.ia-shell .sidebar-brand__collapse {
-  display: none;
-}
-
-.ia-shell .sidebar-program {
-  grid-template-columns: 44px minmax(0, 1fr);
-  gap: 10px;
-  flex-basis: 118px;
-  min-height: 118px;
-  padding: 13px 14px;
-}
-
-.ia-shell .sidebar-program__mark {
-  width: 44px;
-  height: 44px;
-}
-
-.ia-shell .sidebar-program > div > strong,
-.ia-shell .sidebar-program > div > span,
-.ia-shell .sidebar-program > div > small {
-  overflow: hidden;
-  overflow-wrap: anywhere;
-  white-space: normal;
-}
-
-.ia-shell .sidebar-program > div > strong {
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-}
-
-.ia-shell .sidebar-program__coach :is(strong, span, small) {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.ia-shell .sidebar-program__coach {
-  min-width: 0;
-  margin-top: 5px;
-}
-
-.ia-shell .sidebar-program__coach .character-avatar {
-  width: 22px !important;
-  height: 22px !important;
-}
-
-.ia-shell .command-rail nav {
-  padding: 8px 10px 10px;
-  overflow-x: hidden;
-  overflow-y: auto;
-}
-
-.ia-shell .sidebar-group {
-  gap: 1px;
-  margin: 0 0 8px;
-}
-
-.ia-shell .sidebar-group h2 {
-  margin: 3px 8px;
-}
-
-.ia-shell .sidebar-link {
-  grid-template-columns: 22px minmax(0, 1fr) auto;
-  gap: 8px;
-  min-height: 30px;
-  padding: 4px 8px;
-}
-
-.ia-shell .sidebar-settings {
-  width: calc(100% - 20px);
-  margin: 0 10px 8px;
-}
-
-.ia-shell .workboard {
-  padding-inline: 18px;
-}
-
-.ia-shell .week-dashboard--connected {
-  grid-template-columns: repeat(12, minmax(0, 1fr));
-  grid-template-rows: auto;
-  gap: 16px;
-}
-
-.ia-shell .week-dashboard--connected > .season-week-timeline {
-  grid-column: 1 / -1;
-  grid-row: 1;
-}
-
-.ia-shell .week-dashboard--connected > .next-game-panel {
-  grid-column: 1 / span 8;
-  grid-row: 2;
-}
-
-.ia-shell .week-dashboard--connected > .program-brief {
-  grid-column: 9 / -1;
-  grid-row: 2;
-}
-
-.ia-shell .week-dashboard--connected > .checklist-panel {
-  grid-column: 1 / span 7;
-  grid-row: 3;
-}
-
-.ia-shell .week-dashboard--connected > .status-panel {
-  grid-column: 8 / -1;
-  grid-row: 3;
-  grid-template-columns: minmax(0, 1fr);
-}
-
-.ia-shell .week-dashboard--connected > .results-panel {
-  grid-column: 1 / span 3;
-  grid-row: 4;
-}
-
-.ia-shell .week-dashboard--connected > .recruiting-panel {
-  grid-column: 4 / span 3;
-  grid-row: 4;
-}
-
-.ia-shell .week-dashboard--connected > .news-panel {
-  grid-column: 7 / span 3;
-  grid-row: 4;
-}
-
-.ia-shell .week-dashboard--connected > .rankings-panel {
-  grid-column: 10 / -1;
-  grid-row: 4;
-}
-
-.ia-shell .week-dashboard--connected > .performers-panel {
-  grid-column: 1 / -1;
-  grid-row: 5;
-}
-
-.ia-shell .week-dashboard--connected > .season-flow-panel--demo {
-  grid-column: 1 / -1;
-  grid-row: 2;
-}
-
-.ia-shell
-  .week-dashboard--connected:has(> .season-flow-panel--demo)
-  > .next-game-panel,
-.ia-shell
-  .week-dashboard--connected:has(> .season-flow-panel--demo)
-  > .program-brief {
-  grid-row: 3;
-}
-
-.ia-shell
-  .week-dashboard--connected:has(> .season-flow-panel--demo)
-  > :is(.checklist-panel, .status-panel) {
-  grid-row: 4;
-}
-
-.ia-shell
-  .week-dashboard--connected:has(> .season-flow-panel--demo)
-  > :is(.results-panel, .recruiting-panel, .news-panel, .rankings-panel) {
-  grid-row: 5;
-}
-
-.ia-shell
-  .week-dashboard--connected:has(> .season-flow-panel--demo)
-  > .performers-panel {
-  grid-row: 6;
-}
-
-.ia-shell .matchup-board {
-  grid-template-columns: minmax(0, 1fr) 104px minmax(0, 1fr);
-  gap: 12px;
-  width: 100%;
-  min-width: 0;
-}
-
-.ia-shell .matchup-team {
-  min-width: 0;
-}
-
-.ia-shell .matchup-team > div {
-  min-width: 0;
-}
-
-.ia-shell .matchup-team strong,
-.ia-shell .matchup-team span {
-  overflow: hidden;
-  display: block;
-  max-width: 100%;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.ia-shell .matchup-mark {
-  flex: 0 0 52px;
-  width: 52px;
-  height: 52px;
-}
-
-.ia-shell .matchup-time {
-  box-sizing: border-box;
-  width: 104px;
-  min-width: 0;
-  padding: 8px;
-}
-
-.ia-shell .matchup-time strong {
-  font-size: 1.65rem;
-}
-
-/* A single local section is already named by the page title. */
-.ia-shell .page-tabs:has(> :only-child) {
-  display: none;
-}
-
-@media (max-width: 1120px) {
-  :root {
-    --dynasty-sidebar-width: 160px;
-  }
-
-  .ia-shell .command-rail {
-    width: var(--dynasty-sidebar-width);
-    min-width: var(--dynasty-sidebar-width);
-  }
-
-  .ia-shell .sidebar-brand {
-    grid-template-columns: minmax(0, 1fr) auto;
-    min-height: 48px;
-    padding: 8px 10px;
-  }
-
-  .ia-shell .sidebar-program {
-    grid-template-columns: minmax(0, 1fr);
-    min-height: 106px;
-    padding: 10px;
-  }
-
-  .ia-shell .sidebar-program__mark {
-    display: none;
-  }
-
-  .ia-shell .sidebar-program__record {
-    display: grid;
-    grid-template-columns: auto auto;
-    justify-content: start;
-  }
-
-  .ia-shell .command-rail nav {
-    padding: 7px 7px 9px;
-  }
-
-  .ia-shell .sidebar-group {
-    margin-bottom: 5px;
-  }
-
-  .ia-shell .sidebar-group h2 {
-    margin: 2px 6px;
-  }
-
-  .ia-shell .sidebar-link {
-    grid-template-columns: 18px minmax(0, 1fr) auto;
-    gap: 6px;
-    min-height: 27px;
-    padding: 3px 6px;
-  }
-
-  .ia-shell .sidebar-link__icon {
-    width: 18px;
-    height: 18px;
-  }
-
-  .ia-shell .sidebar-settings {
-    width: calc(100% - 14px);
-    margin-inline: 7px;
-  }
-
-  .ia-shell .week-dashboard--connected > :is(.next-game-panel, .program-brief) {
-    grid-row: 2;
-  }
-}
-
-@media (max-width: 820px) {
-  .ia-shell .week-dashboard--connected {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .ia-shell .week-dashboard--connected > * {
-    grid-column: 1 !important;
-    grid-row: auto !important;
-  }
-
-  .ia-shell .matchup-board {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .ia-shell .matchup-time {
-    width: 100%;
-    border-block: 1px solid var(--dynasty-rule-soft);
-    border-inline: 0;
-  }
-}
-
-/* Keep the saved-program summary inside its own rail region. */
-@media (min-width: 1121px) {
-  .ia-shell .sidebar-program {
-    flex-basis: 140px;
-    min-height: 140px;
-  }
-}
-
-@media (max-width: 1120px) {
-  .ia-shell .sidebar-program {
-    flex-basis: 108px;
-    min-height: 108px;
-  }
-
-  .ia-shell .sidebar-program__coach {
-    display: none;
   }
 }

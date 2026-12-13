@@ -1128,47 +1128,51 @@ export function StrategyView({
           </button>
         </div>
       </section>
-      <nav
-        aria-label="Strategy sections"
-        className="strategy-tabs"
-        role="tablist"
-      >
-        {sections.map((candidate, index) => {
-          const selected = candidate === section;
-          return (
-            <button
-              aria-controls={`strategy-${candidate}-panel`}
-              aria-selected={selected}
-              disabled={onSectionChange === undefined}
-              id={`strategy-${candidate}-tab`}
-              key={candidate}
-              onClick={() => onSectionChange?.(candidate)}
-              onKeyDown={(event) => handleTabKeyDown(event, index)}
-              ref={(element) => {
-                tabRefs.current[index] = element;
-              }}
-              role="tab"
-              tabIndex={selected ? 0 : -1}
-              type="button"
-            >
-              <StrategySectionIcon section={candidate} />
-              <span>
-                <strong>{sectionLabels[candidate]}</strong>
-                <small>
-                  {candidate === "game-plan"
-                    ? "Opponent priorities"
-                    : "Program installs"}
-                </small>
-              </span>
-            </button>
-          );
-        })}
-      </nav>
+      {onSectionChange && (
+        <nav
+          aria-label="Strategy sections"
+          className="strategy-tabs"
+          role="tablist"
+        >
+          {sections.map((candidate, index) => {
+            const selected = candidate === section;
+            return (
+              <button
+                aria-controls={`strategy-${candidate}-panel`}
+                aria-selected={selected}
+                id={`strategy-${candidate}-tab`}
+                key={candidate}
+                onClick={() => onSectionChange?.(candidate)}
+                onKeyDown={(event) => handleTabKeyDown(event, index)}
+                ref={(element) => {
+                  tabRefs.current[index] = element;
+                }}
+                role="tab"
+                tabIndex={selected ? 0 : -1}
+                type="button"
+              >
+                <StrategySectionIcon section={candidate} />
+                <span>
+                  <strong>{sectionLabels[candidate]}</strong>
+                  <small>
+                    {candidate === "game-plan"
+                      ? "Opponent priorities"
+                      : "Program installs"}
+                  </small>
+                </span>
+              </button>
+            );
+          })}
+        </nav>
+      )}
       <div
-        aria-labelledby={`strategy-${section}-tab`}
+        aria-label={onSectionChange ? undefined : sectionLabels[section]}
+        aria-labelledby={
+          onSectionChange ? `strategy-${section}-tab` : undefined
+        }
         className="strategy-panel"
         id={`strategy-${section}-panel`}
-        role="tabpanel"
+        role={onSectionChange ? "tabpanel" : "region"}
         tabIndex={0}
       >
         {section === "game-plan" ? (

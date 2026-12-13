@@ -164,7 +164,7 @@
 }
 
 .pregame-step[aria-current="step"] .pregame-step__icon {
-  color: var(--interactive);
+  color: var(--dynasty-info);
 }
 
 .pregame-step__copy {

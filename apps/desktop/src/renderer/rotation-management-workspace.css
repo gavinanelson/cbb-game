@@ -1,43 +1,25 @@
 .ia-shell:has(.rotation-workspace) {
-  --rotation-canvas: oklch(12.5% 0.008 70);
-  --rotation-surface: oklch(16% 0.009 70);
-  --rotation-surface-raised: oklch(19% 0.01 70);
-  --rotation-track: oklch(21% 0.008 70);
-  --rotation-ink: oklch(94% 0.012 80);
-  --rotation-secondary: oklch(72% 0.012 80);
-  --rotation-muted: oklch(55% 0.012 80);
-  --rotation-rule: oklch(92% 0.01 80 / 0.09);
-  --rotation-rule-strong: oklch(92% 0.01 80 / 0.15);
-  --rotation-bench-light: oklch(63% 0.14 45);
-  --rotation-bench-wash: oklch(63% 0.14 45 / 0.14);
-  --rotation-good: oklch(72% 0.1 135);
-  --rotation-warn: oklch(78% 0.12 82);
-  --rotation-danger: oklch(66% 0.14 28);
-  --rotation-control-radius: 8px;
-  --rotation-surface-radius: 14px;
+  --rotation-canvas: var(--dynasty-film-room);
+  --rotation-surface: var(--dynasty-scouting-desk);
+  --rotation-surface-raised: var(--dynasty-clipboard);
+  --rotation-track: var(--dynasty-clipboard-hover);
+  --rotation-ink: var(--dynasty-chalk);
+  --rotation-secondary: var(--dynasty-chalk-muted);
+  --rotation-muted: var(--dynasty-chalk-faint);
+  --rotation-rule: var(--dynasty-rule-soft);
+  --rotation-rule-strong: var(--dynasty-rule);
+  --rotation-bench-light: var(--dynasty-info);
+  --rotation-bench-wash: var(--dynasty-game-plan-soft);
+  --rotation-good: var(--dynasty-success);
+  --rotation-warn: var(--dynasty-warning);
+  --rotation-danger: var(--dynasty-danger);
+  --rotation-control-radius: var(--dynasty-radius-control);
+  --rotation-surface-radius: var(--dynasty-radius-panel);
   --rotation-ease: cubic-bezier(0.25, 1, 0.5, 1);
 }
 
 .ia-shell:has(.rotation-workspace) .workboard {
   background: var(--surface-app);
-}
-
-.ia-shell:has(.rotation-workspace) .page-header {
-  border-bottom-color: var(--rotation-rule);
-}
-
-.ia-shell:has(.rotation-workspace) .page-header__title h1 {
-  font-family: "Source Sans 3", system-ui, sans-serif;
-  font-size: 1.55rem;
-  font-weight: 600;
-  letter-spacing: -0.025em;
-  line-height: 1.08;
-  text-transform: none;
-}
-
-.ia-shell:has(.rotation-workspace) .page-header__title p {
-  max-width: 760px;
-  font-family: "Source Sans 3", system-ui, sans-serif;
 }
 
 .ia-shell:has(.rotation-workspace) .pregame-funnel {

@@ -80,60 +80,6 @@
   font: 700 0.71rem/1 var(--font-data);
 }
 
-.league-overview__routes {
-  display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
-  overflow: hidden;
-  background: var(--surface-main);
-  border: 1px solid var(--border-subtle);
-  border-radius: 3px;
-}
-
-.league-overview__routes button {
-  display: grid;
-  gap: 3px;
-  min-width: 0;
-  min-height: 46px;
-  padding: 7px 10px;
-  color: var(--text-primary);
-  background: transparent;
-  border: 0;
-  border-radius: 0;
-  text-align: left;
-  cursor: pointer;
-}
-
-.league-overview__routes button + button {
-  border-left: 1px solid var(--border-subtle);
-}
-
-.league-overview__routes button:hover,
-.league-overview__routes button:focus-visible {
-  background: var(--surface-hover);
-}
-
-.league-overview__routes button:focus-visible {
-  position: relative;
-  z-index: 1;
-  outline: 2px solid var(--interactive);
-  outline-offset: -2px;
-}
-
-.league-overview__routes span {
-  overflow: hidden;
-  font: 700 0.73rem/1 var(--font-interface);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.league-overview__routes small {
-  overflow: hidden;
-  color: var(--text-tertiary);
-  font: 600 0.69rem/1 var(--font-interface);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
 .league-overview__boards {
   display: grid;
   grid-template-columns: minmax(0, 1.04fr) minmax(0, 0.96fr);
@@ -319,7 +265,7 @@
 
 .league-overview__program--link:hover strong,
 .league-overview__program--link:focus-visible strong {
-  color: var(--interactive);
+  color: var(--dynasty-info);
 }
 
 .league-overview__program--link:focus-visible {
@@ -369,7 +315,7 @@
 }
 
 .league-overview__rank--primary {
-  color: var(--interactive);
+  color: var(--dynasty-info);
   border-color: color-mix(
     in srgb,
     var(--interactive) 42%,
@@ -388,7 +334,7 @@
 }
 
 .league-overview__board footer button {
-  color: var(--interactive);
+  color: var(--dynasty-info);
   background: transparent;
   border: 0;
   font: 700 0.69rem/1 var(--font-interface);
@@ -412,10 +358,6 @@
 
   .league-overview__context-facts > div {
     padding-inline: 8px;
-  }
-
-  .league-overview__routes button {
-    padding-inline: 7px;
   }
 
   .league-overview__boards {
@@ -461,20 +403,6 @@
 
   .league-overview__context-facts > div:first-child {
     border-left: 0;
-  }
-
-  .league-overview__routes {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-
-  .league-overview__routes button:nth-child(4) {
-    border-top: 1px solid var(--border-subtle);
-    border-left: 0;
-  }
-
-  .league-overview__routes button:nth-child(5),
-  .league-overview__routes button:nth-child(6) {
-    border-top: 1px solid var(--border-subtle);
   }
 
   .league-overview__boards {

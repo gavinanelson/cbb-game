@@ -1082,7 +1082,7 @@
 .ia-shell .recovery-settings .recovery-shield {
   width: 48px;
   height: 58px;
-  color: var(--interactive);
+  color: var(--dynasty-info);
   background: transparent;
   border: 0;
   border-bottom: 2px solid var(--interactive);
@@ -1355,7 +1355,7 @@
 
 .ia-shell .setup-layout :is(.panel-index, .seed-stamp) {
   padding: 0;
-  color: var(--interactive);
+  color: var(--dynasty-info);
   background: transparent;
   border: 0;
   border-radius: 0;
@@ -1408,7 +1408,7 @@
 
 .ia-shell .setup-layout .seed-input-row .button--primary {
   padding-inline: 8px;
-  color: var(--interactive);
+  color: var(--dynasty-info);
   background: transparent;
   border: 0;
   border-radius: 0;

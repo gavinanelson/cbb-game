@@ -445,36 +445,27 @@ describe("M1/M2 renderer surfaces", () => {
     ).toBe("Safe fallback");
   });
 
-  it("renders the permanent grouped sidebar and season decision bar", () => {
+  it("groups destinations by workspace and keeps the calendar and schedule accessible", () => {
     const markup = renderToStaticMarkup(<App />);
 
     expect(markup).toContain('aria-label="Primary"');
-    expect(markup).toContain("Coach&#x27;s Office");
-    expect(markup).toContain("Team Management");
-    expect(markup).toContain("Program Operations");
-    expect(markup).toContain("National League");
-    expect(markup).toContain("Archives");
-    expect(markup).toContain('aria-label="Home"');
-    expect(markup).toContain('aria-label="Inbox"');
-    expect(markup).toContain('aria-label="Recruiting"');
-    expect(markup).toContain('aria-label="Team"');
-    expect(markup).toContain('aria-label="Rotation"');
-    expect(markup).toContain('aria-label="Game Plan"');
-    expect(markup).toContain('aria-label="Practice"');
-    expect(markup).toContain('aria-label="Program"');
-    expect(markup).toContain('aria-label="Staff"');
+    for (const label of [
+      "Home",
+      "Recruiting",
+      "Team",
+      "Program",
+      "League",
+      "History",
+      "Settings"
+    ]) {
+      expect(markup).toContain(`aria-label="${label}"`);
+    }
+    expect(markup).toContain('aria-label="Season tools"');
+    expect(markup).toContain('aria-label="Open inbox"');
     expect(markup).toContain('aria-label="Schedule"');
-    expect(markup).toContain('aria-label="League"');
-    expect(markup).toContain('aria-label="Rankings"');
-    expect(markup).toContain('aria-label="Statistics"');
-    expect(markup).toContain('aria-label="History"');
-    expect(markup).toContain('aria-label="Records"');
+    expect(markup).toContain('aria-label="Scores"');
     expect(markup).toContain("CBB Dynasty");
-    expect(markup).toContain("Basketball operations");
-    expect(markup).toContain('aria-label="Dynasty shortcuts"');
-    expect(markup).toContain("Start an exhibition dynasty");
     expect(markup).toContain("Advance");
-    expect(markup).toContain("Next decision or game");
     expect(markup).toContain("Exhibition preview");
     expect(markup).not.toContain("Week 18 · Jan 24 2027");
     expect(markup).not.toContain("2 required decisions");
@@ -487,8 +478,8 @@ describe("M1/M2 renderer surfaces", () => {
     expect(markup).toContain("--program-secondary:#2F789D");
     expect(markup).toContain("--program-logo-bg:#102A3B");
     expect(markup).toContain("--program-selection:rgba(240, 100, 24, 0.14)");
-    expect(markup).toContain('data-tooltip="Home"');
-    expect(markup).toContain('data-tooltip="Settings"');
+    expect(markup).toContain('title="Home"');
+    expect(markup).toContain('title="Settings"');
     expect(markup).toContain('class="sidebar-link__icon"');
     expect(markup).not.toContain('<span class="sidebar-link__icon"');
     expect(markup).not.toContain("Export brief");
@@ -524,6 +515,16 @@ describe("M1/M2 renderer surfaces", () => {
       />
     );
 
+    for (const label of [
+      "Scores",
+      "Standings",
+      "Rankings",
+      "Statistics",
+      "Tournament",
+      "Programs"
+    ]) {
+      expect(markup).toContain(`>${label}</button>`);
+    }
     expect(markup).toContain("National poll board");
     expect(markup).toContain("Conference race");
     expect(markup).not.toContain("Workspace paused");
@@ -683,7 +684,7 @@ describe("M1/M2 renderer surfaces", () => {
     expect(markup).toContain("Full team schedule");
     expect(
       markup.match(/aria-label="Open W 65–45 versus [^"]+ box score"/g)
-    ).toHaveLength(2);
+    ).toHaveLength(1);
     expect(markup).toContain("Final · Open box score");
   });
 
@@ -742,9 +743,7 @@ describe("M1/M2 renderer surfaces", () => {
     expect(
       markup.match(/aria-label="Open Day 165 Stone Falls game preview"/g)
     ).toHaveLength(2);
-    expect(markup).toMatch(
-      /class="season-week-timeline__game is-next"[^>]*><span>Day 165<\/span>/
-    );
+    expect(markup).toMatch(/aria-current="date"[^>]*><span>Day 165<\/span>/);
   });
 
   it("never substitutes nextGame for an explicit selected matchup", () => {

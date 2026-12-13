@@ -293,24 +293,19 @@ function recapReturnLabel(route: RouteId | undefined): string {
 
 const gameModePresentation: Record<
   GameExperienceMode,
-  { emblem: string; eyebrow: string; description: string; behavior: string }
+  { description: string; behavior: string }
 > = {
   instant: {
-    emblem: "↯",
-    eyebrow: "Fastest",
-    description: "Resolve the complete deterministic game in one step.",
+    description: "Simulate the game and go straight to the box score.",
     behavior: "Final score immediately"
   },
   watch: {
-    emblem: "▶",
-    eyebrow: "Broadcast",
-    description: "Reveal the game in paced segments with live context.",
+    description: "Follow the shot chart and play-by-play at your pace.",
     behavior: "Segment-by-segment"
   },
   liveCoach: {
-    emblem: "HC",
-    eyebrow: "Most control",
-    description: "Pause at declared checkpoints to make tactical calls.",
+    description:
+      "Make substitutions and adjust tempo or coverage during breaks.",
     behavior: "Interactive checkpoints"
   }
 };
@@ -345,20 +340,13 @@ function GameModePicker({
               type="radio"
               value={option}
             />
-            <span className="game-mode-card__topline">
-              <i aria-hidden="true">{presentation.emblem}</i>
-              <small>{presentation.eyebrow}</small>
-              {selected && <b>Selected</b>}
-            </span>
-            <span className="game-mode-card__copy">
+            <span className="experience-copy">
               <strong>{formatMode(option)}</strong>
               <small id={`live-game-mode-${option}-description`}>
                 {presentation.description}
               </small>
             </span>
-            <span className="game-mode-card__behavior">
-              {presentation.behavior}
-            </span>
+            <span className="experience-note">{presentation.behavior}</span>
           </label>
         );
       })}
@@ -1207,13 +1195,10 @@ export function LiveGameSkeletonView({
                 {previewGame === undefined
                   ? "Choose whether to watch, coach possession by possession, or simulate instantly once the calendar reaches tipoff."
                   : dueGameId === previewGame.gameId
-                    ? `Day ${previewGame.day} is at the calendar gate. Choose whether to watch, coach possession by possession, or simulate instantly.`
-                    : `Day ${previewGame.day} · ${formatVenue(previewGame.venue)}. Review the matchup now; advance the calendar before choosing a playable mode.`}
+                    ? "Select a mode below to start the game."
+                    : `Day ${previewGame.day} · ${formatVenue(previewGame.venue)}. Advance to tipoff to start this game.`}
               </p>
             </div>
-            <span className="live-game-demo-badge is-connected">
-              Connected game
-            </span>
           </div>
           <GameModePicker
             disabled={isBusy || onModeChange === undefined}
@@ -1275,17 +1260,23 @@ export function LiveGameSkeletonView({
               </button>
             )}
           </div>
-          <CommandStatus
-            label={
-              runtime.status === "error"
-                ? "Live game action failed"
-                : isBusy
-                  ? "Preparing game session"
-                  : "Session state"
-            }
-            message={runtime.message}
-            state={liveGameCommandState(runtime)}
-          />
+          {isBusy || runtime.status === "error" || dueGameId === undefined ? (
+            <CommandStatus
+              label={
+                runtime.status === "error"
+                  ? "Live game action failed"
+                  : isBusy
+                    ? "Preparing game session"
+                    : "Session state"
+              }
+              message={runtime.message}
+              state={liveGameCommandState(runtime)}
+            />
+          ) : (
+            <span aria-live="polite" className="sr-only" role="status">
+              {runtime.message}
+            </span>
+          )}
         </section>
       </div>
     );

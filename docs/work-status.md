@@ -81,8 +81,8 @@ ledger records execution state and immutable run links; it may not weaken them.
 | FND-004 | P0 | PASS | /root/fnd004_real_interaction_harness | /root/fnd004_independent_review | [Final producer](../artifacts/acceptance/FND-004/5feddd0f7a3cd39625be167b049e6982c9d98d8988f930af05197287c2dbd7ef/producer-20260804t083112489z/manifest.json) (`c3515f00…`) + [independent certification](../artifacts/acceptance/FND-004/1ef95fd0d10c1e5c7a9eb7d385519889e779f2b1ffcb89cdd76a4c76c3312af9/independent-review-certification-20260804t084632z/manifest.json) (`d5fd3ae4…`). The packaged visible-control harness independently passes R/P/C/A/F/M and catches the reported Play defect in all three modes; the isolated due-game control starts and finishes Pine Grove 53–47. `productFlowVerdict` remains `FAIL`; P0-GAME-START stays open. |
 | FND-005 | P0 | PASS | /root/fnd005_registry_validator | /root/fnd005_final_independent_review | [Third producer](../artifacts/acceptance/FND-005/dcb204849a9fe320a9d40a80223bba8406e24970ab612c55744c949e8ca83171/producer-20260804t104013091z/manifest.json) (`93d3303a…`) + [independent PASS](../artifacts/acceptance/FND-005/318caf0c0795c07076399fde03ae8a4cb10c945aed9966d578edd7f822b40cd5/independent-review-20260804t105857z/manifest.json) (`6efdf75b…`). The native schema-v2 registry/validator/fingerprint/status prerequisite independently passes. Product P0/gaps and FND-006 remain open. |
 | FND-006 | P0 | TODO | — | pending | Resume the six diagnosed Game Plan and Rotation explanations after the P0 gameplay paths. Prior Settings lifecycle diagnostics remain historical. |
-| UX-001 | P1 | TODO | — | — | — |
-| UX-002 | P1 | TODO | — | — | — |
+| UX-001 | P1 | IN_PROGRESS | /root | pending | Redesign preflight, see session handoff below. |
+| UX-002 | P1 | IN_PROGRESS | /root | pending | Redesign preflight, see session handoff below. |
 | UX-003 | P1 | TODO | — | — | — |
 | UX-004 | P1 | TODO | — | — | — |
 | UX-005 | P1 | TODO | — | — | — |
@@ -90,9 +90,9 @@ ledger records execution state and immutable run links; it may not weaken them.
 | PERF-001 | P1 | TODO | — | — | Early performance baseline/instrumentation. |
 | LOOP-001 | P0 | PASS | /root | /root/fnd005_final_independent_review | [Producer](../artifacts/acceptance/LOOP-001/9b04ba9fefd63ca9117e9b737de2975b50c2ea81e36e3218a33d6f241196ea29/producer-20260804t113209000z/manifest.json) (`0c1c6951…`) + [current independent recertification](../artifacts/acceptance/LOOP-001/e72a19b8f3b66987e0d30b91791f4eb80f6ebe521c13a68fef70e17584806b27/independent-review-recert-20260804t121110z/manifest.json) (`5cc493a0…`). Bounded diagnosis PASS only; P0-GAME-START, completion/finalization, LOOP-002–005, and the Instant result-stack overlap remain open. |
 | LOOP-002 | P0 | PASS | /root | /root/loop002_independent_review | Exact selected-game launch is independently certified on one frozen package: Home/Schedule entry, Instant/Watch/Live Coach Start, precise disabled reasons, stale-selection rejection, zero duplicate starts, and clean diagnostics/process teardown. Completion and finalization remain open in LOOP-003 through LOOP-005. |
-| LOOP-003 | P0 | IN_PROGRESS | /root | pending | Complete downstream observation after the three Instant cases passed individually but failed the combined witness check. |
-| LOOP-004 | P0 | IN_PROGRESS | /root/watch | pending | Diagnose Watch on the saved dynasty, align its harness to the visible controls, then repeat on the integrated package. |
-| LOOP-005 | P0 | IN_PROGRESS | /root/coach | pending | Reproduce Live Coach baseline and tactical runs and repair the observed mode-specific failures. |
+| LOOP-003 | P0 | INTERRUPTED | — | pending | Design priority supersedes this session.  Complete downstream observation after the three Instant cases passed individually but failed the combined witness check. |
+| LOOP-004 | P0 | INTERRUPTED | — | pending | Design priority supersedes this session.  Diagnose Watch on the saved dynasty, align its harness to the visible controls, then repeat on the integrated package. |
+| LOOP-005 | P0 | INTERRUPTED | — | pending | Design priority supersedes this session.  Reproduce Live Coach baseline and tactical runs and repair the observed mode-specific failures. |
 | LOOP-006 | P0 | TODO | — | — | Exact-once finalization. |
 | LOOP-007 | P0 | TODO | — | — | Resume/reload/idempotency. |
 | LOOP-008 | P0 | TODO | — | — | Canonical game navigation. |
@@ -5145,3 +5145,24 @@ Append one entry per orchestration session. Do not overwrite prior entries.
   The combined evaluator failed on missing observations. Root owns product
   integration, Instant and shared runtime verification. Watch and Live Coach
   assignments cover their individual scripts, scenarios and tests only.
+
+### 2026-12-12 — Design priority and baseline
+
+- Explicit redesign request takes priority over resuming the LOOP-003–005
+  combined witness. Preserve the prior scratch work and harness diagnostics.
+  The last isolated Instant lane in /tmp/cbb-resume.5a9S2l was a candidate.
+  Watch and Live Coach still require integrated downstream checks. No new
+  certification is claimed. Recheck every mode on the redesigned build.
+- UX-001/002, base 430c2b2, Node 24.18.0, npm 11.16.0. Read LOOP-002 review
+  a56d1acf… in the original checkout. npm ci and npm run pr:screenshots passed.
+  Local output/redo/before holds the saved Pine Grove route survey using the
+  prior gamecast-20261213T0205 package and a fresh mode-instant copy. Home,
+  Start Instant, 53–47 final and relaunch reproduced. This is preflight only.
+- Reviewed navigation and initial captures across the seven workspaces.
+  The 16-link rail clips, toolbar duplicates tabs, buttons lose contrast,
+  Home repeats the same record and date, and stacked headers, solid metric
+  boxes and outlines displace rosters, schedule and league data. Recruiting
+  was still loading during the first survey. The baseline imports 30 CSS
+  files directly from main.tsx and sets competing 2/2/4px radius scales.
+  Implement the UX-003–006 design together for development under the user's
+  priority. Dependent acceptance remains queued until prerequisite reviews.

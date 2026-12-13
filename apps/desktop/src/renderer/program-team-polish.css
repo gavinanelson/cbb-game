@@ -34,7 +34,6 @@
     .development-profile,
     .program-overview__hero,
     .program-overview__workbench,
-    .program-overview__routes,
     .programs-coach-card,
     .programs-contract,
     .programs-capital-authorization,
@@ -329,8 +328,7 @@
   padding: 10px 14px;
 }
 
-.ia-shell .program-overview__health > header,
-.ia-shell .program-overview__routes > header {
+.ia-shell .program-overview__health > header {
   min-height: 52px;
   padding: 8px 14px;
 }
@@ -343,11 +341,6 @@
   gap: 8px;
   padding: 16px;
   background: var(--dynasty-clipboard);
-}
-
-.ia-shell .program-overview__routes button {
-  min-height: 56px;
-  padding: 8px 12px;
 }
 
 /* Staff and facilities: ledgers and forms instead of a tile mosaic. */

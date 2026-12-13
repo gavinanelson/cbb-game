@@ -30,7 +30,7 @@
   width: 36px;
   height: 36px;
   place-items: center;
-  color: var(--interactive);
+  color: var(--dynasty-info);
   border: 1px solid color-mix(in srgb, var(--interactive) 55%, transparent);
 }
 
@@ -102,7 +102,7 @@
 }
 
 .capital-planning-loop__routes button[aria-current="page"] > svg {
-  color: var(--interactive);
+  color: var(--dynasty-info);
 }
 
 .capital-planning-loop__routes button > span {
@@ -124,7 +124,7 @@
 }
 
 .capital-planning-loop__routes b {
-  color: var(--interactive);
+  color: var(--dynasty-info);
   font: 700 0.7rem/1 var(--font-interface);
 }
 
