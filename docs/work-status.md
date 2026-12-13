@@ -5520,6 +5520,20 @@ Append one entry per orchestration session. Do not overwrite prior entries.
   reproduction, physical device checks, full visual matrix, Watch and
   Live Coach completion remain open. Next reproduce rotation → Advance →
   exact matchup → completion → cold restart independently on this package.
+- IN_REVIEW, PR #7 dependency audit on 55c3ca7. Cargo audit 0.22.2 found
+  the same eight vulnerabilities and 15 warnings on the base lockfile.
+  a06213d updates the SQLite, JSON and compression bindings and retains
+  Zstandard 1.5.7 for the saved replay codecs. No audit exceptions or
+  schema changes. The repaired lockfile has zero findings against RustSec
+  9af89d8d. See output/mobile/audit-main.json and audit-validated.json.
+  Workspace Clippy (all features and targets, warnings denied), rustfmt,
+  and the three rotation, rollback and archived analytics tests passed
+  (output/mobile/audit-clippy.log, audit-tests.log). Integrated a57aeee
+  at e466cb1 with no conflicts. Both desktop type checks and 157 focused
+  renderer tests passed. Android 0.8.1 uses version code 9 for an in-place
+  update. Earlier APK evidence remains specific to its original fingerprint.
+  Next check the signed update on the existing Day 177 profile, then
+  independently reproduce the game and save flow. CI rerun pending.
 
 ### 2026-12-12 — Design implementation and review handoff
 
