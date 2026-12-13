@@ -139,29 +139,39 @@ export function TeamStatisticsView({
       ),
     [league, programById]
   );
-  const offenseLeader = [...aggregates].sort(
+  const played = aggregates.filter((team) => team.games > 0);
+  const offenseLeader = [...played].sort(
     (left, right) =>
       right.offense - left.offense ||
       left.program.id.localeCompare(right.program.id)
   )[0];
-  const defenseLeader = [...aggregates].sort(
+  const defenseLeader = [...played].sort(
     (left, right) =>
       left.defense - right.defense ||
       left.program.id.localeCompare(right.program.id)
   )[0];
-  const marginLeader = [...aggregates].sort(
+  const marginLeader = [...played].sort(
     (left, right) =>
       right.margin - left.margin ||
       left.program.id.localeCompare(right.program.id)
   )[0];
   const rankedAggregates = [...aggregates]
     .sort((left, right) => {
+      if (!left.games || !right.games) {
+        return (
+          right.games - left.games ||
+          left.program.displayName.localeCompare(right.program.displayName)
+        );
+      }
       const difference = metricCopy[metric].lowerIsBetter
         ? metricValue(left, metric) - metricValue(right, metric)
         : metricValue(right, metric) - metricValue(left, metric);
       return difference || left.program.id.localeCompare(right.program.id);
     })
-    .map((aggregate, index) => ({ aggregate, nationalRank: index + 1 }));
+    .map((aggregate, index) => ({
+      aggregate,
+      nationalRank: aggregate.games ? index + 1 : "—"
+    }));
   const normalizedQuery = query.trim().toLocaleLowerCase();
   const visibleAggregates = rankedAggregates.filter(({ aggregate }) =>
     [
@@ -195,51 +205,55 @@ export function TeamStatisticsView({
 
       <details className="team-statistics__leaders coaching-detail">
         <summary>National team leaders</summary>
-        <ol>
-          {[
-            {
-              aggregate: offenseLeader,
-              label: "Best offense",
-              value:
-                offenseLeader === undefined
-                  ? "—"
-                  : `${decimal(offenseLeader.offense)} PPG`
-            },
-            {
-              aggregate: defenseLeader,
-              label: "Best defense",
-              value:
-                defenseLeader === undefined
-                  ? "—"
-                  : `${decimal(defenseLeader.defense)} allowed`
-            },
-            {
-              aggregate: marginLeader,
-              label: "Best margin",
-              value:
-                marginLeader === undefined
-                  ? "—"
-                  : signedDecimal(marginLeader.margin)
-            }
-          ].map(({ aggregate, label, value }) => (
-            <li key={label}>
-              {aggregate !== undefined && (
-                <ProgramMark
-                  decorative
-                  displayName={aggregate.program.displayName}
-                  programId={aggregate.program.id}
-                />
-              )}
-              <div>
-                <span>{label}</span>
-                <strong>
-                  {aggregate?.program.shortName ?? "No games yet"}
-                </strong>
-                <small>{value}</small>
-              </div>
-            </li>
-          ))}
-        </ol>
+        {!played.length ? (
+          <p>Leaders appear after the first final.</p>
+        ) : (
+          <ol>
+            {[
+              {
+                aggregate: offenseLeader,
+                label: "Best offense",
+                value:
+                  offenseLeader === undefined
+                    ? "—"
+                    : `${decimal(offenseLeader.offense)} PPG`
+              },
+              {
+                aggregate: defenseLeader,
+                label: "Best defense",
+                value:
+                  defenseLeader === undefined
+                    ? "—"
+                    : `${decimal(defenseLeader.defense)} allowed`
+              },
+              {
+                aggregate: marginLeader,
+                label: "Best margin",
+                value:
+                  marginLeader === undefined
+                    ? "—"
+                    : signedDecimal(marginLeader.margin)
+              }
+            ].map(({ aggregate, label, value }) => (
+              <li key={label}>
+                {aggregate !== undefined && (
+                  <ProgramMark
+                    decorative
+                    displayName={aggregate.program.displayName}
+                    programId={aggregate.program.id}
+                  />
+                )}
+                <div>
+                  <span>{label}</span>
+                  <strong>
+                    {aggregate?.program.shortName ?? "No games yet"}
+                  </strong>
+                  <small>{value}</small>
+                </div>
+              </li>
+            ))}
+          </ol>
+        )}
       </details>
 
       <section
@@ -359,8 +373,12 @@ export function TeamStatisticsView({
                   </td>
                   {variant === "statistics" ? (
                     <>
-                      <td data-stat-cell>{decimal(aggregate.offense)}</td>
-                      <td data-stat-cell>{decimal(aggregate.defense)}</td>
+                      <td data-stat-cell>
+                        {aggregate.games ? decimal(aggregate.offense) : "—"}
+                      </td>
+                      <td data-stat-cell>
+                        {aggregate.games ? decimal(aggregate.defense) : "—"}
+                      </td>
                       <td
                         data-stat-cell
                         className={
@@ -371,7 +389,9 @@ export function TeamStatisticsView({
                               : undefined
                         }
                       >
-                        {signedDecimal(aggregate.margin)}
+                        {aggregate.games
+                          ? signedDecimal(aggregate.margin)
+                          : "—"}
                       </td>
                     </>
                   ) : (
@@ -379,7 +399,7 @@ export function TeamStatisticsView({
                       className="team-statistics__metric-value"
                       data-stat-cell
                     >
-                      {metricDisplay(aggregate, metric)}
+                      {aggregate.games ? metricDisplay(aggregate, metric) : "—"}
                     </td>
                   )}
                 </tr>

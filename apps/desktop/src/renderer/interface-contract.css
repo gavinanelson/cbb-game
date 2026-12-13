@@ -1189,8 +1189,15 @@
 .ia-shell .rc-receipt:empty {
   display: none;
 }
+@media (max-width: 1160px) {
+  .ia-shell .development-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ia-shell .development-layout > .development-roster .development-table-scroll {
+    max-height: 260px;
+  }
+}
 @media (max-width: 960px) {
-  .ia-shell .development-layout,
   .ia-shell .program-overview__hero {
     grid-template-columns: minmax(0, 1fr);
   }

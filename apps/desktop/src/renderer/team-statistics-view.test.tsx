@@ -57,6 +57,26 @@ describe("team statistics views", () => {
     expect(markup).toContain("<summary>National team leaders</summary>");
   });
 
+  it("does not assign national leaders or per-game values before a final", () => {
+    const league = structuredClone(demoLeagueSnapshot);
+    for (const conference of league.conferences) {
+      for (const entry of conference.entries) {
+        entry.wins = entry.losses = entry.pointsFor = entry.pointsAgainst = 0;
+      }
+    }
+    const markup = renderToStaticMarkup(
+      <TeamStatisticsView
+        league={league}
+        programs={demoLeaguePrograms}
+        variant="statistics"
+      />
+    );
+    expect(markup).toContain("Leaders appear after the first final.");
+    expect(markup).not.toContain("Best defense");
+    expect(markup).not.toContain(">0.0<");
+    expect(markup).toContain('class="team-statistics__rank">—');
+  });
+
   it("does not substitute plausible sample statistics when save data is absent", () => {
     const markup = renderToStaticMarkup(
       <TeamStatisticsView variant="statistics" />

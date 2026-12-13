@@ -3102,7 +3102,20 @@
     width: 32px;
   }
   .ia-shell .workboard .league-overview__table--polls th:first-child {
-    width: calc(100% - 166px);
+    width: 42%;
+  }
+  .ia-shell .workboard .league-overview__table--polls th {
+    font-size: 11px;
+  }
+  .ia-shell .workboard .team-statistics__table :is(th, td) {
+    padding-inline: 6px;
+  }
+  .ia-shell .workboard .team-statistics__program {
+    width: 136px;
+    min-width: 0;
+    gap: 5px;
+    white-space: normal;
+    line-height: 1.25;
   }
   .ia-shell .workboard .league-overview__program strong {
     white-space: normal;
