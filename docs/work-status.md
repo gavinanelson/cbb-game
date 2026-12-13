@@ -22,6 +22,34 @@ or `INTERRUPTED` task must be audited and resumed before unrelated work begins.
 
 ### Notched rotation progress bars
 
+SYS-ROT and PAGE-003A remain IN_REVIEW after integrating 96fbc7a at
+2e7fe3a. Both status histories retained. The shared theme changed the
+tabs. The gesture and minute rules are unchanged. Preflight only.
+
+- Android 15 ARM64, signed 0.13.0 APK SHA-256
+  0b4dff6c8f4c5fb81d24b2ebbd30fc2e8f50b5a342299bc9f18c161282204480.
+  Updated the saved Alabama A&M Day 0 dynasty. At 390×812 the orange
+  Minutes tab and rounded bars shared the screen. Dragged Sami Pissis
+  from 23 to 28, scrolled to Bilal Abdur-Rahman at 12, then used Undo.
+  At 340×812 dragged to 19, tapped for exact entry, saved and confirmed
+  the 200-minute receipt. See output/slide/sync21-{rotation,slide,bench,
+  narrow,left,editor,confirm,saved}-sm.png. Android services reported
+  ANRs and Chromium logged a seed error. No game ANR or fatal exception.
+  Typecheck, lint (warnings) and 72 focused tests passed. Logs in
+  output/sync21/{build,types,lint,diagnostics}.log.
+- Independent cold start at 340×812 on the same 2e7fe3a APK, Alabama
+  A&M. Confirmed 19/21 and 200 total. Dragging to 26, Undo and scrolling
+  all worked. Verified orange selection and five-minute marks. See
+  output/slide/sync21review{Home,Start,Drag,Undo,Bench}-sm.png and
+  sync21review.log. Debugger, Chromium seed and EGL errors, no interaction
+  failure. No source edits or acceptance run. Reviewer stopped the app.
+- Root closed emulator 5588. Electron pr:screenshots passed at 1024 and
+  1680. Reviewed the five desktop sizes at four effective zoom widths.
+  The sticky toolbar still overlaps a scrolled heading at 200% on 1280.
+  See output/sync21/{fixture.log,matrix.log,sheet0.png,sheet1.png}.
+  No remaining test processes or ports. Next verify on physical hardware
+  and complete independent packaged acceptance.
+
 SYS-ROT and PAGE-003A phone row revision IN_REVIEW. Preflight only.
 The user requested all player details inside one rounded progress bar.
 The prior visuals are historical. Updated the Rotation control inventory.
