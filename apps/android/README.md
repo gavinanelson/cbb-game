@@ -75,6 +75,13 @@ extra confirmation. **Sim season** skips these weekly reminders.
 and available NIL. A new cycle starts with a short, editable list covering
 each position at two price levels and a few national leaders.
 
+Each target shows their priority and signing week. **No actions yet** means
+you haven’t scouted, pitched, offered, scheduled a visit or spent points
+on that player. Check the row for the last pitch, NIL offer and visits.
+Under **Any status**, choose **Worked on** for saved activity across weeks
+or **Spent this week** for players who received points since the reset.
+Sort by **Weekly points** to see where the most points went.
+
 1. Open **Class**. Tap a position and **Recommended** to find open recruits
    with your school in their top three. With a budget set up, their minimum
    must also fit. You see up to four per position in each price range

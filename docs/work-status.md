@@ -153,6 +153,24 @@ Development preflight under output/back. No acceptance manifests.
   closed. WebView seed and cache errors, no game ANR. No reviewer edits.
   Fixed on e72169e as recorded above.
 
+### Recruiting target activity
+
+REC-002, REC-003 and PAGE-004 IN_PROGRESS. Root owns option 4.4 with
+an expandable race, quick decisions and full profile. Scope includes
+phone and desktop boards, activity filters, the board query contract
+and native filtering before pagination. No migration or simulation change.
+
+- Development logs in output/pursuit. 23 recruiting and 27 contract tests
+  passed, desktop typecheck passed (focused3, contracts, types3 logs).
+  Native recruiting tests had five passes including an offer without point
+  spending. The scouting test failed request ID validation (native-tests.log).
+  Lowercased the test ID and added week reset assertions. Rerun pending.
+  Android packaging did not start. No game or port left open.
+- Next apply the selected layout, run the native recruiting tests, then
+  verify scout, pitch, visit and offer rows and both filters on Android
+  across a restart and week change. Follow with desktop and independent
+  verification.
+
 ### Swipe right to open the dynasty menu
 
 UX-004 swipe follow-up IN_REVIEW on e2e9ced. Root updated phone-navigation.tsx,
@@ -1065,8 +1083,8 @@ ledger records execution state and immutable run links; it may not weaken them.
 | DEV-003 | P1 | TODO | — | — | Gameplay/rollover projection. |
 | SYS-REC | P1 | IN_REVIEW | recruiting balance | [preflight](#recruiting-balance-and-discovery) | Integration epic; child evidence required. |
 | REC-001 | P1 | IN_REVIEW | recruiting balance | [preflight](#recruiting-balance-and-discovery) | Discovery/dossier. |
-| REC-002 | P1 | IN_REVIEW | recruiting balance | [preflight](#recruiting-balance-and-discovery) | Board/scouting. |
-| REC-003 | P1 | IN_REVIEW | recruiting balance | [preflight](#recruiting-balance-and-discovery) | Offers/visits/resources. |
+| REC-002 | P1 | IN_PROGRESS | target activity | [preflight](#recruiting-target-activity) | Board/scouting. |
+| REC-003 | P1 | IN_PROGRESS | target activity | [preflight](#recruiting-target-activity) | Offers/visits/resources. |
 | REC-004 | P1 | IN_REVIEW | recruiting balance | [preflight](#recruiting-balance-and-discovery) | Resolution/signing/reload. |
 | SYS-INBOX | P1 | TODO | — | — | — |
 | SYS-STAFF | P1 | TODO | — | — | Integration epic; child evidence required. |
@@ -1094,7 +1112,7 @@ ledger records execution state and immutable run links; it may not weaken them.
 | PAGE-003A | P1 | IN_REVIEW | /root | pending | Phone rotation editor and group controls in preflight. See [shared interface](#shared-phone-and-desktop-interface). |
 | PAGE-003B | P1 | TODO | — | — | Strategy/Game Plan/Schemes. |
 | PAGE-003C | P1 | TODO | — | — | Practice/Development. |
-| PAGE-004 | P1 | IN_REVIEW | recruiting balance | [preflight](#recruiting-balance-and-discovery) | Recruiting. |
+| PAGE-004 | P1 | IN_PROGRESS | target activity | [preflight](#recruiting-target-activity) | Recruiting. |
 | PAGE-005 | P1 | TODO | — | — | Program-page integration epic. |
 | PAGE-005A | P1 | TODO | — | — | Overview/Staff/Career. |
 | PAGE-005B | P1 | TODO | — | — | Facilities/Finance. |

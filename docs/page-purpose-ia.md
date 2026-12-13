@@ -439,6 +439,11 @@ dates and game links usable. Neither action changes dynasty data.
   $1M) make the list after the other filters. We lead requires
   first place. Open, off board excludes active targets. The + Target
   action uses the same saved mutation as the dossier.
+- On Targets and Class, the status filter includes Worked on (saved
+  points, scouting, last pitch, offer or visit) and Spent this week
+  (positive weekly points). Both apply before pagination. A suggestion
+  or priority alone counts as neither. Show this week's spend separately
+  from the last pitch, offer amount, visit state and upcoming decisions.
 - New boards seed one priority target up to $1M and one backup up to
   $250k per position when available, preferring top-three standing.
   The first three national prospects are on Watch while their pools are

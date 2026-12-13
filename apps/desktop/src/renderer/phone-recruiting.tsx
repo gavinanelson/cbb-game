@@ -1,3 +1,4 @@
+import { RecruitingActivity } from "./recruiting-activity.js";
 import { CharacterAvatar } from "./identity-system.js";
 import {
   boardReminder,
@@ -33,13 +34,6 @@ import {
   regionName
 } from "./recruiting-filters.js";
 import { RatingBadge } from "./data-grammar.js";
-
-const priorities = {
-  "must-have": "Must have",
-  priority: "Priority",
-  backup: "Backup",
-  watch: "Watch"
-};
 
 const grade = (n: number) => Math.round(n / 10);
 const height = (inches: number) =>
@@ -384,6 +378,7 @@ export function PhoneRecruiting(props: Props) {
             const closed =
               signed(r) ||
               (r.signingWeek !== undefined && b.week >= r.signingWeek);
+            const showActivity = desk === "targets" || desk === "board";
             const status =
               desk === "recap"
                 ? recap(r, b)
@@ -396,15 +391,7 @@ export function PhoneRecruiting(props: Props) {
                       ? r.commitmentStatus + " · " + owner(r, b)
                       : closed
                         ? "Closed"
-                        : desk === "targets"
-                          ? (targetReminder(r, b, props.openSpots) ??
-                            priorities[r.priority] +
-                              (r.signingWeek === undefined
-                                ? ""
-                                : " · W" + r.signingWeek))
-                          : r.onBoard
-                            ? "Target"
-                            : "";
+                        : "";
             return (
               <article key={r.playerId} className="rc-player">
                 <button
@@ -451,15 +438,24 @@ export function PhoneRecruiting(props: Props) {
                       />
                     </span>
                   </span>
-                  {(status || r.attentionThisWeek > 0) && (
-                    <small>
-                      {status}
-                      {r.attentionThisWeek
-                        ? (status ? " · " : "") +
-                          r.attentionThisWeek +
-                          " pts spent"
-                        : ""}
-                    </small>
+                  {showActivity ? (
+                    <RecruitingActivity
+                      p={r}
+                      board={b}
+                      spots={props.openSpots}
+                      classList={desk === "board"}
+                    />
+                  ) : (
+                    (status || r.attentionThisWeek > 0) && (
+                      <small>
+                        {status}
+                        {r.attentionThisWeek
+                          ? (status ? " · " : "") +
+                            r.attentionThisWeek +
+                            " pts spent"
+                          : ""}
+                      </small>
+                    )
                   )}
                 </button>
                 <div className="rc-player-line rc-player-race">

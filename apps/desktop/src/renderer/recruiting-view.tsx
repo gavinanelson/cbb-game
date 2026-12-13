@@ -1,7 +1,7 @@
+import { RecruitingActivity } from "./recruiting-activity.js";
 import {
   boardReminder,
   recruitingLists,
-  targetReminder,
   visitStatus,
   weekWarning
 } from "./recruiting-week.js";
@@ -161,12 +161,6 @@ export function recruitingErrorMessage(error: unknown): string {
     default:
       return "Recruiting could not complete the action safely. Your previous plan is unchanged.";
   }
-}
-
-function priorityLabel(priority: RecruitingProspectView["priority"]): string {
-  return priority === "must-have"
-    ? "Must have"
-    : `${priority.slice(0, 1).toUpperCase()}${priority.slice(1)}`;
 }
 
 function overall(value: number): number {
@@ -1464,28 +1458,18 @@ export function RecruitingView({
                                 {p.offer.low}–{p.offer.high} min
                               </small>
                             </>
+                          ) : desk === "targets" || desk === "board" ? (
+                            <RecruitingActivity
+                              p={p}
+                              board={board}
+                              spots={spots}
+                              classList={desk === "board"}
+                              desktopDeadline={week}
+                            />
                           ) : (
                             <>
-                              {owner(p, board) ??
-                                (board.week >= week
-                                  ? "Closed"
-                                  : p.offer?.pending
-                                    ? "Offered"
-                                    : p.onBoard
-                                      ? priorityLabel(p.priority)
-                                      : p.commitmentStatus)}
-                              <small>
-                                {targetReminder(p, board, spots) ??
-                                  (p.committedTo
-                                    ? p.commitmentStatus
-                                    : week === 0
-                                      ? "Window closed"
-                                      : "W" +
-                                        week +
-                                        " · " +
-                                        p.attentionThisWeek +
-                                        " spent")}
-                              </small>
+                              {owner(p, board)}
+                              <small>{p.commitmentStatus}</small>
                             </>
                           )}
                         </td>
