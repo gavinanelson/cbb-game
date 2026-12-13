@@ -22,9 +22,37 @@ or `INTERRUPTED` task must be audited and resumed before unrelated work begins.
 
 ### Public program scouting
 
-PAGE-006C · IN_PROGRESS · root, t3/team-program-roster-views from 3ec6290.
+PAGE-006C · BLOCKED · root, t3/team-program-roster-views from 3ec6290.
 Requested development slice for phone Programs, opponent scouting, roster and
 player drill-down. Keep controlled team management separate. No certification.
+
+- Source 9560077 integrated main through be9354f. Latest Auburn screenshot
+  direction supersedes the initial six tabs. Feed, Schedule, Plays and Players
+  lead. View bio holds School, Coaches and History. The three national ranks
+  use average scoring margin for 7 days, 30 days and the regular season.
+  Changed program directory and dossier, feed, roster and shared player and
+  game components, navigation, contracts, dynasty read projection, institution
+  lookup, tests and phone guide. No database schema changes.
+- Queue refused the native retest at 19.6 GiB free on the Mac SSD, below
+  the 20 GiB reserve. Latest status 19.9 GiB. No owned games, builds or
+  ports remain. No launch, screenshot review, independent runtime evidence
+  or acceptance manifests. Local development logs in output/scouting.
+  Static renderer tsc --noEmit against source contracts (noemit.json)
+  and git diff --check passed after the screenshot change. Earlier 1301f11
+  results (85 focused tests, desktop types, lint with unrelated warnings,
+  signed 0.13.0 Android and Electron builds) predate the new feed.
+  Do not use the earlier APK to validate 9560077. See build2.log, rebased.log,
+  rebased-ts.log and desktop-build.log. Native-test.log preserves a failed
+  get-program-roster for an ID outside the D-I pack. Corrected the test to
+  Alabama prg_00000333 against controlled Auburn, awaiting rerun.
+- Next once the queue storage reserve is restored, run queued cargo test
+  -j2 -p sim-bindings division_one_dynasty_from_auburn_to_selection_and_archive,
+  refresh contracts and focused tests, then rebuild Android and Electron.
+  On an isolated dynasty, check Home opponent, Programs → Auburn → Feed,
+  comparison, splits, bio, Schedule, score-only and saved finals, Plays,
+  player sort/profile, Back and relaunch at 390 and 340. Harness drafts in
+  output/scouting/phone.sh and desktop.cjs. Desktop matrix, independent
+  reproduction, screenshot publication, PR and merge still pending.
 
 - scouting_review read-only preflight, base 3ec6290 plus working changes.
   Source inspection of dynasty.rs, live_game.rs, statistics.rs and program
@@ -1119,7 +1147,7 @@ ledger records execution state and immutable run links; it may not weaken them.
 | PAGE-006 | P1 | TODO | — | — | League-page integration epic. |
 | PAGE-006A | P1 | TODO | — | — | Overview/Scores. |
 | PAGE-006B | P1 | IN_REVIEW | — | [Preflight](#rankings-and-bracketology) | Standings/Rankings. |
-| PAGE-006C | P1 | IN_PROGRESS | /root | [Scouting](#public-program-scouting) | Statistics/Programs. |
+| PAGE-006C | P1 | BLOCKED | /root | [Scouting](#public-program-scouting) | Statistics/Programs. |
 | PAGE-006D | P1 | IN_REVIEW | — | [Preflight](#rankings-and-bracketology) | Tournament. |
 | PAGE-007 | P1 | TODO | — | — | History. |
 | PAGE-008 | P1 | TODO | — | — | Setup/offseason/recovery integration epic. |
