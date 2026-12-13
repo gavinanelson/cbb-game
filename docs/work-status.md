@@ -20,6 +20,13 @@ stable scope and acceptance criteria. Only the root orchestrator updates task
 states after reviewing evidence. At session start, any existing `IN_PROGRESS`
 or `INTERRUPTED` task must be audited and resumed before unrelated work begins.
 
+### Accent color
+
+UX-003 and PAGE-008A preference follow-up IN_PROGRESS. Root owns the
+shared coach preferences, Game tab, styles and tests from 4b6276d.
+Choose a swatch or enter a hex color, check selections and actions,
+relaunch, and restore the default. Preserve team identity and ratings.
+
 ### In-place wheel selectors
 
 UX-003 and UX-006 blur refinement IN_REVIEW on b6da50f. Root changed

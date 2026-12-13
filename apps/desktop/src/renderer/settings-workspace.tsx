@@ -1,8 +1,11 @@
 import { useEffect, useState, type ComponentProps } from "react";
 
 import {
+  accentForDisplay,
   applyCoachPreferences,
+  DEFAULT_ACCENT,
   loadCoachPreferences,
+  parseAccent,
   saveCoachPreferences,
   type CoachPreferences,
   type SettingsWorkspaceTab
@@ -56,6 +59,109 @@ function PreferenceSelect({
   );
 }
 
+const ACCENTS = [
+  ["Basketball orange (default)", DEFAULT_ACCENT],
+  ["Court gold", "#FFD464"],
+  ["Green", "#65D9A3"],
+  ["Blue", "#77B9FF"],
+  ["Purple", "#C5A0FF"],
+  ["Varsity red", "#FF7979"]
+] as const;
+
+function AccentPreference({
+  value,
+  onChange
+}: {
+  value: string;
+  onChange: (color: string) => void;
+}): React.JSX.Element {
+  const [draft, setDraft] = useState(value);
+  const [showError, setShowError] = useState(false);
+  const displayed = accentForDisplay(value);
+
+  function choose(color: string): void {
+    setDraft(color);
+    setShowError(false);
+    if (color !== value) onChange(color);
+  }
+
+  return (
+    <div
+      className="settings-preference settings-accent"
+      role="group"
+      aria-labelledby="accent-title"
+    >
+      <span>
+        <strong id="accent-title">Accent color</strong>
+        <small>Highlights active tabs, menu selections and text actions.</small>
+      </span>
+      <div className="settings-accent__choices">
+        <div className="settings-accent__swatches">
+          {ACCENTS.map(([name, color]) => (
+            <button
+              key={color}
+              type="button"
+              title={name}
+              aria-label={name}
+              aria-pressed={color === value}
+              onClick={() => choose(color)}
+            >
+              <span aria-hidden="true" style={{ backgroundColor: color }}>
+                {color === value && "✓"}
+              </span>
+            </button>
+          ))}
+        </div>
+        <div className="settings-accent__custom">
+          <label htmlFor="accent-hex">Hex</label>
+          <input
+            id="accent-hex"
+            type="text"
+            autoComplete="off"
+            spellCheck={false}
+            aria-describedby="accent-feedback"
+            aria-invalid={showError}
+            value={draft}
+            onFocus={(event) => event.currentTarget.select()}
+            onChange={(event) => {
+              const next = event.currentTarget.value;
+              setDraft(next);
+              setShowError(false);
+              const color = parseAccent(next);
+              if (color && color !== value) onChange(color);
+            }}
+            onBlur={() => {
+              const color = parseAccent(draft);
+              if (color) setDraft(color);
+              else setShowError(true);
+            }}
+            onKeyDown={(event) => {
+              if (event.key === "Enter") event.currentTarget.blur();
+              if (event.key === "Escape") choose(value);
+            }}
+          />
+          {(draft !== DEFAULT_ACCENT || value !== DEFAULT_ACCENT) && (
+            <button
+              type="button"
+              className="text-button"
+              onClick={() => choose(DEFAULT_ACCENT)}
+            >
+              Reset
+            </button>
+          )}
+        </div>
+        <small id="accent-feedback" role="status">
+          {showError
+            ? `Enter six hex digits, like #77B9FF. Kept ${value}.`
+            : displayed !== value
+              ? `Using ${displayed} for readability.`
+              : null}
+        </small>
+      </div>
+    </div>
+  );
+}
+
 function GamePreferencesPanel({
   onChange,
   preferences
@@ -69,17 +175,14 @@ function GamePreferencesPanel({
       className="settings-section settings-section--preferences"
     >
       <header className="settings-section__header">
-        <div>
-          <span className="section-kicker">Coach workflow</span>
-          <h2 id="game-preferences-title">Season experience</h2>
-          <p>
-            Set how the office opens. Simulation rules and results remain
-            attached to this dynasty save.
-          </p>
-        </div>
-        <span className="settings-saved-state">Saved on this device</span>
+        <h2 id="game-preferences-title">Game preferences</h2>
+        <p>Changes apply immediately on this device.</p>
       </header>
       <div className="settings-preference-list">
+        <AccentPreference
+          value={preferences.accentColor}
+          onChange={(accentColor) => onChange({ ...preferences, accentColor })}
+        />
         <PreferenceSelect
           description="Choose whether Home / Inbox opens on unread updates or the complete inbox."
           id="settings-inbox-default"
@@ -222,6 +325,7 @@ export function SettingsWorkspace({
   recoveryProps: ComponentProps<typeof RecoverySettingsView>;
 }): React.JSX.Element {
   const [preferences, setPreferences] = useState(loadCoachPreferences);
+  const [saveFailed, setSaveFailed] = useState(false);
   const [activeTab, setActiveTab] = useState<SettingsWorkspaceTab>(() =>
     preferences.rememberSettingsTab ? preferences.lastSettingsTab : "recovery"
   );
@@ -232,8 +336,7 @@ export function SettingsWorkspace({
 
   function commitPreferences(next: CoachPreferences): void {
     setPreferences(next);
-    applyCoachPreferences(next);
-    saveCoachPreferences(next);
+    setSaveFailed(!saveCoachPreferences(next));
   }
 
   function chooseTab(tab: SettingsWorkspaceTab): void {
@@ -250,13 +353,27 @@ export function SettingsWorkspace({
         className="settings-tabs"
         role="tablist"
       >
-        {SETTINGS_TABS.map((tab) => (
+        {SETTINGS_TABS.map((tab, index) => (
           <button
             aria-controls={`settings-panel-${tab.id}`}
             aria-selected={activeTab === tab.id}
             id={`settings-tab-${tab.id}`}
             key={tab.id}
             onClick={() => chooseTab(tab.id)}
+            onKeyDown={(event) => {
+              const count = SETTINGS_TABS.length;
+              const target = {
+                ArrowLeft: (index + count - 1) % count,
+                ArrowRight: (index + 1) % count,
+                Home: 0,
+                End: count - 1
+              }[event.key];
+              if (target === undefined) return;
+              event.preventDefault();
+              const next = SETTINGS_TABS[target]!;
+              chooseTab(next.id);
+              document.getElementById(`settings-tab-${next.id}`)?.focus();
+            }}
             role="tab"
             tabIndex={activeTab === tab.id ? 0 : -1}
             type="button"
@@ -265,6 +382,11 @@ export function SettingsWorkspace({
           </button>
         ))}
       </nav>
+      {saveFailed && (
+        <p role="alert">
+          Couldn’t save preferences on this device. Changes are temporary.
+        </p>
+      )}
       <div
         aria-labelledby={`settings-tab-${activeTab}`}
         className="settings-workspace__panel"
