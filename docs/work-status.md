@@ -4,7 +4,8 @@ Last updated: 2026-12-13
 
 Overall status: **IN PROGRESS — DO NOT CLAIM PLAYABLE OR POLISHED**
 
-**SYS-REC, REC-001 through REC-004, PAGE-004 — IN_REVIEW.** See the
+**SYS-REC, REC-001 through REC-004, PAGE-004 — IN_REVIEW.** See
+[NIL and on-court roles](#nil-and-on-court-roles) and the earlier
 [Android 0.12.0 decision flow](#android-recruiting-decision-flow).
 Physical phone checks and formal certification remain open.
 
@@ -17,6 +18,58 @@ This is the mutable session ledger. `docs/orchestrator-worklist.md` defines the
 stable scope and acceptance criteria. Only the root orchestrator updates task
 states after reviewing evidence. At session start, any existing `IN_PROGRESS`
 or `INTERRUPTED` task must be audited and resumed before unrelated work begins.
+
+### NIL and on-court roles
+
+SYS-REC, REC-001, REC-003, REC-004 and PAGE-004 remain IN_REVIEW.
+Development preflight on a41e8a7, based on 215c71b. Public annual prices,
+50% guaranteed minimum, offer points, basketball roles, weekly decisions
+and recruited newcomer tendencies. No acceptance manifest or PASS claim.
+
+- Android 15 emulator, signed APK below, 390×812. On an existing Alabama
+  week 5 save, Tyrese Cole showed $3M. Review stayed disabled at $1.4M.
+  Minimum enabled it at $1.5M (+500). Changed Lead guard (+750) to Shot
+  creator (+200), sent the starter offer, force-stopped and relaunched.
+  The terms, 24–34 minutes and $1.5M reservation persisted. Week 6 resolved
+  with $3,550,625 available. No matching filtered logcat errors. Local
+  output/nil/{finalLowScroll,finalMinimum,finalRestart,finalWeek2}-small.png.
+  Emulator 5598 closed.
+- Electron development build with native bindings, isolated Alabama save,
+  seed 8675309. Repeated the Jalen Banks case below, blocked $1,999,999,
+  reviewed and sent $2M. After full relaunch the same role, minutes and
+  points lead remained. No console errors, page errors or failed requests.
+  Reviewed local output/nil/desk{720,800,900,1050,1080}.png at 100% and
+  desk-final.png. At short heights, scroll the dossier to see all terms.
+  Electron closed.
+- Focused checks passed for sim-recruiting (22), sim-world newcomer
+  rollover, three Vitest files (21), TypeScript, Clippy, formatting
+  and CI policy. Pricing assumptions and control inventory are in
+  [page purpose](page-purpose-ia.md#annual-market-values).
+
+- REC-003/004 review by role_review on the 215c71b working diff. Read-only
+  inspection of production.rs and recruiting-dossier.tsx identified two
+  prior-save cases. An old signed prospect could miss enrollment and a
+  pending underfloor verbal lacked a withdrawal path. No build, process,
+  port, changed files or run IDs. Reviewer used git diff --check (clean),
+  rg, sed and nl. Also found compensation fit grew above the visible cap.
+  Moved enrollment outside bid selection, allowed withdrawal of pending
+  low verbals and tied fit to market. Added regression cases in coaching.rs.
+- REC-001/003/004 and PAGE-004 independent Android preflight by android_check.
+  Source a41e8a7, 0.13.0 (15), SHA-256
+  `6a16b21ea59dba57c7fdec1f0307bd5dceb207c571cfb6a4953468b60702113d`.
+  Queued `bash output/nil-review/phone.sh` on Android 15 at 390×812.
+  Fresh Alabama week 0, Jalen Banks $4M market. $1.99M blocked,
+  $2M enabled +500 NIL. Changed Wing stopper (+550) to Corner shooter (+200).
+  Sent starter 24–34 min. Cold restart retained role, #1 by 1,020 points,
+  $2M reserved, $3,050,625 available. No failing step or filtered logcat
+  errors. Local output/nil-review/{locked,corner,restart,reloaded}-small.png.
+  No tracked edits or certification run IDs. Emulator 5578 closed.
+  Next check signing and arrival on a physical phone.
+
+Next dependency-ready verification covers a full recruiting cycle through
+signed player arrival, physical phone checks and the remaining desktop
+zoom and stress matrix. Packaged certification with independent review,
+diagnostics and immutable evidence remains outstanding.
 
 ## Current truth
 
@@ -115,11 +168,11 @@ ledger records execution state and immutable run links; it may not weaken them.
 | DEV-001 | P1 | TODO | — | — | Planning/allocation. |
 | DEV-002 | P1 | TODO | — | — | Resolution/outcomes. |
 | DEV-003 | P1 | TODO | — | — | Gameplay/rollover projection. |
-| SYS-REC | P1 | IN_REVIEW | recruiting 2c26 | 67dd7c8b Android preflight below | Integration epic; child evidence required. |
-| REC-001 | P1 | IN_REVIEW | recruiting 2c26 | 67dd7c8b Android preflight below | Discovery/dossier. |
+| SYS-REC | P1 | IN_REVIEW | nil-recruiting | [preflight](#nil-and-on-court-roles) | Integration epic; child evidence required. |
+| REC-001 | P1 | IN_REVIEW | nil-recruiting | [preflight](#nil-and-on-court-roles) | Discovery/dossier. |
 | REC-002 | P1 | IN_REVIEW | recruiting 2c26 | 67dd7c8b Android preflight below | Board/scouting. |
-| REC-003 | P1 | IN_REVIEW | recruiting 2c26 | 67dd7c8b Android preflight below | Offers/visits/resources. |
-| REC-004 | P1 | IN_REVIEW | recruiting 2c26 | 67dd7c8b Android preflight below | Resolution/signing/reload. |
+| REC-003 | P1 | IN_REVIEW | nil-recruiting | [preflight](#nil-and-on-court-roles) | Offers/visits/resources. |
+| REC-004 | P1 | IN_REVIEW | nil-recruiting | [preflight](#nil-and-on-court-roles) | Resolution/signing/reload. |
 | SYS-INBOX | P1 | TODO | — | — | — |
 | SYS-STAFF | P1 | TODO | — | — | Integration epic; child evidence required. |
 | STAFF-001 | P1 | TODO | — | — | Projection/responsibilities. |
@@ -146,7 +199,7 @@ ledger records execution state and immutable run links; it may not weaken them.
 | PAGE-003A | P1 | IN_REVIEW | /root | pending | Phone rotation editor and group controls in preflight. Full visual review pending. |
 | PAGE-003B | P1 | TODO | — | — | Strategy/Game Plan/Schemes. |
 | PAGE-003C | P1 | TODO | — | — | Practice/Development. |
-| PAGE-004 | P1 | IN_REVIEW | recruiting 2c26 | 67dd7c8b Android preflight below | Recruiting. |
+| PAGE-004 | P1 | IN_REVIEW | nil-recruiting | [preflight](#nil-and-on-court-roles) | Recruiting. |
 | PAGE-005 | P1 | TODO | — | — | Program-page integration epic. |
 | PAGE-005A | P1 | TODO | — | — | Overview/Staff/Career. |
 | PAGE-005B | P1 | TODO | — | — | Facilities/Finance. |

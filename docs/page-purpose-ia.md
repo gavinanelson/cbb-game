@@ -354,7 +354,7 @@ The 2026–27 model prices a year of guaranteed recruiting compensation.
 The UI calls this NIL. Estimates exclude independent endorsements and do
 not represent a player's actual contracts or a whole roster budget.
 
-- [CBS Sports' November 2026 reporting](https://www.cbssports.com/college-basketball/news/nil-roster-spending-value-tiers-ncaa-hoops-2026-27-season/)
+- [CBS Sports' October 2026 reporting](https://www.cbssports.com/college-basketball/news/nil-roster-spending-value-tiers-ncaa-hoops-2026-27-season/)
   informs the top transfer benchmarks of about $4M for guards and wings
   and $5M for centers.
 - [RosterIndex's December 2026 role estimates](https://rosterindex.com/portal/basketball)
