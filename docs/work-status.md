@@ -20,6 +20,22 @@ stable scope and acceptance criteria. Only the root orchestrator updates task
 states after reviewing evidence. At session start, any existing `IN_PROGRESS`
 or `INTERRUPTED` task must be audited and resumed before unrelated work begins.
 
+### In-place wheel selectors
+
+UX-003 and UX-006 selector interaction subset IN_PROGRESS. Root owns the shared
+renderer behavior and styles on 2f6c545. User-directed preflight. Next check
+tap, press and drag, cancellation and selection on Android, then Electron.
+
+- Independent read-only review by wheel_review, 2f6c545 + wheel-select.ts
+  2563fd63, CSS 24302d9b, tests aeb49c2e, entry b2b9b94b. Source inspection
+  and git diff --check passed. No edits, runtime,
+  ports or evidence IDs. Found tap-open drags could commit before a second
+  swipe, and long bold options could shift width. Next keep the tap-open
+  preview until confirmation and freeze width, then test at 340 px.
+  Same review found initial transitions from item zero and disabled end
+  rows under the slot. Set the initial transform before measuring and
+  clamp movement to the first and last available options.
+
 ### Home poll updates
 
 PAGE-001 weekly updates subset IN_REVIEW. Home owner, 0a16ae9 on

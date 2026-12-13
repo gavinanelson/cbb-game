@@ -14,6 +14,7 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 
 import { App } from "./App.js";
+import { installWheelSelects } from "./wheel-select.js";
 import { installBrowserPreviewApi } from "./browser-preview-api.js";
 import { installSavedCoachPreferences } from "./coach-preferences.js";
 import "./styles.css";
@@ -52,9 +53,11 @@ import "./today.css";
 import "./division-one-marks.css";
 import "./phone.css";
 import "./mobile-perf.css";
+import "./wheel-select.css";
 
 installBrowserPreviewApi();
 installSavedCoachPreferences();
+installWheelSelects();
 
 const root = document.querySelector<HTMLDivElement>("#root");
 if (root === null) {
