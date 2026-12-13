@@ -1541,7 +1541,7 @@ export function WeekDashboardView({
               Roster
             </button>
             <button type="button" onClick={() => go("rotation")}>
-              Minutes
+              Rotation
             </button>
             <button type="button" onClick={() => go("game-plan")}>
               Game plan

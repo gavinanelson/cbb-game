@@ -562,6 +562,14 @@
     gap: 6px;
     grid-template-columns: minmax(0, 1fr);
   }
+  /* Cover the scroller's top gutter while the controls are pinned. */
+  .rp-toolbar::before {
+    content: "";
+    position: absolute;
+    inset: -24px 0 100%;
+    background: var(--dynasty-film-room);
+    pointer-events: none;
+  }
   .rp-toolbar nav,
   .rp-actions {
     justify-content: space-between;

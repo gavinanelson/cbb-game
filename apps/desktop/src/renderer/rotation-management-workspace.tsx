@@ -129,7 +129,8 @@ function GroupEditor({
   const update = (change: Partial<RotationGroup>) =>
     setDraft({ ...draft, ...change });
   const help: Record<RotationGroup["kind"], string> = {
-    together: "Give this group shared minutes. The staff fills any open spots.",
+    together:
+      "A shared goal is a minimum to aim for. Players can share more time.",
     anchor: "Try to keep at least one of these players on the court.",
     stagger: "Give these players separate shifts whenever possible.",
     limit: "Cap how many players from this group play at once.",
@@ -1064,7 +1065,7 @@ function RotationPlanEditor({
                           {g.kind === "limit"
                             ? ` · Max ${g.maxOnFloor}`
                             : g.targetMinutes
-                              ? ` · Aim for ${g.targetMinutes}m`
+                              ? ` · Aim for ${g.targetMinutes}m+`
                               : ""}{" "}
                           · {g.playerIds.map(label).join(", ")}
                         </p>
