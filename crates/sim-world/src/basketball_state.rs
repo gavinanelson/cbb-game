@@ -60,10 +60,17 @@ pub fn validate_basketball_state(
     Ok(())
 }
 
+pub(crate) fn authoritative_save_digest_from_verified(
+    world: &WorldSnapshot,
+    basketball: &BasketballSnapshot,
+) -> Result<String, BasketballStateError> {
+    digest(&(AUTHORITATIVE_SAVE_DIGEST_DOMAIN, world, basketball))
+}
+
 fn digest<T: serde::Serialize>(value: &T) -> Result<String, BasketballStateError> {
-    Ok(blake3::hash(&serde_json::to_vec(value)?)
-        .to_hex()
-        .to_string())
+    let mut hasher = blake3::Hasher::new();
+    serde_json::to_writer(&mut hasher, value)?;
+    Ok(hasher.finalize().to_hex().to_string())
 }
 
 #[cfg(test)]

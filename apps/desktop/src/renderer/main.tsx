@@ -1,9 +1,14 @@
-import "@fontsource/barlow-condensed/600.css";
-import "@fontsource/barlow-condensed/700.css";
+import "@fontsource/barlow-condensed/latin-600.css";
+import "@fontsource/barlow-condensed/latin-ext-600.css";
+import "@fontsource/barlow-condensed/latin-700.css";
+import "@fontsource/barlow-condensed/latin-ext-700.css";
 import "@fontsource-variable/archivo";
-import "@fontsource/source-sans-3/400.css";
-import "@fontsource/source-sans-3/600.css";
-import "@fontsource/ibm-plex-mono/500.css";
+import "@fontsource/source-sans-3/latin-400.css";
+import "@fontsource/source-sans-3/latin-ext-400.css";
+import "@fontsource/source-sans-3/latin-600.css";
+import "@fontsource/source-sans-3/latin-ext-600.css";
+import "@fontsource/ibm-plex-mono/latin-500.css";
+import "@fontsource/ibm-plex-mono/latin-ext-500.css";
 
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
@@ -46,6 +51,7 @@ import "./season-shell.css";
 import "./today.css";
 import "./division-one-marks.css";
 import "./phone.css";
+import "./mobile-perf.css";
 
 installBrowserPreviewApi();
 installSavedCoachPreferences();

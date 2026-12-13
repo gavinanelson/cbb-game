@@ -8,13 +8,20 @@ import type {
   StartLiveGameSessionResult,
   WeekDashboard
 } from "@cbb/contracts";
-import { renderToStaticMarkup } from "react-dom/server";
+import { renderToReadableStream, renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 
 import {
   App,
   advanceAuthorityGeneration,
   routeNeedsEconomy,
+  routeNeedsLeague,
+  routeNeedsLeagueMemory,
+  routeNeedsPlayerStatistics,
+  routeNeedsPostseasonHistory,
+  routeNeedsProgramOperations,
+  routeNeedsPrograms,
+  routeNeedsRoster,
   applyProgramsOperationsCommand,
   assertStartedLiveGameIdentity,
   authoritativeWeekDashboardRouteCopy,
@@ -33,12 +40,20 @@ import {
   PreviewPlaceholderView,
   persistCompletedInstantSession,
   ProgramsView,
-  RecruitingSkeletonView,
   resolveLiveGameLaunch,
   RosterView,
   RotationView,
   WeekDashboardView
 } from "./App.js";
+import { RecruitingView as RecruitingSkeletonView } from "./recruiting-view.js";
+
+async function renderResolvedMarkup(
+  element: React.ReactElement
+): Promise<string> {
+  const stream = await renderToReadableStream(element);
+  await stream.allReady;
+  return (await new Response(stream).text()).replaceAll(/<!--[\s\S]*?-->/g, "");
+}
 import {
   claimLiveGameAction,
   releaseLiveGameAction
@@ -490,8 +505,8 @@ describe("M1/M2 renderer surfaces", () => {
     expect(markup).not.toContain('aria-label="Current dynasty task"');
   });
 
-  it("keeps League Scores distinct from the controlled team schedule", () => {
-    const markup = renderToStaticMarkup(
+  it("keeps League Scores distinct from the controlled team schedule", async () => {
+    const markup = await renderResolvedMarkup(
       <App
         initialPreviewState={{
           ...createInitialPreviewState(),
@@ -507,8 +522,8 @@ describe("M1/M2 renderer surfaces", () => {
     expect(markup).not.toContain("Saved scoreboard index");
   });
 
-  it("renders a ready League Overview without appending the paused fallback", () => {
-    const markup = renderToStaticMarkup(
+  it("renders a ready League Overview without appending the paused fallback", async () => {
+    const markup = await renderResolvedMarkup(
       <App
         initialPreviewState={{
           ...createInitialPreviewState(),
@@ -609,9 +624,9 @@ describe("M1/M2 renderer surfaces", () => {
     }
   });
 
-  it("renders the exact selected program dossier with a contextual return", () => {
+  it("renders the exact selected program dossier with a contextual return", async () => {
     const program = demoLeaguePrograms[1]!;
-    const markup = renderToStaticMarkup(
+    const markup = await renderResolvedMarkup(
       <App
         initialPreviewState={{
           ...createInitialPreviewState(),
@@ -1126,8 +1141,8 @@ describe("M1/M2 renderer surfaces", () => {
     expect(markup).toContain("Preview only · changes are not saved");
   });
 
-  it("routes the production rotations destination through the dedicated save workspace", () => {
-    const markup = renderToStaticMarkup(
+  it("routes the production rotations destination through the dedicated save workspace", async () => {
+    const markup = await renderResolvedMarkup(
       <App
         initialPreviewState={{
           ...createInitialPreviewState(),
@@ -1159,4 +1174,23 @@ it("only requests an optional financial ledger for consumers of the shared econo
     expect(routeNeedsEconomy(route)).toBe(false);
   for (const route of ["staff", "facilities", "program-overview"] as const)
     expect(routeNeedsEconomy(route)).toBe(true);
+});
+
+it("defers non-home workspace slices until a consuming route is active on phones", () => {
+  expect(routeNeedsRoster("week-dashboard")).toBe(false);
+  expect(routeNeedsRoster("my-team")).toBe(true);
+  expect(routeNeedsRoster("rotation")).toBe(true);
+  expect(routeNeedsPostseasonHistory("week-dashboard")).toBe(false);
+  expect(routeNeedsPostseasonHistory("history")).toBe(true);
+  expect(routeNeedsProgramOperations("week-dashboard", true)).toBe(false);
+  expect(routeNeedsProgramOperations("live-game", true)).toBe(false);
+  expect(routeNeedsProgramOperations("staff", true)).toBe(true);
+  expect(routeNeedsProgramOperations("week-dashboard", false)).toBe(true);
+  expect(routeNeedsPlayerStatistics("week-dashboard")).toBe(false);
+  expect(routeNeedsPlayerStatistics("my-team")).toBe(true);
+  expect(routeNeedsPlayerStatistics("statistics")).toBe(true);
+  expect(routeNeedsLeagueMemory("week-dashboard")).toBe(false);
+  expect(routeNeedsLeagueMemory("scores")).toBe(true);
+  expect(routeNeedsPrograms("week-dashboard")).toBe(true);
+  expect(routeNeedsLeague("standings")).toBe(true);
 });

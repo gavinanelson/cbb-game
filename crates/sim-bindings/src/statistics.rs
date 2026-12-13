@@ -1,5 +1,5 @@
 use std::{
-    collections::{BTreeMap, BTreeSet},
+    collections::{BTreeMap, BTreeSet, HashMap},
     path::Path,
 };
 
@@ -8,7 +8,6 @@ use crate::Result as BoundaryResult;
 use napi::{Env, Task, bindgen_prelude::AsyncTask};
 #[cfg(not(target_os = "android"))]
 use napi_derive::napi;
-use rusqlite::{Connection, OpenFlags, params};
 use serde::{Deserialize, Serialize};
 use sim_models::{
     DetailedGameResult, DetailedTeamBoxScore, GameEventKind, PlayerGameBoxScore, Position,
@@ -261,20 +260,19 @@ fn load_player_season_statistics(
 ) -> Result<serde_json::Value, PlayerStatisticsBoundaryError> {
     validate_request(boundary_contract_version, &request)?;
     let store = SaveStore::open(database_path)?;
-    let current_season = store
-        .load_season_snapshot()?
-        .ok_or(PlayerStatisticsBoundaryError::NotFound)?;
     let season_id = format!("ssn_{:08}", request.season);
     let context = match request.scope {
         PlayerStatisticsScope::Current => {
-            if current_season.season_year != request.season {
+            let (save, season) = store.load_authoritative_save_and_season()?;
+            if season.season_year != request.season {
                 return Err(PlayerStatisticsBoundaryError::NotFound);
             }
-            store
-                .load_game_season_context(current_season.season_id.as_str())?
-                .ok_or(PlayerStatisticsBoundaryError::NotFound)?
+            sim_world::ArchivedGameSeasonContext { save, season }
         }
         PlayerStatisticsScope::Archived => {
+            let current_season = store
+                .load_season_snapshot()?
+                .ok_or(PlayerStatisticsBoundaryError::NotFound)?;
             if current_season.season_year == request.season {
                 return Err(PlayerStatisticsBoundaryError::NotFound);
             }
@@ -300,7 +298,10 @@ fn load_player_season_statistics(
         return Err(PlayerStatisticsBoundaryError::NotFound);
     }
 
-    let detailed_game_ids = load_detailed_game_ids(database_path, request.scope, &season_id)?;
+    let detailed_game_ids = store.load_detailed_game_ids(match request.scope {
+        PlayerStatisticsScope::Current => None,
+        PlayerStatisticsScope::Archived => Some(season_id.as_str()),
+    })?;
     let mut totals = BTreeMap::<String, PlayerTotals>::new();
     for game_id in detailed_game_ids {
         let record = match request.scope {
@@ -313,60 +314,64 @@ fn load_player_season_statistics(
         aggregate_record(&mut totals, &record, request.program_id.as_deref())?;
     }
 
-    let players_by_id = context
-        .save
-        .basketball
-        .players
-        .iter()
-        .map(|player| (player.id.as_str(), player))
-        .collect::<BTreeMap<_, _>>();
-    let programs_by_id = context
-        .save
-        .world
-        .universe
-        .programs
-        .iter()
-        .map(|program| (program.id.as_str(), program))
-        .collect::<BTreeMap<_, _>>();
-    let rows = totals
-        .into_iter()
-        .filter(|(_, totals)| totals.games > 0)
-        .map(|(player_id, totals)| {
-            let player = players_by_id
-                .get(player_id.as_str())
-                .ok_or(PlayerStatisticsBoundaryError::Validation)?;
-            let program = programs_by_id
-                .get(totals.program_id.as_str())
-                .ok_or(PlayerStatisticsBoundaryError::Validation)?;
-            Ok(PlayerSeasonStatisticsRow {
-                assists: totals.assists,
-                blocks: totals.blocks,
-                field_goals_attempted: totals.field_goals_attempted,
-                field_goals_made: totals.field_goals_made,
-                free_throws_attempted: totals.free_throws_attempted,
-                free_throws_made: totals.free_throws_made,
-                games: totals.games,
-                minutes: totals.minutes_seconds as f64 / 60.0,
-                player_id,
-                player_name: format!(
-                    "{} {}",
-                    player.identity.first_name, player.identity.last_name
-                ),
-                points: totals.points,
-                position: position_label(player.positions.primary),
-                program: ProgramIdentityView {
-                    display_name: program.display_name.clone(),
-                    program_id: program.id.to_string(),
-                    short_name: program.short_name.clone(),
-                },
-                rebounds: totals.rebounds,
-                steals: totals.steals,
-                three_pointers_attempted: totals.three_pointers_attempted,
-                three_pointers_made: totals.three_pointers_made,
-                turnovers: totals.turnovers,
+    let rows = if totals.is_empty() {
+        Vec::new()
+    } else {
+        let players_by_id = context
+            .save
+            .basketball
+            .players
+            .iter()
+            .map(|player| (player.id.as_str(), player))
+            .collect::<HashMap<_, _>>();
+        let programs_by_id = context
+            .save
+            .world
+            .universe
+            .programs
+            .iter()
+            .map(|program| (program.id.as_str(), program))
+            .collect::<HashMap<_, _>>();
+        totals
+            .into_iter()
+            .filter(|(_, totals)| totals.games > 0)
+            .map(|(player_id, totals)| {
+                let player = players_by_id
+                    .get(player_id.as_str())
+                    .ok_or(PlayerStatisticsBoundaryError::Validation)?;
+                let program = programs_by_id
+                    .get(totals.program_id.as_str())
+                    .ok_or(PlayerStatisticsBoundaryError::Validation)?;
+                Ok(PlayerSeasonStatisticsRow {
+                    assists: totals.assists,
+                    blocks: totals.blocks,
+                    field_goals_attempted: totals.field_goals_attempted,
+                    field_goals_made: totals.field_goals_made,
+                    free_throws_attempted: totals.free_throws_attempted,
+                    free_throws_made: totals.free_throws_made,
+                    games: totals.games,
+                    minutes: totals.minutes_seconds as f64 / 60.0,
+                    player_id,
+                    player_name: format!(
+                        "{} {}",
+                        player.identity.first_name, player.identity.last_name
+                    ),
+                    points: totals.points,
+                    position: position_label(player.positions.primary),
+                    program: ProgramIdentityView {
+                        display_name: program.display_name.clone(),
+                        program_id: program.id.to_string(),
+                        short_name: program.short_name.clone(),
+                    },
+                    rebounds: totals.rebounds,
+                    steals: totals.steals,
+                    three_pointers_attempted: totals.three_pointers_attempted,
+                    three_pointers_made: totals.three_pointers_made,
+                    turnovers: totals.turnovers,
+                })
             })
-        })
-        .collect::<Result<Vec<_>, PlayerStatisticsBoundaryError>>()?;
+            .collect::<Result<Vec<_>, PlayerStatisticsBoundaryError>>()?
+    };
     let checkpoint_sequence = store
         .load_orchestration_checkpoint()?
         .map_or(0, |checkpoint| checkpoint.sequence);
@@ -420,48 +425,6 @@ fn valid_boundary_id(value: &str, maximum_length: usize) -> bool {
             b'.' | b'_' | b':' | b'-' => index > 0,
             _ => false,
         })
-}
-
-fn load_detailed_game_ids(
-    database_path: &Path,
-    scope: PlayerStatisticsScope,
-    season_id: &str,
-) -> Result<Vec<String>, PlayerStatisticsBoundaryError> {
-    let connection = Connection::open_with_flags(
-        database_path,
-        OpenFlags::SQLITE_OPEN_READ_ONLY | OpenFlags::SQLITE_OPEN_NO_MUTEX,
-    )
-    .map_err(|_| PlayerStatisticsBoundaryError::Native)?;
-    let (query, bind_season) = match scope {
-        PlayerStatisticsScope::Current => (
-            "SELECT game_id FROM detailed_game_results ORDER BY game_id",
-            false,
-        ),
-        PlayerStatisticsScope::Archived => (
-            "SELECT game_id
-             FROM archived_detailed_game_results
-             WHERE season_id = ?1
-             ORDER BY game_id",
-            true,
-        ),
-    };
-    let mut statement = connection
-        .prepare(query)
-        .map_err(|_| PlayerStatisticsBoundaryError::Native)?;
-    let rows = if bind_season {
-        statement
-            .query_map(params![season_id], |row| row.get::<_, String>(0))
-            .map_err(|_| PlayerStatisticsBoundaryError::Native)?
-            .collect::<Result<Vec<_>, _>>()
-            .map_err(|_| PlayerStatisticsBoundaryError::Native)?
-    } else {
-        statement
-            .query_map([], |row| row.get::<_, String>(0))
-            .map_err(|_| PlayerStatisticsBoundaryError::Native)?
-            .collect::<Result<Vec<_>, _>>()
-            .map_err(|_| PlayerStatisticsBoundaryError::Native)?
-    };
-    Ok(rows)
 }
 
 fn aggregate_record(

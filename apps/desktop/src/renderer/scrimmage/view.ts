@@ -31,7 +31,13 @@ export function createView(
   const key = new T.DirectionalLight(0xfff5dc, 2.14);
   key.position.set(16, 66, 14);
   key.castShadow = true;
-  key.shadow.mapSize.set(2048, 1024);
+  const coarsePointer =
+    typeof window !== "undefined" &&
+    window.matchMedia?.("(pointer: coarse)").matches;
+  key.shadow.mapSize.set(
+    coarsePointer ? 1024 : 2048,
+    coarsePointer ? 512 : 1024
+  );
   Object.assign(key.shadow.camera, {
     left: -61,
     right: 61,

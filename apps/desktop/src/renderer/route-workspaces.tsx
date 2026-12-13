@@ -1,5 +1,9 @@
 import { usePhone } from "./phone-navigation.js";
-import type { LeagueSnapshotView, ProgramView } from "@cbb/contracts";
+import type {
+  LeagueSnapshotView,
+  ProgramsView,
+  ProgramView
+} from "@cbb/contracts";
 import {
   type KeyboardEvent,
   type ReactNode,
@@ -21,6 +25,7 @@ import {
   TeamStatisticsView,
   type TeamStatisticsVariant
 } from "./team-statistics-view.js";
+import { programsCapitalPlanningSummary } from "./programs-operations-view.js";
 import "./route-workspaces.css";
 
 type WorkspaceArrowKey = "ArrowLeft" | "ArrowRight" | "End" | "Home";
@@ -318,16 +323,23 @@ export function FinanceWorkspace({
   boosterOperations,
   capitalSummary,
   onOpenFacilities,
-  playerLedger
+  playerLedger,
+  programsView
 }: {
   boosterOperations?: ReactNode | undefined;
   capitalSummary?: CapitalPlanningSummary | undefined;
   onOpenFacilities?: (() => void) | undefined;
   playerLedger: ReactNode;
+  programsView?: ProgramsView | undefined;
 }): React.JSX.Element {
   const phone = usePhone();
   const [activeSection, setActiveSection] =
     useState<FinanceSection>("player-ledger");
+  const resolvedCapitalSummary =
+    capitalSummary ??
+    (programsView === undefined
+      ? undefined
+      : programsCapitalPlanningSummary(programsView));
 
   if (boosterOperations === undefined) {
     return <>{playerLedger}</>;
@@ -352,12 +364,12 @@ export function FinanceWorkspace({
 
   return (
     <div className="finance-capital-workspace">
-      {!phone && capitalSummary !== undefined && (
+      {!phone && resolvedCapitalSummary !== undefined && (
         <CapitalPlanningLoop
           activeArea="finance"
           onOpenFacilities={() => onOpenFacilities?.()}
           onOpenFinance={() => undefined}
-          summary={capitalSummary}
+          summary={resolvedCapitalSummary}
         />
       )}
       <RouteWorkspace
@@ -369,14 +381,14 @@ export function FinanceWorkspace({
         title="Commitments and institutional leverage"
         workspace="finance"
       />
-      {phone && capitalSummary && (
+      {phone && resolvedCapitalSummary && (
         <details className="phone-facilities">
           <summary>Facility costs and projects</summary>
           <CapitalPlanningLoop
             activeArea="finance"
             onOpenFacilities={() => onOpenFacilities?.()}
             onOpenFinance={() => undefined}
-            summary={capitalSummary}
+            summary={resolvedCapitalSummary}
           />
           {onOpenFacilities && (
             <button type="button" onClick={onOpenFacilities}>
