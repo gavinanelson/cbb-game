@@ -8,6 +8,7 @@ import {
   rosterNumbers,
   rosterGroup
 } from "./phone-roster.js";
+import { recruitingTerms } from "./recruiting-view.js";
 import { phoneProspects } from "./phone-recruiting.js";
 import { exchangeRotation } from "./rotation-management-workspace.js";
 import type { PlayerSeasonStatisticsRow } from "./player-season-statistics-view.js";
@@ -84,6 +85,20 @@ describe("Phone team management", () => {
     ]);
     expect(before[0]?.stints[0]?.playerId).toBe("a");
     expect(exchangeRotation(next, "a", "b")).toEqual(before);
+  });
+  it("quotes the same annual cents and role at the starter threshold as the offer command", () => {
+    expect(recruitingTerms(849)).toEqual({
+      collectiveAnnual: [8490000],
+      expectedRole: "rotation",
+      playingTimeLow: 12,
+      playingTimeHigh: 24
+    });
+    expect(recruitingTerms(850)).toEqual({
+      collectiveAnnual: [8500000],
+      expectedRole: "starter",
+      playingTimeLow: 24,
+      playingTimeHigh: 34
+    });
   });
   it("finds prospects outside the initial page and sorts school standing separately from national rank", () => {
     const rows = Array.from(
