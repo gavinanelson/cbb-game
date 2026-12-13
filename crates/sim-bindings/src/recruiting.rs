@@ -25,9 +25,9 @@ use sim_orchestrator::{
 };
 use sim_recruiting::{
     BoardPriority, BuyoutTerm, CommitmentLevel, CommitmentState, CompensationOfferTerms,
-    ExpectedRole, InterestDimension, RecruitingAction, RecruitingOffer, RecruitingPool,
-    RecruitingState, ScoutedValue, ScoutingEvidence,
-    initialize_production_recruiting_with_basketball,
+    ExpectedRole, InterestDimension, ProspectRecruitment, RecruitingAction, RecruitingOffer,
+    RecruitingPool, RecruitingState, ScoutingEvidence,
+    initialize_production_recruiting_with_basketball, roster_grade,
 };
 use sim_storage::DatabaseLease;
 use sim_world::{
@@ -197,12 +197,32 @@ struct LoadBoardRequest {
     query: BoardQuery,
 }
 
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+enum RaceFilter {
+    Recommended,
+    Open,
+    Leading,
+    Untargeted,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+enum Affordable {
+    Minimum,
+    Market,
+}
+
 #[derive(Default, Debug, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 struct BoardQuery {
     search: Option<String>,
     position: Option<String>,
     pool: Option<RecruitingPool>,
+    min_stars: Option<u8>,
+    race: Option<RaceFilter>,
+    affordable: Option<Affordable>,
+    max_market_cents: Option<u64>,
     desk: Option<String>,
     sort: Option<String>,
     #[serde(default)]
@@ -2078,7 +2098,14 @@ fn build_board_page(
     limit: u16,
     query: &BoardQuery,
 ) -> Result<RecruitingBoardView, RecruitingBoundaryError> {
-    if limit == 0 || limit > 100 {
+    if limit == 0
+        || limit > 100
+        || query
+            .min_stars
+            .is_some_and(|stars| !(1..=5).contains(&stars))
+        || query.max_market_cents == Some(0)
+        || (query.affordable.is_some() && economy.is_none())
+    {
         return Err(RecruitingBoundaryError::Validation);
     }
     let context = state
@@ -2138,6 +2165,11 @@ fn build_board_page(
         .unwrap_or_default()
         .trim()
         .to_lowercase();
+    let search = search
+        .strip_prefix('#')
+        .unwrap_or(&search)
+        .replace('-', " ");
+    let rank_search = search.parse::<u16>().ok();
     let reset_day = context
         .anchor_day
         .saturating_add(state.week.saturating_add(1).saturating_mul(7));
@@ -2150,6 +2182,7 @@ fn build_board_page(
         visits_due: 0,
         final_offers: 0,
     };
+    let funds = u64::try_from(available_cents).unwrap_or_default();
     let mut ordered = Vec::new();
     for recruitment in state.prospects.values() {
         let prospect = &recruitment.prospect;
@@ -2236,19 +2269,44 @@ fn build_board_page(
                 .position
                 .as_ref()
                 .is_none_or(|pos| pos == &prospect.position)
+            && query
+                .min_stars
+                .is_none_or(|stars| prospect.public_composite.stars >= stars)
+            && query
+                .max_market_cents
+                .is_none_or(|cap| prospect.market_cents() <= cap)
+            && match query.affordable {
+                Some(Affordable::Minimum) => prospect.minimum_cents() <= funds,
+                Some(Affordable::Market) => prospect.market_cents() <= funds,
+                None => true,
+            }
             && (search.is_empty()
+                || rank_search == Some(prospect.public_composite.national_rank)
                 || format!(
-                    "{} {} {} {} {}",
+                    "{} {} {} {}",
                     identity.first_name,
                     identity.last_name,
                     prospect.origin_region,
-                    identity.archetype,
-                    prospect.public_composite.national_rank
+                    identity.archetype
                 )
                 .to_lowercase()
+                .replace('-', " ")
                 .contains(&search))
         {
-            ordered.push(recruitment);
+            let open = owner.is_none() && state.week < deadline;
+            let include = match query.race {
+                None => true,
+                Some(RaceFilter::Open) => open,
+                Some(RaceFilter::Untargeted) => open && !active,
+                Some(RaceFilter::Leading) => open && school_standing(state, recruitment, user) == 1,
+                Some(RaceFilter::Recommended) => {
+                    open && (economy.is_none() || prospect.minimum_cents() <= funds)
+                        && school_standing(state, recruitment, user) <= 3
+                }
+            };
+            if include {
+                ordered.push(recruitment);
+            }
         }
     }
     ordered.sort_by(|left, right| {
@@ -2258,37 +2316,34 @@ fn build_board_page(
             .cmp(&right.prospect.public_composite.national_rank)
             .then_with(|| left.prospect.id.cmp(&right.prospect.id))
     });
+    // A strong school can be top three for nearly every player. Keep
+    // realistic alternatives at all three price levels before sorting and
+    // paging. Apply this after the coach's filters, including position.
+    if matches!(query.race, Some(RaceFilter::Recommended)) {
+        let mut counts = std::collections::BTreeMap::new();
+        ordered.retain(|r| {
+            let price = match r.prospect.market_cents() {
+                ..=25_000_000 => 0,
+                25_000_001..=100_000_000 => 1,
+                _ => 2,
+            };
+            let count = counts
+                .entry((r.prospect.position.clone(), price))
+                .or_insert(0);
+            *count += 1;
+            *count <= 4
+        });
+    }
     match query.sort.as_deref() {
         None | Some("rank") => {}
-        Some("overall") => ordered.sort_by_cached_key(|r| {
-            Reverse(
-                r.scouting_reports
-                    .get(user)
-                    .map_or(r.prospect.public_composite.public_grade, |report| {
-                        scouting_summary(report).2
-                    }),
-            )
-        }),
+        Some("overall") => {
+            ordered.sort_by_cached_key(|r| Reverse(scouting_summary(state, r, user).2))
+        }
+        Some("market") => ordered.sort_by_cached_key(|r| r.prospect.market_cents()),
         Some("points") => {
             ordered.sort_by_key(|r| Reverse(board.entries[&r.prospect.id].attention_this_week))
         }
-        Some("standing") => ordered.sort_by_cached_key(|r| {
-            let score = |id: &str| {
-                state
-                    .evaluate_interest(&r.prospect.id, id)
-                    .map(|s| s.total)
-                    .unwrap_or_default()
-            };
-            let own = score(user);
-            // The school list breaks score ties in courtship key order.
-            r.courtships
-                .keys()
-                .filter(|id| {
-                    let other = score(id);
-                    other > own || (other == own && id.as_str() < user)
-                })
-                .count()
-        }),
+        Some("standing") => ordered.sort_by_cached_key(|r| school_standing(state, r, user)),
         Some("interest") => ordered.sort_by_cached_key(|r| {
             let scores = r
                 .courtships
@@ -2360,26 +2415,7 @@ fn build_board_page(
             let report = recruitment
                 .scouting_reports
                 .get(context.user_program_id.as_str());
-            let (low, high, estimate, confidence) = report.map_or_else(
-                || {
-                    let width = 220_u16
-                        .saturating_sub(prospect.public_composite.confidence.saturating_mul(2));
-                    (
-                        prospect
-                            .public_composite
-                            .public_grade
-                            .saturating_sub(width / 2),
-                        prospect
-                            .public_composite
-                            .public_grade
-                            .saturating_add(width / 2)
-                            .min(1_000),
-                        prospect.public_composite.public_grade,
-                        prospect.public_composite.confidence,
-                    )
-                },
-                scouting_summary,
-            );
+            let (low, high, estimate, confidence) = scouting_summary(state, recruitment, user);
             let mut schools = recruitment
                 .courtships
                 .keys()
@@ -2593,24 +2629,54 @@ fn build_board_page(
     })
 }
 
-fn scouting_summary(report: &sim_recruiting::ScoutingReport) -> (u16, u16, u16, u16) {
-    let values = [
-        &report.values.current_ability,
-        &report.values.potential,
-        &report.values.immediate_readiness,
-    ];
-    let average = |field: fn(&ScoutedValue) -> u16| {
-        values
-            .iter()
-            .map(|value| u32::from(field(value)))
-            .sum::<u32>()
-            / u32::try_from(values.len()).unwrap_or(1)
+fn school_standing(
+    state: &RecruitingState,
+    recruitment: &ProspectRecruitment,
+    user: &str,
+) -> usize {
+    let score = |id: &str| {
+        state
+            .evaluate_interest(&recruitment.prospect.id, id)
+            .map(|s| s.total)
+            .unwrap_or_default()
     };
+    let own = score(user);
+    // The displayed school list breaks score ties in courtship key order.
+    1 + recruitment
+        .courtships
+        .keys()
+        .filter(|id| {
+            let other = score(id);
+            other > own || (other == own && id.as_str() < user)
+        })
+        .count()
+}
+
+// Public rankings describe long-term potential. Only project or scout present ability
+// when comparing recruits with the current roster.
+fn scouting_summary(
+    state: &RecruitingState,
+    recruitment: &ProspectRecruitment,
+    user: &str,
+) -> (u16, u16, u16, u16) {
+    if let Some(report) = recruitment.scouting_reports.get(user) {
+        let current = &report.values.current_ability;
+        return (
+            roster_grade(current.low),
+            roster_grade(current.high),
+            roster_grade(current.estimate),
+            report.explanation.resulting_confidence,
+        );
+    }
+    let prospect = &recruitment.prospect;
+    let estimate = state.projected_ability(prospect);
+    let confidence = prospect.public_composite.confidence;
+    let radius = 110_u16.saturating_sub(confidence);
     (
-        average(|value| value.low) as u16,
-        average(|value| value.high) as u16,
-        average(|value| value.estimate) as u16,
-        report.explanation.resulting_confidence,
+        roster_grade(estimate.saturating_sub(radius)),
+        roster_grade(estimate.saturating_add(radius).min(1000)),
+        roster_grade(estimate),
+        confidence,
     )
 }
 
@@ -2684,7 +2750,7 @@ fn encode(value: &impl Serialize) -> Result<serde_json::Value, RecruitingBoundar
 
 #[cfg(test)]
 mod tests {
-    use std::collections::{BTreeMap, BTreeSet};
+    use std::collections::BTreeSet;
     use std::path::{Path, PathBuf};
 
     use serde_json::{Value, json};
@@ -3053,8 +3119,9 @@ mod tests {
         let by_rank = run(
             &first_path,
             "load-recruiting-board",
-            json!({"contractVersion":1,"requestId":"find-by-rank","query":{"search":rank}}),
+            json!({"contractVersion":1,"requestId":"find-by-rank","query":{"search":format!("#{rank}")}}),
         );
+        assert_eq!(board(&by_rank)["matchingCount"], 1);
         assert!(
             board(&by_rank)["prospects"]
                 .as_array()
@@ -3112,64 +3179,81 @@ mod tests {
                 > 96
         );
 
-        let mut pool_counts = BTreeMap::<String, usize>::new();
-        let mut pool_signatures = BTreeMap::<String, BTreeSet<String>>::new();
+        // A true national order need not put every pool on page one.
         let mut prospect_ids = BTreeSet::new();
-        for prospect in first_board["prospects"].as_array().expect("prospect array") {
-            let pool = prospect["pool"].as_str().expect("typed pool").to_owned();
-            *pool_counts.entry(pool.clone()).or_default() += 1;
+        for prospect in first_board["prospects"].as_array().unwrap() {
             let player_id = prospect["playerId"].as_str().expect("player ID");
             assert!(player_id.starts_with("ply_r"));
             assert_eq!(player_id.len(), 21);
             assert!(prospect_ids.insert(player_id.to_owned()));
-            pool_signatures.entry(pool).or_default().insert(format!(
-                "{}|{}|{}|{}",
-                prospect["firstName"],
-                prospect["lastName"],
-                prospect["originRegion"],
-                prospect["overallEstimate"]
-            ));
         }
-        assert_eq!(
-            pool_counts.values().sum::<usize>(),
-            usize::from(default_page_limit())
+        for pool in [
+            "high-school",
+            "international",
+            "junior-college",
+            "transfer-portal",
+        ] {
+            let signatures = |path: &std::path::Path| {
+                let result = run(
+                    path,
+                    "load-recruiting-board",
+                    json!({"contractVersion":1, "requestId":format!("pool-{pool}"),
+                        "query":{"pool":pool, "sort":"overall"}}),
+                );
+                let rows = board(&result)["prospects"].as_array().unwrap();
+                assert!(rows.iter().all(|p| p["pool"] == pool));
+                assert!(
+                    rows.windows(2)
+                        .all(|pair| pair[0]["overallEstimate"].as_u64()
+                            >= pair[1]["overallEstimate"].as_u64())
+                );
+                rows.iter()
+                    .map(|p| {
+                        format!(
+                            "{}|{}|{}|{}",
+                            p["firstName"], p["lastName"], p["originRegion"], p["overallEstimate"]
+                        )
+                    })
+                    .collect::<BTreeSet<_>>()
+            };
+            let first = signatures(&first_path);
+            assert!(first.len() > 1, "expected varied {pool} players");
+            assert_ne!(first, signatures(&third_path));
+        }
+
+        let top = run(
+            &first_path,
+            "load-recruiting-board",
+            json!({"contractVersion":1,"requestId":"top-picks","limit":5,
+                "query":{"race":"recommended", "minStars":2, "maxMarketCents":100000000, "sort":"market"}}),
         );
-        assert_eq!(
-            pool_counts.keys().cloned().collect::<BTreeSet<_>>(),
-            BTreeSet::from([
-                "high-school".to_owned(),
-                "international".to_owned(),
-                "junior-college".to_owned(),
-                "transfer-portal".to_owned(),
-            ]),
-            "the first page must represent every recruiting pool"
-        );
+        // The cap excludes the highest price group, leaving four picks
+        // per position in each of the two remaining price groups.
+        assert!(board(&top)["matchingCount"].as_u64().unwrap() <= 40);
+        let picks = board(&top)["prospects"].as_array().unwrap();
+        assert!(!picks.is_empty());
+        assert!(picks.iter().all(|p| p["standing"].as_u64().unwrap() <= 3
+            && p["stars"].as_u64().unwrap() >= 2
+            && p["marketCents"].as_u64().unwrap() <= 100_000_000
+            && p.get("committedTo").is_none()));
         assert!(
-            pool_signatures
-                .values()
-                .all(|signatures| signatures.len() > 1),
-            "each recruiting pool must contain varied identities and evaluations"
+            picks
+                .windows(2)
+                .all(|pair| pair[0]["marketCents"].as_u64() <= pair[1]["marketCents"].as_u64())
         );
-        let mut third_pool_signatures = BTreeMap::<String, BTreeSet<String>>::new();
-        for prospect in third_board["prospects"].as_array().expect("prospect array") {
-            third_pool_signatures
-                .entry(prospect["pool"].as_str().expect("typed pool").to_owned())
-                .or_default()
-                .insert(format!(
-                    "{}|{}|{}|{}",
-                    prospect["firstName"],
-                    prospect["lastName"],
-                    prospect["originRegion"],
-                    prospect["overallEstimate"]
-                ));
-        }
-        for (pool, signatures) in &pool_signatures {
-            assert_ne!(
-                third_pool_signatures.get(pool),
-                Some(signatures),
-                "{pool} content must vary across different save seeds"
-            );
-        }
+        assert_eq!(board(&top)["classPlan"], first_board["classPlan"]);
+        let next = run(
+            &first_path,
+            "load-recruiting-board",
+            json!({"contractVersion":1,"requestId":"top-picks-next","limit":5,
+                "cursor":board(&top)["nextCursor"], "query":{"race":"recommended", "minStars":2, "maxMarketCents":100000000, "sort":"market"}}),
+        );
+        assert_eq!(board(&next)["matchingCount"], board(&top)["matchingCount"]);
+        assert_eq!(board(&next)["offset"], 5);
+        assert!(
+            board(&next)["prospects"][0]["marketCents"].as_u64()
+                >= picks.last().unwrap()["marketCents"].as_u64()
+        );
 
         let first_store = SaveStore::open(&first_path).expect("reopen first save");
         let roster_player_ids = first_store
@@ -3849,6 +3933,24 @@ mod tests {
             })
             .expect("record the funded guarantee and its liability");
         let world = store.load_world_snapshot().unwrap().unwrap();
+        for (filter, field) in [("market", "marketCents"), ("minimum", "minimumCents")] {
+            let result = run(
+                &path,
+                "load-recruiting-board",
+                json!({
+                    "contractVersion":1, "requestId":format!("affordable-{filter}"),
+                    "query":{"affordable":filter,"race":"untargeted","sort":"market","reverse":true}
+                }),
+            );
+            let page = board(&result);
+            let rows = page["prospects"].as_array().unwrap();
+            assert!(!rows.is_empty());
+            assert!(
+                rows.iter()
+                    .all(|p| p[field].as_u64() <= page["availableCents"].as_u64()
+                        && p["onBoard"] == false)
+            );
+        }
         let view = super::build_board_page(
             &recruiting,
             &world,

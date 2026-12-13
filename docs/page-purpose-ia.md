@@ -31,8 +31,7 @@ literal reproduction of its art, wording, names, or assets.
 - **Domain:** scouting report, recruiting board, rotation card, coach clipboard,
   box score, possession log, shot chart, practice plan, bracket, media guide,
   record book, booster ledger.
-- **Color world:** lacquered navy, charcoal equipment cases, scoreboard ivory,
-  chalk white, hardwood amber, rim orange, action blue, result red, performance
+- **Color world:** black, charcoal, chalk white, rim orange, result red, performance
   green, ranking gold.
 - **Signature:** every workspace has a compact **coach's strip** between its
   header and work surface. It names the current phase or opponent, the one
@@ -43,8 +42,8 @@ literal reproduction of its art, wording, names, or assets.
   comparison board, bracket, court, or timeline shaped by the page's job.
 - **Reject 25 equal sidebar links:** replace them with seven stable workspaces
   and local tabs.
-- **Reject decorative sports color:** use program color for identity, blue for
-  interaction, and red/orange/green only when they encode status or rating.
+- **Reject decorative sports color:** use program color for identity, orange for
+  interactive text and white for the primary action. See [DESIGN.md](../DESIGN.md).
 
 The user's direction already confirms this product direction: structure and
 page purpose come before embellishment; statistics and ratings must share a
@@ -127,6 +126,19 @@ are not equivalent.
   content of a destination.
 
 ## Target navigation
+
+### Phone menu and roster controls
+
+Menu opens one scrolling sheet. Close and Android Back dismiss it. Season
+contains Home, Schedule and Inbox. Team contains Roster, Rotation, Game plan,
+Practice, Playbook and Recruiting. Program contains Program and Finances.
+League contains League, Standings, Scores and History. Settings and the
+device's save actions follow. Each destination closes the menu and opens
+its named route. The current route carries a check and an accessible current
+state. On desktop, Player, OVR and Minutes sort the roster and reverse on
+repeat. Show lineup restores the saved groups without clearing the filter.
+
+### Desktop navigation
 
 Only seven workspaces remain persistently visible. The current leaf `RouteId`s
 can stay temporarily for migration and tests, but they must be grouped by the
@@ -381,6 +393,28 @@ dates and game links usable. Neither action changes dynasty data.
   confidence/revision, fit, interests, contenders, offer/visit/commit status,
   economy revision and command receipts.
 - **Location:** standalone Recruiting workspace / Board.
+
+#### Class discovery and opening targets
+
+- The position buttons, pool, minimum stars, maximum ask, affordability,
+  status, sort and reverse controls apply to the whole class before paging.
+  Search accepts a name, region, archetype or exact rank with a leading #.
+  Clear filters returns to the current list. Phone tabs retain their
+  selections while switching between lists.
+- Recommended selects open races where the school ranks in the top three
+  and, when initialized, the budget covers the minimum. The four highest ranks at each
+  position in each ask range (up to $250K, over $250K through $1M, above
+  $1M) make the list after the other filters. We lead requires
+  first place. Open, off board excludes active targets. The + Target
+  action uses the same saved mutation as the dossier.
+- New boards seed one priority target up to $1M and one backup up to
+  $250k per position when available, preferring top-three standing.
+  The first three national prospects are on Watch while their pools are
+  open. These are editable suggestions. The game makes no offer for you.
+- The national and position ranks include every pool. The stars and
+  decimal grade show public evaluation. Estimated OVR reflects present
+  ability on the roster scale, using only a public projection until
+  scouted. See [class calibration](recruiting-calibration.md).
 
 #### Annual market values
 

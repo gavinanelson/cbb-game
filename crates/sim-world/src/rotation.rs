@@ -24,7 +24,7 @@ pub fn solve_rotation(
     players: &[Player],
     ruleset: &RulesetSnapshot,
 ) -> Result<RotationPlan, RotationSolveError> {
-    allocate(roster, players, ruleset, None)
+    allocate(roster, players, ruleset, None, false)
 }
 
 /// Keep legal allocations and coaching preferences when a player leaves.
@@ -36,7 +36,7 @@ pub fn repair_rotation(
     players: &[Player],
     ruleset: &RulesetSnapshot,
 ) -> Result<RotationPlan, RotationSolveError> {
-    let mut next = allocate(roster, players, ruleset, Some(prior))
+    let mut next = allocate(roster, players, ruleset, Some(prior), false)
         .or_else(|_| solve_rotation(roster, players, ruleset))?;
     let Some(mut coaching) = prior.coaching.clone() else {
         return Ok(next);
@@ -62,11 +62,30 @@ pub fn repair_rotation(
     Ok(next)
 }
 
+/// Set opening workloads after roster turnover. A player's preferred load
+/// applies across all positions. Thin depth can still force extra minutes.
+pub(crate) fn next_season_rotation(
+    roster: &ProgramRoster,
+    players: &[Player],
+    ruleset: &RulesetSnapshot,
+) -> Result<RotationPlan, RotationSolveError> {
+    allocate(roster, players, ruleset, None, true)
+}
+
+fn preferred_load(player: &Player) -> u16 {
+    let ability = i32::from(player.attributes.average());
+    let stamina = i32::from(player.attributes.stamina.value());
+    let experience = i32::from(player.eligibility.seasons_played.min(3));
+    let workload = 19 + (ability - 70) * 2 / 3 + (stamina - 70) / 6 + 4 * experience;
+    workload.clamp(7, 34) as u16
+}
+
 fn allocate(
     roster: &ProgramRoster,
     players: &[Player],
     ruleset: &RulesetSnapshot,
     prior: Option<&RotationPlan>,
+    opening_workloads: bool,
 ) -> Result<RotationPlan, RotationSolveError> {
     let players_by_id = players
         .iter()
@@ -132,13 +151,27 @@ fn allocate(
             .get(&position)
             .copied()
             .unwrap_or(regulation_minutes);
-        for (candidate_index, player) in candidates.into_iter().enumerate() {
+        // Share one extra stint each before asking anyone to play the
+        // entire game for lack of cover. Never cap a manual plan.
+        for (candidate_index, player) in candidates
+            .iter()
+            .cycle()
+            .take(candidates.len() * if opening_workloads { 3 } else { 1 })
+            .enumerate()
+        {
             let already_used = used_minutes.get(&player.id).copied().unwrap_or(0);
             let capacity = regulation_minutes.saturating_sub(already_used);
             if capacity == 0 {
                 continue;
             }
-            let preferred = if candidate_index == 0 && available_candidates > 1 {
+            let preferred = if opening_workloads {
+                let target = match candidate_index / candidates.len() {
+                    0 => preferred_load(player),
+                    1 => preferred_load(player) + 5,
+                    _ => regulation_minutes,
+                };
+                remaining.min(target.saturating_sub(already_used))
+            } else if candidate_index == 0 && available_candidates > 1 {
                 remaining.min(28)
             } else {
                 remaining

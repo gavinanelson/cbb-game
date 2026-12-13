@@ -2,6 +2,10 @@
 
 ## Status
 
+Use [the current phone design decisions](../DESIGN.md) for the interface
+on both platforms. The colors, button treatments and panel examples below
+describe the historical reference. The workflow and data requirements remain.
+
 This is the evidence-backed visual and product reference for turning CBB
 Dynasty into a basketball management game that follows the layout, density,
 navigation model, and interaction philosophy of _Football Coach: College

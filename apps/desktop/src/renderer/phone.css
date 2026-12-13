@@ -1,30 +1,8 @@
 @media (max-width: 700px), (pointer: coarse) and (max-width: 1100px) {
-  /* Define the palette on the root so inherited surface and text aliases
-     are resolved in the same scope as the desktop theme. */
   :root {
-    --phone-ink: #000;
-    --dynasty-navigation: var(--phone-ink);
-    --dynasty-scouting-desk: var(--phone-ink);
-    --dynasty-clipboard: #191919;
-    --dynasty-clipboard-hover: #292929;
-    --dynasty-input: var(--phone-ink);
-    --dynasty-rule: #494949;
-    --dynasty-rule-dotted: #494949;
-    --dynasty-chalk-faint: #b6b6b6;
-    --dynasty-game-plan-soft: #202020;
-    --dynasty-current-week-soft: #202020;
-    --dynasty-info: var(--phone-action);
-    --dynasty-current-week: var(--phone-action);
-    color: var(--dynasty-chalk);
-    --dynasty-film-room: var(--phone-ink);
-    --dynasty-font-ui: system-ui, sans-serif;
-    --dynasty-chalk: #fff;
-    --dynasty-chalk-muted: #cecece;
-    --dynasty-rule-soft: #303030;
-    color-scheme: dark;
+    --phone-ink: var(--dynasty-film-room);
+    --phone-action: var(--dynasty-info);
     -webkit-tap-highlight-color: transparent;
-    --phone-action: #ffad70;
-    background: var(--phone-ink) !important;
   }
   .app-shell.ia-shell {
     grid-template-areas: "season" "workspace";
@@ -50,8 +28,7 @@
   .phone-header > strong {
     font-weight: 500;
   }
-  .ia-shell .phone-header button,
-  .phone-header summary {
+  .ia-shell .phone-header button {
     display: flex;
     align-items: center;
     min-height: 46px;
@@ -94,39 +71,46 @@
     top: 0;
     background: var(--phone-ink);
     padding-block: 6px;
+    z-index: 1;
+    gap: 12px;
+    overflow-wrap: anywhere;
   }
-  .phone-header dialog > div button,
-  .phone-header dialog [aria-current] {
+  .ia-shell .phone-header dialog > div button {
     color: var(--phone-action);
   }
-  .phone-header dialog nav {
-    padding-block: 10px 16px;
+  .phone-header dialog section {
+    border-top: 1px solid var(--dynasty-rule-soft);
+    padding-block: 12px;
   }
-  .phone-header dialog :is(nav, section) button {
+  .phone-header dialog nav section {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(124px, 100%), 1fr));
+    column-gap: 12px;
+  }
+  .ia-shell .phone-header dialog h2 {
+    grid-column: 1 / -1;
+    margin: 0;
+    color: var(--dynasty-chalk-faint);
+    font-size: 13px;
+    letter-spacing: 0;
+  }
+  .ia-shell .phone-header dialog :is(nav, section) button {
     width: 100%;
     min-height: 48px;
     font-weight: 400;
+    overflow-wrap: anywhere;
   }
-  .phone-header dialog section {
-    padding-top: 10px;
-    border-top: 1px solid var(--dynasty-rule-soft);
+  .ia-shell .phone-header dialog nav button[aria-current] {
+    color: var(--phone-action);
+    font-weight: 650;
   }
-  .phone-header dialog :is(section, details) button {
-    font-size: 16px;
+  .phone-header dialog nav button[aria-current]::after {
+    content: "✓" / "";
+    margin-inline-start: 8px;
+  }
+  .phone-header dialog > section button {
     color: var(--dynasty-chalk-muted);
-  }
-  .phone-header dialog summary {
-    justify-content: space-between;
-    font-weight: 400;
-  }
-  .phone-header dialog summary::after {
-    content: "⌄";
-  }
-  .phone-header dialog details[open] summary::after {
-    transform: rotate(180deg);
-  }
-  .phone-header dialog details button {
-    padding-inline-start: 18px;
+    font-size: 16px;
   }
   .phone-title {
     display: flex;
@@ -439,8 +423,8 @@
     border: 0 !important;
   }
   .ia-shell .phone-filters button[aria-pressed="true"] {
-    text-decoration: underline;
-    text-underline-offset: 5px;
+    color: var(--phone-action);
+    font-weight: 700;
   }
   .ia-shell .workspace-heading .route-description,
   .ia-shell[data-setup="false"][data-route="week-dashboard"] .workspace-heading,
@@ -546,8 +530,8 @@
       .dynasty-welcome
     )
     .button--primary {
-    background: #fff !important;
-    color: #000 !important;
+    background: var(--dynasty-game-plan) !important;
+    color: var(--dynasty-on-action) !important;
     font-size: 16px;
     border: none !important;
     min-height: 50px;
@@ -706,13 +690,14 @@
     .live-game-mode-picker
     input[type="radio"],
   .ia-shell .mode-fieldset input {
-    accent-color: #ff9656 !important;
+    accent-color: var(--phone-action) !important;
   }
   .ia-shell .dynasty-program-card {
     border-bottom: 1px solid var(--dynasty-rule-soft) !important;
   }
   .ia-shell .dynasty-program-card[aria-pressed="true"] strong {
-    text-decoration: underline;
+    color: var(--phone-action);
+    font-weight: 700;
   }
   .ia-shell button {
     touch-action: manipulation;
@@ -880,8 +865,8 @@
     .game-controls-preview__actions
     .live-game-control-primary {
     grid-column: 1/-1;
-    background: #fff !important;
-    color: #000 !important;
+    background: var(--dynasty-game-plan) !important;
+    color: var(--dynasty-on-action) !important;
     border-radius: 12px;
     font-size: 16px;
   }
@@ -1032,8 +1017,9 @@
     .recruiting-war-room
     .recruiting-desk-tabs
     button[aria-selected="true"] {
-    box-shadow: inset 0 -2px var(--phone-action) !important;
-    color: var(--dynasty-chalk) !important;
+    box-shadow: none !important;
+    color: var(--phone-action) !important;
+    font-weight: 700;
   }
   .ia-shell .recruiting-war-room .recruiting-scorebar > div {
     min-height: 0;
@@ -1084,11 +1070,11 @@
   .app-shell.ia-shell .workboard .season-flow-cta {
     justify-content: center;
     min-height: 48px;
-    background: #fff !important;
+    background: var(--dynasty-game-plan) !important;
     color: var(--phone-ink) !important;
   }
   .app-shell.ia-shell .workboard .season-flow-cta .season-flow-cta__label {
-    color: #000 !important;
+    color: var(--dynasty-on-action) !important;
     font-size: 16px;
     justify-content: center;
   }
@@ -2893,8 +2879,8 @@
     padding: 0 18px;
     min-height: 52px;
     font: 600 17px/1.2 system-ui;
-    background: var(--phone-action);
-    color: var(--phone-ink);
+    background: var(--dynasty-game-plan);
+    color: var(--dynasty-on-action);
     border-radius: 14px;
   }
   & .decision-submit span {

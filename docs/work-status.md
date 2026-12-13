@@ -4,7 +4,7 @@ Last updated: 2026-12-13
 
 Overall status: **IN PROGRESS — DO NOT CLAIM PLAYABLE OR POLISHED**
 
-**SYS-REC, REC-001 through REC-004, PAGE-004 — IN_REVIEW.** See
+**SYS-REC, REC-001 through REC-004, PAGE-004 — IN_REVIEW.** [Class depth, freshman production, NIL funding and mobile recruiting](#recruiting-balance-and-discovery) on 4b22f2d. Earlier preflight is historical. See
 [Weekly recruiting reminders](#weekly-recruiting-reminders),
 [NIL and on-court roles](#nil-and-on-court-roles) and the earlier
 [Android 0.12.0 decision flow](#android-recruiting-decision-flow).
@@ -87,6 +87,80 @@ inventory is under Single-choice boxes in page-purpose-ia.md.
   review-logcat.log. Emulator 5594 closed, exit 0. Next verify the width
   correction on 51008a5.
 
+### Shared phone and desktop interface
+
+UX-002 through UX-006 and PAGE-003A, shared interface subset IN_REVIEW.
+Mobile feedback and source threads are in [DESIGN.md](../DESIGN.md).
+The renderer changes cover the shared theme, shell, route controls, phone
+menu, roster, rotation tabs, recruiting, Schedule and scrimmage controls.
+No change to simulation, save formats or the separate gesture work.
+Development preflight only. No acceptance ID. Earlier captures are historical.
+
+- Android 15 ARM64, WebView 124, isolated emulator and Alabama A&M
+  program director save on day 0, Nov 9 at DePaul. At 390×816 and 340×816
+  on 75d57a6, opened the grouped menu, dismissed with Android Back, scrolled
+  to transfers, compared the starting five and bench, sorted by OVR, opened
+  Recruiting and Rotation, and initialized Practice through its visible
+  prerequisite. Development eventually showed the player board. Emulator
+  boot timed out once. One app restart stayed black over a minute and
+  another stalled at launch. A retry and in-place reinstall both restored
+  the matchup. See local output/design/{emulator*.log,android-diagnostics.log,
+  pending.png,updated.png,phone-final-practice.png}. Chromium logged DNS,
+  WebView and graphics warnings. Startup reliability remains open.
+- Electron with native development bindings and a separate real dynasty.
+  First launch timed out, see output/design/electron.sample. Retry on
+  75d57a6 reached Home, Team, Schedule, Recruiting and the Practice
+  prerequisite. Game Plan was observed loading only. Guards filter survived
+  reversing Minutes and Show lineup. Arrow Down, Enter and Escape opened
+  and closed Sami Pissis. The drawer showed Rotation for a starter. At
+  150% the minutes column needed horizontal scrolling. Fixed both in
+  App.tsx and home-team-polish.css. Removed the remaining Rotation stripe,
+  boxed position and schedule filters, and win/loss score colors.
+- Candidate 8ea496f on e09061a. Android 0.13.0 SHA-256
+  188012beec8223656b80a7ddf2566cd538529ea926a6b4aa4b88d0bb1073ef5d.
+  npm run typecheck, lint:ts (existing warnings), format:ts:check, test:ts
+  (583 Vitest, four staging) and 120 verification tests passed.
+  Native dev and ARM64 builds passed. The shared emulator SDK lacks the
+  Android 36 compiler platform. Packaging passed with the installed build
+  SDK. Local logs in output/design/{build,recheck,package-final}.log.
+- Electron relaunch on 8ea496f restored the same day and opponent. Repeated
+  roster sorting, filtering and keyboard selection. Sami Pissis now shows
+  Starter and 40 minutes in both views. Reviewed roster at 1280×720,
+  1280×800, 1440×900, 1680×1050 and 1920×1080, and 100/125/150/200%
+  at 1280×800. At 150% the table fits 738 CSS pixels. At 200% it uses the
+  phone roster. Checked Home, Schedule and the populated Recruiting board.
+  No recorded console, page or request errors. See local output/design/
+  relaunch.log, desktop-errors-*.json, final-desktop-*.png, final-player.png,
+  final-zoom-*.png and final-<width>-<height>.png.
+- On the first 8ea496f update attempt the emulator stayed offline for
+  five minutes before install. Stopped that AVD. The sample includes
+  pending disk writes. See output/design/{emulator-final.log,avd-final.sample}.
+  Retry on the same AVD booted in 44 seconds. Applied 8ea496f over the
+  previous install and opened the same save. At 390×816 used Menu, Android
+  Back, Roster and Sami Pissis (Starter, 40 min). At 340×816 sorted by OVR,
+  opened Rotation and Recruiting, force-stopped the app and reopened the
+  same day and matchup. See output/design/final-{menu,roster,phone-player,
+  ovr,rotation,class,relaunch}.png. WebView logged cache creation and
+  variations seed errors in output/design/android-last-diagnostics.log.
+- npm run pr:screenshots hit a Vite startup timeout. Retry passed Home,
+  Team and Schedule. Reviewed the three previews separately from real
+  save captures. See output/design/fixtures-{final,retry}.log. All owned
+  game sessions and ports closed.
+- UX-002–006 and PAGE-003A independent static review, 2f6c545 + initial
+  diff dd976011. Source inspection and git diff --check passed for roster
+  grouping and keyboard order.
+  No files changed by reviewer, no runtime, ports or acceptance ID.
+  Schedule's nested CTA label retained white on white in interface-contract.css.
+  Switched it to inherit and added a visual-system source assertion.
+  Same review also found competing white ink on Recruiting's advance
+  control in editorial-ui.css. Removed obsolete fills and foregrounds.
+  The same review found legacy selected stripes in Strategy and Development.
+  Added both to the shared tab rule. Rechecked Schedule and Recruiting above.
+- Next, independently repeat the menu, roster and profile checks on a
+  physical phone and on packaged desktop. Complete the remaining route,
+  loading, error, long-name, accessibility and interaction checks on a
+  frozen build. Keep the existing due-game Play P0 open.
+
 ### Home poll updates
 
 PAGE-001 weekly updates subset IN_REVIEW. Home owner, 0a16ae9 on
@@ -133,6 +207,94 @@ manifest. The control inventory is under Home in docs/page-purpose-ia.md.
 - Next verify a ranked program crossing a release on physical hardware.
   Packaged desktop, formal independent certification and the remaining
   PAGE-001 and SYS-INBOX scope stay open.
+
+### Recruiting balance and discovery
+
+SYS-REC, REC-001–004 and PAGE-004 IN_REVIEW. Development preflight on
+4b22f2d rebased onto 2f6c545. Local evidence under output/balance/.
+No acceptance manifest or certification claim.
+
+- Android 15 ARM64 emulator with real SQLite save, 390×812 and 340×812.
+  Signed 0.13.0 APK SHA-256
+  6ca6f133bc8815e823d5c7f3dbc66102485438c156be7e0fcd91b01582903ff3.
+  Alabama retained 15 targets and Theo Lawson’s $62,500 reservation,
+  $7,279,375 remaining and 95 points after update. Class → PG →
+  Recommended → high school → reverse NIL sort returned ten. Added
+  Isaiah Clark in place, force-stopped, launched and found only Clark
+  with rank 4 in 16 saved targets. At 340px search 4999 returned zero
+  and Clear filters restored 16. Reviewed saved-offer.png, hs4.png,
+  clark.png, empty4.png and clear4.png. No game ANR or fatal exception
+  in phone4-log.txt. Android launcher Quickstep stalled at boot and
+  was dismissed. Emulator 5578 closed.
+- Earlier development APKs on 60d0a89 plus working edits, historical.
+  Initial NDK lookup under the emulator SDK failed. Used the installed
+  build toolchain and the shared emulator. Android system input failed
+  on first boot at 5586. Retried with readiness checks. Open, off board →
+  page two → Theo Lawson → Add to targets held the next row in place.
+  Scouting and a minimum offer persisted after restart (page2.png,
+  afterpage2.png, scout.png, reloaded.png). The first Recommended filter
+  matched 395 of 401 Alabama shooting guards. Bounded by price and position,
+  it returned 12 on the same save (choicesfilters.png).
+- Independent REC-001–003, PAGE-004 preflight on 4b22f2d. No tracked edits.
+  Ran mac-queue game -- mise exec node@24.18.0 -- node
+  output/balance/review/check.cjs on Electron with the staged release module.
+  Akron had 12 recommended high school centers, four with a $250K cap.
+  Added Ezra Vega (13 → 14 targets), quit and reopened. My board search
+  #884 returned only Vega on Watch, $244K ask and $5,588,750 budget intact.
+  No failure, console, page or request errors. Both processes exited zero.
+  See review/hash.txt and review/cbb_REC_Independent.tmY5ZJ/{events.log,
+  limit-settled.png,restored.png}. No open ports. Next verify on hardware.
+- Native and renderer preflight passed. See clippy4.log, board4.log (six
+  native tests), production4.log ([16,227 game calibration](recruiting-calibration.md)),
+  desktop-ts4.log (492 tests), types4.log and electron4.log. Earlier focused
+  tests passed in domains2.log (70), roster.log, enroll3.log, twoyears2.log,
+  all-ts.log, checks.log and trace.log. The first enrollment test build
+  missed a module qualifier and the new price ranges triggered a Clippy
+  overlap warning. Both were corrected. The initial production-mode Electron
+  harness could not locate the staged loader. Use test mode and its absolute
+  release loader path for development runs.
+- Electron desktop development app, Alabama, staged release module SHA-256
+  c4c1537aef2c03ac4c422c197a5c5391fb0e630c6bd687373deff47b36604a31.
+  Recommended → SG → NIL ask → three or more stars and $1M cap → eight
+  players. Reversed, cleared filters, added Malik Diaz from Open, off
+  board, quit and relaunched. My board search #5 returned only Diaz.
+  Diagnostic arrays empty. See desktop-run2.log and desktop-reloaded.png.
+  Reviewed desk-{720,800,900,1050,1080}.png at the five desktop sizes.
+  Native captures nativezoom-{1,1.25,1.5,2}.png replace cropped browser
+  zoom captures. Smaller heights and high zoom require vertical scrolling.
+  Fixture premium-recruiting-1680 passed. All sessions closed.
+- Next verify a recruiting week and signing on physical Android and
+  packaged desktop, then check the upper scoring tail with normal
+  development and injuries. Formal acceptance, the full control inventory
+  and independent certification remain open.
+
+- REC-003 funding handoff on 60d0a89, development only. Changes in
+  sim-economy src/{engine,production}.rs and tests/production_rollover.rs.
+  Arithmetic over 45 tier/variation combinations found 45.3–46.2% more
+  spendable room, unchanged reserves. Prior budgets receive future funding
+  at rollover. Rustfmt and git diff --check clean. No runtime, run IDs,
+  processes or ports. Next run the economy tests and verify an offer.
+
+- REC-001/002, PAGE-004 board handoff on 60d0a89, development only.
+  sim-bindings/src/recruiting.rs, contracts/src/index and tests, renderer
+  recruiting-filters, recruiting-view, phone-recruiting, recruiting.css and
+  phone tests. Node 24 typecheck, 54 Vitest cases, Oxlint, Prettier and
+  git diff --check passed. No runtime, run IDs, processes or ports. Next
+  run native recruiting tests and check Recommended → filter → sort by NIL
+  → add target → Targets across a cold restart on Android.
+- REC-004 initial preflight output/balance/first.log. After roster turnover
+  129–140 freshmen averaged 15 points in three separate 5,409-game samples.
+  Multi-position workloads and usage need adjustment before review.
+
+- REC-001–004 and PAGE-004 independent source review on 60d0a89 plus
+  working changes. The reviewer used git diff, rg, sed, nl and git diff
+  --check (clean). No edits, processes, evidence runs or ports. Found an
+  inconsistent standalone generation version in production.rs and lost
+  place after adding from Open, off board beyond page one. Shared the
+  calendar/version setup and retained the next visible prospect for both
+  inline and dossier actions in phone-recruiting and recruiting-view.
+  No journal compatibility defect found. Next exercise the Android list
+  and cold reload.
 
 ### NIL and on-court roles
 
@@ -263,12 +425,12 @@ ledger records execution state and immutable run links; it may not weaken them.
 | FND-004 | P0 | PASS | /root/fnd004_real_interaction_harness | /root/fnd004_independent_review | [Final producer](../artifacts/acceptance/FND-004/5feddd0f7a3cd39625be167b049e6982c9d98d8988f930af05197287c2dbd7ef/producer-20260804t083112489z/manifest.json) (`c3515f00…`) + [independent certification](../artifacts/acceptance/FND-004/1ef95fd0d10c1e5c7a9eb7d385519889e779f2b1ffcb89cdd76a4c76c3312af9/independent-review-certification-20260804t084632z/manifest.json) (`d5fd3ae4…`). The packaged visible-control harness independently passes R/P/C/A/F/M and catches the reported Play defect in all three modes; the isolated due-game control starts and finishes Pine Grove 53–47. `productFlowVerdict` remains `FAIL`; P0-GAME-START stays open. |
 | FND-005 | P0 | PASS | /root/fnd005_registry_validator | /root/fnd005_final_independent_review | [Third producer](../artifacts/acceptance/FND-005/dcb204849a9fe320a9d40a80223bba8406e24970ab612c55744c949e8ca83171/producer-20260804t104013091z/manifest.json) (`93d3303a…`) + [independent PASS](../artifacts/acceptance/FND-005/318caf0c0795c07076399fde03ae8a4cb10c945aed9966d578edd7f822b40cd5/independent-review-20260804t105857z/manifest.json) (`6efdf75b…`). The native schema-v2 registry/validator/fingerprint/status prerequisite independently passes. Product P0/gaps and FND-006 remain open. |
 | FND-006 | P0 | TODO | — | pending | Resume the six diagnosed Game Plan and Rotation explanations after the P0 gameplay paths. Prior Settings lifecycle diagnostics remain historical. |
-| UX-001 | P1 | IN_REVIEW | /root | /root/design_review | Development candidate only. See design handoff, full matrix pending. |
-| UX-002 | P1 | IN_REVIEW | /root | /root/design_review | Development candidate only. See design handoff, full matrix pending. |
-| UX-003 | P1 | IN_REVIEW | /root | /root/design_review | Development candidate only. See design handoff, full matrix pending. |
-| UX-004 | P1 | IN_REVIEW | /root | /root/design_review | Development candidate only. See design handoff, full matrix pending. |
-| UX-005 | P1 | IN_REVIEW | /root | /root/design_review | Development candidate only. See design handoff, full matrix pending. |
-| UX-006 | P1 | IN_REVIEW | /root | /root/design_review | Development candidate only. See design handoff, full matrix pending. |
+| UX-001 | P1 | IN_REVIEW | /root | /root/design_review | See [shared interface](#shared-phone-and-desktop-interface). Full matrix pending. |
+| UX-002 | P1 | IN_REVIEW | /root | /root/design_review | See [shared interface](#shared-phone-and-desktop-interface). Full matrix pending. |
+| UX-003 | P1 | IN_REVIEW | /root | /root/design_review | See [shared interface](#shared-phone-and-desktop-interface). Full matrix pending. |
+| UX-004 | P1 | IN_REVIEW | /root | /root/design_review | See [shared interface](#shared-phone-and-desktop-interface). Full matrix pending. |
+| UX-005 | P1 | IN_REVIEW | /root | /root/design_review | See [shared interface](#shared-phone-and-desktop-interface). Full matrix pending. |
+| UX-006 | P1 | IN_REVIEW | /root | /root/design_review | See [shared interface](#shared-phone-and-desktop-interface). Full matrix pending. |
 | PERF-001 | P1 | TODO | — | — | Early performance baseline/instrumentation. |
 | LOOP-001 | P0 | PASS | /root | /root/fnd005_final_independent_review | [Producer](../artifacts/acceptance/LOOP-001/9b04ba9fefd63ca9117e9b737de2975b50c2ea81e36e3218a33d6f241196ea29/producer-20260804t113209000z/manifest.json) (`0c1c6951…`) + [current independent recertification](../artifacts/acceptance/LOOP-001/e72a19b8f3b66987e0d30b91791f4eb80f6ebe521c13a68fef70e17584806b27/independent-review-recert-20260804t121110z/manifest.json) (`5cc493a0…`). Bounded diagnosis PASS only; P0-GAME-START, completion/finalization, LOOP-002–005, and the Instant result-stack overlap remain open. |
 | LOOP-002 | P0 | REVERIFY | /root | pending | Recheck the integrated shell and session lifecycle. Historical launch evidence on one frozen package: Home/Schedule entry, Instant/Watch/Live Coach Start, precise disabled reasons, stale-selection rejection, zero duplicate starts, and clean diagnostics/process teardown. Completion and finalization remain open in LOOP-003 through LOOP-005. |
@@ -287,11 +449,11 @@ ledger records execution state and immutable run links; it may not weaken them.
 | DEV-001 | P1 | TODO | — | — | Planning/allocation. |
 | DEV-002 | P1 | TODO | — | — | Resolution/outcomes. |
 | DEV-003 | P1 | TODO | — | — | Gameplay/rollover projection. |
-| SYS-REC | P1 | IN_REVIEW | recruiting 3b3d | [Weekly reminders](#weekly-recruiting-reminders) | Integration epic; child evidence required. |
-| REC-001 | P1 | IN_REVIEW | nil-recruiting | [preflight](#nil-and-on-court-roles) | Discovery/dossier. |
-| REC-002 | P1 | IN_REVIEW | recruiting 2c26 | 67dd7c8b Android preflight below | Board/scouting. |
-| REC-003 | P1 | IN_REVIEW | recruiting 3b3d | [Weekly reminders](#weekly-recruiting-reminders) | Offers/visits/resources. |
-| REC-004 | P1 | IN_REVIEW | recruiting 3b3d | [Weekly reminders](#weekly-recruiting-reminders) | Resolution/signing/reload. |
+| SYS-REC | P1 | IN_REVIEW | recruiting balance | [preflight](#recruiting-balance-and-discovery) | Integration epic; child evidence required. |
+| REC-001 | P1 | IN_REVIEW | recruiting balance | [preflight](#recruiting-balance-and-discovery) | Discovery/dossier. |
+| REC-002 | P1 | IN_REVIEW | recruiting balance | [preflight](#recruiting-balance-and-discovery) | Board/scouting. |
+| REC-003 | P1 | IN_REVIEW | recruiting balance | [preflight](#recruiting-balance-and-discovery) | Offers/visits/resources. |
+| REC-004 | P1 | IN_REVIEW | recruiting balance | [preflight](#recruiting-balance-and-discovery) | Resolution/signing/reload. |
 | SYS-INBOX | P1 | TODO | — | — | — |
 | SYS-STAFF | P1 | TODO | — | — | Integration epic; child evidence required. |
 | STAFF-001 | P1 | TODO | — | — | Projection/responsibilities. |
@@ -315,10 +477,10 @@ ledger records execution state and immutable run links; it may not weaken them.
 | PAGE-001 | P1 | TODO | Home | [Poll updates](#home-poll-updates) | Weekly updates in review. Remaining Home/Inbox dependencies open. |
 | PAGE-002 | P1 | TODO | — | — | Pregame/Gamecast/recap. |
 | PAGE-003 | P1 | TODO | — | — | Team-page integration epic. |
-| PAGE-003A | P1 | IN_REVIEW | /root | pending | Phone rotation editor and group controls in preflight. Full visual review pending. |
+| PAGE-003A | P1 | IN_REVIEW | /root | pending | Phone rotation editor and group controls in preflight. See [shared interface](#shared-phone-and-desktop-interface). |
 | PAGE-003B | P1 | TODO | — | — | Strategy/Game Plan/Schemes. |
 | PAGE-003C | P1 | TODO | — | — | Practice/Development. |
-| PAGE-004 | P1 | IN_REVIEW | recruiting 3b3d | [Weekly reminders](#weekly-recruiting-reminders) | Recruiting. |
+| PAGE-004 | P1 | IN_REVIEW | recruiting balance | [preflight](#recruiting-balance-and-discovery) | Recruiting. |
 | PAGE-005 | P1 | TODO | — | — | Program-page integration epic. |
 | PAGE-005A | P1 | TODO | — | — | Overview/Staff/Career. |
 | PAGE-005B | P1 | TODO | — | — | Facilities/Finance. |

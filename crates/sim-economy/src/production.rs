@@ -5,8 +5,17 @@ use sim_models::{ProgramId, SeasonSnapshot, WorldSnapshot};
 use crate::engine::expire_portal_offer_authorizations;
 use crate::{
     ECONOMY_SCHEMA_VERSION, EconomyAction, EconomyError, EconomyProductionContext, EconomyRules,
-    EconomyState, EndorsementDrivers, ProgramFinance, SeasonBudget,
+    EconomyState, EndorsementDrivers, Money, ProgramFinance, SeasonBudget,
 };
+
+const LEGACY_ECONOMY: &str = "production-economy-v1";
+const PRODUCTION_ECONOMY: &str = "production-economy-v2";
+
+// A 37.5% larger collective leaves roughly 45–46% more recruiting room
+// after protecting the same retention dollars at every tier.
+fn expanded_collective(base: Money) -> Result<Money, EconomyError> {
+    Money::try_from(i128::from(base) * 11 / 8).map_err(|_| EconomyError::MoneyOverflow)
+}
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ProgramFinancialTier {
@@ -56,7 +65,7 @@ pub fn initialize_production_economy(
         .collect::<BTreeMap<_, _>>();
     let seed = production_seed(world, season);
     let mut state = EconomyState::new(
-        "production-economy-v1",
+        PRODUCTION_ECONOMY,
         seed,
         season.season_year,
         EconomyRules::default(),
@@ -117,7 +126,12 @@ pub fn rollover_production_economy(
     let incoming_year = next_season_year
         .checked_add(1)
         .ok_or(EconomyError::MoneyOverflow)?;
+    let legacy = current.simulation_version == LEGACY_ECONOMY;
+    if legacy {
+        next.simulation_version = PRODUCTION_ECONOMY.to_owned();
+    }
     for program in next.programs.values_mut() {
+        let mut contribution: Money = 0;
         // Extend the end of the approved schedule without filling a gap in it.
         // Older saves can already be on their final budgeted season.
         for year in [next_season_year, incoming_year] {
@@ -138,7 +152,27 @@ pub fn rollover_production_economy(
                 season: year,
                 ..previous.clone()
             };
+            // Opening cash only covers the original eight-year schedule.
+            if next.simulation_version == PRODUCTION_ECONOMY {
+                contribution = contribution
+                    .checked_add(budget.collective_allocation)
+                    .ok_or(EconomyError::MoneyOverflow)?;
+            }
             program.budgets.insert(year, budget);
+        }
+        // Leave the class just signed and the loaded save unchanged. Apply the
+        // increase once to the new recruiting cycle and approved future years.
+        if legacy {
+            for (_, budget) in program.budgets.range_mut(incoming_year..) {
+                let expanded = expanded_collective(budget.collective_allocation)?;
+                contribution = contribution
+                    .checked_add(expanded - budget.collective_allocation)
+                    .ok_or(EconomyError::MoneyOverflow)?;
+                budget.collective_allocation = expanded;
+            }
+        }
+        if contribution > 0 {
+            program.fund_collective_budgets(next_season_year, contribution)?;
         }
     }
     // Unaccepted offers belong to the prior recruiting cycle. No liability was posted.
@@ -187,13 +221,14 @@ fn production_program(
 ) -> Result<ProgramFinance, EconomyError> {
     let tier = tier.index();
     let institutional_allocation = dollars(3_000_000 + tier * 1_800_000 + variation * 25_000)?;
-    let collective_allocation = dollars(2_000_000 + tier * 1_350_000 + variation * 20_000)?;
+    let collective_base = dollars(2_000_000 + tier * 1_350_000 + variation * 20_000)?;
+    let collective_allocation = expanded_collective(collective_base)?;
     let budgets = (0_u16..8)
         .map(|offset| SeasonBudget {
             season: opening_season.saturating_add(offset),
             institutional_allocation,
             collective_allocation,
-            recruiting_reserve: collective_allocation / 8,
+            recruiting_reserve: collective_base / 8,
             retention_reserve: institutional_allocation / 8,
         })
         .collect();
@@ -252,4 +287,45 @@ fn stable_variation(seed: u64, program_index: usize) -> i64 {
 
 fn dollars(amount: i64) -> Result<i64, EconomyError> {
     amount.checked_mul(100).ok_or(EconomyError::MoneyOverflow)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::ResourceSource;
+
+    #[test]
+    fn every_tier_has_more_recruiting_room_backed_by_restricted_cash() {
+        for tier in [
+            ProgramFinancialTier::Developing,
+            ProgramFinancialTier::Regional,
+            ProgramFinancialTier::Established,
+            ProgramFinancialTier::National,
+            ProgramFinancialTier::Power,
+        ] {
+            for variation in -4..=4 {
+                let program =
+                    production_program("prg_home", 2026, tier, 10_000, variation).unwrap();
+                let old =
+                    dollars(2_000_000 + tier.index() * 1_350_000 + variation * 20_000).unwrap();
+                let budget = &program.budgets[&2027];
+                assert_eq!(
+                    budget.retention_reserve,
+                    budget.institutional_allocation / 8
+                );
+                assert_eq!(budget.recruiting_reserve, old / 8);
+                let before = old - budget.retention_reserve;
+                let after = budget.collective_allocation - budget.retention_reserve;
+                assert!((before * 145..=before * 147).contains(&(after * 100)));
+                assert_eq!(
+                    program.cash_balance(ResourceSource::Collective).unwrap(),
+                    program
+                        .budgets
+                        .values()
+                        .map(|b| b.collective_allocation)
+                        .sum::<i64>()
+                );
+            }
+        }
+    }
 }

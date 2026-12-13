@@ -3,7 +3,7 @@
 > **Superseded visual direction (August 2026).** The Arena Night / Premium
 > Broadcast system below is retained only to explain legacy selectors during
 > migration. New product work follows
-> [`football-coach-basketball-blueprint.md`](football-coach-basketball-blueprint.md)
+> [the phone design decisions](../DESIGN.md)
 > and the `coach-ui` token layer. Start with the
 > [phone layout checks](product-quality-standard.md#required-viewports-and-stress-data).
 

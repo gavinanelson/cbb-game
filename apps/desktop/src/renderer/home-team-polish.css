@@ -22,7 +22,7 @@
   gap: 24px;
   align-items: flex-end;
   justify-content: space-between;
-  padding: 16px;
+  padding: 0 0 16px;
   border-bottom: 1px solid var(--dynasty-rule-soft);
 }
 
@@ -72,7 +72,7 @@
   align-items: center;
   justify-content: space-between;
   min-height: 48px;
-  padding: 7px 12px;
+  padding: 7px 0;
   border-bottom: 1px solid var(--dynasty-rule-soft);
 }
 
@@ -83,7 +83,7 @@
 }
 
 .ia-shell .roster-filter button {
-  min-height: 30px;
+  min-height: 36px;
   padding: 4px 10px;
   color: var(--dynasty-chalk-muted);
   background: transparent;
@@ -99,35 +99,26 @@
 }
 
 .ia-shell .roster-filter button.is-active {
-  color: var(--dynasty-current-week);
-  background: var(--dynasty-current-week-soft);
-  border-color: color-mix(
-    in srgb,
-    var(--dynasty-current-week) 34%,
-    transparent
-  );
+  color: var(--dynasty-info);
+  font-weight: 750;
 }
 
-.ia-shell .roster-sort {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-  color: var(--dynasty-chalk-faint);
-  font-size: 0.72rem;
-  font-weight: 700;
-  text-transform: uppercase;
-}
-
-.ia-shell .roster-sort select {
-  min-width: 126px;
+.ia-shell .roster-ledger-table thead button {
+  padding: 0;
   min-height: 32px;
-  padding: 4px 28px 4px 9px;
-  color: var(--dynasty-chalk);
-  background: var(--dynasty-input);
-  border: 1px solid var(--dynasty-rule);
-  border-radius: var(--dynasty-radius-control);
-  font-size: 0.76rem;
-  text-transform: none;
+  border: 0;
+  color: inherit;
+  background: transparent;
+  font: inherit;
+  text-transform: inherit;
+}
+
+.ia-shell .roster-ledger-table thead :is([aria-sort], button:hover) {
+  color: var(--dynasty-info);
+}
+
+.ia-shell .roster-ledger-table tr[data-lineup-group]:not(:first-child) > * {
+  border-top: 2px solid var(--dynasty-rule);
 }
 
 .ia-shell .roster-ledger-scroll {
@@ -137,7 +128,7 @@
 
 .ia-shell .roster-ledger-table {
   width: 100%;
-  min-width: 760px;
+  min-width: 680px;
   border-collapse: collapse;
   table-layout: fixed;
 }
@@ -162,6 +153,12 @@
   vertical-align: middle;
 }
 
+@media (max-width: 980px) {
+  .ia-shell .roster-ledger-table :is(th, td) {
+    padding-inline: 6px;
+  }
+}
+
 .ia-shell .roster-ledger-table thead th {
   height: 34px;
   color: var(--dynasty-chalk-faint);
@@ -177,7 +174,7 @@
 }
 
 .ia-shell .roster-ledger-table th:first-child {
-  width: 34%;
+  width: 31%;
 }
 
 .ia-shell .roster-ledger-table th:nth-child(2) {
@@ -198,7 +195,7 @@
 
 .ia-shell .roster-ledger-table th:nth-child(6),
 .ia-shell .roster-ledger-table th:nth-child(7) {
-  width: 9%;
+  width: 10.5%;
   text-align: right;
 }
 
@@ -253,7 +250,7 @@
 }
 
 .ia-shell .depth-role--starter {
-  color: var(--dynasty-success);
+  font-weight: 750;
 }
 
 .ia-shell .depth-role--unavailable {

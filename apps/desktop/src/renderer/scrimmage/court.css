@@ -3,16 +3,16 @@
   min-height: 34px;
   margin: 4px 4px 4px auto;
   padding: 9px 15px;
-  background: #b9f4ee;
+  background: var(--dynasty-game-plan);
   border: none;
   border-radius: var(--radius-control, 6px);
-  font: 750 0.8rem/1.3 var(--font-interface);
-  color: #0e2540;
+  font: 750 0.8rem/1.3 var(--dynasty-font-ui);
+  color: var(--dynasty-on-action);
   white-space: nowrap;
   cursor: pointer;
 }
 .ia-shell .pregame-funnel__steps .court-entry:hover {
-  background: white;
+  background: var(--dynasty-game-plan-hover);
 }
 body:has(dialog.court-dialog[open]) {
   overflow: hidden;
@@ -27,9 +27,9 @@ dialog.court-dialog {
   max-width: none;
   max-height: none;
   border: none;
-  background: #091224;
-  color: #f5f8ff;
-  font: 550 15px/1.4 var(--font-interface);
+  background: var(--dynasty-film-room);
+  color: var(--dynasty-chalk);
+  font: 550 15px/1.4 var(--dynasty-font-ui);
   overflow: hidden;
   color-scheme: dark;
 }
@@ -44,30 +44,30 @@ dialog.court-dialog {
   border: none;
   border-radius: var(--radius-control, 6px);
   padding: 11px 15px;
-  background: #293d53;
-  font: 700 14px/1.35 var(--font-interface);
+  background: var(--dynasty-clipboard);
+  font: 700 14px/1.35 var(--dynasty-font-ui);
   color: #fff;
 }
 .court-dialog button:hover {
-  background: #3d5974;
+  background: var(--dynasty-clipboard-hover);
 }
 .court-dialog button:focus-visible {
   outline: 3px solid #fff;
   outline-offset: 3px;
 }
 .court-dialog .court-go {
-  background: #79f4eb;
-  color: #07192d;
+  background: var(--dynasty-game-plan);
+  color: var(--dynasty-on-action);
 }
 .court-dialog .court-go:hover {
-  background: #b2fff9;
+  background: var(--dynasty-game-plan-hover);
 }
 .court-score,
 .court-feedback:not(:empty),
 .court-dialog .court-pause {
   position: absolute;
   color: white;
-  background: rgba(6, 19, 36, 0.96);
+  background: var(--dynasty-film-room);
   border-radius: var(--radius-card, 9px);
 }
 .court-score {
@@ -87,7 +87,7 @@ dialog.court-dialog {
   align-items: center;
 }
 .court-score > div + div {
-  border-inline-start: 1px solid #ffffff32;
+  border-inline-start: 1px solid var(--dynasty-rule-soft);
 }
 .court-score .team-mark {
   width: 26px;
@@ -101,23 +101,23 @@ dialog.court-dialog {
   font-weight: 760;
 }
 .court-score strong {
-  font: 700 26px/1 var(--font-display);
+  font: 700 26px/1 var(--dynasty-font-ui);
 }
 .court-score [data-ball="true"] span:not(.team-mark)::before {
   content: "●";
   margin-right: 6px;
-  color: #83f4ef;
+  color: var(--dynasty-info);
   font-size: 11px;
 }
 .court-score .court-clock {
-  background: #142941;
+  background: var(--dynasty-clipboard);
   flex: none;
 }
 .court-dialog small {
-  color: #94e5e2;
+  color: var(--dynasty-chalk-muted);
   text-transform: uppercase;
   letter-spacing: 0.11em;
-  font: 700 12px/1.2 var(--font-interface);
+  font: 700 12px/1.2 var(--dynasty-font-ui);
 }
 .court-dialog .court-pause {
   top: 20px;
@@ -141,9 +141,9 @@ dialog.court-dialog {
 .court-dialog kbd {
   display: inline-block;
   min-width: 25px;
-  font: 750 13px/1.2 var(--font-interface);
-  background: #ebf2fa;
-  color: #142239;
+  font: 750 13px/1.2 var(--dynasty-font-ui);
+  background: var(--dynasty-game-plan);
+  color: var(--dynasty-on-action);
   padding: 4px 6px;
   text-align: center;
   border-radius: 5px;
@@ -155,27 +155,27 @@ dialog.court-dialog {
   display: flex;
   overflow: auto;
   padding: 88px 4vw 32px;
-  background: #06132655;
+  background: rgb(0 0 0 / 34%);
 }
 .court-break section {
   margin: auto auto auto 0;
   padding: clamp(18px, 3vw, 38px);
   width: min(532px, 100%);
-  background: #09192bf7;
+  background: var(--dynasty-film-room);
   border-radius: var(--radius-hero, 12px);
-  color: #fafcff;
+  color: var(--dynasty-chalk);
 }
 .court-break h2 {
   margin: 6px 0 12px;
-  font: 700 clamp(32px, 4.2vw, 52px)/1 var(--font-display);
+  font: 700 clamp(32px, 4.2vw, 52px)/1 var(--dynasty-font-ui);
   text-transform: uppercase;
   overflow-wrap: anywhere;
   color: white;
 }
 .court-break p {
   margin: 10px 0;
-  font: 500 15px/1.45 var(--font-interface);
-  color: #d5e3ef;
+  font: 500 15px/1.45 var(--dynasty-font-ui);
+  color: var(--dynasty-chalk-muted);
 }
 .court-break .court-bindings {
   display: grid;
@@ -183,7 +183,7 @@ dialog.court-dialog {
   gap: 10px;
   padding-block: 14px;
   margin-block: 16px;
-  border-block: 1px solid #ffffff28;
+  border-block: 1px solid var(--dynasty-rule-soft);
   font-size: 14px;
 }
 .court-options {
@@ -223,10 +223,10 @@ dialog.court-dialog {
 .court-dialog .court-camera {
   padding: 5px 8px;
   background: transparent;
-  border: 1px solid #496077;
+  border: 1px solid var(--dynasty-field-edge);
 }
 .court-dialog .court-camera:hover {
-  background: #293d53;
+  background: var(--dynasty-clipboard);
 }
 @media (max-height: 800px) {
   .court-break {
@@ -258,13 +258,13 @@ dialog.court-dialog {
 .court-dialog .court-pause {
   display: grid;
   place-items: center;
-  width: 40px;
-  height: 40px;
+  width: 44px;
+  height: 44px;
   padding: 0;
-  background: #07182bca;
+  background: var(--dynasty-film-room);
 }
 .court-dialog .court-pause:hover {
-  background: #193754;
+  background: var(--dynasty-clipboard-hover);
 }
 .court-score > div > span:not(.team-mark) {
   font-size: 14px;
@@ -278,8 +278,8 @@ dialog.court-dialog {
   text-align: center;
 }
 .court-clock b {
-  color: #ffba79;
-  font: 700 22px/1 var(--font-display);
+  color: var(--dynasty-info);
+  font: 700 22px/1 var(--dynasty-font-ui);
   text-align: center;
   min-width: 1.35em;
 }
@@ -296,8 +296,8 @@ dialog.court-dialog {
   padding: 7px 14px;
 }
 .court-length button[aria-pressed="true"] {
-  color: #102239;
-  background: #e7f6ff;
+  color: var(--dynasty-on-action);
+  background: var(--dynasty-game-plan);
 }
 @media (max-height: 760px) {
   .court-break .court-bindings {
@@ -363,6 +363,9 @@ dialog.court-dialog {
     width: 100%;
     padding: 16px;
   }
+  .court-dialog button {
+    min-height: 44px;
+  }
   .court-dialog .court-options,
   .court-dialog .court-length {
     flex-wrap: wrap;
@@ -402,7 +405,7 @@ dialog.court-dialog {
     width: min(114px, 30vw);
     aspect-ratio: 1;
     border-radius: 50%;
-    background: rgb(7 15 25 / 58%);
+    background: rgb(0 0 0 / 58%);
     border: 1px solid #ffffff80;
   }
   .court-stick::before {
@@ -423,12 +426,12 @@ dialog.court-dialog {
     touch-action: none;
     min-height: 50px;
     padding: 4px;
-    background: rgb(7 15 25 / 78%);
+    background: rgb(0 0 0 / 78%);
     border-radius: 18px;
   }
   .court-dialog .touch-court button:last-child {
-    background: #ff9656;
-    color: #101319;
+    background: var(--dynasty-info);
+    color: var(--dynasty-on-action);
   }
   .court-dialog .touch-court button:active {
     background: white;

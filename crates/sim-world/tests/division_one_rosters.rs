@@ -136,3 +136,64 @@ fn opening_polls_survive_calendar_advances_until_tipoff() {
         sim_world::plan_season_advance(&first.world, &played, 168 - opener.day, |_| false).unwrap();
     assert_ne!(monday.season.rankings.polls, *before);
 }
+
+#[test]
+fn recruiting_class_is_shared_while_shortlists_reflect_school_interest() {
+    use sim_recruiting::{BoardPriority, initialize_production_recruiting_with_basketball};
+    use sim_world::generate_season_snapshot;
+    use std::collections::{BTreeMap, BTreeSet};
+
+    let world = create_division_one_world(42).unwrap();
+    let season = generate_season_snapshot(&world).unwrap();
+    let roster = generate_basketball_snapshot(&world.universe, &world.ruleset, 42).unwrap();
+    let generate = |index: usize| {
+        let school = &world.universe.programs[index].id;
+        initialize_production_recruiting_with_basketball(&world, &season, &roster, school).unwrap()
+    };
+    let first = generate(0);
+    let second = generate(1);
+    let mut order = first
+        .prospects
+        .values()
+        .map(|r| &r.prospect)
+        .collect::<Vec<_>>();
+    order.sort_by_key(|p| p.public_composite.national_rank);
+    let mut positions = BTreeMap::new();
+    let mut regions = BTreeMap::new();
+    let mut names = BTreeSet::new();
+    for (index, p) in order.into_iter().enumerate() {
+        assert_eq!(p, &second.prospects[&p.id].prospect);
+        let identity = p.identity.as_ref().unwrap();
+        assert!(names.insert((&identity.first_name, &identity.last_name)));
+        assert_eq!(usize::from(p.public_composite.national_rank), index + 1);
+        let position = positions.entry(&p.position).or_insert(0);
+        let region = regions.entry(&p.origin_region).or_insert(0);
+        *position += 1;
+        *region += 1;
+        assert_eq!(p.public_composite.position_rank, *position);
+        assert_eq!(p.public_composite.geographic_rank, *region);
+    }
+    let mut boards = Vec::new();
+    for (i, class) in [first, second].into_iter().enumerate() {
+        let user = world.universe.programs[i].id.as_str();
+        let mut list = BTreeSet::new();
+        let mut backups = BTreeSet::new();
+        for entry in class.boards[user].entries.values().filter(|e| e.active) {
+            let p = &class.prospects[&entry.prospect_id].prospect;
+            list.insert(p.id.clone());
+            match entry.priority {
+                BoardPriority::Backup => {
+                    assert!(p.market_cents() <= 25_000_000);
+                    backups.insert(&p.position);
+                }
+                BoardPriority::Priority => assert!(p.market_cents() <= 100_000_000),
+                BoardPriority::Watch => assert!(p.public_composite.national_rank <= 3),
+                BoardPriority::MustHave => panic!("Coach sets must-have targets"),
+            }
+        }
+        assert_eq!(list.len(), 13);
+        assert_eq!(backups.len(), 5);
+        boards.push(list);
+    }
+    assert_ne!(boards[0], boards[1]);
+}

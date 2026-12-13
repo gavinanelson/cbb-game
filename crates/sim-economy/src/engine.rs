@@ -32,6 +32,7 @@ const GUARANTEE_LIABILITY_INSTITUTIONAL: &str = "liability:institutional-guarant
 const GUARANTEE_LIABILITY_COLLECTIVE: &str = "liability:collective-guarantees";
 const BUYOUT_EXPENSE: &str = "expense:buyouts";
 const BUYOUT_INCOME: &str = "income:buyouts";
+const COLLECTIVE_INCOME: &str = "income:collective";
 const FACILITY_CAPITAL_EXPENSE: &str = "expense:facility-capital";
 const FACILITY_MAINTENANCE_EXPENSE: &str = "expense:facility-maintenance";
 const FACILITY_CAPITAL_PURPOSE: &str = "capital-project";
@@ -367,6 +368,44 @@ impl ProgramFinance {
 
     pub fn liability_balance(&self, source: ResourceSource) -> Result<Money, EconomyError> {
         self.ledger.account_balance(liability_account(source)?)
+    }
+
+    pub(crate) fn fund_collective_budgets(
+        &mut self,
+        season: Season,
+        amount: Money,
+    ) -> Result<(), EconomyError> {
+        let key = format!("collective-funding:{}:{season}", self.program_id);
+        self.ledger
+            .accounts
+            .entry(COLLECTIVE_INCOME.to_owned())
+            .or_insert_with(|| {
+                ledger_account(
+                    COLLECTIVE_INCOME,
+                    "Restricted collective contributions",
+                    AccountClass::Income,
+                    Some(ResourceSource::Collective),
+                )
+            });
+        self.ledger.post(JournalEntry {
+            id: key.clone(),
+            event_key: key,
+            season,
+            narrative: "Collective contributions received for newly approved NIL allocations."
+                .to_owned(),
+            postings: vec![
+                Posting {
+                    account_id: CASH_COLLECTIVE.to_owned(),
+                    side: PostingSide::Debit,
+                    amount,
+                },
+                Posting {
+                    account_id: COLLECTIVE_INCOME.to_owned(),
+                    side: PostingSide::Credit,
+                    amount,
+                },
+            ],
+        })
     }
 }
 
