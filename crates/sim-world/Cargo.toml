@@ -21,6 +21,7 @@ sim-development = { path = "../sim-development" }
 sim-editor = { path = "../sim-editor" }
 sim-models = { path = "../sim-models" }
 sim-packs = { path = "../sim-packs" }
+sim-postseason = { path = "../sim-postseason" }
 sim-programs = { path = "../sim-programs" }
 sim-recruiting = { path = "../sim-recruiting" }
 sim-storage = { path = "../sim-storage" }

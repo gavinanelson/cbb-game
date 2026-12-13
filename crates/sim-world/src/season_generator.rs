@@ -1,4 +1,4 @@
-mod division_one;
+pub(crate) mod division_one;
 pub(crate) use division_one::advance_invitational_rounds;
 pub use division_one::{invitational_label, next_invitational_checkpoint};
 

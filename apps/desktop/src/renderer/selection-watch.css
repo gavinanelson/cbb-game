@@ -1,0 +1,182 @@
+.selection-watch {
+  min-width: 0;
+  padding: 0 12px 16px;
+  font-variant-numeric: tabular-nums;
+  font-size: 0.875rem;
+  line-height: 1.4;
+  color: var(--text-primary);
+}
+.selection-watch ol {
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+.selection-watch li {
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+.selection-watch li.is-user-affiliated {
+  background: color-mix(in srgb, var(--interactive) 10%, var(--surface-main));
+  border-radius: var(--radius-md, 10px);
+}
+.selection-watch h3 {
+  margin: 0;
+  font-size: 1.1rem;
+}
+.selection-watch h4 {
+  margin: 16px 0 0;
+  font-size: 1rem;
+}
+.selection-watch p,
+.selection-watch small {
+  display: block;
+  color: var(--text-secondary);
+  margin: 3px 0;
+  font-size: 0.82rem;
+}
+.selection-watch .watch-line,
+.selection-watch .watch-school,
+.watch-options,
+.watch-switch,
+.watch-evidence {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  min-width: 0;
+}
+.selection-watch .watch-line > b {
+  min-width: 25px;
+  text-align: center;
+}
+.selection-watch .watch-school {
+  flex: 1;
+  text-align: left;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  background: none;
+  border: none;
+  color: inherit;
+  font: inherit;
+  padding: 0;
+  min-height: 44px;
+}
+.ia-shell .selection-watch .watch-school .team-mark {
+  flex: 0 0 27px;
+  width: 27px;
+  height: 27px;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+}
+.selection-watch button.watch-school:hover strong {
+  text-decoration: underline;
+}
+.selection-watch summary {
+  padding-block: 12px;
+  cursor: pointer;
+  color: var(--text-secondary);
+  font-size: 0.82rem;
+}
+.watch-evidence {
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  font-size: 0.8rem;
+  padding: 4px 0 10px;
+}
+.watch-options {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  margin: 8px 0;
+}
+.watch-switch {
+  margin-top: 14px;
+  gap: 4px;
+}
+.selection-watch .watch-switch button,
+.watch-sort select {
+  color: inherit;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md, 10px);
+  min-height: 44px;
+  padding: 6px 10px;
+  font: inherit;
+  background: var(--surface-main);
+}
+.watch-switch button {
+  flex: 1;
+}
+.selection-watch button[aria-pressed="true"] {
+  font-weight: 700;
+  background: var(--surface-secondary);
+  border-color: var(--interactive);
+}
+.selection-watch button.text-button {
+  min-height: 44px;
+}
+@media (min-width: 850px) {
+  .selection-watch li {
+    display: grid;
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+    align-items: center;
+    column-gap: 24px;
+  }
+  .selection-watch li details {
+    grid-column: 2;
+    grid-row: 1 / span 3;
+  }
+}
+@media (max-width: 800px) {
+  .ia-shell .tournament-workspace .connected-season-hero {
+    display: none;
+  }
+  .ia-shell .tournament-workspace .connected-season-tabs button,
+  .ia-shell .league-view .league-poll-tabs button {
+    min-height: 44px;
+    padding: 6px;
+    font-size: 0.82rem;
+  }
+  .ia-shell .league-view:has(.selection-watch) .league-context-strip {
+    display: none;
+  }
+  .ia-shell .league-view .league-table-card__header--rankings {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ia-shell .league-view .league-poll-tabs {
+    display: grid;
+    min-width: 0;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .ia-shell .workboard .selection-watch {
+    padding-inline: 0;
+    font-size: 15px;
+  }
+  .ia-shell .workboard .selection-watch li {
+    padding: 5px 4px;
+  }
+  .ia-shell .workboard .selection-watch li.is-user-affiliated {
+    padding-inline: 10px;
+    background: var(--dynasty-clipboard);
+  }
+  .ia-shell .workboard .selection-watch .watch-school {
+    font-size: 15px;
+    justify-content: flex-start;
+  }
+  .ia-shell .workboard .selection-watch summary {
+    min-height: 44px;
+    font-size: 13px;
+  }
+  .ia-shell .workboard .selection-watch .watch-switch button {
+    font-size: 14px;
+    padding-inline: 4px;
+  }
+  .ia-shell
+    .workboard
+    .selection-watch
+    .watch-switch
+    button[aria-pressed="true"] {
+    color: var(--phone-action);
+    background: var(--dynasty-clipboard);
+  }
+  .selection-watch .watch-line {
+    gap: 6px;
+  }
+}

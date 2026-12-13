@@ -1,6 +1,7 @@
 import type { LeagueSnapshotView, ProgramView } from "@cbb/contracts";
 import { type KeyboardEvent, useId, useMemo, useRef, useState } from "react";
 
+import { WeeklyBoard, slateDate } from "./selection-watch.js";
 import { RouteState } from "./command-state.js";
 import { NavigationIcon } from "./identity-system.js";
 import { ConferenceMark, ProgramMark } from "./program-mark.js";
@@ -10,6 +11,7 @@ type PollKind = keyof LeagueSnapshotView["polls"];
 type PollArrowKey = "ArrowLeft" | "ArrowRight" | "End" | "Home";
 
 interface LeagueViewProps {
+  onBracketology?: (() => void) | undefined;
   activeProgramId?: string | undefined;
   league?: LeagueSnapshotView | undefined;
   onSelectProgram?: ((programId: string) => void) | undefined;
@@ -346,7 +348,15 @@ function gamesBehind(
   return Number.isInteger(value) ? value.toFixed(0) : value.toFixed(1);
 }
 
+const pollBySnapshot = new WeakMap<LeagueSnapshotView, PollKind>();
+function yearLabel(year: number) {
+  return year === 2026
+    ? "Preseason votes · First update Nov 9"
+    : "Historical preseason baseline · First update Nov 9";
+}
+
 export function LeagueView({
+  onBracketology,
   activeProgramId,
   league,
   onSelectProgram,
@@ -381,14 +391,27 @@ export function LeagueView({
     "";
   const [selectedConferenceId, setSelectedConferenceId] =
     useState(activeConferenceId);
-  const [selectedPoll, setSelectedPoll] = useState<PollKind>("media");
+  const [selectedPoll, setSelectedPoll] = useState<PollKind>(
+    pollBySnapshot.get(resolvedLeague) ?? "media"
+  );
   const selectedConference =
     resolvedLeague.conferences.find(
       (conference) => conference.conferenceId === selectedConferenceId
     ) ?? firstConference;
   const poll = resolvedLeague.polls[selectedPoll];
+  const day = resolvedLeague.publishedDay;
+  const weeklyNotes = {
+    media: "Media voters emphasize wins and this week’s results.",
+    coaches:
+      "Coaches favor adjusted strength and hold preseason expectations longer.",
+    analytics:
+      "Power ranking by scoring margin, adjusted for opponents and venue. Margins are capped at 25.",
+    tournamentResume:
+      "Weekly selection model using quality wins, schedule and road results. See bracketology for today’s field."
+  };
 
   function selectPoll(kind: PollKind, focus = false): void {
+    if (day !== undefined) pollBySnapshot.set(resolvedLeague, kind);
     setSelectedPoll(kind);
     if (focus) {
       const nextIndex = pollKinds.indexOf(kind);
@@ -434,7 +457,9 @@ export function LeagueView({
             <dd>
               {variant === "standings"
                 ? `${resolvedLeague.conferences.length} conference${resolvedLeague.conferences.length === 1 ? "" : "s"}`
-                : "Four current polls"}
+                : day === undefined
+                  ? "Four current polls"
+                  : "National"}
             </dd>
           </div>
           <div>
@@ -443,7 +468,13 @@ export function LeagueView({
           </div>
           <div>
             <dt>Snapshot</dt>
-            <dd>Official</dd>
+            <dd>
+              {variant === "rankings" && day !== undefined
+                ? day === 0
+                  ? "Preseason"
+                  : slateDate(day, resolvedLeague.summary.seasonYear)
+                : "Official"}
+            </dd>
           </div>
         </dl>
       </header>
@@ -622,7 +653,13 @@ export function LeagueView({
                 <h2 id="national-rankings-title">
                   {pollLabels[selectedPoll].label}
                 </h2>
-                <p>{pollLabels[selectedPoll].note}</p>
+                <p>
+                  {day === undefined
+                    ? pollLabels[selectedPoll].note
+                    : day === 0
+                      ? yearLabel(resolvedLeague.summary.seasonYear)
+                      : `Monday, ${slateDate(day, resolvedLeague.summary.seasonYear)} · ${weeklyNotes[selectedPoll]}`}
+                </p>
               </div>
               <div
                 aria-label="Ranking poll"
@@ -657,85 +694,98 @@ export function LeagueView({
               role="tabpanel"
               tabIndex={0}
             >
-              <table className="league-table league-table--rankings">
-                <caption className="sr-only">
-                  Current {pollLabels[selectedPoll].label} national top 25
-                </caption>
-                <thead>
-                  <tr>
-                    <th scope="col">Rank</th>
-                    <th scope="col">Program</th>
-                    <th scope="col">Conference</th>
-                    <th scope="col">Record</th>
-                    <th scope="col">Poll score</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {poll.map((entry) => {
-                    const program = programById.get(entry.programId);
-                    const standing = standingByProgram.get(entry.programId);
-                    return (
-                      <tr
-                        className={
-                          entry.programId === activeProgramId
-                            ? "is-active-program is-user-affiliated"
-                            : undefined
-                        }
-                        data-user-affiliation={
-                          entry.programId === activeProgramId || undefined
-                        }
-                        key={entry.programId}
-                      >
-                        <td>
-                          <span
-                            className={`league-rank${
-                              entry.rank <= 4 ? " league-rank--elite" : ""
-                            }`}
-                          >
-                            {entry.rank}
-                          </span>
-                        </td>
-                        <th scope="row">
-                          <LeagueProgramLink
-                            detail={`${displayProgramDetail(
-                              program,
-                              entry.programId,
-                              program?.shortName ?? ""
-                            )}${
-                              entry.programId === activeProgramId
-                                ? " · Your team"
-                                : ""
-                            }`}
-                            displayName={displayProgramName(
-                              programById,
-                              entry.programId
-                            )}
-                            onSelectProgram={onSelectProgram}
-                            programId={entry.programId}
-                          />
-                        </th>
-                        <td>
-                          {program && (
-                            <ConferenceMark
-                              conferenceId={program.conferenceId}
-                              name={program.conferenceName}
+              {day !== undefined ? (
+                <WeeklyBoard
+                  poll={poll}
+                  kind={selectedPoll}
+                  day={day}
+                  programs={programById}
+                  active={activeProgramId}
+                  open={onSelectProgram}
+                  bracketology={onBracketology}
+                  year={resolvedLeague.summary.seasonYear}
+                />
+              ) : (
+                <table className="league-table league-table--rankings">
+                  <caption className="sr-only">
+                    Current {pollLabels[selectedPoll].label} national top 25
+                  </caption>
+                  <thead>
+                    <tr>
+                      <th scope="col">Rank</th>
+                      <th scope="col">Program</th>
+                      <th scope="col">Conference</th>
+                      <th scope="col">Record</th>
+                      <th scope="col">Poll score</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {poll.map((entry) => {
+                      const program = programById.get(entry.programId);
+                      const standing = standingByProgram.get(entry.programId);
+                      return (
+                        <tr
+                          className={
+                            entry.programId === activeProgramId
+                              ? "is-active-program is-user-affiliated"
+                              : undefined
+                          }
+                          data-user-affiliation={
+                            entry.programId === activeProgramId || undefined
+                          }
+                          key={entry.programId}
+                        >
+                          <td>
+                            <span
+                              className={`league-rank${
+                                entry.rank <= 4 ? " league-rank--elite" : ""
+                              }`}
+                            >
+                              {entry.rank}
+                            </span>
+                          </td>
+                          <th scope="row">
+                            <LeagueProgramLink
+                              detail={`${displayProgramDetail(
+                                program,
+                                entry.programId,
+                                program?.shortName ?? ""
+                              )}${
+                                entry.programId === activeProgramId
+                                  ? " · Your team"
+                                  : ""
+                              }`}
+                              displayName={displayProgramName(
+                                programById,
+                                entry.programId
+                              )}
+                              onSelectProgram={onSelectProgram}
+                              programId={entry.programId}
                             />
-                          )}
-                          {program?.conferenceName ?? "Independent"}
-                        </td>
-                        <td>
-                          {standing === undefined
-                            ? "—"
-                            : record(standing.wins, standing.losses)}
-                        </td>
-                        <td className="league-model-score">
-                          {numberFormatter.format(entry.scoreBasisPoints)}
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
+                          </th>
+                          <td>
+                            {program && (
+                              <ConferenceMark
+                                conferenceId={program.conferenceId}
+                                name={program.conferenceName}
+                              />
+                            )}
+                            {program?.conferenceName ?? "Independent"}
+                          </td>
+                          <td>
+                            {standing === undefined
+                              ? "—"
+                              : record(standing.wins, standing.losses)}
+                          </td>
+                          <td className="league-model-score">
+                            {numberFormatter.format(entry.scoreBasisPoints)}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              )}
             </div>
           </section>
         </>

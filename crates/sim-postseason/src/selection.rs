@@ -529,7 +529,7 @@ fn validate_selection_input(input: &SelectionInput) -> Result<(), PostseasonErro
     Ok(())
 }
 
-fn resume_rating(resume: &TeamResume, criteria: &crate::CommitteeCriteria) -> Score {
+pub fn resume_rating(resume: &TeamResume, criteria: &crate::CommitteeCriteria) -> Score {
     let availability = if criteria.include_availability_context {
         u32::from(resume.availability_context.value())
             * u32::from(criteria.availability_context_weight)

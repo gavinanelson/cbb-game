@@ -135,6 +135,8 @@ const more = [
   ["finances-boosters", "Finances"],
   ["league-overview", "League"],
   ["standings", "Standings"],
+  ["rankings", "Rankings"],
+  ["national-tournament", "Tournament"],
   ["scores", "Scores"],
   ["history", "History"]
 ] as const;

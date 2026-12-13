@@ -364,25 +364,28 @@ const COACHES: [(u32, i32); 25] = [
     (252, 76),
 ];
 
-pub(super) fn opening_polls(
+pub(crate) fn opening_polls(
     rankings: &mut sim_models::RankingsSnapshot,
     year: u16,
 ) -> Result<(), super::SeasonGenerationError> {
     use sim_models::{PollKind, ProgramId, RankingEntry};
-    let mut teams = crate::division_one::TEAMS.iter().collect::<Vec<_>>();
-    teams.sort_by(|a, b| b.strength.total_cmp(&a.strength));
     for (kind, entries) in &mut rankings.polls {
-        let poll = match (year, kind) {
-            (2026, PollKind::Media) => AP,
-            (2026, PollKind::Coaches) => COACHES,
-            _ => std::array::from_fn(|i| (teams[i].id, (teams[i].strength * 100.0).round() as i32)),
+        // No real in-season data in preseason slots. Model slots are hidden
+        // by the renderer until the first results publication.
+        let poll = match kind {
+            PollKind::Coaches => COACHES,
+            _ => AP,
         };
         entries.clear();
         for (i, (id, score_basis_points)) in poll.into_iter().enumerate() {
             entries.push(RankingEntry {
                 rank: i as u16 + 1,
                 program_id: ProgramId::new(format!("prg_{id:08}"))?,
-                score_basis_points,
+                score_basis_points: if year == 2026 {
+                    score_basis_points
+                } else {
+                    25 - i as i32
+                },
             });
         }
     }

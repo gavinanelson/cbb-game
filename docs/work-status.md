@@ -20,6 +20,26 @@ stable scope and acceptance criteria. Only the root orchestrator updates task
 states after reviewing evidence. At session start, any existing `IN_PROGRESS`
 or `INTERRUPTED` task must be audited and resumed before unrelated work begins.
 
+### Rankings and bracketology
+
+PAGE-006B and PAGE-006D · IN_PROGRESS · rankings-bracketology.
+User-directed Division I ranking and projection slice only. Dependencies and
+gates remain as listed in the worklist. Preflight starts from a new Alabama
+save, seed 8675309. Verify weekly polls, December field, conference bids and
+reveal. Independent verification pending. No certification run.
+
+- PAGE-006B/D preflight by ranking_review, read-only working diff on
+  60d0a89. No tracked reviewer edits, build, profile, port or run ID.
+  Inspection of dynasty.rs, postseason_progress.rs, rankings.rs and
+  bracketology.rs found a second digest check after enriching history,
+  future conference results, an unconsumed controlled final and divergent
+  power ties. First failing step is Tournament at a pending conference
+  game. Next exercise load-postseason-history from the persisted SEC stop,
+  filter by dated finals, and check an immediate controlled win.
+  Final review also flagged placeholder events in league memory. Reviewer
+  ran git diff --check successfully. New Division I weekly event IDs use
+  the publication date and skip preseason model slots. Legacy rows remain.
+
 ### Home poll updates
 
 PAGE-001 weekly updates subset IN_REVIEW. Home owner, 0a16ae9 on
@@ -259,9 +279,9 @@ ledger records execution state and immutable run links; it may not weaken them.
 | PAGE-005D | P1 | TODO | — | — | Personal Schedule. |
 | PAGE-006 | P1 | TODO | — | — | League-page integration epic. |
 | PAGE-006A | P1 | TODO | — | — | Overview/Scores. |
-| PAGE-006B | P1 | TODO | — | — | Standings/Rankings. |
+| PAGE-006B | P1 | IN_PROGRESS | — | — | Standings/Rankings. |
 | PAGE-006C | P1 | TODO | — | — | Statistics/Programs. |
-| PAGE-006D | P1 | TODO | — | — | Tournament. |
+| PAGE-006D | P1 | IN_PROGRESS | — | — | Tournament. |
 | PAGE-007 | P1 | TODO | — | — | History. |
 | PAGE-008 | P1 | TODO | — | — | Setup/offseason/recovery integration epic. |
 | PAGE-008A | P1 | TODO | — | — | New Dynasty/Settings. |

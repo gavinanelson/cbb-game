@@ -55,7 +55,10 @@ export function programDossierSnapshot(
   const offense = games === 0 ? undefined : standing.pointsFor / games;
   const defense = games === 0 ? undefined : standing.pointsAgainst / games;
   return {
-    analyticsRank: pollRank(league.polls.analytics, program.id),
+    analyticsRank:
+      league.publishedDay === 0
+        ? undefined
+        : pollRank(league.polls.analytics, program.id),
     coachesRank: pollRank(league.polls.coaches, program.id),
     conferenceLosses: standing.conferenceLosses,
     conferenceName: conference?.conferenceName ?? program.conferenceName,
@@ -70,7 +73,10 @@ export function programDossierSnapshot(
         : offense - defense,
     mediaRank: pollRank(league.polls.media, program.id),
     offense,
-    resumeRank: pollRank(league.polls.tournamentResume, program.id),
+    resumeRank:
+      league.publishedDay === 0
+        ? undefined
+        : pollRank(league.polls.tournamentResume, program.id),
     wins: standing.wins
   };
 }
