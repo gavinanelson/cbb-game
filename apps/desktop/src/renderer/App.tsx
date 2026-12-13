@@ -76,7 +76,18 @@ import {
 import { DevelopmentViewRoute } from "./development-view.js";
 import { EconomyViewRoute } from "./economy-view.js";
 import { CareersViewRoute } from "./careers-view.js";
-import { CommandStatus, RouteState } from "./command-state.js";
+import {
+  checkBeforeAdvance,
+  checkRecruiting,
+  recruitingBrief,
+  weekWarning,
+  type RecruitingCheck
+} from "./recruiting-week.js";
+import {
+  CommandConfirmationDialog,
+  CommandStatus,
+  RouteState
+} from "./command-state.js";
 import { DynastyProgramPicker } from "./dynasty-program-picker.js";
 import { RatingBadge, RatingBar } from "./data-grammar.js";
 import {
@@ -1291,11 +1302,13 @@ export function WeekDashboardView({
   league,
   onChooseGame,
   phoneAdvance,
+  recruitingStatus,
   onOpenResult
 }: ViewProps & {
   dashboard?: WeekDashboard;
   league?: LeagueSnapshotView | undefined;
   availablePrograms?: ProgramView[] | undefined;
+  recruitingStatus?: string | undefined;
   phoneAdvance?:
     | {
         label: string;
@@ -1400,7 +1413,11 @@ export function WeekDashboardView({
       "Practice & development",
       "Review training and recovery"
     ],
-    ["recruiting", "Recruiting board", "Review prospects, attention and visits"]
+    [
+      "recruiting",
+      "Recruiting board",
+      recruitingStatus ?? "Review prospects, attention and visits"
+    ]
   ] as const;
   return (
     <div className="today">
@@ -1537,20 +1554,32 @@ export function WeekDashboardView({
           {phoneAdvance?.error && <p role="alert">{phoneAdvance.error}</p>}
         </section>
         {phoneAdvance ? (
-          <nav aria-label="Team" className="phone-shortcuts">
-            <button type="button" onClick={() => go("my-team")}>
-              Roster
+          <>
+            <button
+              className="phone-recruiting-link"
+              type="button"
+              onClick={() => go("recruiting")}
+            >
+              <span>
+                <strong>Recruiting</strong>
+                <small>
+                  {recruitingStatus ?? "Check weekly points and visits"}
+                </small>
+              </span>
+              <span aria-hidden="true">›</span>
             </button>
-            <button type="button" onClick={() => go("rotation")}>
-              Rotation
-            </button>
-            <button type="button" onClick={() => go("game-plan")}>
-              Game plan
-            </button>
-            <button type="button" onClick={() => go("recruiting")}>
-              Recruiting
-            </button>
-          </nav>
+            <nav aria-label="Team" className="phone-shortcuts">
+              <button type="button" onClick={() => go("my-team")}>
+                Roster
+              </button>
+              <button type="button" onClick={() => go("rotation")}>
+                Rotation
+              </button>
+              <button type="button" onClick={() => go("game-plan")}>
+                Game plan
+              </button>
+            </nav>
+          </>
         ) : (
           <section aria-labelledby="weekly-checklist-title">
             <h2 id="weekly-checklist-title">Weekly checklist</h2>
@@ -4700,6 +4729,37 @@ export function App({
           : "Ready to advance without simulating a scheduled game."
     })
   );
+  const [recruitingStatus, setRecruitingStatus] = useState<string>();
+  const [recruitingWarning, setRecruitingWarning] = useState<string>();
+  const homeCheck = useRef<Promise<RecruitingCheck> | undefined>(undefined);
+  const calendarScope = useRef(0);
+  useLayoutEffect(() => {
+    const scope = ++calendarScope.current;
+    setRecruitingStatus(undefined);
+    setRecruitingWarning(undefined);
+    const dashboard = dynastyRuntime.dashboard;
+    if (
+      state.route !== "week-dashboard" ||
+      !dashboard ||
+      calendarAction.status === "busy" ||
+      dynastyRuntime.status !== "ready"
+    )
+      return;
+    const pending = checkRecruiting(dashboard);
+    homeCheck.current = pending;
+    void pending.then((check) => {
+      if (calendarScope.current === scope)
+        setRecruitingStatus(recruitingBrief(check));
+    });
+    return () => {
+      homeCheck.current = undefined;
+    };
+  }, [
+    state.route,
+    dynastyRuntime.dashboard,
+    dynastyRuntime.status,
+    calendarAction.status
+  ]);
   const [gamePlanRuntime, setGamePlanRuntime] = useState<GamePlanRuntimeState>(
     () => ({
       status: "idle",
@@ -5641,7 +5701,8 @@ export function App({
   }
 
   async function advanceAuthoritativeCalendar(
-    offseasonAction?: "commit"
+    offseasonAction?: "commit",
+    reviewedRecruiting = false
   ): Promise<void> {
     const host = desktopApi();
     const programId = dynastyRuntime.dashboard?.program.id;
@@ -5684,6 +5745,33 @@ export function App({
     if (activeSession || dynastyRuntime.dashboard?.resumableGame) {
       await resumeGame();
       return;
+    }
+    const dashboard = dynastyRuntime.dashboard;
+    if (
+      !reviewedRecruiting &&
+      !offseasonAction &&
+      dashboard &&
+      !dashboard.advanceBlockedByGameId
+    ) {
+      const today = dashboard.calendarDay ?? dashboard.summary.day;
+      // Phone Advance continues through phase markers until the next fixture.
+      const destination =
+        (isPhone ? dashboard.nextGame?.day : undefined) ??
+        dashboard.nextAdvanceDay ??
+        dashboard.nextGame?.day ??
+        today;
+      if (destination > today) {
+        const scope = calendarScope.current;
+        calendarInFlight.current = true;
+        const check = await checkBeforeAdvance(dashboard, homeCheck.current);
+        calendarInFlight.current = false;
+        if (scope !== calendarScope.current) return;
+        const warning = weekWarning(check, destination, today);
+        if (warning) {
+          setRecruitingWarning(warning);
+          return;
+        }
+      }
     }
     calendarInFlight.current = true;
     setCalendarAction((current) => ({
@@ -7391,6 +7479,25 @@ export function App({
           ref={workboardRef}
           tabIndex={-1}
         >
+          {recruitingWarning && (
+            <CommandConfirmationDialog
+              kicker="Weekly recruiting"
+              subject="Recruiting reminder"
+              title="Advance with recruiting left?"
+              description={recruitingWarning}
+              cancelLabel="Review recruiting"
+              confirmLabel="Advance anyway"
+              onDismiss={() => setRecruitingWarning(undefined)}
+              onCancel={() => {
+                setRecruitingWarning(undefined);
+                dispatch({ type: "navigate", route: "recruiting" });
+              }}
+              onConfirm={() => {
+                setRecruitingWarning(undefined);
+                void advanceAuthoritativeCalendar(undefined, true);
+              }}
+            />
+          )}
           <StandardPageHeader
             actions={headerActions}
             copyOverride={
@@ -7543,6 +7650,7 @@ export function App({
                   dispatch={dispatch}
                   availablePrograms={dynastyRuntime.programs}
                   league={dynastyRuntime.league}
+                  recruitingStatus={recruitingStatus}
                   phoneAdvance={
                     isPhone
                       ? {

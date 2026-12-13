@@ -1189,6 +1189,7 @@ export const offseasonReviewSchema = z
 
 export const weekDashboardSchema = z
   .object({
+    nextAdvanceDay: z.number().int().nonnegative().max(365).optional(),
     calendarDay: z.number().int().nonnegative().max(365).optional(),
     summary: dynastySummarySchema,
     program: programViewSchema,
@@ -2364,6 +2365,16 @@ export const recruitingBoardViewSchema = z
     program: recruitingProgramViewSchema,
     day: z.number().int().nonnegative().optional(),
     canAdvanceWeek: z.boolean().optional(),
+    weekPlan: z
+      .object({
+        resetDay: z.number().int().nonnegative(),
+        resetLabel: z.string().min(1).max(12).optional(),
+        open: z.boolean(),
+        visitsDue: z.number().int().nonnegative(),
+        finalOffers: z.number().int().nonnegative()
+      })
+      .strict()
+      .optional(),
     vacancies: z.number().int().nonnegative().optional(),
     availableCents: z.number().int().nonnegative().optional(),
     reservedCents: z.number().int().nonnegative().optional(),

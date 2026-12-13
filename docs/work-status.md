@@ -172,11 +172,11 @@ ledger records execution state and immutable run links; it may not weaken them.
 | DEV-001 | P1 | TODO | — | — | Planning/allocation. |
 | DEV-002 | P1 | TODO | — | — | Resolution/outcomes. |
 | DEV-003 | P1 | TODO | — | — | Gameplay/rollover projection. |
-| SYS-REC | P1 | IN_REVIEW | nil-recruiting | [preflight](#nil-and-on-court-roles) | Integration epic; child evidence required. |
+| SYS-REC | P1 | IN_PROGRESS | recruiting 3b3d | [Weekly reminders](#weekly-recruiting-reminders) | Integration epic; child evidence required. |
 | REC-001 | P1 | IN_REVIEW | nil-recruiting | [preflight](#nil-and-on-court-roles) | Discovery/dossier. |
 | REC-002 | P1 | IN_REVIEW | recruiting 2c26 | 67dd7c8b Android preflight below | Board/scouting. |
-| REC-003 | P1 | IN_REVIEW | nil-recruiting | [preflight](#nil-and-on-court-roles) | Offers/visits/resources. |
-| REC-004 | P1 | IN_REVIEW | nil-recruiting | [preflight](#nil-and-on-court-roles) | Resolution/signing/reload. |
+| REC-003 | P1 | IN_PROGRESS | recruiting 3b3d | [Weekly reminders](#weekly-recruiting-reminders) | Offers/visits/resources. |
+| REC-004 | P1 | IN_PROGRESS | recruiting 3b3d | [Weekly reminders](#weekly-recruiting-reminders) | Resolution/signing/reload. |
 | SYS-INBOX | P1 | TODO | — | — | — |
 | SYS-STAFF | P1 | TODO | — | — | Integration epic; child evidence required. |
 | STAFF-001 | P1 | TODO | — | — | Projection/responsibilities. |
@@ -203,7 +203,7 @@ ledger records execution state and immutable run links; it may not weaken them.
 | PAGE-003A | P1 | IN_REVIEW | /root | pending | Phone rotation editor and group controls in preflight. Full visual review pending. |
 | PAGE-003B | P1 | TODO | — | — | Strategy/Game Plan/Schemes. |
 | PAGE-003C | P1 | TODO | — | — | Practice/Development. |
-| PAGE-004 | P1 | IN_REVIEW | nil-recruiting | [preflight](#nil-and-on-court-roles) | Recruiting. |
+| PAGE-004 | P1 | IN_PROGRESS | recruiting 3b3d | [Weekly reminders](#weekly-recruiting-reminders) | Recruiting. |
 | PAGE-005 | P1 | TODO | — | — | Program-page integration epic. |
 | PAGE-005A | P1 | TODO | — | — | Overview/Staff/Career. |
 | PAGE-005B | P1 | TODO | — | — | Facilities/Finance. |
@@ -6630,3 +6630,16 @@ statistics evidence. No P0 closure or certification claim.
   left open. Next reverify LOOP-002 on a physical phone and independently
   reproduce LOOP-003–005 and downstream season state on a frozen build.
   Game-start P0 remains open.
+### Weekly recruiting reminders
+
+SYS-REC, REC-003, REC-004, PAGE-004. Home reminder also touches the
+PAGE-001 checklist only. Base 215c71b. Phone and desktop development.
+
+- Independent source review on 215c71b with local edits. No tracked changes
+  by reviewer, game, commands beyond source inspection, ports or run IDs.
+  First defect was a visit marked due after the signing window closed.
+  Also retry a failed Home read before advancing. Next check both conditions
+  and exercise the week boundary on an isolated Android save.
+- Same review also found redundant Home reads when Advance crossed
+  intermediate phase markers. Suppress reads until idle and recheck the
+  phone advance flow. Same source-only scope, no new runs or processes.

@@ -1877,7 +1877,19 @@ fn economy_blocker() -> Option<RecruitingBlockerView> {
 
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
+struct RecruitingWeekPlan {
+    reset_day: u16,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    reset_label: Option<String>,
+    open: bool,
+    visits_due: usize,
+    final_offers: usize,
+}
+
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
 struct RecruitingBoardView {
+    week_plan: RecruitingWeekPlan,
     revision: u64,
     digest: String,
     checkpoint_digest: String,
@@ -2126,6 +2138,18 @@ fn build_board_page(
         .unwrap_or_default()
         .trim()
         .to_lowercase();
+    let reset_day = context
+        .anchor_day
+        .saturating_add(state.week.saturating_add(1).saturating_mul(7));
+    let mut week_plan = RecruitingWeekPlan {
+        reset_day,
+        reset_label: (world.ruleset.id.as_str() == sim_world::DIVISION_ONE_RULESET)
+            .then(|| crate::dynasty::regular_date_label(reset_day, context.season_year))
+            .flatten(),
+        open: false,
+        visits_due: 0,
+        final_offers: 0,
+    };
     let mut ordered = Vec::new();
     for recruitment in state.prospects.values() {
         let prospect = &recruitment.prospect;
@@ -2148,6 +2172,21 @@ fn build_board_page(
             recruitment.commitment,
             CommitmentState::Signed { .. } | CommitmentState::Enrolled { .. }
         );
+        // Count across the whole class, even when the UI is searching or paginating.
+        let deadline = state.signing_week(prospect.pool);
+        if !signed && state.week < deadline {
+            week_plan.open = true;
+            if active {
+                week_plan.visits_due += courtship
+                    .scheduled_visits
+                    .iter()
+                    .filter(|v| v.scheduled_week <= state.week)
+                    .count();
+                if !ours && courtship.offer.is_none() && deadline == state.week + 1 {
+                    week_plan.final_offers += 1;
+                }
+            }
+        }
         let offered = (pending.contains(prospect.id.as_str())
             || (guarantees.contains_key(prospect.id.as_str()) && courtship.offer.is_some()))
             && !signed
@@ -2492,7 +2531,17 @@ fn build_board_page(
     let next_cursor = (end < ordered.len())
         .then(|| prospects.last().map(|prospect| prospect.player_id.clone()))
         .flatten();
+    if context
+        .projected_vacancies
+        .get(user)
+        .is_some_and(|vacancies| {
+            usize::from(*vacancies) <= class_plan.iter().map(|p| p.commitments).sum::<usize>()
+        })
+    {
+        week_plan.final_offers = 0;
+    }
     Ok(RecruitingBoardView {
+        week_plan,
         revision: state.revision,
         digest: state
             .authoritative_digest()
@@ -3460,6 +3509,18 @@ mod tests {
             advance_request(board(&economy_backed), "recruiting-advance-1", "continue"),
         );
         assert_eq!(board(&advanced)["week"], json!(scheduled_week));
+        assert_eq!(board(&economy_backed)["weekPlan"]["visitsDue"], 0);
+        assert_eq!(board(&advanced)["weekPlan"]["visitsDue"], 1);
+        assert_eq!(board(&advanced)["weekPlan"]["resetDay"], 14);
+        let hidden = run(
+            &path,
+            "load-recruiting-board",
+            json!({
+                "contractVersion": 1, "requestId": "filtered-reminder", "limit": 1,
+                "query": {"search":"zzzzzzzzzzzz"}
+            }),
+        );
+        assert_eq!(board(&hidden)["weekPlan"], board(&advanced)["weekPlan"]);
         let completed = run(&path, "complete-visit", {
             let mut request = with_player(
                 mutation_request(board(&advanced), "recruiting-complete-1", "continue"),
@@ -3481,6 +3542,7 @@ mod tests {
             }),
         );
         assert_eq!(board(&reopened), board(&completed));
+        assert_eq!(board(&reopened)["weekPlan"]["visitsDue"], 0);
         let completed_prospect = board(&reopened)["prospects"]
             .as_array()
             .expect("prospect array")

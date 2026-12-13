@@ -1,3 +1,9 @@
+import {
+  boardReminder,
+  targetReminder,
+  visitStatus,
+  weekWarning
+} from "./recruiting-week.js";
 import { usePhone } from "./phone-navigation.js";
 import { PhoneRecruiting } from "./phone-recruiting.js";
 import {
@@ -1021,7 +1027,9 @@ export function RecruitingView({
         board.week +
         " to week " +
         (board.week + 1) +
-        ". Seven days will pass. Resolve visits, commitments and every other program’s recruiting. Unused attention expires.",
+        ". Seven days will pass. " +
+        (weekWarning(board, (board.day ?? 0) + 7, board.day ?? 0) ??
+          "Recruiting decisions will resolve for all programs."),
       confirmLabel: "Advance to week " + (board.week + 1),
       run: () =>
         runMutation(
@@ -1137,7 +1145,7 @@ export function RecruitingView({
             </strong>
           </div>
           <div>
-            <small>Attention</small>
+            <small>Weekly points left</small>
             <strong>
               {board.attentionRemaining} / {board.weeklyAttentionBudget}
             </strong>
@@ -1172,6 +1180,9 @@ export function RecruitingView({
                 : "Recruiting advances with the calendar."}
             </span>
           )}
+        </div>
+        <div role="status" className="rc-reminder">
+          {boardReminder(board)}
         </div>
         {!ready && (
           <div className="rc-gate" data-recruiting-onboarding="">
@@ -1404,7 +1415,7 @@ export function RecruitingView({
                   {filtered.map((p, i) => {
                     const current = p.playerId === selected?.playerId;
                     const week = deadline(p);
-                    const visit = p.scheduledVisits[0];
+                    const visit = visitStatus(p, board);
                     return (
                       <tr
                         key={p.playerId}
@@ -1455,8 +1466,8 @@ export function RecruitingView({
                             <>
                               {recap(p, board)}
                               <small>
-                                {visit && visit.week <= board.week
-                                  ? "Visit due"
+                                {visit === "Visit due"
+                                  ? visit
                                   : p.committedTo
                                     ? owner(p, board)
                                     : "Signs W" + week}
@@ -1464,11 +1475,7 @@ export function RecruitingView({
                             </>
                           ) : desk === "visits" ? (
                             <>
-                              {visit
-                                ? visit.week <= board.week
-                                  ? "Due now"
-                                  : "Booked W" + visit.week
-                                : "Completed"}
+                              {visit}
                               <small>
                                 {p.completedVisits.length} completed
                               </small>
@@ -1491,15 +1498,16 @@ export function RecruitingView({
                                       ? priorityLabel(p.priority)
                                       : p.commitmentStatus)}
                               <small>
-                                {p.committedTo
-                                  ? p.commitmentStatus
-                                  : week === 0
-                                    ? "Window closed"
-                                    : "W" +
-                                      week +
-                                      " · " +
-                                      p.attentionThisWeek +
-                                      " spent"}
+                                {targetReminder(p, board, spots) ??
+                                  (p.committedTo
+                                    ? p.commitmentStatus
+                                    : week === 0
+                                      ? "Window closed"
+                                      : "W" +
+                                        week +
+                                        " · " +
+                                        p.attentionThisWeek +
+                                        " spent")}
                               </small>
                             </>
                           )}
