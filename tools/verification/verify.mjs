@@ -1,7 +1,7 @@
 import { spawn } from "node:child_process";
 
 import { writeEvidence } from "./lib/evidence.mjs";
-import { commandForPlatform } from "./lib/process.mjs";
+import { commandInvocation } from "./lib/process.mjs";
 
 const STEPS = [
   "env:check",
@@ -19,7 +19,8 @@ const STEPS = [
 function runNpmScript(script) {
   return new Promise((resolve) => {
     const startedAt = Date.now();
-    const child = spawn(commandForPlatform("npm"), ["run", script], {
+    const [executable, args] = commandInvocation("npm", ["run", script]);
+    const child = spawn(executable, args, {
       env: process.env,
       shell: false,
       stdio: "inherit"

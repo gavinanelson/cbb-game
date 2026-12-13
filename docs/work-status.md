@@ -165,6 +165,18 @@ ledger records execution state and immutable run links; it may not weaken them.
 
 ## Session log
 
+### 2026-12-12 — First hosted runner preflight
+
+- Infrastructure follow-up for source 430c2b2. [Verification](https://github.com/gavinanelson/cbb-game/actions/runs/49053859324)
+  stopped Electron fixture capture at Linux sandbox startup.
+  [Packaging](https://github.com/gavinanelson/cbb-game/actions/runs/49053859203)
+  failed on missing shared package builds for macOS and Linux and npm.cmd
+  EINVAL on Windows. No game acceptance state changed.
+- The runner branch prepares the Linux Electron helper, builds shared
+  workspaces before desktop tests and launches npm through Node. Actionlint,
+  workflow policy, toolchain checks, 112 verification tests, 472 TypeScript
+  tests and both local previews passed. Recheck the hosted jobs before merge.
+
 ### 2026-12-12 — GitHub and T3 setup
 
 - Infrastructure only. The initial private GitHub snapshot excludes concurrent

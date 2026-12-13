@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import {
-  commandForPlatform,
+  commandInvocation,
   exactVersion,
   extractSemanticVersion,
   runCommand
@@ -27,10 +27,21 @@ test("extractSemanticVersion rejects output without an exact three-part version"
   assert.throws(() => extractSemanticVersion("24.18"), /Could not find/);
 });
 
-test("commandForPlatform adds the Windows npm command suffix only where needed", () => {
-  assert.equal(commandForPlatform("npm", "win32"), "npm.cmd");
-  assert.equal(commandForPlatform("cargo", "win32"), "cargo");
-  assert.equal(commandForPlatform("npm", "linux"), "npm");
+test("npm runs via Node with the exact CLI path and no shell", () => {
+  const cli = String.raw`C:\Program Files\nodejs\node_modules\npm\bin\npm-cli.js`;
+  const env = { npm_execpath: cli };
+  assert.deepEqual(commandInvocation("npm", ["run", "test:ts"], env), [
+    process.execPath,
+    [cli, "run", "test:ts"]
+  ]);
+  assert.deepEqual(commandInvocation("cargo", ["test"], env), [
+    "cargo",
+    ["test"]
+  ]);
+  assert.deepEqual(commandInvocation("npm", ["--version"], {}), [
+    "npm",
+    ["--version"]
+  ]);
 });
 
 test("runCommand captures successful output and exposes failures", () => {
