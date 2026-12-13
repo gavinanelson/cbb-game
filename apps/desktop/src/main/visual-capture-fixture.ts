@@ -4800,7 +4800,9 @@ async function verifyRecruitingDecisionFlow(
         dossierHasDeadline:
           dossier.includes("Signs W5") &&
           dossier.includes("Decision priorities") &&
-          dossier.includes("Top schools"),
+          dossier.includes("Recruiting race") &&
+          document.querySelectorAll(".rc-dossier .rc-race .rc-school").length === 3 &&
+          document.querySelector(".rc-dossier .rc-school.rc-us")?.textContent.includes(" · You") === true,
         deskCount: document.querySelectorAll(
           ".rc-tabs button"
         ).length,

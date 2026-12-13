@@ -723,7 +723,7 @@ export function RecruitingView({
       observer.disconnect();
       window.removeEventListener("resize", measure);
     };
-  }, [!!board, board?.economyRevision !== undefined]);
+  }, [phone, !!board, board?.economyRevision !== undefined]);
 
   const filtered = loadedProspects;
   const selected = resolveSelectedRecruitingProspect(filtered, selectedId);
@@ -740,7 +740,7 @@ export function RecruitingView({
     const bounds = row.getBoundingClientRect();
     if (bounds.top < box.top + header || bounds.bottom > box.bottom)
       list.scrollTop += bounds.top - box.top - header;
-  }, [selectedId, offset, query, board?.revision]);
+  }, [phone, selectedId, offset, query, board?.revision]);
 
   function takeAction(
     p: RecruitingProspectView,
