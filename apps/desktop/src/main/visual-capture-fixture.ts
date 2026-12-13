@@ -9265,7 +9265,7 @@ async function run(): Promise<void> {
       height: 909,
       heading: "Finances & Boosters",
       label: "Finances & Boosters",
-      readyText: "Finances are current",
+      readyText: "Review next payment",
       route: "finances-boosters",
       width: 1680
     },
@@ -9745,7 +9745,7 @@ async function run(): Promise<void> {
       height: 768,
       heading: "Finances & Boosters",
       label: "Finances & Boosters",
-      readyText: "Finances are current",
+      readyText: "Review next payment",
       route: "finances-boosters-compact",
       width: 1024
     },

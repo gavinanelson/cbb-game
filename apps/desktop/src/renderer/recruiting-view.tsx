@@ -479,8 +479,19 @@ export function RecruitingView({
         checkpointAction: "continue"
       });
       if (!requestCoordinatorRef.current.isCurrent(ticket)) return;
-      setQuery({ desk: "board", sort: "rank" });
-      acceptResult(result, "Recruiting cycle prepared and saved.");
+      if (!result.board) {
+        acceptResult(result, "");
+        return;
+      }
+      const targets = await api.loadRecruitingBoard({
+        contractVersion: CONTRACT_VERSION,
+        requestId: requestId("initial-targets"),
+        query,
+        limit: pageSize
+      });
+      if (requestCoordinatorRef.current.isCurrent(ticket)) {
+        acceptResult(targets, "Recruiting cycle prepared and saved.");
+      }
     } catch (error) {
       if (!requestCoordinatorRef.current.isCurrent(ticket)) return;
       setStatus("error");
@@ -1124,18 +1135,19 @@ export function RecruitingView({
         {dialog}
       </>
     );
-  function switchDesk(next: RecruitingDesk) {
-    if (next === desk) return;
+  function switchDesk(next: RecruitingDesk, override?: RecruitingBoardQuery) {
+    if (next === desk && !override) return;
     priorLists.current[desk] = query;
-    const destination: RecruitingBoardQuery = priorLists.current[next] ?? {
-      desk: next,
-      sort:
-        next === "targets"
-          ? "priority"
-          : next === "visits"
-            ? "deadline"
-            : "rank"
-    };
+    const destination: RecruitingBoardQuery = override ??
+      priorLists.current[next] ?? {
+        desk: next,
+        sort:
+          next === "targets"
+            ? "priority"
+            : next === "visits"
+              ? "deadline"
+              : "rank"
+      };
     setSearch(destination.search ?? "");
     void show(destination);
   }
@@ -1241,10 +1253,9 @@ export function RecruitingView({
                 aria-pressed={query.position === row.position}
                 disabled={busy}
                 onClick={() => {
-                  setSearch("");
-                  void show({
+                  switchDesk("board", {
                     position:
-                      query.position === row.position
+                      desk === "board" && query.position === row.position
                         ? undefined
                         : row.position,
                     sort: "interest",

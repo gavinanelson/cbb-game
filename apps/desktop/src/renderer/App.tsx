@@ -1044,9 +1044,6 @@ export function PageHeading({
         <h1 ref={headingRef} tabIndex={-1}>
           {copy.title}
         </h1>
-        {copyOverride && (
-          <p className="route-description">{copy.description}</p>
-        )}
       </div>
       {route !== "nil-retention" && route !== "finances-boosters" && (
         <PreviewFlag />
@@ -2855,6 +2852,7 @@ export function InboxNewsView({
   dispatch,
   league,
   onOpenResult,
+  onOpenUpcomingGame,
   roster: programRoster,
   updates
 }: {
@@ -2862,6 +2860,7 @@ export function InboxNewsView({
   dashboard?: WeekDashboard | undefined;
   dispatch: Dispatch<PreviewAction>;
   league?: LeagueSnapshotView | undefined;
+  onOpenUpcomingGame?: ((gameId: string) => void) | undefined;
   onOpenResult?: ((gameId: string) => void) | undefined;
   roster?: ProgramRosterView | undefined;
 }): React.JSX.Element {
@@ -2894,8 +2893,11 @@ export function InboxNewsView({
         : nextGame
           ? "Preview the matchup"
           : "View schedule",
-      route:
-        nextGame === undefined ? ("schedule" as const) : ("live-game" as const)
+      onActivate:
+        nextGame && onOpenUpcomingGame
+          ? () => onOpenUpcomingGame(nextGame.gameId)
+          : undefined,
+      route: "schedule" as const
     },
     {
       priority: programRoster && assignedPlayers === 0 ? "due" : "routine",
@@ -7904,6 +7906,7 @@ export function App({
                 ))}
               {state.route === "inbox-news" && (
                 <InboxNewsView
+                  onOpenUpcomingGame={openUpcomingGame}
                   updates={updates}
                   dashboard={dynastyRuntime.dashboard}
                   dispatch={dispatch}

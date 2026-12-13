@@ -952,11 +952,13 @@ export function LeagueScoresView({
                     event.awayScore !== null &&
                     event.homeScore !== null &&
                     event.homeScore > event.awayScore;
-                  const awayIsUser = away?.id === recapProgramId;
-                  const homeIsUser = home?.id === recapProgramId;
+                  const awayIsUser =
+                    recapProgramId !== undefined && away?.id === recapProgramId;
+                  const homeIsUser =
+                    recapProgramId !== undefined && home?.id === recapProgramId;
                   const isUserGame = awayIsUser || homeIsUser;
                   const recapAvailable = onOpenGame !== undefined;
-                  const matchupLabel = `${away?.displayName ?? "away program"} at ${home?.displayName ?? "home program"}`;
+                  const matchupLabel = `${away?.displayName ?? "away program"}${awayIsUser ? " (your team)" : ""} at ${home?.displayName ?? "home program"}${homeIsUser ? " (your team)" : ""}`;
                   return (
                     <li
                       className={isUserGame ? "is-user-affiliated" : undefined}
@@ -998,7 +1000,10 @@ export function LeagueScoresView({
                                 "Unknown program"}
                             </strong>
                             <small>
-                              {away?.conferenceName ?? "Conference unavailable"}
+                              {awayIsUser
+                                ? "Your team"
+                                : (away?.conferenceName ??
+                                  "Conference unavailable")}
                             </small>
                           </span>
                           <b>{event.awayScore ?? "—"}</b>
@@ -1027,7 +1032,10 @@ export function LeagueScoresView({
                                 "Unknown program"}
                             </strong>
                             <small>
-                              {home?.conferenceName ?? "Conference unavailable"}
+                              {homeIsUser
+                                ? "Your team"
+                                : (home?.conferenceName ??
+                                  "Conference unavailable")}
                             </small>
                           </span>
                           <b>{event.homeScore ?? "—"}</b>

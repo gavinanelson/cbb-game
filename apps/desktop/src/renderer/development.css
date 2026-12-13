@@ -454,35 +454,26 @@
 
 .development-plan-impact {
   display: grid;
-  grid-template-columns: 1.3fr repeat(2, minmax(84px, 0.7fr));
-  gap: 1px;
+  gap: 6px;
   margin: 0;
-  overflow: hidden;
-  background: var(--arena-border);
-  border-radius: var(--radius-control);
+  padding-top: 8px;
+  border-top: 1px solid var(--dynasty-rule-soft);
+}
+
+.development-plan-impact > div,
+.development-plan-impact dd {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  margin: 0;
+  color: var(--dynasty-chalk-muted);
+  font-size: 14px;
+  line-height: 1.35;
 }
 
 .development-plan-impact > div {
-  min-width: 0;
-  padding: 8px 10px;
-  background: var(--surface-main);
-}
-
-.development-plan-impact dt {
-  color: var(--text-tertiary);
-  font: 650 0.6875rem/1 var(--font-data);
-  letter-spacing: 0.045em;
-  text-transform: uppercase;
-}
-
-.development-plan-impact dd {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  margin: 5px 0 0;
-  color: var(--text-secondary);
-  font-size: 0.75rem;
-  line-height: 1.25;
+  justify-content: space-between;
 }
 
 .development-plan-impact dd span {

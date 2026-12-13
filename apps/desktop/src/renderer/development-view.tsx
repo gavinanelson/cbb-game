@@ -271,6 +271,35 @@ const skillOptions: ReadonlyArray<DevelopmentSkillFocus> = [
   "basketballIq"
 ];
 
+const practiceRanges = [
+  ["intensity", "Practice intensity"],
+  ["conditioningEmphasis", "Conditioning"],
+  ["recoveryEmphasis", "Recovery"]
+] as const;
+
+export function trainingPlanChanges(
+  saved: DevelopmentTrainingPlan,
+  draft: DevelopmentTrainingPlan
+) {
+  const fields = [
+    ["skillFocus", "Skill focus"],
+    ["tendencyFocus", "Tendency focus"],
+    ...practiceRanges
+  ] as const;
+  return fields
+    .filter(([key]) => draft[key] !== saved[key])
+    .map(([key, label]) => {
+      function display(plan: DevelopmentTrainingPlan) {
+        const value = plan[key];
+        if (typeof value === "number") return score(value);
+        if (value === null)
+          return key === "skillFocus" ? "Balanced" : "No tendency intervention";
+        return friendly(value);
+      }
+      return { label, before: display(saved), after: display(draft) };
+    });
+}
+
 const tendencyOptions: ReadonlyArray<DevelopmentTendencyFocus> = [
   "moreThreePointAttempts",
   "fewerThreePointAttempts",
@@ -440,12 +469,8 @@ export function DevelopmentReadyView({
   );
   const selectedAvailability = developmentAvailabilitySummary(selected);
   const savedPlan = selected.trainingPlan;
-  const planChanged =
-    draft.skillFocus !== savedPlan.skillFocus ||
-    draft.tendencyFocus !== savedPlan.tendencyFocus ||
-    draft.intensity !== savedPlan.intensity ||
-    draft.conditioningEmphasis !== savedPlan.conditioningEmphasis ||
-    draft.recoveryEmphasis !== savedPlan.recoveryEmphasis;
+  const changes = trainingPlanChanges(savedPlan, draft);
+  const planChanged = changes.length > 0;
 
   function stageDecision(
     trigger: HTMLButtonElement,
@@ -722,55 +747,17 @@ export function DevelopmentReadyView({
                           : "Saved"}
                     </span>
                   </header>
-                  {planChanged && (
-                    <dl
-                      className="development-plan-impact"
-                      aria-label="Saved and proposed plan"
-                    >
-                      <div>
-                        <dt>Skill focus</dt>
-                        <dd>
-                          {savedPlan.skillFocus === null
-                            ? "Balanced"
-                            : friendly(savedPlan.skillFocus)}
-                          <span aria-hidden="true">→</span>
-                          <strong>
-                            {draft.skillFocus === null
-                              ? "Balanced"
-                              : friendly(draft.skillFocus)}
-                          </strong>
-                        </dd>
-                      </div>
-                      <div>
-                        <dt>Practice load</dt>
-                        <dd>
-                          {score(savedPlan.intensity)}
-                          <span aria-hidden="true">→</span>
-                          <strong>{score(draft.intensity)}</strong>
-                        </dd>
-                      </div>
-                      <div>
-                        <dt>Recovery</dt>
-                        <dd>
-                          {score(savedPlan.recoveryEmphasis)}
-                          <span aria-hidden="true">→</span>
-                          <strong>{score(draft.recoveryEmphasis)}</strong>
-                        </dd>
-                      </div>
-                    </dl>
-                  )}
                   <label>
                     Skill focus
                     <select
                       disabled={busy}
-                      onChange={(event) =>
+                      onChange={({ currentTarget: { value } }) =>
                         setDraft((current) => ({
                           ...current,
                           skillFocus:
-                            event.currentTarget.value === ""
+                            value === ""
                               ? null
-                              : (event.currentTarget
-                                  .value as DevelopmentSkillFocus)
+                              : (value as DevelopmentSkillFocus)
                         }))
                       }
                       value={draft.skillFocus ?? ""}
@@ -787,14 +774,13 @@ export function DevelopmentReadyView({
                     Tendency focus
                     <select
                       disabled={busy}
-                      onChange={(event) =>
+                      onChange={({ currentTarget: { value } }) =>
                         setDraft((current) => ({
                           ...current,
                           tendencyFocus:
-                            event.currentTarget.value === ""
+                            value === ""
                               ? null
-                              : (event.currentTarget
-                                  .value as DevelopmentTendencyFocus)
+                              : (value as DevelopmentTendencyFocus)
                         }))
                       }
                       value={draft.tendencyFocus ?? ""}
@@ -807,13 +793,7 @@ export function DevelopmentReadyView({
                       ))}
                     </select>
                   </label>
-                  {(
-                    [
-                      ["intensity", "Practice intensity"],
-                      ["conditioningEmphasis", "Conditioning"],
-                      ["recoveryEmphasis", "Recovery"]
-                    ] as const
-                  ).map(([key, label]) => (
+                  {practiceRanges.map(([key, label]) => (
                     <label className="development-range" key={key}>
                       <span>
                         {label} <strong>{score(draft[key])}</strong>
@@ -822,10 +802,10 @@ export function DevelopmentReadyView({
                         disabled={busy}
                         max={1000}
                         min={0}
-                        onChange={(event) =>
+                        onChange={({ currentTarget: { value } }) =>
                           setDraft((current) => ({
                             ...current,
-                            [key]: Number(event.currentTarget.value)
+                            [key]: Number(value)
                           }))
                         }
                         step={10}
@@ -834,6 +814,22 @@ export function DevelopmentReadyView({
                       />
                     </label>
                   ))}
+                  {planChanged && (
+                    <dl
+                      className="development-plan-impact"
+                      aria-label="Saved and proposed plan"
+                    >
+                      {changes.map(({ label, before, after }) => (
+                        <div key={label}>
+                          <dt>{label}</dt>
+                          <dd>
+                            {before} <span aria-hidden="true">→</span>
+                            <strong>{after}</strong>
+                          </dd>
+                        </div>
+                      ))}
+                    </dl>
+                  )}
                   <div className="development-actions">
                     <button
                       className={
