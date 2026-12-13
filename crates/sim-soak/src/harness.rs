@@ -990,6 +990,7 @@ fn detailed_team(
         .collect::<Result<Vec<_>, SoakError>>()?;
     let starters = std::array::from_fn(|index| game_players[index].id.clone());
     Ok(GameTeamInput {
+        rotation: None,
         program_id: program_id.clone(),
         players: game_players,
         starters,

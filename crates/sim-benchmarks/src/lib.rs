@@ -66,6 +66,7 @@ fn reference_team(program_number: u32, base: u8) -> GameTeamInput {
         .map(|index| reference_player(program_number * 100 + index + 1, index, base))
         .collect::<Vec<_>>();
     GameTeamInput {
+        rotation: None,
         program_id: ProgramId::new(format!("prg_{program_number:08}"))
             .expect("benchmark program ID"),
         starters: std::array::from_fn(|index| players[index].id.clone()),

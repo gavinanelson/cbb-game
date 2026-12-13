@@ -1,0 +1,82 @@
+.rotation-results {
+  min-width: 0;
+  padding-block: 16px;
+}
+.rotation-results p {
+  color: var(--dynasty-chalk-muted);
+  margin: 8px 0;
+  line-height: 1.5;
+}
+.rotation-results__filters {
+  margin: 20px 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+.rotation-results__filters label {
+  display: grid;
+  min-width: 0;
+  gap: 8px;
+  color: var(--dynasty-chalk-muted);
+}
+.rotation-results__filters label + label {
+  flex: 1 1 20rem;
+}
+.rotation-results__filters select {
+  min-width: 0;
+  max-width: 100%;
+  text-overflow: ellipsis;
+  border-radius: var(--dynasty-radius-control);
+  padding: 8px 12px;
+  background: var(--dynasty-clipboard);
+  color: var(--dynasty-chalk);
+  border: 1px solid var(--dynasty-rule);
+}
+.rotation-results__scroll {
+  overflow-x: auto;
+  margin: 12px 0;
+}
+.rotation-results table {
+  width: 100%;
+  white-space: nowrap;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+.rotation-results :is(td, th) {
+  text-align: right;
+  padding: 12px;
+  border-bottom: 1px solid var(--dynasty-rule-soft);
+}
+.rotation-results th:first-child {
+  text-align: left;
+  padding-left: 0;
+}
+.rotation-results thead {
+  color: var(--dynasty-chalk-muted);
+}
+
+/* Show three metrics beside the split on each end of a phone swipe.
+   The sticky row headers need an opaque override of the shared table theme. */
+.rp-phone .rotation-results table {
+  width: max(175%, 525px);
+  table-layout: fixed;
+  border-collapse: separate;
+  border-spacing: 0;
+}
+.ia-shell .rp-phone .rotation-results :is(td, th) {
+  padding-inline: 5px;
+}
+.ia-shell .rp-phone .rotation-results thead th {
+  white-space: normal;
+  letter-spacing: normal;
+  background: var(--dynasty-clipboard) !important;
+}
+.ia-shell .rp-phone .rotation-results th:first-child {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  border-right: 1px solid var(--dynasty-rule-soft);
+}
+.ia-shell .rp-phone .rotation-results tbody th[scope="row"] {
+  background: var(--phone-ink) !important;
+}

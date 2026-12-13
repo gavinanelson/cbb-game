@@ -1,3 +1,5 @@
+mod rotation;
+
 use std::collections::{BTreeMap, BTreeSet};
 
 use rand::{Rng, SeedableRng};
@@ -32,6 +34,7 @@ struct TeamRuntime {
     input: GameTeamInput,
     is_home: bool,
     lineup: [PlayerId; 5],
+    rotation: Option<rotation::Rotation>,
     fatigue: BTreeMap<PlayerId, u8>,
     stats: BTreeMap<PlayerId, PlayerGameBoxScore>,
     possessions: u16,
@@ -44,6 +47,7 @@ impl TeamRuntime {
             input: input.clone(),
             is_home,
             lineup: input.starters.clone(),
+            rotation: None,
             fatigue: input
                 .players
                 .iter()
@@ -142,6 +146,8 @@ pub fn simulate_detailed_game_with_commands(
     let mut rng = ChaCha8Rng::from_seed(detailed_game_seed(input));
     let mut home = TeamRuntime::new(&input.home, true);
     let mut away = TeamRuntime::new(&input.away, false);
+    home.rotation = rotation::Rotation::new(&input.home);
+    away.rotation = rotation::Rotation::new(&input.away);
     let mut events = Vec::new();
     let mut period = 0_u8;
     let mut overtime_periods = 0_u8;
@@ -217,8 +223,22 @@ pub fn simulate_detailed_game_with_commands(
                 input.shot_clock_seconds.saturating_sub(duration as u8),
                 &mut events,
             );
-            make_substitutions(offense, period, action_clock, &mut events);
-            make_substitutions(defense, period, action_clock, &mut events);
+            rotation::substitute(
+                offense,
+                defense,
+                duration,
+                period,
+                action_clock,
+                &mut events,
+            )?;
+            rotation::substitute(
+                defense,
+                offense,
+                duration,
+                period,
+                action_clock,
+                &mut events,
+            )?;
             apply_scheduled_commands(
                 commands,
                 GameCheckpoint::AfterPossession { possession_id },
@@ -641,7 +661,12 @@ fn record_rebound(
     );
 }
 
-fn make_substitutions(team: &mut TeamRuntime, period: u8, clock: u16, events: &mut Vec<GameEvent>) {
+fn legacy_substitutions(
+    team: &mut TeamRuntime,
+    period: u8,
+    clock: u16,
+    events: &mut Vec<GameEvent>,
+) {
     loop {
         let outgoing = team.lineup.iter().find(|player_id| {
             team.fatigue.get(*player_id).copied().unwrap_or(0) >= 78
@@ -823,6 +848,9 @@ fn apply_game_command(
                 ));
             }
             team.lineup[slot] = player_in_id.clone();
+            if let Some(rotation) = &mut team.rotation {
+                rotation.protect_manual_change();
+            }
         }
         GameCommandKind::SetTempo { pace } => team.input.strategy.pace = *pace,
         GameCommandKind::SetOffensiveSystem { offense } => {
@@ -1851,6 +1879,8 @@ fn invalid_player(player_id: &PlayerId) -> DetailedSimulationError {
 
 #[cfg(test)]
 mod tests {
+    mod rotation;
+
     use std::collections::BTreeMap;
 
     use sim_models::{
@@ -1940,6 +1970,7 @@ mod tests {
         GameTeamInput {
             program_id: ProgramId::new(format!("prg_{program:08}")).expect("program"),
             starters: std::array::from_fn(|index| players[index].id.clone()),
+            rotation: None,
             players,
             strategy: GameStrategy {
                 pace: PacePreference::Balanced,

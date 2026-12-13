@@ -17,15 +17,20 @@ score. Watch and Live coach advance in steps. Finish the session before
 switching devices.
 
 **Roster** separates projected starters, the bench, reserves and unavailable
-players. The lineup uses saved minutes at each position. Tap **OVR**, **MIN**
+players. The lineup uses your starters and saved minute targets. Tap **OVR**, **MIN**
 or a season statistic to rank the team. Tap the same column to reverse it,
 or **Show lineup** to restore the groups. MIN is the rotation plan. The
 other statistics use recorded games. Tap a player for their profile.
 
-**Edit minutes** shows the saved groups while you make changes. Tap a name
-with a chevron to swap assignments with a compatible teammate. Plus and minus
-redistribute individual minutes automatically. Use **Undo** or **Save**
-before leaving the page.
+**Edit minutes** opens **Plan**. Expand **Starting five** to choose starters.
+Tap a name with a chevron to swap roles and minutes with a compatible teammate.
+Named groups stay with the players you picked. With **Auto-balance** on, the
+plus and minus buttons redistribute minutes to keep the team total at 200.
+
+Use **Groups** to set priorities for two to five players. For example, choose
+**Keep at least one on** for two ball handlers who can run the offense.
+**Fives** estimates how the plan might fit together. **Results** shows who
+actually shared the floor. Tap **Save** and confirm to keep the plan.
 
 **Recruiting** opens your targets. Open **Class** to find another recruit
 by name, region, rank or playing style. Narrow the list by position or pool.
