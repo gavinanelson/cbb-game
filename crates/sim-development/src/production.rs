@@ -15,6 +15,58 @@ use crate::{
     resolve_people_checkpoint, resolve_recovery_checkpoint,
 };
 
+// Empty maps retain their original JSON representation and digest. Nonempty
+// maps serialize as ordered values because JSON object keys cannot be structs.
+mod pair_map {
+    use crate::{PairFamiliarity, PairKey};
+    use serde::ser::{SerializeMap, SerializeSeq};
+    use serde::{Deserialize, Deserializer, Serialize, Serializer};
+    use std::collections::BTreeMap;
+
+    pub struct Serializable<'a>(pub &'a BTreeMap<PairKey, PairFamiliarity>);
+    impl Serialize for Serializable<'_> {
+        fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+            if self.0.is_empty() {
+                return serializer.serialize_map(Some(0))?.end();
+            }
+            let mut seq = serializer.serialize_seq(Some(self.0.len()))?;
+            for value in self.0.values() {
+                seq.serialize_element(value)?;
+            }
+            seq.end()
+        }
+    }
+    pub fn serialize<S: Serializer>(
+        value: &BTreeMap<PairKey, PairFamiliarity>,
+        serializer: S,
+    ) -> Result<S::Ok, S::Error> {
+        Serializable(value).serialize(serializer)
+    }
+    pub fn deserialize<'de, D: Deserializer<'de>>(
+        deserializer: D,
+    ) -> Result<BTreeMap<PairKey, PairFamiliarity>, D::Error> {
+        #[derive(Deserialize)]
+        #[serde(untagged)]
+        enum Representation {
+            Entries(Vec<PairFamiliarity>),
+            Empty(BTreeMap<String, serde::de::IgnoredAny>),
+        }
+        match Representation::deserialize(deserializer)? {
+            Representation::Empty(map) if map.is_empty() => Ok(BTreeMap::new()),
+            Representation::Empty(_) => Err(serde::de::Error::custom("invalid pair map")),
+            Representation::Entries(entries) => {
+                let mut result = BTreeMap::new();
+                for entry in entries {
+                    if result.insert(entry.pair.clone(), entry).is_some() {
+                        return Err(serde::de::Error::custom("duplicate pair"));
+                    }
+                }
+                Ok(result)
+            }
+        }
+    }
+}
+
 const DEVELOPMENT_INDEX_DIGEST_DOMAIN: &str = "cbb-dynasty/development-authority-index/v1";
 const DEVELOPMENT_PROGRAM_DIGEST_DOMAIN: &str = "cbb-dynasty/development-program-state/v1";
 
@@ -73,6 +125,7 @@ pub struct DevelopmentProgramState {
     pub program_id: ProgramId,
     pub roster_player_ids: Vec<PlayerId>,
     pub players: BTreeMap<PlayerId, PlayerDevelopmentRecord>,
+    #[serde(with = "pair_map")]
     pub pair_familiarity: BTreeMap<PairKey, PairFamiliarity>,
     pub authoritative_digest: String,
 }
@@ -560,7 +613,7 @@ impl DevelopmentProgramState {
             &self.program_id,
             &self.roster_player_ids,
             &self.players,
-            &self.pair_familiarity,
+            pair_map::Serializable(&self.pair_familiarity),
         ))
         .map_err(|error| DevelopmentError::Serialization(error.to_string()))?;
         Ok(blake3::hash(&bytes).to_hex().to_string())

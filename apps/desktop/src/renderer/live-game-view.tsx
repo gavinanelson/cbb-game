@@ -1,5 +1,6 @@
 import { PlusMinus } from "./data-grammar.js";
 import { GameStory } from "./game-story.js";
+import { scoringSummary } from "./recap-scoring.js";
 import { useWatchPlayback } from "./watch-playback.js";
 import { PhoneGameStats } from "./phone-game-stats.js";
 import { usePhone } from "./phone-navigation.js";
@@ -96,8 +97,10 @@ interface LiveGameViewProps {
   onSimToGame?: (id: string) => void;
   onAdvance?: (watchBatches?: 1 | 4) => Promise<void>;
   onSubstitute?: (outId: string, inId: string) => Promise<void>;
-  onChangeCoverage?: () => Promise<void>;
-  onChangeTempo?: () => Promise<void>;
+  onChangeCoverage?: (
+    defense: "standardMan" | "dropCoverage" | "twoThreeZone"
+  ) => Promise<void>;
+  onChangeTempo?: (pace: "deliberate" | "balanced" | "fast") => Promise<void>;
   onFinish?: () => Promise<void>;
   onClose?: () => Promise<void>;
   onOpenLatestAnalytics?: () => Promise<void>;
@@ -105,6 +108,14 @@ interface LiveGameViewProps {
   sessionGameIdWitness?: string | undefined;
   startRequestCount?: number | undefined;
   storedGameDestinationWitness?: string | undefined;
+}
+
+function periodLabel(period: number): string {
+  return period === 1
+    ? "1st half"
+    : period === 2
+      ? "2nd half"
+      : `OT ${period - 2}`;
 }
 
 function formatClock(seconds: number): string {
@@ -219,9 +230,63 @@ export function formatGameEventDescription(
   return formatted
     .replace(/\bprg_[A-Za-z0-9_-]+\b/g, "A team")
     .replace(/\b(?:ply|player)_[A-Za-z0-9_-]+\b/g, "A player")
+    .replace(
+      /Overtime period (\d+) started/g,
+      (_, period: string) =>
+        `Overtime ${Math.max(1, Number(period) - 2)} started`
+    )
+    .replace(/Period 1 (started|ended)/g, "1st half $1")
+    .replace(/Period 2 (started|ended)/g, "2nd half $1")
+    .replace(
+      /Period (\d+) ended/g,
+      (_, period: string) => `Overtime ${Number(period) - 2} ended`
+    )
+    .replace(/committed a Steal turnover/g, "lost the ball to a steal")
+    .replace(/secured an defensive rebound/g, "grabbed a defensive rebound")
+    .replace(/secured an offensive rebound/g, "grabbed an offensive rebound")
     .replace(/a 3-point three-point shot/g, "a three-point shot")
     .replace(/a 2-point rim shot/g, "a shot at the rim")
     .replace(/a 2-point midrange shot/g, "a midrange shot");
+}
+
+// The persisted log marks the start of each possession. Keep standalone
+// period boundaries and unmatched entries visible, even in a partial log.
+export function groupPossessions<
+  T extends { period: number; description: string }
+>(latestFirst: T[]) {
+  const groups: T[][] = [];
+  let current: T[] | undefined;
+  for (const entry of latestFirst.toReversed()) {
+    if (entry.description.endsWith(" began a possession.")) {
+      current = [entry];
+      groups.push(current);
+    } else if (
+      !current ||
+      current[0]?.period !== entry.period ||
+      /^(Game ended|(?:1st half|2nd half|Overtime \d+) (?:started|ended))/.test(
+        entry.description
+      )
+    ) {
+      current = undefined;
+      groups.push([entry]);
+    } else {
+      current.push(entry);
+    }
+  }
+  return groups.reverse();
+}
+
+export function possessionOutcome<T extends { description: string }>(
+  group: T[]
+) {
+  return (
+    group.findLast((play) => /\bmade\b/i.test(play.description)) ??
+    group.findLast(
+      (play) =>
+        !/ replaced | applied a tactical command\./.test(play.description)
+    ) ??
+    group.at(-1)!
+  );
 }
 
 function courtPosition(value: number, maximum: number): string {
@@ -998,6 +1063,8 @@ export function LiveGameSkeletonView({
     section: string;
   }>();
   const [discardRequested, setDiscardRequested] = useState(false);
+  const [compactPlays, setCompactPlays] = useState(false);
+  const [playPeriod, setPlayPeriod] = useState("all");
   const discardTriggerRef = useRef<HTMLButtonElement | null>(null);
   const watch = useWatchPlayback(
     runtime?.analytics || discardRequested ? undefined : runtime?.session,
@@ -1084,6 +1151,51 @@ export function LiveGameSkeletonView({
             label: undefined,
             period: entry.period
           }));
+  // Scoring plays have no event ID. Only attach a score when both the scorer
+  // and clock identify a single made event; simultaneous scores stay unlabeled.
+  const scoringAtClock = new Map<
+    string,
+    { count: number; score: string; player: string }
+  >();
+  if (analytics && scoringSummary(analytics)) {
+    let home = 0;
+    let away = 0;
+    for (const play of analytics.scoringPlays ?? []) {
+      if (play.teamId === analytics.home.programId) home += play.points;
+      else away += play.points;
+      const key = `${play.period}:${formatClock(play.gameClockSeconds)}`;
+      const count = (scoringAtClock.get(key)?.count ?? 0) + 1;
+      scoringAtClock.set(key, {
+        count,
+        score: `${game?.away.shortName} ${away}–${home} ${game?.home.shortName}`,
+        player: playerNames.get(play.playerId) ?? ""
+      });
+    }
+  }
+  const effectivePlayPeriod = playByPlay.some(
+    (entry) => String(entry.period) === playPeriod
+  )
+    ? playPeriod
+    : "all";
+  const visiblePlays =
+    effectivePlayPeriod === "all"
+      ? playByPlay
+      : playByPlay.filter(
+          (entry) => String(entry.period) === effectivePlayPeriod
+        );
+  const canGroup =
+    analytics &&
+    visiblePlays.some((play) =>
+      play.description.endsWith(" began a possession.")
+    );
+  const playRows =
+    canGroup && compactPlays
+      ? groupPossessions(visiblePlays)
+      : visiblePlays.map((entry) => [entry]);
+  const latestShown = playRows[0] && possessionOutcome(playRows[0]);
+  const playPeriods = [
+    ...new Set(playByPlay.map((entry) => entry.period))
+  ].sort((a, b) => a - b);
   const shots =
     analytics === undefined && runtime.events.length > 0
       ? runtime.events
@@ -1149,7 +1261,9 @@ export function LiveGameSkeletonView({
           : undefined;
   const currentCheckpoint =
     session?.checkpoint?.kind === "periodBreak"
-      ? `Halftime / period ${session.checkpoint.completedPeriod} break`
+      ? session.checkpoint.completedPeriod === 1
+        ? "Halftime"
+        : `${periodLabel(session.checkpoint.completedPeriod)} break`
       : session?.checkpoint?.kind === "afterPossession"
         ? `Possession ${session.checkpoint.possessionId} checkpoint`
         : undefined;
@@ -1425,7 +1539,7 @@ export function LiveGameSkeletonView({
                 ? `Final${analytics?.overtimePeriods ? ` · ${analytics.overtimePeriods} OT` : ""}`
                 : session?.period === 0
                   ? "Ready"
-                  : `Period ${session?.period}`}
+                  : periodLabel(session?.period ?? 1)}
             </span>
             <strong>
               {isGameFinal
@@ -1534,9 +1648,49 @@ export function LiveGameSkeletonView({
               <span className="section-kicker">Play-by-play</span>
               <h2>Play-by-play</h2>
             </div>
-            <small>{playByPlay.length} shown · latest first</small>
+            <small>{playRows.length} shown · latest first</small>
           </header>
-          {playByPlay.length === 0 ? (
+          {analytics &&
+            analytics.playByPlay.length < analytics.playByPlayTotal && (
+              <p role="status">
+                Only {analytics.playByPlay.length} of{" "}
+                {analytics.playByPlayTotal} plays loaded. Reopen the box score
+                to try again.
+              </p>
+            )}
+          <div className="play-log-filters">
+            {analytics && playPeriods.length > 1 && (
+              <label className="play-period-filter">
+                Period
+                <select
+                  value={effectivePlayPeriod}
+                  onChange={(event) => setPlayPeriod(event.target.value)}
+                >
+                  <option value="all">All periods</option>
+                  {playPeriods.map((period) => (
+                    <option key={period} value={period}>
+                      {periodLabel(period)}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
+            {canGroup && (
+              <label className="play-period-filter">
+                Show
+                <select
+                  value={compactPlays ? "possessions" : "all"}
+                  onChange={(event) =>
+                    setCompactPlays(event.target.value === "possessions")
+                  }
+                >
+                  <option value="all">All plays</option>
+                  <option value="possessions">Possessions</option>
+                </select>
+              </label>
+            )}
+          </div>
+          {visiblePlays.length === 0 ? (
             <p className="fixture-disclaimer">
               {session?.mode === "watch"
                 ? "Press Play or reveal a segment to see the opening plays."
@@ -1550,30 +1704,59 @@ export function LiveGameSkeletonView({
                 className="sr-only"
                 role="status"
               >
-                Latest play: {playByPlay[0]?.clock},{" "}
-                {playByPlay[0]?.description}
+                Latest play: {latestShown?.clock}, {latestShown?.description}
               </p>
               <ol
                 aria-label="Recent play-by-play, latest first"
                 tabIndex={playByPlay.length > 4 ? 0 : undefined}
               >
-                {playByPlay.map((entry, index) => (
-                  <li
-                    aria-current={index === 0 ? "true" : undefined}
-                    className={index === 0 ? "is-latest" : undefined}
-                    key={entry.key}
-                  >
-                    <span className="play-by-play-preview__clock">
-                      <time>{entry.clock}</time>
-                      <small>P{entry.period}</small>
-                    </span>
-                    <p>
-                      {index === 0 && <strong>Latest</strong>}
-                      <span>{entry.description}</span>
-                    </p>
-                    {entry.label && <b>{entry.label}</b>}
-                  </li>
-                ))}
+                {playRows.map((group) => {
+                  const entry = possessionOutcome(group);
+                  return (
+                    <li
+                      aria-current={
+                        entry.key === latestShown?.key ? "true" : undefined
+                      }
+                      className={
+                        entry.key === latestShown?.key ? "is-latest" : undefined
+                      }
+                      key={entry.key}
+                    >
+                      <span className="play-by-play-preview__clock">
+                        <time>{entry.clock}</time>
+                        <small>{periodLabel(entry.period)}</small>
+                      </span>
+                      <p>
+                        {entry.key === latestShown?.key && (
+                          <strong>Latest</strong>
+                        )}
+                        <span>{entry.description}</span>
+                        {(() => {
+                          const scoring = scoringAtClock.get(
+                            `${entry.period}:${entry.clock}`
+                          );
+                          return scoring?.count === 1 &&
+                            scoring.player &&
+                            entry.description.includes(scoring.player) &&
+                            /\bmade\b/i.test(entry.description) ? (
+                            <small>{scoring.score}</small>
+                          ) : null;
+                        })()}
+                      </p>
+                      {entry.label && <b>{entry.label}</b>}
+                      {group.length > 1 && (
+                        <details className="possession-events">
+                          <summary>{group.length} events</summary>
+                          {group.map((play) => (
+                            <p key={play.key}>
+                              {play.clock} · {play.description}
+                            </p>
+                          ))}
+                        </details>
+                      )}
+                    </li>
+                  );
+                })}
               </ol>
             </>
           )}
@@ -1948,6 +2131,7 @@ export function LiveGameSkeletonView({
                 {session.mode === "liveCoach" && !isGameFinal && (
                   <>
                     <button
+                      className="live-substitution"
                       data-expected-snapshot-digest={session.snapshotDigest}
                       data-session-id={session.sessionId}
                       aria-describedby={
@@ -1977,30 +2161,44 @@ export function LiveGameSkeletonView({
                         ? `Sub ${substitutionIn.displayName} for ${substitutionOut.displayName}`
                         : "No eligible substitute"}
                     </button>
-                    <button
-                      data-expected-snapshot-digest={session.snapshotDigest}
-                      data-session-id={session.sessionId}
-                      aria-describedby={
-                        !canCoach ? "live-action-guidance" : undefined
-                      }
-                      disabled={!canCoach || onChangeCoverage === undefined}
-                      onClick={() => void onChangeCoverage?.()}
-                      type="button"
-                    >
-                      Change coverage
-                    </button>
-                    <button
-                      data-expected-snapshot-digest={session.snapshotDigest}
-                      data-session-id={session.sessionId}
-                      aria-describedby={
-                        !canCoach ? "live-action-guidance" : undefined
-                      }
-                      disabled={!canCoach || onChangeTempo === undefined}
-                      onClick={() => void onChangeTempo?.()}
-                      type="button"
-                    >
-                      Change tempo
-                    </button>
+                    <label className="live-tactic-choice">
+                      Defense
+                      <select
+                        aria-label="Defensive coverage"
+                        disabled={!canCoach || onChangeCoverage === undefined}
+                        value={
+                          controlledTeam?.strategy.defense ?? "standardMan"
+                        }
+                        onChange={(event) =>
+                          void onChangeCoverage?.(
+                            event.target.value as
+                              "standardMan" | "dropCoverage" | "twoThreeZone"
+                          )
+                        }
+                      >
+                        <option value="standardMan">Man-to-man</option>
+                        <option value="dropCoverage">Drop</option>
+                        <option value="twoThreeZone">2–3 zone</option>
+                      </select>
+                    </label>
+                    <label className="live-tactic-choice">
+                      Tempo
+                      <select
+                        aria-label="Tempo"
+                        disabled={!canCoach || onChangeTempo === undefined}
+                        value={controlledTeam?.strategy.pace ?? "balanced"}
+                        onChange={(event) =>
+                          void onChangeTempo?.(
+                            event.target.value as
+                              "deliberate" | "balanced" | "fast"
+                          )
+                        }
+                      >
+                        <option value="deliberate">Deliberate</option>
+                        <option value="balanced">Balanced</option>
+                        <option value="fast">Fast</option>
+                      </select>
+                    </label>
                   </>
                 )}
                 {session.mode !== "instant" && !isGameFinal && (

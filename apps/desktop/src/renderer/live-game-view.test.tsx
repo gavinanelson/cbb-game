@@ -4,10 +4,14 @@ import {
   filterShots
 } from "./phone-game-stats.js";
 import { renderToStaticMarkup } from "react-dom/server";
+import { FinalScore } from "./phone-recap.js";
 import { describe, expect, it } from "vitest";
 
 import {
   beginGameAnalyticsRequest,
+  groupPossessions,
+  possessionOutcome,
+  formatGameEventDescription,
   completedLiveGameRecapState,
   LiveGameSkeletonView,
   liveGameCommandState,
@@ -492,7 +496,7 @@ describe("Live game player identity", () => {
     expect(markup).toContain("Reveal next segment");
     expect(markup).toContain("Sim to final");
     expect(markup).not.toMatch(
-      /Substitute|Change coverage|Change tempo|Next checkpoint/
+      /Substitute|Defensive coverage|Tempo|Next checkpoint/
     );
     expect(markup).toContain('data-start-request-count="1"');
     expect(markup).toContain('data-finish-request-count="0"');
@@ -578,21 +582,19 @@ describe("Live game player identity", () => {
 
     expect(
       markup.match(/data-session-id="session-1"/g)?.length
-    ).toBeGreaterThan(3);
+    ).toBeGreaterThan(1);
     expect(
       markup.match(
         new RegExp(`data-expected-snapshot-digest="${"a".repeat(64)}"`, "g")
       )?.length
-    ).toBeGreaterThan(2);
+    ).toBeGreaterThan(0);
     expect(markup).toMatch(/<button[^>]*>Sub [^<]+ for [^<]+<\/button>/);
-    expect(markup).toMatch(/<button[^>]*>Change coverage<\/button>/);
-    expect(markup).toMatch(/<button[^>]*>Change tempo<\/button>/);
-    expect(markup).not.toMatch(
-      /<button[^>]*disabled=""[^>]*>Change coverage<\/button>/
+    expect(markup).toMatch(
+      /<select[^>]*aria-label="Defensive coverage"(?![^>]*disabled)/
     );
-    expect(markup).not.toMatch(
-      /<button[^>]*disabled=""[^>]*>Change tempo<\/button>/
-    );
+    expect(markup).toMatch(/<select[^>]*aria-label="Tempo"(?![^>]*disabled)/);
+    expect(markup).toContain('value="standardMan"');
+    expect(markup).toContain('value="fast"');
     expect(markup).not.toContain("watch-coaching-controls-reason");
     expect(markup).toContain("Checkpoint open");
   });
@@ -615,13 +617,11 @@ describe("Live game player identity", () => {
 
     expect(markup).toContain('aria-busy="true"');
     expect(markup).toContain("Applying choice");
-    for (const label of [
-      "Change coverage",
-      "Change tempo",
-      "Next checkpoint",
-      "Sim to final",
-      "Cancel session"
-    ]) {
+    expect(markup).toMatch(
+      /<select[^>]*aria-label="Defensive coverage"[^>]*disabled=""/
+    );
+    expect(markup).toMatch(/<select[^>]*aria-label="Tempo"[^>]*disabled=""/);
+    for (const label of ["Next checkpoint", "Sim to final", "Cancel session"]) {
       expect(markup).toMatch(
         new RegExp(`<button[^>]*disabled=""[^>]*>${label}</button>`)
       );
@@ -722,6 +722,112 @@ describe("Live game player identity", () => {
     expect(markup.indexOf("Attempt number 40")).toBeLessThan(
       markup.indexOf("Attempt number 0")
     );
+  });
+
+  it("shows reconciled scores only where scorer and clock identify one basket", () => {
+    const base = completedRuntime.analytics!;
+    const analytics = {
+      ...base,
+      home: { ...base.home, points: 1 },
+      away: { ...base.away, points: 3 },
+      scoringPlays: [
+        {
+          teamId: "away-program",
+          playerId: "player-7",
+          period: 1,
+          gameClockSeconds: 755,
+          points: 3
+        },
+        {
+          teamId: "home-program",
+          playerId: "player-0",
+          period: 2,
+          gameClockSeconds: 100,
+          points: 1
+        }
+      ],
+      playByPlay: [
+        {
+          eventSequence: 1,
+          period: 1,
+          gameClockSeconds: 755,
+          description: "player-7 made a 3-point ThreePoint shot."
+        },
+        {
+          eventSequence: 2,
+          period: 2,
+          gameClockSeconds: 100,
+          description: "player-0 made free throw 1 of 1."
+        }
+      ],
+      playByPlayTotal: 2
+    };
+    const markup = renderToStaticMarkup(
+      <LiveGameSkeletonView runtime={{ ...completedRuntime, analytics }} />
+    );
+    expect(markup).toContain("Away 3–0 Home");
+    expect(markup).toContain("Away 3–1 Home");
+    expect(markup).toContain("1st half");
+    expect(markup).toContain("2nd half");
+    expect(markup).toContain("All periods");
+    expect(markup).not.toContain("plays loaded");
+    const partial = renderToStaticMarkup(
+      <LiveGameSkeletonView
+        runtime={{
+          ...completedRuntime,
+          analytics: { ...analytics, playByPlayTotal: 301 }
+        }}
+      />
+    );
+    expect(partial).toContain("Only 2 of 301 plays loaded");
+  });
+
+  it("keeps possession details in order without merging period boundaries", () => {
+    const events = [
+      "1st half started.",
+      "Away began a possession.",
+      "A made a shot.",
+      "Home began a possession.",
+      "B missed.",
+      "1st half ended."
+    ].map((description) => ({ period: 1, description }));
+    expect(groupPossessions(events.toReversed())).toEqual([
+      [events[5]],
+      events.slice(3, 5),
+      events.slice(1, 3),
+      [events[0]]
+    ]);
+    expect(groupPossessions(events.slice(2, 3))).toEqual([[events[2]]]);
+  });
+
+  it("keeps the rebound visible when substitutions follow a missed shot", () => {
+    const rebound = {
+      description: "Drake Cardwell grabbed a defensive rebound."
+    };
+    expect(
+      possessionOutcome([
+        { description: "Arizona began a possession." },
+        { description: "Ivan missed a three-point shot." },
+        rebound,
+        { description: "Kolby King replaced Drake Cardwell." }
+      ])
+    ).toBe(rebound);
+  });
+
+  it("does not imply a home venue for a neutral final", () => {
+    const analytics = completedRuntime.analytics!;
+    const score = (arenaName: string) =>
+      renderToStaticMarkup(
+        <FinalScore
+          analytics={{ ...analytics, game: { ...analytics.game, arenaName } }}
+          choose={() => undefined}
+          section="Game"
+          side="home"
+          onSection={() => undefined}
+        />
+      );
+    expect(score("Neutral court")).toContain("AWAY vs HOME");
+    expect(score(analytics.game.home.arenaName)).toContain("AWAY @ HOME");
   });
 
   it("gives a persisted recap one explicit read-only exit", () => {
@@ -921,8 +1027,8 @@ describe("phone game stats", () => {
       "Head-to-head",
       "Inspect Away shots, 1 attempts",
       "Inspect Home shots, 0 attempts",
-      "H1",
-      "H2",
+      "1st half",
+      "2nd half",
       "Makes",
       "Misses",
       "Best player streaks",
@@ -1018,6 +1124,26 @@ describe("Watch playback", () => {
   });
 });
 
+describe("saved play descriptions", () => {
+  it("makes older steal and rebound descriptions readable", () => {
+    const names = new Map([["player-7", "Player 8"]]);
+    expect(
+      formatGameEventDescription(
+        "player-7 committed a Steal turnover.",
+        undefined,
+        names
+      )
+    ).toBe("Player 8 lost the ball to a steal.");
+    expect(
+      formatGameEventDescription(
+        "player-7 secured an defensive rebound.",
+        undefined,
+        names
+      )
+    ).toBe("Player 8 grabbed a defensive rebound.");
+  });
+});
+
 describe("Final game story", () => {
   const game = completedRuntime.analytics!;
   function attempt(
@@ -1050,7 +1176,7 @@ describe("Final game story", () => {
         controlled="home-program"
         shots={[]}
         names={new Map()}
-        section="Box score"
+        section="Game"
         onSection={() => undefined}
         nav={null}
       />

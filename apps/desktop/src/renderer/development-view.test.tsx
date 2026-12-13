@@ -124,6 +124,14 @@ function readyView(): DevelopmentView {
       averageMorale: 780,
       averageCoachTrust: 760,
       trackedPairCount: 1,
+      sharedFloor: [
+        {
+          first: "ply_00000002",
+          second: "ply_00000001",
+          possessions: 200,
+          practices: 4
+        }
+      ],
       averagePairFamiliarity: 670,
       actionableDecisionCount: 0,
       leadershipStatus: "balanced"
@@ -244,6 +252,34 @@ describe("Development renderer safety and identity", () => {
     expect(markup).toContain("Checkpoint ready");
     expect(markup).not.toContain("trueCeiling");
     expect(markup).not.toContain("personalityDimensions");
+  });
+
+  it("shows shared-floor errors beside the action", () => {
+    const markup = renderToStaticMarkup(
+      <DevelopmentReadyView
+        commandState="error"
+        lastAction="Shared-floor work"
+        message="Could not save this pair."
+        onRecordSharedFloor={vi.fn()}
+        onRunCheckpoint={vi.fn()}
+        onRunPeopleCheckpoint={vi.fn()}
+        onRunRecoveryCheckpoint={vi.fn()}
+        onSavePlan={vi.fn()}
+        section="chemistry"
+        selectedId="ply_00000001"
+        setSection={vi.fn()}
+        setSelectedId={vi.fn()}
+        view={readyView()}
+      />
+    );
+    expect(markup).toContain("200 shared possessions · 4 practices together");
+    expect(markup.indexOf("Record shared-floor work</button>")).toBeLessThan(
+      markup.indexOf("Could not save this pair.")
+    );
+    expect(markup.indexOf("Could not save this pair.")).toBeLessThan(
+      markup.indexOf("Run people checkpoint")
+    );
+    expect(markup).toContain('role="alert"');
   });
 
   it("compares just the edited practice settings, including conditioning and tendency", () => {

@@ -20,6 +20,137 @@ stable scope and acceptance criteria. Only the root orchestrator updates task
 states after reviewing evidence. At session start, any existing `IN_PROGRESS`
 or `INTERRUPTED` task must be audited and resumed before unrelated work begins.
 
+### Coaching week and playtest fixes
+
+IN_PROGRESS on t3/gameplay-quality-audit from 5228e49. PAGE-001 and
+LOOP-009A are the first priority. Root owns Home, Inbox, App.tsx, shared
+styles, navigation, calendar and integration. Parallel follow-ups cover
+SYS-DEV and PAGE-003C, PAGE-006A/B and LOOP-008, PAGE-002 and LOOP-005.
+Then check PAGE-004, PAGE-005B/C and PAGE-008. The same-revision Android
+and Electron playtests are preflight at output/gameplay-audit/review/playtest.md.
+The reported save remains unverified. The older exhibition timing handoff
+is separate. No prior active task or acceptance evidence is being replaced.
+
+PAGE-006A/B and LOOP-008, leaguefix on 5228e49 plus working edits.
+Changed league-memory-view and test, league-view, league-scores.css and
+league.css. CPU finals no longer open nonexistent boxes. Previous reads
+older finals. Focused Vitest 13 passed, renderer tsc and whitespace clean.
+No acceptance IDs, ports or processes. Next verify pagination, retry, links
+and swipe in runtime. PAGE-004 and PAGE-005B/C finance follow-up IN_PROGRESS.
+
+PAGE-002 and LOOP-005, courtfix on 5228e49 plus working edits.
+Live-game-view, phone-game-stats, recap-scoring, scrimmage, scoped CSS,
+tests and sim-core analytics changes expose tactic values, improve half and
+play labels and abbreviate the HUD. Focused Vitest 32 passed, tsc passed.
+Next exercise new callbacks, paging and title alignment with the integrated
+runtime. No remaining process, port or acceptance run. PAGE-008A/C IN_PROGRESS.
+
+PAGE-004 and PAGE-005B/C leaguefix on 5228e49 plus working edits.
+Economy-view, economy-eligibility, recruiting-view, phone-recruiting and
+scoped styles/tests. Offers resolve current recruits by ID, signed players
+by roster. Historical identities missing from both remain unavailable.
+32 focused Vitest cases, renderer tsc and whitespace passed. Next verify
+the exact dossier through relaunch and compact controls. No process, port
+or acceptance run.
+
+PAGE-008A/C and PAGE-002 courtfix on 5228e49 plus working edits.
+Recovery settings view, CSS and tests, program picker and tests, game text
+in live-game-view and sim-core analytics. Scan and verification times tied
+to matching files. Appointment explains control. Focused Vitest 53 passed,
+desktop tsc passed. No release or acceptance ID. Next confirm phone layout
+and check verified snapshot after reloading. PAGE-008B IN_PROGRESS.
+
+PAGE-008B leaguefix on 5228e49 plus working edits. Season-flow-view,
+test and season-simulation.css lead with the controlled team's actual record
+and last result and count initialized domains. Vitest 10 passed and tsc passed.
+Next confirm season-end layout and busy status on a narrow screen. No
+remaining process, port or acceptance run.
+
+SYS-DEV and PAGE-003C devfix on 5228e49 plus working edits. Development
+binding and dynasty OVR helper, sim-development production, development view,
+tests and CSS. Native shared_floor_persists_and_reloads_with_roster_overalls
+passed after fixing two test fixture mismatches. Two reversed writes survived
+SQLite reopen with matching digest and totals. Renderer tsc and 12 tests
+passed. Next test the visible receipt and OVR in runtime. UI reports added
+work, not accumulated totals. No processes, ports or acceptance run.
+
+PAGE-001 and LOOP-009A independent source review by devfix on 5228e49
+plus working edits. No edits, process or run ID. Four leads for root to
+test and fix in App and coaching-week are the missing postseason action,
+partial advance errors, stale recruiting checks and away-result wording.
+
+PAGE-001, PAGE-004 and PAGE-005B/C. Independent courtfix used queued
+development Electron at 390 × 812 with the Alabama 050Rbh profile on
+5228e49 plus the 15:02 build. FirstWindow timed out, then plain Node
+reached Home after a 21.6s recovery scan. Inbox to Recruiting, Jay search
+13 to 2, Finances → exact Jay Garcia dossier and $994,000 offer persisted
+after restart. See output/coaching-week/finance-run/1797192197217–226,
+run.log and electron-stderr.log. No tracked edits, ports, processes or
+acceptance ID. Next tighten obligation spacing and check dates on Android.
+
+PAGE-003C, PAGE-008C. Independent leaguefix, 15:02 development build
+from 5228e49, queued 390px Electron on H0Kkhj. Startup timeout then an
+early stdin close, plain Node TTY retry succeeded. Roster and Practice
+both 59, confirmed 100 possessions and two practices, no totals on reload.
+Verified backup 1 matched active save in Preview. See output/coaching-week/
+practice-run/1797192221788–1801 and run.log. No tracked reviewer edits,
+process, port or acceptance run. Next show stored totals, align Chemistry
+and fit backup list on phone.
+
+PAGE-002, PAGE-006A/B and LOOP-005. Independent devfix tested the
+QSmGyF Auburn profile in 390px development Electron from 5228e49 plus
+working changes. No tracked edits. A rebuilt renderer removed a lazy asset
+mid-run. Relaunch recovered Scores, Previous and Standings. The Arizona
+recap showed 646 plays, 327 in the first half. A preview wait missed the
+already open game. Tactics enabled at the checkpoint. Drop and Fast saved
+before a 106–88 win over West Virginia. Full restart kept 3–1 and Kansas
+next. output/coaching-week/court-run/1797192375169–183 and run.log.
+No running processes, ports or acceptance ID. Next check the corrected
+neutral venue label and phone layout on the rebuilt renderer.
+
+PAGE-001 and LOOP-009A. Independent courtfix source review of the
+integrated tree on 5228e49 found an unopened board could skip an entire
+recruiting week silently despite the Home cue. No edits, commands beyond
+inspection, ports, processes or acceptance evidence. Next align weekWarning
+and coachingWeek and test the seven-day boundary.
+
+SYS-DEV independent leaguefix review on 5228e49 with changes. Source
+review only, no files changed, commands beyond inspection, processes,
+ports or run IDs. Prior empty maps keep their digest. Downgrading after
+a pair is recorded cannot be guaranteed. Next exercise the same request
+again after the second write and verify the totals did not double.
+
+PAGE-002 devfix source and snapshot review of tree 2b802d5. No edits
+or process, port or acceptance ID. Arizona log court-run/1797192375172–173
+showed three substitutions after a miss and the first-half screen reader
+status using the final. Next retain substitutions in the details and label
+the row and status using the filtered outcome.
+
+PAGE-001, PAGE-003C. Courtfix reviewed 2b802d5 and prior snapshots,
+no changed files, process, port or runtime. Confirmed dates, reminders
+and selected player, but failure to load Practice suppressed alerts and
+inbox wording implied unsupported actions. Next expose an actionable load
+error and list the saved staff suggestions as guidance.
+
+PAGE-003C, PAGE-004, PAGE-005B/C and PAGE-008C. Leaguefix compared
+2b802d5 to practice-run/1797192221790,1797192221799 and finance-run/
+1797192197223. No edits, process, port or fresh runtime. Recheck clipped
+backup timestamps, tall metrics, detached offer and return navigation,
+including the previously absent desktop Finances return.
+
+Integration preflight on staged app tree eb2c4a5, base 5228e49. Root
+reviewed the 196 distinct playtest captures in output/coaching-week/sheet0–5.
+Home, Inbox and Scores use shared week boundaries. Player alerts list
+staff suggestions, link to the affected player and distinguish a failed
+read from first-time setup. Final logs support period and possession views.
+An initial native play wording change broke current and legacy package
+digests in final-build.log. Removed that change and retained UI formatting.
+All 38 sim-core and 10 sim-development tests passed, one ignored, in
+output/coaching-week/compatible.log. Confirmed native pair reload and
+200 possessions over four practices in final-build.log. Extra replay
+assertion and final UI rechecks pending. Initial intermediate failures
+and superseded Android packages are not certification evidence.
+
 ### Position chart and player split options
 
 SYS-ROT and PAGE-003A follow-up IN_REVIEW from f7469a1. Root changed the

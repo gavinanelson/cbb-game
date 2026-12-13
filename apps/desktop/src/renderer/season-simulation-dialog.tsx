@@ -34,7 +34,7 @@ export function SeasonSimulationDialog({
   const [until, setUntil] = useState<SimulationPlan["until"]>(
     run.gameId ? { gameId: run.gameId } : "review"
   );
-  const [protectRecruiting, setProtectRecruiting] = useState(false);
+  const [protectRecruiting, setProtectRecruiting] = useState(true);
   const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const modal = dialog.current!;

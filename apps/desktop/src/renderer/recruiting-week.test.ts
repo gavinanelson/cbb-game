@@ -68,10 +68,22 @@ describe("weekly recruiting reminders", () => {
       spent,
       { ...board, attentionRemaining: 4 },
       { ...board, weekPlan: { ...plan, open: false } },
-      "unopened",
-      "unknown"
+      "unopened"
     ] as const)
-      expect(weekWarning(check, 202, 185)).toBeUndefined();
+      expect(weekWarning(check, 188, 185)).toBeUndefined();
+    expect(weekWarning(spent, 202, 185)).toContain("3 recruiting weeks");
+    expect(
+      recruitingBrief({
+        ...board,
+        seasonYear: 2026,
+        weekPlan: { ...plan, resetDay: 14, resetLabel: undefined },
+        day: 7
+      })
+    ).toContain("Jun 8");
+    expect(weekWarning("unopened", 191, 185)).toBeUndefined();
+    expect(weekWarning("unopened", 192, 185)).toContain("haven’t started");
+    expect(weekWarning("unknown", 202, 185)).toContain("couldn’t check");
+    expect(weekWarning("unknown", 185, 185)).toBeUndefined();
     expect(recruitingBrief(spent)).toContain("All points spent");
     expect(
       boardReminder({ ...board, weekPlan: { ...plan, open: false } })

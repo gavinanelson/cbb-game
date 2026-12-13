@@ -390,3 +390,9 @@
     cursor: pointer;
   }
 }
+
+@layer phone {
+  .ia-shell .phone-stats[data-final="true"] > .game-story {
+    margin: 12px 0;
+  }
+}

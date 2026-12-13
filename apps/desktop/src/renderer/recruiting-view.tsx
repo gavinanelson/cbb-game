@@ -300,8 +300,12 @@ export function RecruitingView({
   programId,
   roster,
   onAdvance,
-  calendarDay
+  calendarDay,
+  initialProspectId,
+  onReturnToFinances
 }: {
+  initialProspectId?: string | undefined;
+  onReturnToFinances?: (() => void) | undefined;
   onAdvance?: () => void;
   calendarDay?: number | undefined;
   programId?: string | undefined;
@@ -316,14 +320,17 @@ export function RecruitingView({
   >([]);
   const [message, setMessage] = useState("Loading the recruiting board…");
   const [search, setSearch] = useState("");
-  const [query, setQuery] = useState<RecruitingBoardQuery>({
-    desk: "targets",
-    sort: "priority"
-  });
+  const [query, setQuery] = useState<RecruitingBoardQuery>(() =>
+    initialProspectId
+      ? { desk: "board", focus: initialProspectId }
+      : { desk: "targets", sort: "priority" }
+  );
   const priorLists = useRef<
     Partial<Record<RecruitingDesk, RecruitingBoardQuery>>
   >({});
-  const [selectedId, setSelectedId] = useState<string>();
+  const [selectedId, setSelectedId] = useState<string | undefined>(
+    initialProspectId
+  );
   const returnFocusRef = useRef<HTMLElement | null>(null);
   const [confirmation, setConfirmation] = useState<Confirmation>();
   const [searching, setSearching] = useState(false);
@@ -331,7 +338,7 @@ export function RecruitingView({
   const rowRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const requestCoordinatorRef = useRef(new RecruitingRequestCoordinator());
 
-  async function loadBoard(): Promise<void> {
+  async function loadBoard(loadQuery = query): Promise<void> {
     const ticket = requestCoordinatorRef.current.begin();
     const api = window.cbb;
     if (api === undefined) {
@@ -346,7 +353,7 @@ export function RecruitingView({
       const result = await api.loadRecruitingBoard({
         contractVersion: CONTRACT_VERSION,
         requestId: requestId("load"),
-        query,
+        query: loadQuery,
         limit: pageSize
       });
       if (!requestCoordinatorRef.current.isCurrent(ticket)) return;
@@ -363,7 +370,7 @@ export function RecruitingView({
             checkpointAction: "continue"
           });
           if (!requestCoordinatorRef.current.isCurrent(ticket)) return;
-          return await show(query);
+          return await show(loadQuery);
         } catch (initializeError) {
           if (!requestCoordinatorRef.current.isCurrent(ticket)) return;
           if (boundaryErrorCode(initializeError) === "conflict") {
@@ -371,7 +378,7 @@ export function RecruitingView({
               const recovered = await api.loadRecruitingBoard({
                 contractVersion: CONTRACT_VERSION,
                 requestId: requestId("load-after-concurrent-initialize"),
-                query,
+                query: loadQuery,
                 limit: pageSize
               });
               if (!requestCoordinatorRef.current.isCurrent(ticket)) return;
@@ -446,9 +453,14 @@ export function RecruitingView({
 
   useEffect(() => {
     priorLists.current = {};
-    void loadBoard();
+    const nextQuery: RecruitingBoardQuery = initialProspectId
+      ? { desk: "board", focus: initialProspectId }
+      : { desk: "targets", sort: "priority" };
+    setQuery(nextQuery);
+    setSelectedId(initialProspectId);
+    void loadBoard(nextQuery);
     return () => requestCoordinatorRef.current.invalidate();
-  }, [programId]);
+  }, [programId, initialProspectId]);
 
   async function initialize(): Promise<void> {
     const api = window.cbb;
@@ -1096,6 +1108,8 @@ export function RecruitingView({
     return (
       <>
         <PhoneRecruiting
+          initialProspectId={initialProspectId}
+          onReturnToFinances={onReturnToFinances}
           findAlternatives={findAlternatives}
           switchTab={switchDesk}
           board={board}
@@ -1159,6 +1173,16 @@ export function RecruitingView({
   }
   return (
     <>
+      {initialProspectId && onReturnToFinances && (
+        <button
+          type="button"
+          className="text-button"
+          disabled={busy}
+          onClick={onReturnToFinances}
+        >
+          ‹ Finances
+        </button>
+      )}
       <section
         className="rc-office recruiting-workspace"
         aria-label="Recruiting board"

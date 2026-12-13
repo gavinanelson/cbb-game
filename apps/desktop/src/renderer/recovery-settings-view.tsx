@@ -15,6 +15,8 @@ import {
 
 import { CommandStatus, RouteState } from "./command-state.js";
 import { createRendererRequestId } from "./request-id.js";
+import { slateDate } from "./season-date.js";
+import "./recovery-settings-view.css";
 
 type RecoveryApi = Pick<
   NonNullable<Window["cbb"]>,
@@ -63,6 +65,7 @@ export interface RecoverySettingsState {
   scan?: ScanSaveRecoveryResult | undefined;
   selectedBackupId?: string | undefined;
   verifiedBackupIds: string[];
+  verifiedAt: Record<string, string>;
 }
 
 export type RecoverySettingsAction =
@@ -71,6 +74,7 @@ export type RecoverySettingsAction =
       type: "catalog-loaded";
       backups: SaveBackupRecord[];
       scan: ScanSaveRecoveryResult;
+      scannedAt?: string;
       notice?: RecoveryNotice;
       selectedBackupId?: string;
     }
@@ -79,12 +83,13 @@ export type RecoverySettingsAction =
       backups: SaveBackupRecord[];
       notice: RecoveryNotice;
       scan: ScanSaveRecoveryResult;
+      scannedAt?: string;
       selectedBackupId: string;
     }
   | { type: "restore-refresh-failed"; notice: RecoveryNotice }
   | { type: "operation-failed"; message: string }
   | { type: "backup-selected"; backupId: string }
-  | { type: "backup-verified"; backup: SaveBackupRecord }
+  | { type: "backup-verified"; backup: SaveBackupRecord; verifiedAt: string }
   | { type: "restore-previewed"; preview: PreviewSaveRestoreResult }
   | { type: "confirmation-opened"; preview: PreviewSaveRestoreResult }
   | { type: "confirmation-closed" }
@@ -92,7 +97,8 @@ export type RecoverySettingsAction =
 
 export const initialRecoverySettingsState: RecoverySettingsState = {
   backups: [],
-  verifiedBackupIds: []
+  verifiedBackupIds: [],
+  verifiedAt: {}
 };
 
 export function createRecoveryOperationGate(): RecoveryOperationGate {
@@ -150,6 +156,41 @@ function newestFirst(backups: readonly SaveBackupRecord[]): SaveBackupRecord[] {
   });
 }
 
+function verifiedAfterScan(
+  state: RecoverySettingsState,
+  backups: SaveBackupRecord[],
+  scan: ScanSaveRecoveryResult,
+  scannedAt?: string
+) {
+  const ids = state.verifiedBackupIds.filter(
+    (id) =>
+      backups.some(
+        (backup) =>
+          backup.backupId === id &&
+          state.backups.some(
+            (prior) =>
+              prior.backupId === id && prior.fileDigest === backup.fileDigest
+          )
+      ) && !scan.rejectedBackupIds.includes(id)
+  );
+  const times = { ...state.verifiedAt };
+  const fallback = scan.fallbackBackup;
+  if (
+    scannedAt &&
+    fallback &&
+    backups.some(
+      (backup) =>
+        backup.backupId === fallback.backupId &&
+        backup.fileDigest === fallback.fileDigest
+    ) &&
+    !scan.rejectedBackupIds.includes(fallback.backupId)
+  ) {
+    if (!ids.includes(fallback.backupId)) ids.push(fallback.backupId);
+    times[fallback.backupId] = scannedAt;
+  }
+  return { verifiedBackupIds: ids, verifiedAt: times };
+}
+
 export function recoverySettingsReducer(
   state: RecoverySettingsState,
   action: RecoverySettingsAction
@@ -172,9 +213,7 @@ export function recoverySettingsReducer(
         notice: action.notice,
         scan: action.scan,
         selectedBackupId,
-        verifiedBackupIds: state.verifiedBackupIds.filter((backupId) =>
-          backups.some((backup) => backup.backupId === backupId)
-        )
+        ...verifiedAfterScan(state, backups, action.scan, action.scannedAt)
       };
     }
     case "restore-completed": {
@@ -192,9 +231,7 @@ export function recoverySettingsReducer(
         )
           ? action.selectedBackupId
           : backups[0]?.backupId,
-        verifiedBackupIds: state.verifiedBackupIds.filter((backupId) =>
-          backups.some((backup) => backup.backupId === backupId)
-        )
+        ...verifiedAfterScan(state, backups, action.scan, action.scannedAt)
       };
     }
     case "restore-refresh-failed":
@@ -235,7 +272,11 @@ export function recoverySettingsReducer(
         },
         verifiedBackupIds: Array.from(
           new Set([...state.verifiedBackupIds, action.backup.backupId])
-        )
+        ),
+        verifiedAt: {
+          ...state.verifiedAt,
+          [action.backup.backupId]: action.verifiedAt
+        }
       };
     case "restore-previewed":
       return {
@@ -261,6 +302,19 @@ export function recoverySettingsReducer(
     case "notice-set":
       return { ...state, busy: undefined, notice: action.notice };
   }
+}
+
+function phaseLabel(phase: DynastySummary["phase"]): string {
+  const labels: Record<DynastySummary["phase"], string> = {
+    offseason: "Offseason",
+    preseason: "Preseason",
+    nonConference: "Non-conference",
+    conference: "Conference play",
+    conferenceTournament: "Conference tournament",
+    nationalPostseason: "National postseason",
+    seasonArchive: "Season complete"
+  };
+  return labels[phase];
 }
 
 function formatTimestamp(timestamp: string): string {
@@ -508,7 +562,7 @@ export function RecoveryScanSummary({
         ? "Active save is missing"
         : hasRejected
           ? "Active save is healthy; one or more backups need review"
-          : "Save and backups are healthy";
+          : "Active save is healthy";
 
   return (
     <div
@@ -524,7 +578,9 @@ export function RecoveryScanSummary({
           {scan.restoreRequired && scan.fallbackBackup !== undefined
             ? `Backup ${scan.fallbackBackup.backupId} is the newest safe restore point. Nothing will be replaced without your confirmation.`
             : scan.primaryStatus === "valid"
-              ? "Your current dynasty opened successfully. Checking backups does not change or delete anything."
+              ? scan.fallbackBackup
+                ? `Your dynasty opened successfully. Backup #${scan.fallbackBackup.backupId} passed the latest check.`
+                : "Your dynasty opened successfully. No backup passed the latest check."
               : "The current dynasty cannot be opened safely. Review the newest available backup before restoring."}
         </p>
         {(hasRejected || scan.cleanupRequired) && (
@@ -633,13 +689,15 @@ export function RecoveryBackupCatalogTable({
   onSelect,
   rejectedBackupIds,
   selectedBackupId,
-  verifiedBackupIds
+  verifiedBackupIds,
+  verifiedAt = {}
 }: {
   backups: readonly SaveBackupRecord[];
   onSelect: (backupId: string) => void;
   rejectedBackupIds: readonly string[];
   selectedBackupId?: string | undefined;
   verifiedBackupIds: readonly string[];
+  verifiedAt?: Readonly<Record<string, string>>;
 }): React.JSX.Element {
   const rowRefs = useRef<Array<HTMLTableRowElement | null>>([]);
 
@@ -734,8 +792,8 @@ export function RecoveryBackupCatalogTable({
                     {rejected
                       ? "Rejected"
                       : verified
-                        ? "Verified now"
-                        : "Ready to check"}
+                        ? `Verified ${formatTimestamp(verifiedAt[backup.backupId] ?? "")}`
+                        : "Not checked this session"}
                   </span>
                 </td>
               </tr>
@@ -816,7 +874,11 @@ export function RecoverySettingsView({
         requestId: nextRecoveryRequestId("scan")
       })
     ]);
-    return { backups: catalog.backups, scan };
+    return {
+      backups: catalog.backups,
+      scan,
+      scannedAt: new Date().toISOString()
+    };
   }
 
   function loadCatalogDataWithRetry(
@@ -850,7 +912,8 @@ export function RecoverySettingsView({
           completeOperation(ticket, {
             type: "catalog-loaded",
             backups: catalog.backups,
-            scan: catalog.scan
+            scan: catalog.scan,
+            scannedAt: catalog.scannedAt
           });
         })
         .catch((error: unknown) => {
@@ -966,6 +1029,7 @@ export function RecoverySettingsView({
         type: "catalog-loaded",
         backups: catalog.backups,
         scan: catalog.scan,
+        scannedAt: catalog.scannedAt,
         notice: {
           tone: "success",
           message:
@@ -1000,6 +1064,7 @@ export function RecoverySettingsView({
         type: "catalog-loaded",
         backups: catalog.backups,
         scan: catalog.scan,
+        scannedAt: catalog.scannedAt,
         notice: {
           tone: "info",
           message:
@@ -1034,7 +1099,8 @@ export function RecoverySettingsView({
       });
       completeOperation(ticket, {
         type: "backup-verified",
-        backup: result.backup
+        backup: result.backup,
+        verifiedAt: new Date().toISOString()
       });
     } catch (error) {
       completeOperation(ticket, {
@@ -1156,6 +1222,7 @@ export function RecoverySettingsView({
       type: "restore-completed",
       backups: catalogResult.value.backups,
       scan: catalogResult.value.scan,
+      scannedAt: catalogResult.value.scannedAt,
       notice: {
         tone: refreshed && restoredPreviewedBackup ? "success" : "warning",
         message: !restoredPreviewedBackup
@@ -1221,13 +1288,18 @@ export function RecoverySettingsView({
               <dt>Active season</dt>
               <dd>{dynastySummary.seasonYear}</dd>
               <small>
-                Day {dynastySummary.day} · {dynastySummary.phase}
+                {slateDate(dynastySummary.day, dynastySummary.seasonYear)} ·{" "}
+                {phaseLabel(dynastySummary.phase)}
               </small>
             </div>
             <div>
-              <dt>Current day</dt>
-              <dd>{dynastySummary.day}</dd>
-              <small>{dynastySummary.phase}</small>
+              <dt>Current date</dt>
+              <dd>
+                {slateDate(dynastySummary.day, dynastySummary.seasonYear)}
+              </dd>
+              <small>
+                {phaseLabel(dynastySummary.phase)} · Day {dynastySummary.day}
+              </small>
             </div>
             <div>
               <dt>Restore points</dt>
@@ -1330,6 +1402,7 @@ export function RecoverySettingsView({
                 rejectedBackupIds={state.scan?.rejectedBackupIds ?? []}
                 selectedBackupId={state.selectedBackupId}
                 verifiedBackupIds={state.verifiedBackupIds}
+                verifiedAt={state.verifiedAt}
               />
             )}
 
@@ -1405,9 +1478,15 @@ export function RecoverySettingsView({
                   <div>
                     <dt>Verification</dt>
                     <dd>
-                      {state.verifiedBackupIds.includes(selectedBackup.backupId)
-                        ? "Verified now"
-                        : "Ready to verify"}
+                      {state.scan?.rejectedBackupIds.includes(
+                        selectedBackup.backupId
+                      )
+                        ? "Rejected"
+                        : state.verifiedBackupIds.includes(
+                              selectedBackup.backupId
+                            )
+                          ? `Verified ${formatTimestamp(state.verifiedAt[selectedBackup.backupId] ?? "")}`
+                          : "Not checked this session"}
                     </dd>
                   </div>
                   <div>
@@ -1445,8 +1524,8 @@ export function RecoverySettingsView({
                   : `Restore point #${restoreCandidate.backupId}`}
               </strong>
               <small>
-                The selected row is for review. Restore uses the newest backup
-                that passes verification.
+                The selected row is for review. Restore checks the newest
+                eligible backup before confirmation.
               </small>
             </div>
 
@@ -1463,10 +1542,10 @@ export function RecoverySettingsView({
             </button>
             <small className="recovery-restore-caption">
               {restoreCandidate === undefined ? (
-                "No verified restore point is available."
+                "No restore candidate is available."
               ) : (
                 <>
-                  Latest verified is backup #{restoreCandidate.backupId} ·{" "}
+                  Restore will first check backup #{restoreCandidate.backupId} ·{" "}
                   <AccessibleTimestamp value={restoreCandidate.createdAt} />
                 </>
               )}

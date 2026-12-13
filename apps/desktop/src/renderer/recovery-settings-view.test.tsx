@@ -119,6 +119,23 @@ describe("recovery settings state", () => {
     expect(state.scan?.primaryStatus).toBe("valid");
   });
 
+  it("records only the backup verified by the scan and invalidates changed files", () => {
+    const loaded = recoverySettingsReducer(initialRecoverySettingsState, {
+      type: "catalog-loaded",
+      backups: [olderBackup, latestBackup],
+      scan: { ...healthyScan, fallbackBackup: latestBackup },
+      scannedAt: "2026-07-29T18:00:00.000Z"
+    });
+    expect(loaded.verifiedBackupIds).toEqual(["2"]);
+    expect(loaded.verifiedAt["2"]).toBe("2026-07-29T18:00:00.000Z");
+    const replaced = recoverySettingsReducer(loaded, {
+      type: "catalog-loaded",
+      backups: [backup("2", latestBackup.createdAt, DIGEST_A)],
+      scan: healthyScan
+    });
+    expect(replaced.verifiedBackupIds).toEqual([]);
+  });
+
   it("tracks verification without treating it as a restore", () => {
     const loaded = recoverySettingsReducer(initialRecoverySettingsState, {
       type: "catalog-loaded",
@@ -127,9 +144,11 @@ describe("recovery settings state", () => {
     });
     const verified = recoverySettingsReducer(loaded, {
       type: "backup-verified",
-      backup: latestBackup
+      backup: latestBackup,
+      verifiedAt: "2026-07-29T18:00:00.000Z"
     });
 
+    expect(verified.verifiedAt["2"]).toBe("2026-07-29T18:00:00.000Z");
     expect(verified.verifiedBackupIds).toEqual(["2"]);
     expect(verified.confirmation).toBeUndefined();
     expect(verified.notice?.message).toContain("passed integrity verification");
@@ -298,6 +317,7 @@ describe("recovery settings accessibility", () => {
         rejectedBackupIds={["1"]}
         selectedBackupId="2"
         verifiedBackupIds={["2"]}
+        verifiedAt={{ "2": "2026-07-29T18:00:00.000Z" }}
       />
     );
 
@@ -308,7 +328,7 @@ describe("recovery settings accessibility", () => {
     expect(markup.match(/scope="row"/g)).toHaveLength(2);
     expect(markup).toContain('aria-selected="true"');
     expect(markup).toContain('tabindex="0"');
-    expect(markup).toContain("Verified now");
+    expect(markup).toContain("Verified Jul 29, 2026");
     expect(markup).toContain("Rejected");
     expect(markup).toContain('dateTime="2026-07-29T17:00:00.000Z"');
     expect(markup).not.toContain("ISO timestamp");

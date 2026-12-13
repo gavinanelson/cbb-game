@@ -805,7 +805,17 @@ struct DevelopmentView {
 
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
+struct SharedFloorView {
+    first: String,
+    second: String,
+    possessions: u32,
+    practices: u16,
+}
+
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
 struct TeamDevelopmentView {
+    shared_floor: Vec<SharedFloorView>,
     average_overall: u8,
     average_morale: u16,
     average_coach_trust: u16,
@@ -875,7 +885,10 @@ fn build_view(
             inbox.extend(recovery.decisions.clone());
         }
         decisions += inbox.len();
-        let overall = record.player.attributes.average();
+        let overall = crate::dynasty::position_aware_overall(
+            &record.player.attributes,
+            record.primary_position,
+        );
         overall_total += u32::from(overall);
         morale_total += u32::from(record.morale.morale.value());
         trust_total += u32::from(record.morale.coach_trust.value());
@@ -933,6 +946,16 @@ fn build_view(
         average_coach_trust: u16::try_from(trust_total / count)
             .map_err(|_| DevelopmentBoundaryError::Validation)?,
         tracked_pair_count: snapshot.pair_familiarity.len(),
+        shared_floor: snapshot
+            .pair_familiarity
+            .values()
+            .map(|row| SharedFloorView {
+                first: row.pair.first.to_string(),
+                second: row.pair.second.to_string(),
+                possessions: row.shared_possessions,
+                practices: row.shared_practices,
+            })
+            .collect(),
         average_pair_familiarity: (pair_count > 0).then(|| (pair_total / pair_count) as u16),
         actionable_decision_count: decisions,
         leadership_status: match credible_leaders {
@@ -1567,6 +1590,91 @@ mod tests {
                 .expect("tamper checkpoint"),
             blocked
         );
+    }
+
+    #[test]
+    fn shared_floor_persists_and_reloads_with_roster_overalls() {
+        let root = tempfile::tempdir().expect("temporary directory");
+        let (path, program_id, checkpoint_digest, _) = create_authoritative_save(&root);
+        let mut result = run(
+            json!({
+                "kind": "initialize-development", "contractVersion": 1,
+                "request": { "contractVersion": 1, "requestId": "pair-init",
+                    "programId": program_id, "expectedCheckpointDigest": checkpoint_digest,
+                    "checkpointAction": "continue" }
+            }),
+            &path,
+        );
+        let first = result["development"]["players"][0]["playerId"]
+            .as_str()
+            .unwrap()
+            .to_owned();
+        let second = result["development"]["players"][1]["playerId"]
+            .as_str()
+            .unwrap()
+            .to_owned();
+        let mut commands = Vec::new();
+        for index in 0..2 {
+            let command = json!({ "kind": "record-shared-floor", "contractVersion": 1,
+                    "request": { "base": { "contractVersion": 1,
+                        "requestId": format!("pair-{index}"),
+                        "expectedRevision": result["development"]["revision"],
+                        "expectedDigest": result["development"]["digest"],
+                        "expectedCheckpointDigest": result["development"]["checkpointDigest"],
+                        "checkpointAction": "continue" },
+                        "firstPlayerId": if index == 0 { &first } else { &second },
+                        "secondPlayerId": if index == 0 { &second } else { &first },
+                        "sharedPossessions": 100, "sharedPractices": 2, "sharedSeasons": 0 }
+            });
+            result = run(command.clone(), &path);
+            commands.push(command);
+        }
+        let saved_digest = result["development"]["digest"].clone();
+        let reopened = SaveStore::open(&path).expect("reopen save");
+        let bundle = reopened
+            .load_development_authority_bundle()
+            .expect("load")
+            .expect("state");
+        let id = sim_models::ProgramId::new(program_id.clone()).expect("program ID");
+        let program = &bundle.programs[&id];
+        let pair = program
+            .pair_familiarity
+            .values()
+            .next()
+            .expect("saved pair");
+        assert_eq!((pair.shared_possessions, pair.shared_practices), (200, 4));
+        assert_eq!(program.pair_familiarity.len(), 1);
+        program
+            .verify_authoritative_digest()
+            .expect("digest after reopen");
+        for player in result["development"]["players"].as_array().unwrap() {
+            let id = sim_models::PlayerId::new(player["playerId"].as_str().unwrap()).unwrap();
+            let record = &program.players[&id];
+            assert_eq!(
+                player["overall"].as_u64().unwrap(),
+                u64::from(crate::dynasty::position_aware_overall(
+                    &record.player.attributes,
+                    record.primary_position
+                ))
+            );
+        }
+        drop(reopened);
+        let replay = run(commands.remove(0), &path);
+        assert_eq!(replay["idempotentReplay"], true);
+        assert_eq!(
+            replay["development"]["team"]["sharedFloor"][0]["possessions"],
+            100
+        );
+        let loaded = run(
+            json!({ "kind": "load-development", "contractVersion": 1,
+            "request": { "contractVersion": 1, "requestId": "pair-reload" } }),
+            &path,
+        );
+        assert_eq!(loaded["development"]["digest"], saved_digest);
+        assert_eq!(loaded["development"]["team"]["trackedPairCount"], 1);
+        let work = &loaded["development"]["team"]["sharedFloor"][0];
+        assert_eq!(work["possessions"], 200);
+        assert_eq!(work["practices"], 4);
     }
 
     #[test]

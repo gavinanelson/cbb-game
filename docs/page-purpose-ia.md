@@ -38,6 +38,11 @@ names and selected state across phone and desktop.
 | Surface | Control | Expected result |
 | --- | --- | --- |
 | Home menu or desktop header | Sim season | Review the stopping point and recruiting choice before advancing. |
+| Live coach | Tempo, Defense | Show the saved choices at the checkpoint. Apply the selected tactic and reflect the result when the save returns. |
+| Final → Plays | Period, Show, event details | Filter by half or overtime. Switch to Possessions to expand a sequence. All plays and All periods restore the whole log. |
+| Scores | Previous, Box score | Fetch earlier results when needed. Only present a box for a recorded game. |
+| Finances → Players | Offered recruit, Back to Finances | Inspect the named recruit by ID and return to the obligation. |
+| Practice → Chemistry & people | Partner, Record shared-floor work, Confirm | Add the stated work to this pair. Reselecting either order after relaunch shows the saved totals. |
 | Future game preview | Sim to this game | Preselect this game by ID. Cancel leaves the calendar unchanged. |
 | Simulation | Stopping point | One or five saved games, next loss, next postseason game, selected tipoff or season review. A tipoff is never simulated past the selected game. |
 | Simulation | Pause for recruiting | Read the active board before crossing a reset. Stop for usable points, visits, expiring offers or an unknown board. Unchecked skips reminders. |
@@ -413,6 +418,12 @@ Division I save before and after a weekly release.
 
 | Action | Visible control and condition | Expected result and relaunch |
 | --- | --- | --- |
+| home.week | This week → Inbox | Review outstanding decisions before news. Both views read the same saved state. |
+| home.recruiting | Recruiting, Review recruiting, Advance anyway | Open the board to spend points, handle visits and make offers. Warn before crossing a deadline. Only the explicit override skips the warning. |
+| home.rotation | Rotation | Open assignments to fill 200 minutes or replace ineligible players. Recalculate the reminder from saved assignments. |
+| home.practice | Practice for fatigue or a saved player decision | Open the named player. Lead with Chemistry & people for pending eligibility, injury, discipline, transfer, leadership or role issues. |
+| home.finances | Finances when an installment is payable | Open team finances. Exclude outstanding offers and previously paid installments. |
+| home.resume | Resume game, Continue postseason | Resume the saved game or advance to the next postseason decision when no matchup is scheduled. |
 | home.media-poll | Home → Media Top 25, below Recruiting, or Inbox → Rankings. Available when the saved dashboard provides the poll schedule. | Open League → Rankings on Media. Show the next release through the final regular-season edition. Keep New until the rankings data loads. A skipped edition omits movement. |
 | home.latest-final | Home → Schedule → New · Box score, or Inbox → Latest final, after a new controlled game finishes. | Open that game’s recap. Loading or a failed request leaves the cue intact. Only the matching recap clears it. Omit the result row before the first final. |
 

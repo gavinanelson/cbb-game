@@ -4021,7 +4021,7 @@ fn build_player(player: &Player, index: usize) -> RosterPlayerView {
 /// The possession engine continues to consume the underlying attributes. This
 /// projection gives each primary position a stable basketball-specific lens
 /// instead of treating every attribute as equally important for every role.
-fn position_aware_overall(attributes: &PlayerAttributes, position: Position) -> u8 {
+pub(crate) fn position_aware_overall(attributes: &PlayerAttributes, position: Position) -> u8 {
     // Attribute order matches `PlayerAttributes::values`.
     let weights: [u32; 15] = match position {
         Position::PointGuard => [7, 4, 10, 3, 17, 17, 10, 1, 1, 3, 10, 2, 5, 4, 6],

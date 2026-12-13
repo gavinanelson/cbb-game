@@ -1,3 +1,4 @@
+import { slateDate } from "./season-date.js";
 import {
   CONTRACT_VERSION,
   type RecruitingBoardView,
@@ -27,7 +28,7 @@ type RecruitingCalendar = {
 type Week = Pick<
   RecruitingBoardView,
   "attentionRemaining" | "weekPlan" | "day" | "economyDigest"
->;
+> & { seasonYear?: number };
 export type RecruitingCheck = Week | "unopened" | "unknown";
 
 export async function checkRecruiting(
@@ -64,12 +65,26 @@ export async function checkBeforeAdvance(
   return !check || check === "unknown" ? checkRecruiting(dashboard) : check;
 }
 
+function resetDate(b: Week, plan: NonNullable<Week["weekPlan"]>) {
+  return (
+    plan.resetLabel ??
+    (b.seasonYear
+      ? slateDate(plan.resetDay, b.seasonYear)
+      : "day " + plan.resetDay)
+  );
+}
+
+export function resetsCrossed(plan: Week["weekPlan"], targetDay: number) {
+  if (!plan?.open || targetDay < plan.resetDay) return 0;
+  return 1 + Math.floor((targetDay - plan.resetDay) / 7);
+}
+
 export function resetText(b: Week) {
   const plan = b.weekPlan;
   if (!plan) return "Points reset weekly";
   if (!plan.open) return "Recruiting closed";
   const days = plan.resetDay - (b.day ?? plan.resetDay);
-  const date = plan.resetLabel ?? "day " + plan.resetDay;
+  const date = resetDate(b, plan);
   return (
     "Resets " +
     (days === 1
@@ -119,21 +134,24 @@ export function weekWarning(
   today: number
 ) {
   if (targetDay <= today) return;
-  if (typeof check === "string") return;
+  if (check === "unknown")
+    return "We couldn’t check your points, visits or offers. Review recruiting before you skip a deadline.";
+  if (check === "unopened") {
+    if (targetDay - today >= 7)
+      return "You haven’t started recruiting. Advancing skips at least one week of scouting and pitches.";
+    return;
+  }
   const plan = check.weekPlan;
   if (!plan?.open || targetDay < plan.resetDay) return;
-  const weeks = 1 + Math.floor((targetDay - plan.resetDay) / 7);
+  const weeks = resetsCrossed(plan, targetDay);
   const due = dueActions(check);
   const points = check.attentionRemaining;
   const unspent = points >= 5;
-  if (!unspent && !due) return;
+  if (!unspent && !due && weeks < 2) return;
   return [
     weeks > 1 && "This skips " + weeks + " recruiting weeks.",
     unspent &&
-      points +
-        " unused points expire on " +
-        (plan.resetLabel ?? "day " + plan.resetDay) +
-        ".",
+      points + " unused points expire on " + resetDate(check, plan) + ".",
     due && due + ".",
     unspent && "Use points to scout or pitch a recruit."
   ]

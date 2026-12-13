@@ -62,7 +62,7 @@ describe("first-run dynasty program appointment", () => {
     );
 
     expect(markup).toContain("Choose the institution you’ll run.");
-    expect(markup).toContain("Control stays with the institution");
+    expect(markup).toContain("Stay with this program");
     expect(markup).toContain(
       "Staff may change; you continue managing the selected program."
     );

@@ -1,3 +1,4 @@
+import { seasonWeekStart, slateDate } from "./season-date.js";
 import { PhoneFilters } from "./phone-navigation.js";
 import { SeasonContext } from "./season-context.js";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -89,8 +90,17 @@ export function leagueScoreResetPlacement(
   return visibleEventCount === 0 ? "empty" : "toolbar";
 }
 
-function scoreWeekStart(day: number): number {
-  return Math.floor((Math.max(1, day) - 1) / 7) * 7 + 1;
+export function scoreRecapAvailable(
+  event: LeagueMemoryEvent,
+  programId: string | undefined,
+  hasOpenGame: boolean
+): boolean {
+  return (
+    hasOpenGame &&
+    programId !== undefined &&
+    (event.primaryProgramId === programId ||
+      event.secondaryProgramId === programId)
+  );
 }
 
 function scorePrograms(
@@ -116,7 +126,7 @@ export function filterLeagueScoreEvents(
   return events
     .filter((event) => {
       if (event.kind !== "final") return false;
-      if (scoreWeekStart(event.day) !== filters.weekStart) return false;
+      if (seasonWeekStart(event.day) !== filters.weekStart) return false;
       const [away, home] = scorePrograms(event, programsById);
       if (
         filters.programId !== "all" &&
@@ -279,7 +289,9 @@ function DemoLeagueScoreRecap({
       >
         <header>
           <div>
-            <span className="section-kicker">Day {event.day} · Final</span>
+            <span className="section-kicker">
+              {slateDate(event.day, event.seasonYear)} · Final
+            </span>
             <h2 id="league-score-recap-title">
               {away?.displayName ?? "Visitor"} at {home?.displayName ?? "Home"}
             </h2>
@@ -611,6 +623,7 @@ function useLeagueMemoryPage(
     events,
     loadingMore,
     loadMoreError,
+    clearLoadMoreError: () => setLoadMoreError(false),
     loadMore: () =>
       page?.nextCursor === null || page?.nextCursor === undefined
         ? Promise.resolve()
@@ -650,6 +663,7 @@ export function LeagueScoresView({
   const [selectedProgramId, setSelectedProgramId] = useState("all");
   const [matchup, setMatchup] = useState<ScoreMatchupScope>("all");
   const [selectedWeekStart, setSelectedWeekStart] = useState<number>();
+  const [previousWeekFrom, setPreviousWeekFrom] = useState<number>();
   const programsById = useMemo(
     () => new Map(programs.map((program) => [program.id, program])),
     [programs]
@@ -669,7 +683,7 @@ export function LeagueScoresView({
   const scoreWeeks = useMemo(
     () =>
       Array.from(
-        new Set(memory.events.map((event) => scoreWeekStart(event.day)))
+        new Set(memory.events.map((event) => seasonWeekStart(event.day)))
       ).toSorted((left, right) => left - right),
     [memory.events]
   );
@@ -684,6 +698,31 @@ export function LeagueScoresView({
       setSelectedWeekStart(latestWeekStart);
     }
   }, [latestWeekStart, scoreWeeks, selectedWeekStart]);
+
+  // Older pages may contain more finals from the current week. Keep loading
+  // until the preceding week is found or the ledger is exhausted.
+  useEffect(() => {
+    if (previousWeekFrom === undefined || memory.loadingMore) return;
+    const previous = scoreWeeks
+      .filter((week) => week < previousWeekFrom)
+      .at(-1);
+    if (previous !== undefined) {
+      setSelectedWeekStart(previous);
+      setPreviousWeekFrom(undefined);
+    } else if (memory.loadMoreError || !memory.page?.nextCursor) {
+      setPreviousWeekFrom(undefined);
+    } else {
+      void memory.loadMore();
+    }
+    // The page cursor and loading state advance after each request.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [
+    previousWeekFrom,
+    scoreWeeks,
+    memory.loadingMore,
+    memory.loadMoreError,
+    memory.page
+  ]);
 
   const weekIndex = Math.max(
     0,
@@ -703,6 +742,14 @@ export function LeagueScoresView({
     eventsByDay.set(event.day, dayEvents);
   }
   const activeWeekEnd = activeWeekStart + 6;
+  const scoreYear =
+    authority.seasons.find(
+      (season) => season.seasonId === memory.selectedSeasonId
+    )?.seasonYear ?? authority.currentSeasonYear;
+  const dateRange =
+    slateDate(activeWeekStart, scoreYear) +
+    " – " +
+    slateDate(activeWeekEnd, scoreYear);
   const filtersActive =
     selectedConferenceId !== "all" ||
     selectedProgramId !== "all" ||
@@ -725,11 +772,7 @@ export function LeagueScoresView({
     >
       <SeasonContext label="Score ledger status">
         <span>League-wide finals only</span>
-        <span>
-          {authority.seasons.find(
-            (season) => season.seasonId === memory.selectedSeasonId
-          )?.seasonYear ?? authority.currentSeasonYear}
-        </span>
+        <span>{scoreYear}</span>
         <span>
           {visibleEvents.length} of {memory.events.length} loaded finals
         </span>
@@ -738,10 +781,18 @@ export function LeagueScoresView({
       <div className="league-score-weekrail" aria-label="Score week">
         <button
           aria-label="Previous score week"
-          disabled={scoreWeeks.length === 0 || weekIndex === 0}
+          disabled={
+            scoreWeeks.length === 0 ||
+            memory.loadingMore ||
+            (weekIndex === 0 && !memory.page?.nextCursor)
+          }
           onClick={() => {
             const previous = scoreWeeks[weekIndex - 1];
             if (previous !== undefined) setSelectedWeekStart(previous);
+            else if (memory.page?.nextCursor) {
+              memory.clearLoadMoreError();
+              setPreviousWeekFrom(activeWeekStart);
+            }
           }}
           type="button"
         >
@@ -751,19 +802,17 @@ export function LeagueScoresView({
         <label>
           <span>
             <strong>
-              {scoreWeeks.length === 0
-                ? "No completed week"
-                : `Days ${activeWeekStart}–${activeWeekEnd}`}
+              {scoreWeeks.length === 0 ? "No completed week" : dateRange}
             </strong>
             <small>
               {scoreWeeks.length === 0
                 ? "Advance until a final is recorded"
-                : `Week ${Math.floor((activeWeekStart - 1) / 7) + 1} · ${memory.selectedSeasonId === authority.currentSeasonId ? "current season" : "archive"}`}
+                : `Week ${Math.floor(activeWeekStart / 7) + 1} · ${memory.selectedSeasonId === authority.currentSeasonId ? "current season" : "archive"}`}
             </small>
           </span>
           <input
             aria-label="Choose score week"
-            aria-valuetext={`Days ${activeWeekStart} through ${activeWeekEnd}`}
+            aria-valuetext={dateRange}
             disabled={scoreWeeks.length <= 1}
             max={Math.max(0, scoreWeeks.length - 1)}
             min={0}
@@ -800,6 +849,7 @@ export function LeagueScoresView({
             authority={authority}
             onChange={(seasonId) => {
               setSelectedWeekStart(undefined);
+              setPreviousWeekFrom(undefined);
               resetScoreFilters();
               memory.setSelectedSeasonId(seasonId);
             }}
@@ -918,7 +968,7 @@ export function LeagueScoresView({
           {Array.from(eventsByDay.entries()).map(([day, events]) => (
             <section className="league-score-day" key={day}>
               <header>
-                <time>Day {day}</time>
+                <time>{slateDate(day, scoreYear)}</time>
                 <span>
                   {events.length} {events.length === 1 ? "final" : "finals"}
                 </span>
@@ -939,7 +989,12 @@ export function LeagueScoresView({
                   const homeIsUser =
                     recapProgramId !== undefined && home?.id === recapProgramId;
                   const isUserGame = awayIsUser || homeIsUser;
-                  const recapAvailable = onOpenGame !== undefined;
+                  const recapAvailable = scoreRecapAvailable(
+                    event,
+                    recapProgramId,
+                    onOpenGame !== undefined
+                  );
+                  const ScoreRow = recapAvailable ? "button" : "div";
                   const matchupLabel = `${away?.displayName ?? "away program"}${awayIsUser ? " (your team)" : ""} at ${home?.displayName ?? "home program"}${homeIsUser ? " (your team)" : ""}`;
                   return (
                     <li
@@ -948,18 +1003,19 @@ export function LeagueScoresView({
                       data-user-affiliation={isUserGame || undefined}
                       key={event.eventId}
                     >
-                      <button
+                      <ScoreRow
                         aria-label={
                           recapAvailable
                             ? `Open box score for ${matchupLabel}`
                             : `${matchupLabel}, final score`
                         }
                         className="league-score-ledger__game"
-                        disabled={!recapAvailable}
-                        onClick={() =>
-                          onOpenGame?.(event.sourceId, event.seasonId)
+                        onClick={
+                          recapAvailable
+                            ? () => onOpenGame?.(event.sourceId, event.seasonId)
+                            : undefined
                         }
-                        type="button"
+                        {...(recapAvailable ? { type: "button" as const } : {})}
                       >
                         <span className="league-score-ledger__status">
                           Final
@@ -1031,7 +1087,7 @@ export function LeagueScoresView({
                         >
                           {recapAvailable ? "Box score →" : "Final only"}
                         </span>
-                      </button>
+                      </ScoreRow>
                     </li>
                   );
                 })}
@@ -1359,7 +1415,7 @@ export function LeagueInboxView({
           {eventsByDay.map(([day, dayEvents]) => (
             <section className="league-inbox-day" key={day}>
               <header>
-                <h3>Day {day}</h3>
+                <h3>{slateDate(day, dayEvents[0]!.seasonYear)}</h3>
                 <span>
                   {dayEvents.length} visible{" "}
                   {dayEvents.length === 1 ? "update" : "updates"}

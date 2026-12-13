@@ -1,6 +1,6 @@
 import type { EconomyView } from "@cbb/contracts";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import {
   buildEconomyAdvanceMarketRequest,
@@ -12,6 +12,7 @@ import {
   economyAgreementEligibility,
   economyCommandNoticePresentation,
   economyErrorMessage,
+  findAgreementProspect,
   EconomyRequestCoordinator,
   EconomyViewRoute
 } from "./economy-view.js";
@@ -131,6 +132,27 @@ const economyView: EconomyView = {
   ],
   revision: 14
 };
+
+describe("agreement prospect lookup", () => {
+  it("focuses the full class on the exact player and rejects a different result", async () => {
+    const prospect = {
+      playerId: "prospect-200",
+      firstName: "Jay",
+      lastName: "Garcia"
+    };
+    const load = vi
+      .fn()
+      .mockResolvedValue({ board: { prospects: [prospect] } });
+    expect(await findAgreementProspect(load, prospect.playerId)).toEqual(
+      prospect
+    );
+    expect(load.mock.calls[0]?.[0]).toMatchObject({
+      query: { desk: "board", focus: prospect.playerId },
+      limit: 1
+    });
+    expect(await findAgreementProspect(load, "missing-player")).toBeUndefined();
+  });
+});
 
 describe("EconomyRequestCoordinator", () => {
   it("invalidates stale loads and program-switch responses", () => {
@@ -360,6 +382,8 @@ describe("EconomyViewRoute", () => {
     expect(markup).toContain("1 due now");
     expect(markup).toContain("Review next payment");
     expect(markup).toContain("Review buyout");
+    expect(markup).toContain("1 year · 2025");
+    expect(markup).not.toContain("1 years");
     expect(markup).not.toContain("Review release at quoted buyout");
     expect(markup).toContain("Proposed obligation");
     expect(markup).toContain("This does not represent an external offer");

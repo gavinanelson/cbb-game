@@ -159,7 +159,7 @@ export function PregameFunnel({
 
   const stepStatus = [
     {
-      label: `Day ${nextGame.day} · ${formatVenue(nextGame.venue)}`,
+      label: `${nextGame.dateLabel ?? "Day " + nextGame.day} · ${formatVenue(nextGame.venue)}`,
       tone: "ready" as const
     },
     {
@@ -203,7 +203,7 @@ export function PregameFunnel({
           </span>
         </div>
         <div className="pregame-funnel__game">
-          <span>Day {nextGame.day}</span>
+          <span>{nextGame.dateLabel ?? `Day ${nextGame.day}`}</span>
           <strong id="pregame-funnel-title">Game preview</strong>
           <small>{formatVenue(nextGame.venue)} · scheduled matchup</small>
         </div>

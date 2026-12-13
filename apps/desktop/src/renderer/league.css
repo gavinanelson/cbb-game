@@ -462,3 +462,42 @@
     border-top: 1px solid var(--border-subtle);
   }
 }
+
+.league-program__phone {
+  display: none;
+}
+.league-table--standings th:first-child {
+  text-align: left;
+}
+.league-table--standings td:nth-child(2) {
+  text-align: right;
+}
+
+@media (max-width: 760px) {
+  .league-table--standings th:first-child {
+    position: sticky;
+    left: 0;
+    z-index: 2;
+    background: inherit;
+  }
+  .league-table--standings thead th:first-child {
+    z-index: 3;
+    background: var(--surface-secondary);
+  }
+  .league-table--standings .league-program {
+    grid-template-columns: 22px minmax(0, 1fr);
+    width: 125px;
+    min-width: 125px;
+    gap: 5px;
+  }
+  .league-table--standings .league-program .team-mark {
+    width: 20px;
+    height: 20px;
+  }
+  .league-table--standings .league-program__full:has(+ .league-program__phone) {
+    display: none;
+  }
+  .league-table--standings .league-program__phone {
+    display: inline;
+  }
+}

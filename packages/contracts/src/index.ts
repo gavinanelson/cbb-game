@@ -3956,6 +3956,19 @@ export const developmentViewSchema = z
         averageMorale: developmentScoreSchema,
         averageCoachTrust: developmentScoreSchema,
         trackedPairCount: z.number().int().nonnegative().max(1_024),
+        sharedFloor: z
+          .array(
+            z
+              .object({
+                first: boundaryIdSchema.max(64),
+                second: boundaryIdSchema.max(64),
+                possessions: z.number().int().nonnegative().max(4_294_967_295),
+                practices: z.number().int().nonnegative().max(65_535)
+              })
+              .strict()
+          )
+          .max(1_024)
+          .optional(),
         averagePairFamiliarity: developmentScoreSchema.nullable(),
         actionableDecisionCount: z.number().int().nonnegative().max(1_024),
         leadershipStatus: z.enum([
