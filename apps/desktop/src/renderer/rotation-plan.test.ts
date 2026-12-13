@@ -1,3 +1,4 @@
+import { autoRotation, tryExchangeRotation } from "./rotation-auto.js";
 import type { RotationGroup } from "@cbb/contracts";
 import { describe, it, expect } from "vitest";
 import {
@@ -12,6 +13,7 @@ import {
   projectedRows,
   redistribute,
   savedPlan,
+  samePlan,
   groupMatches,
   type Player,
   type RotationRoster
@@ -158,5 +160,122 @@ describe("flexible rotation plan", () => {
       true
     );
     expect(fives.filter((f) => f[1] === "p0")).toHaveLength(10);
+  });
+});
+
+describe("Auto-set rotation", () => {
+  const unlimited = () => 40;
+  it("builds an editable legal draft with a closing five and ball-handler coverage", () => {
+    const team = roster();
+    const before = structuredClone(team);
+    const { plan } = autoRotation(team, [], unlimited);
+    expect(plan).toBeDefined();
+    expect(team).toEqual(before);
+    expect(coachingIssue(plan!, team.players)).toBeUndefined();
+    expect(plan!.coaching.groups.map((g) => g.kind)).toEqual([
+      "anchor",
+      "closing"
+    ]);
+    const projection = projectRotationAssignments(team, plan!.minutes);
+    expect(
+      projection.ok &&
+        projectedFives(projection.assignments, plan!.coaching.groups)
+    ).toHaveLength(40);
+    expect(
+      autoRotation(
+        { ...team, players: [...team.players].reverse() },
+        plan!.coaching.groups,
+        unlimited
+      ).plan
+    ).toEqual(plan);
+  });
+  it("recognizes an unchanged saved Android plan even when JSON fields arrive in a different order", () => {
+    const team = roster();
+    const { plan } = autoRotation(team, [pair], unlimited);
+    const reordered = {
+      minutes: plan!.minutes,
+      coaching: {
+        groups: [
+          {
+            playerIds: pair.playerIds,
+            name: pair.name,
+            kind: pair.kind,
+            priority: pair.priority
+          }
+        ],
+        starters: plan!.coaching.starters
+      }
+    };
+    expect(samePlan(plan!, reordered)).toBe(true);
+    reordered.coaching.groups[0]!.priority = "low";
+    expect(samePlan(plan!, reordered)).toBe(false);
+  });
+  it("uses position fit and moves minutes away from tired players", () => {
+    const team = roster();
+    const pg = team.players[5]!;
+    pg.positionOveralls = [86, 68, 66, 60, 59];
+    pg.stamina = 94;
+    const fresh = autoRotation(team, [], unlimited).plan!;
+    expect(fresh.coaching.starters[0]).toBe(pg.id);
+    expect(fresh.minutes.p5).toBeGreaterThan(26);
+    pg.fatigue = 90;
+    pg.workload = 85;
+    expect(autoRotation(team, [], unlimited).plan!.minutes.p5).toBeLessThan(
+      fresh.minutes.p5!
+    );
+  });
+  it("respects availability and medical limits, and refuses short coverage", () => {
+    const team = roster();
+    team.players[5]!.availability = "out";
+    team.players[6]!.availability = "limited";
+    const limit = (p: Player) => (p.availability === "limited" ? 6 : 40);
+    const { plan } = autoRotation(team, [], limit);
+    expect(plan!.minutes.p5).toBe(0);
+    expect(plan!.minutes.p0).toBe(40);
+    expect(plan!.minutes.p6).toBeLessThanOrEqual(6);
+    team.players[1]!.canCompete = false;
+    expect(autoRotation(team, [], limit).plan).toBeUndefined();
+  });
+  it("honors shared goals and keeps the original instructions on a second pass", () => {
+    const team = roster();
+    const groups = [{ ...pair, targetMinutes: 26 }];
+    const { plan } = autoRotation(team, groups, unlimited);
+    expect(plan!.coaching.groups).toEqual(groups);
+    expect(plan!.minutes.p0).toBeGreaterThanOrEqual(26);
+    expect(plan!.minutes.p4).toBeGreaterThanOrEqual(26);
+    team.players[4]!.availability = "out";
+    expect(autoRotation(team, groups, unlimited).plan).toBeUndefined();
+  });
+  it("avoids starting a high priority stagger pair together when a peer can cover", () => {
+    const team = roster();
+    const stagger = { ...pair, kind: "stagger" as const };
+    const { plan } = autoRotation(team, [stagger], unlimited);
+    expect(groupMatches(stagger, plan!.coaching.starters)).toBe(true);
+    expect(plan!.coaching.groups).toEqual([stagger]);
+  });
+  it("matches a swing player globally when he is the only cover for another position", () => {
+    const team = roster();
+    team.players[0]!.secondaryPositions = ["shootingGuard"];
+    team.players[1]!.canCompete = team.players[6]!.canCompete = false;
+    const { plan } = autoRotation(team, [], unlimited);
+    expect(plan!.coaching.starters.slice(0, 2)).toEqual(["p5", "p0"]);
+    expect(plan!.minutes.p0).toBe(40);
+  });
+  it("exchanges compatible roles without mutating the undo snapshot or moving group membership", () => {
+    const team = roster();
+    const before = savedPlan(team);
+    before.coaching.groups = [pair];
+    const a = team.players[0]!,
+      b = team.players[5]!;
+    const next = tryExchangeRotation(team, before, a, b, unlimited)!;
+    expect(next.minutes.p0).toBe(10);
+    expect(next.coaching.starters[0]).toBe(b.id);
+    expect(next.coaching.groups).toEqual([pair]);
+    expect(before.minutes.p0).toBe(30);
+    expect(tryExchangeRotation(team, next, a, b, unlimited)).toEqual(before);
+    expect(
+      tryExchangeRotation(team, before, a, team.players[6]!, unlimited)
+    ).toBeUndefined();
+    expect(tryExchangeRotation(team, before, a, b, () => 20)).toBeUndefined();
   });
 });

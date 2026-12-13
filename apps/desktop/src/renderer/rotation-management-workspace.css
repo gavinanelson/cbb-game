@@ -56,8 +56,21 @@
   background: var(--rotation-surface);
 }
 
-.ia-shell:has(.rotation-workspace) .sidebar-link {
-  border-radius: 8px;
+.ia-shell:has(.rotation-workspace) .page-tabs {
+  gap: 20px;
+  border-radius: 0;
+  padding-bottom: 0;
+}
+.ia-shell:has(.rotation-workspace) .page-tabs button[role="tab"] {
+  padding-inline: 0;
+  background: none !important;
+  border: 0;
+  border-radius: 0;
+}
+.ia-shell:has(.rotation-workspace) .page-tabs button[aria-selected="true"] {
+  color: var(--rotation-bench-light);
+  text-decoration: underline;
+  text-underline-offset: 8px;
 }
 
 .ia-shell:has(.rotation-workspace) .advance-button,
@@ -156,12 +169,12 @@
   cursor: default;
   opacity: 0.55;
 }
-.ia-shell .rotation-workspace button.rp-primary:enabled {
-  color: var(--dynasty-chalk) !important;
-  background: var(--dynasty-game-plan) !important;
-}
-.ia-shell .rotation-workspace button.rp-primary:hover:not(:disabled) {
-  background: var(--dynasty-game-plan-hover) !important;
+.ia-shell .rotation-workspace .rp-editor button.rp-primary {
+  color: var(--rotation-bench-light) !important;
+  background: none !important;
+  border: 0 !important;
+  font-weight: 650;
+  padding-inline: 0;
 }
 .rp-toolbar,
 .rp-row,
@@ -187,17 +200,52 @@
   background: var(--dynasty-film-room);
   z-index: 2;
 }
-.rp-toolbar nav {
-  gap: 4px;
+.ia-shell .rotation-workspace :is(.rp-toolbar button, .rp-starter-toggle, .rp-add-group, .rp-link),
+.ia-shell .rotation-workspace :is(.rp-toolbar button, .rp-starter-toggle, .rp-add-group, .rp-link):not(:disabled):hover {
+  background: none !important;
+  border: none !important;
+  border-radius: 0 !important;
+  padding-inline: 0;
+  color: var(--rotation-secondary);
+}
+.rp-toolbar nav, .rp-actions {
+  gap: 18px;
 }
 .ia-shell .rotation-workspace .rp-toolbar nav button {
-  background: none;
-  color: var(--dynasty-chalk-muted);
-  padding-inline: 9px;
+  position: relative;
+  font-weight: 500;
 }
 .ia-shell .rotation-workspace .rp-toolbar nav button[aria-current="page"] {
-  background: var(--dynasty-game-plan-soft);
-  color: var(--dynasty-info);
+  color: var(--rotation-ink);
+  font-weight: 700;
+}
+.rp-toolbar nav button[aria-current="page"]::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: 2px;
+  background: var(--rotation-bench-light);
+}
+.ia-shell .rotation-workspace .rp-actions b {
+  font-size: 18px;
+  letter-spacing: -0.03em;
+}
+.ia-shell .rotation-workspace .rp-actions b small {
+  font-size: 13px;
+  font-weight: 450;
+  letter-spacing: 0;
+}
+.ia-shell .rotation-workspace .rp-actions .rp-save:enabled,
+.ia-shell .rotation-workspace .rp-actions:not(:has(.rp-save:enabled)) .rp-recommend,
+.ia-shell .rotation-workspace .rp-right .rp-add-group {
+  color: var(--rotation-bench-light);
+  font-weight: 650;
+}
+@media (hover: hover) {
+  .ia-shell .rotation-workspace :is(.rp-toolbar, .rp-roster-tools, .rp-group, .rp-right) button:not(:disabled):hover {
+    color: var(--rotation-ink);
+    text-decoration: none;
+  }
 }
 .rp-actions span,
 .rp-feedback {
@@ -262,13 +310,72 @@
   color: var(--dynasty-chalk-muted);
   cursor: pointer;
 }
+/* Keep the native checkbox semantics and a full label-sized hit area. */
 .ia-shell .rotation-workspace input[type="checkbox"] {
-  margin: 0;
-  width: 15px;
-  height: 15px;
-  min-height: 0 !important;
+  appearance: none;
   padding: 0;
-  accent-color: var(--dynasty-game-plan);
+  border: 0 !important;
+  margin: 0;
+  min-height: 0 !important;
+  height: 20px;
+  width: 20px;
+  flex: none;
+  background: none !important;
+  box-shadow: none !important;
+  cursor: pointer;
+}
+.ia-shell .rotation-workspace .rp-auto input[type="checkbox"] {
+  width: 34px;
+  background: var(--rotation-rule-strong) !important;
+  border-radius: 12px !important;
+  order: 1;
+}
+.ia-shell .rotation-workspace .rp-auto input:checked {
+  background: var(--rotation-bench-light) !important;
+}
+.rp-auto input::after {
+  content: "";
+  display: block;
+  width: 14px;
+  height: 14px;
+  margin: 3px;
+  border-radius: 50%;
+  background: var(--rotation-ink);
+}
+.rp-auto input:checked::after {
+  transform: translateX(14px);
+  background: var(--rotation-canvas);
+}
+.rp-auto:has(:disabled), .rp-editor fieldset label:has(:disabled) {
+  opacity: .55;
+}
+.ia-shell .rotation-workspace .rp-editor fieldset label {
+  position: relative;
+  min-height: 36px;
+  font-size: 14px;
+  font-weight: 450;
+}
+.rp-editor fieldset input {
+  order: 1;
+  margin-left: auto !important;
+}
+.rp-editor fieldset input:checked::after {
+  content: "";
+  display: block;
+  margin: 1px 6px;
+  height: 14px;
+  width: 8px;
+  border: solid var(--rotation-bench-light);
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+.ia-shell .rotation-workspace .rp-editor fieldset label:has(:checked) {
+  color: var(--rotation-ink);
+  font-weight: 650;
+}
+.ia-shell .rotation-workspace .rp-editor fieldset label span {
+  color: var(--rotation-muted);
+  flex: 0 0 24px;
 }
 .ia-shell .rotation-workspace .rp-ledger h3 {
   font: 650 11px/1.25 var(--dynasty-font-ui);
@@ -283,15 +390,18 @@
 .rp-ledger li {
   display: grid;
   align-items: center;
-  grid-template-columns: minmax(190px, 2.2fr) minmax(40px, 1fr) 25px 100px;
+  grid-template-columns: minmax(0, 1.6fr) 26px minmax(112px, 1fr);
   gap: 8px;
   padding: 4px 8px;
   border-bottom: 1px solid var(--dynasty-rule-soft);
 }
-.rp-ledger li.is-selected {
-  background: var(--dynasty-game-plan-soft);
-  border-radius: var(--dynasty-radius-control);
-  border-color: transparent;
+/* Desktop selection links one player to the comparison column. */
+.ia-shell .rotation-workspace .rp-identity[aria-pressed="true"] {
+  color: var(--rotation-bench-light);
+  font-weight: 700;
+}
+.rp-identity[aria-pressed="true"] ~ .rp-target .rp-track i {
+  background: var(--rotation-bench-light);
 }
 .ia-shell .rotation-workspace .rp-identity {
   display: flex;
@@ -304,9 +414,9 @@
   font-size: 14px;
   background: none;
 }
-.ia-shell .rotation-workspace .rp-identity:hover {
+.ia-shell .rotation-workspace .rp-identity:not(:disabled):hover {
   color: var(--dynasty-info);
-  background: none;
+  background: none !important;
   border-color: transparent;
 }
 .rp-identity > small {
@@ -333,43 +443,75 @@
   color: var(--dynasty-chalk-muted);
   font-size: 13px;
 }
-.rp-step {
+.rp-target {
   display: grid;
-  grid-template-columns: 30px 40px 30px;
-  background: var(--dynasty-clipboard);
-  border-radius: var(--dynasty-radius-control);
+  grid-template-columns: minmax(0, 1fr) 44px;
+  align-items: center;
 }
-.ia-shell .rotation-workspace .rp-step :is(input, button) {
-  background: none;
-  padding: 0;
-  text-align: center;
-  width: 100%;
-  height: 34px;
-  font-size: 14px;
-  font-weight: 650;
-  appearance: textfield;
+.rp-scale {
+  position: relative;
+  display: flex;
+  align-items: center;
 }
-.ia-shell .rotation-workspace .rp-step button {
-  color: var(--dynasty-info);
-  font-size: 18px;
-}
-.ia-shell .rotation-workspace .rp-step input::-webkit-inner-spin-button {
-  appearance: none;
-}
-.rp-track,
-.rp-overlap i {
-  background: var(--dynasty-rule);
-  height: 7px;
-  border-radius: 4px;
+.rp-track {
+  pointer-events: none;
+  position: absolute;
+  inset-inline: 0;
+  height: 3px;
+  border-radius: 3px;
+  background: var(--rotation-rule);
 }
 .rp-track i {
   display: block;
-  background: var(--dynasty-chalk-faint);
+  background: var(--rotation-secondary);
   height: 100%;
   border-radius: inherit;
 }
-.is-selected .rp-track i {
-  background: var(--dynasty-info);
+.rp-scale:is(:focus-within, :active) .rp-track i {
+  background: var(--rotation-bench-light);
+}
+.rp-overlap i {
+  background: var(--rotation-rule-strong);
+  border-radius: 4px;
+}
+.ia-shell .rotation-workspace .rp-target input:is([type="number"], [type="range"]) {
+  margin: 0;
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  padding: 0;
+  border-radius: 0 !important;
+  height: 34px;
+  width: 100%;
+  font-size: 16px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  appearance: textfield;
+  text-align: right;
+  color: var(--rotation-ink);
+}
+.ia-shell .rotation-workspace .rp-target input[type="number"]::-webkit-inner-spin-button {
+  appearance: none;
+}
+.ia-shell .rotation-workspace .rp-target input[type="range"] {
+  appearance: none;
+  position: relative;
+  cursor: ew-resize;
+  touch-action: pan-y;
+}
+.rp-target input[type="range"]::-webkit-slider-thumb {
+  appearance: none;
+  width: 14px;
+  height: 14px;
+  background: var(--rotation-secondary);
+  border-radius: 50%;
+}
+.rp-target input[type="range"]:is(:focus-visible, :active, :hover)::-webkit-slider-thumb {
+  background: var(--rotation-bench-light);
+}
+.ia-shell .rotation-workspace .rp-ledger .rp-hint {
+  font-size: 12px;
+  color: var(--rotation-muted);
 }
 .ia-shell .rotation-workspace .rp-delta {
   text-align: right;
@@ -382,6 +524,28 @@
 }
 .rp-group .rp-row:last-child {
   margin-top: 4px;
+}
+.rp-group .rp-row > div {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+.ia-shell .rotation-workspace .rp-group .rp-link {
+  min-width: 44px;
+}
+.ia-shell .rotation-workspace :is(.rp-group, .rotation-results__filters, .rp-starters, .rp-inspector, .rp-editor, .rp-player-detail) :is(select, input:not([type="checkbox"])) {
+  background: none !important;
+  border: 0 !important;
+  border-bottom: 1px solid var(--rotation-rule) !important;
+  border-radius: 0 !important;
+  padding-inline: 0;
+  box-shadow: none !important;
+}
+.ia-shell .rotation-workspace .rp-group select {
+  background: none !important;
+  border: 0 !important;
+  padding-inline: 0;
+  color: var(--rotation-secondary);
 }
 .ia-shell .rotation-workspace .rp-group small {
   color: var(--dynasty-chalk-muted);
@@ -485,11 +649,8 @@
   .rp-right {
     padding-inline-start: 16px;
   }
-  .rp-track {
-    display: none;
-  }
   .rp-ledger li {
-    grid-template-columns: minmax(0, 1fr) 24px 100px;
+    grid-template-columns: minmax(0, 1fr) 24px minmax(100px, 32%);
   }
 }
 @container rotation (max-width:735px) {
@@ -515,9 +676,7 @@
   }
 }
 @container rotation (max-width:400px) {
-  .ia-shell
-    .rotation-workspace
-    :is(button, select, input, .rp-auto, fieldset label) {
+  .ia-shell .rotation-workspace :is(button, select, input, .rp-auto, fieldset label) {
     min-height: 44px;
   }
   .ia-shell .rotation-workspace input:not([type="checkbox"]) {
@@ -532,100 +691,298 @@
     grid-column: 1 / -1;
     text-align: left;
   }
-  .rp-step {
-    grid-column: 1 / -1;
-    grid-row: 2;
-    grid-template-columns: 1fr 1fr 1fr;
-  }
   .rp-columns {
     grid-template-columns: 1fr;
   }
 }
 
-/* The phone shell shows one editing surface at a time. Keep the minute
-   budget and save action in reach while scrolling a full roster. */
-.ia-shell .rp-phone .rp-toolbar {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 4px;
-  padding-block: 2px 8px;
-  position: sticky;
-  top: 0;
+.ia-shell .rotation-workspace [hidden] {
+  display: none !important;
 }
-.ia-shell .rp-phone .rp-toolbar nav,
-.ia-shell .rp-phone .rp-actions {
-  justify-content: space-between;
-  gap: 4px;
+@media (max-width: 700px), (pointer: coarse) and (max-width: 1100px) {
+  .ia-shell .rotation-workspace {
+    --dynasty-game-plan: var(--phone-action);
+    --dynasty-game-plan-hover: var(--phone-action);
+    padding-bottom: 32px;
+  }
+  .ia-shell
+    .rotation-workspace
+    :is(button, select, input:not([type="checkbox"])),
+  .ia-shell .rotation-workspace .rp-editor fieldset label,
+  .rp-auto {
+    min-height: 44px;
+    font-size: 14px;
+  }
+  .ia-shell .rotation-workspace .rp-toolbar {
+    display: grid;
+    position: sticky;
+    top: 0;
+    padding: 0;
+    gap: 0;
+    grid-template-columns: minmax(0, 1fr);
+    border-bottom: 0;
+  }
+  .ia-shell:has(.rotation-workspace) .workboard {
+    padding-top: 0;
+  }
+  .ia-shell:has(.rotation-workspace) .phone-title {
+    padding-top: 14px;
+  }
+  .rp-toolbar nav,
+  .rp-roster-tools {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+  }
+  .rp-toolbar nav {
+    border-bottom: 1px solid var(--rotation-rule);
+  }
+  .ia-shell .rotation-workspace .rp-toolbar nav button {
+    min-width: 44px;
+    font-size: 15px;
+  }
+  .rp-actions {
+    padding-top: 4px;
+    gap: clamp(6px, 3vw, 16px);
+  }
+  .ia-shell .rotation-workspace .rp-actions b {
+    margin-right: auto;
+    font-size: 22px;
+  }
+  .rp-actions span, .rp-delta {
+    display: none;
+  }
+  .ia-shell .rotation-workspace .rp-actions button {
+    font-size: 15px;
+    min-width: 44px;
+  }
+  .rp-feedback {
+    align-items: baseline;
+    flex-wrap: nowrap;
+    gap: 2px 8px;
+    padding: 0 0 6px;
+    line-height: 1.4;
+  }
+  .ia-shell .rotation-workspace .rp-starter-toggle, .rp-roster-tools .rp-auto {
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--rotation-secondary);
+  }
+  .rp-starters {
+    grid-template-columns: 1fr;
+    gap: 6px;
+    padding: 8px 0;
+  }
+  .rp-starters label {
+    grid-template-columns: 32px minmax(0, 1fr);
+    align-items: center;
+  }
+  .rp-body {
+    grid-template-columns: minmax(0, 1fr);
+    padding-top: 4px;
+  }
+  .rp-right {
+    border: 0;
+    padding: 0;
+  }
+  .rp-ledger li {
+    grid-template-columns: minmax(0, 1fr) auto;
+    scroll-margin-block: 110px 20px;
+    gap: 0;
+    padding: 6px 0;
+    border-bottom-color: color-mix(in srgb, var(--rotation-rule) 60%, transparent);
+  }
+  .rp-ledger li.is-selected {
+    background: none;
+    border-bottom-color: var(--rotation-rule);
+  }
+  .ia-shell .rotation-workspace .rp-ledger h3 {
+    padding: 20px 0 5px;
+    font: 650 16px/1.35 var(--dynasty-font-ui);
+    text-transform: none;
+    letter-spacing: -0.02em;
+    color: var(--rotation-ink);
+  }
+  .ia-shell .rotation-workspace .rp-ledger h3 span + span {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--rotation-muted);
+    letter-spacing: normal;
+  }
+  .rp-target {
+    grid-column: 1 / -1;
+    grid-template-columns: 1fr 52px;
+    margin: 4px 0 10px;
+    font-weight: 550;
+  }
+  .rp-target .rp-scale,
+  .rp-ticks {
+    grid-column: 1 / -1;
+  }
+  .rp-ticks {
+    display: flex;
+    justify-content: space-between;
+    font-size: 12px;
+    color: var(--rotation-muted);
+  }
+  .rp-target .rp-track {
+    height: 5px;
+  }
+  .ia-shell .rotation-workspace .rp-target > span small {
+    font-weight: 400;
+    margin-inline-start: 6px;
+  }
+  .rp-target .rp-track i {
+    background: var(--rotation-bench-light);
+  }
+  .rp-target input[type="range"]::-webkit-slider-thumb {
+    width: 24px;
+    height: 24px;
+    background: var(--rotation-ink);
+  }
+  .ia-shell .rotation-workspace .rp-target input[type="number"] {
+    grid-area: 1 / 2;
+    font-size: 20px;
+    color: var(--rotation-ink);
+    text-align: center;
+    border-bottom: 1px solid var(--rotation-bench-light) !important;
+  }
+  .ia-shell .rotation-workspace .rp-target input:is([type="range"], [type="number"]) {
+    height: 48px;
+    min-height: 48px;
+    max-height: none;
+  }
+  .rp-target input[type="range"]:focus-visible::-webkit-slider-thumb {
+    outline: 2px solid var(--rotation-ink);
+    outline-offset: 3px;
+  }
+  .ia-shell .rotation-workspace .rp-group .rp-row select {
+    border: none !important;
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--rotation-secondary);
+  }
+  .ia-shell .rotation-workspace .rp-group .rp-row > b {
+    font-size: 16px;
+    flex: 1;
+  }
+  .rp-right > .rp-row, .rp-fives {
+    margin-top: 12px;
+  }
+  .ia-shell .rotation-workspace .rp-identity {
+    background: none !important;
+    grid-column: 1 / -1;
+    width: 100%;
+    min-height: 48px;
+    justify-content: space-between;
+    font-size: 16px;
+    font-weight: 600;
+    white-space: normal;
+    line-height: 1.25;
+    border: 0;
+  }
+  .ia-shell .rotation-workspace .rp-identity:not(:disabled):hover {
+    color: var(--rotation-ink);
+    background: none !important;
+  }
+  .ia-shell .rotation-workspace .rp-meta .rating-badge {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 3px;
+    font-weight: 500;
+    vertical-align: baseline;
+    white-space: nowrap;
+  }
+  .ia-shell .rotation-workspace .rp-meta .rating-badge :is(strong, small) {
+    font-size: 12px;
+  }
+  .rp-readout {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+    font-variant-numeric: tabular-nums;
+  }
+  .rp-readout strong {
+    font-weight: 600;
+    font-size: 20px;
+    text-align: right;
+    min-width: 2ch;
+  }
+  .rp-readout svg {
+    color: var(--rotation-muted);
+  }
+  .is-selected .rp-readout svg {
+    transform: rotate(180deg);
+    color: var(--rotation-bench-light);
+  }
+  .rp-ledger li:has(.rp-unavailable) .rp-identity {
+    grid-column: 1;
+  }
+  .rp-ledger .rp-unavailable {
+    grid-column: 2;
+  }
+  .ia-shell .rotation-workspace :is(select, input:not([type="checkbox"])) {
+    min-height: 44px;
+    font-size: 16px;
+  }
+  .rp-meta {
+    display: block;
+    font-weight: 400;
+    margin-top: 3px;
+  }
+  .rp-player-detail {
+    grid-column: 1/-1;
+    display: grid;
+    gap: 8px;
+    padding: 0 0 6px;
+  }
+  .rp-player-detail label {
+    display: grid;
+    gap: 6px;
+    font-size: 13px;
+  }
+  .rp-editor fieldset {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+  .rp-editor fieldset label {
+    border-bottom: 1px solid var(--dynasty-rule-soft);
+  }
+  .rp-inspector label {
+    margin: 8px 0;
+  }
+  .rp-fives > div {
+    grid-template-columns: 1fr;
+    gap: 5px;
+  }
+  .rp-fives span {
+    display: flex;
+    gap: 12px;
+  }
+  .rp-fives small {
+    width: 24px;
+  }
+  .rp-group .rp-row {
+    gap: 6px;
+  }
+  .rp-group .rp-row > * {
+    min-width: 0;
+  }
 }
-.ia-shell .rp-phone .rp-toolbar :is(button, nav button) {
-  padding-inline: 8px;
-  min-height: 44px;
-}
-.ia-shell .rp-phone .rp-actions b {
-  margin-right: auto;
-}
-.ia-shell .rp-phone .rp-actions > span,
-.ia-shell .rp-phone .rp-feedback b,
-.ia-shell .rp-phone .rp-track,
-.ia-shell .rp-phone .rp-delta {
-  display: none;
-}
-.ia-shell .rp-phone .rp-feedback {
-  padding: 8px 0;
-}
-.rp-opening summary {
-  display: list-item;
-  padding: 12px 0;
-  font-weight: 600;
-}
-.ia-shell .rp-phone .rp-body {
-  grid-template-columns: minmax(0, 1fr);
-  padding-top: 8px;
-}
-.ia-shell .rp-phone .rp-right {
-  padding: 0;
-  border: 0;
-}
-.ia-shell .rp-phone .rp-ledger li {
-  grid-template-columns: minmax(0, 1fr) 132px;
-  gap: 8px;
-  padding: 8px 0;
-}
-.ia-shell .rp-phone .rp-player {
-  display: grid;
-  min-width: 0;
-}
-.ia-shell .rp-phone .rp-player select {
-  min-height: 44px;
-  margin: -6px 0;
-  border: 0;
-  padding: 0;
-  font-size: 15px;
-  background: transparent;
-}
-.ia-shell .rp-phone .rp-player small {
-  pointer-events: none;
-}
-.ia-shell .rp-phone .rp-step {
-  grid-column: 2;
-  grid-row: 1;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-}
-.ia-shell .rp-phone .rp-step :is(button, input) {
-  height: 44px;
-  min-height: 44px;
-}
-.ia-shell .rp-phone .rp-step button {
-  color: var(--phone-action);
-  font-size: 20px;
-}
-.ia-shell .rp-phone .rp-unavailable {
-  grid-column: 2;
-  text-align: right;
-}
-.ia-shell .rp-phone .rp-inspector .rotation-context__identity > div {
-  min-width: 0;
-}
-.ia-shell .rp-phone .rp-inspector select {
-  max-width: 100%;
+
+
+/* The shared phone focus treatment draws a rectangle, even for text entry.
+   Mark the baseline of a focused field and retain the ring for buttons. */
+@layer phone {
+  @media (max-width: 700px), (pointer: coarse) and (max-width: 1100px) {
+    .ia-shell .rotation-workspace .rp-target input[type="range"]:focus-visible {
+      outline: none !important;
+    }
+  }
+  .ia-shell .rotation-workspace :is(.rp-editor, .rp-inspector, .rp-group, .rp-starters, .rp-player-detail, .rotation-results__filters, .rp-target) :is(input:not([type="checkbox"]):not([type="range"]), select):focus-visible {
+    outline: none !important;
+    border-bottom: 2px solid var(--rotation-bench-light) !important;
+  }
 }

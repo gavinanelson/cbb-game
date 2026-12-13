@@ -101,7 +101,7 @@ export function PhoneRoster({
           rotation
         </span>
         <button type="button" onClick={edit}>
-          Edit minutes
+          Edit rotation
         </button>
       </div>
       <nav className="list-tabs" aria-label="Roster statistics">

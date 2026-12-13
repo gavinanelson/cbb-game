@@ -1110,7 +1110,7 @@ function StandardPageHeader({
       route === "finances-boosters"
         ? "Finances"
         : route === "rotation"
-          ? "Minutes"
+          ? "Rotation"
           : route === "my-team" || route === "roster"
             ? "Roster"
             : route === "schedule"
@@ -1542,7 +1542,7 @@ export function WeekDashboardView({
               Roster
             </button>
             <button type="button" onClick={() => go("rotation")}>
-              Minutes
+              Rotation
             </button>
             <button type="button" onClick={() => go("game-plan")}>
               Game plan

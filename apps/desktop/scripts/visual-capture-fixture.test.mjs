@@ -54,16 +54,27 @@ test("visual capture fixture exercises the interactive My Team contract", async 
   )?.[0];
 
   assert.notEqual(myTeamVerifier, undefined);
-  assert.match(myTeamVerifier, /still renders a roster table/);
+  // The roster displays saved minutes. Only Rotation edits them.
+  assert.match(myTeamVerifier, /must render one roster comparison table/);
   assert.match(myTeamVerifier, /contains an inner horizontal scroller/);
-  assert.match(myTeamVerifier, /type === "range"/);
-  assert.match(myTeamVerifier, /adjustedPlayerCount < 2/);
-  assert.match(myTeamVerifier, /beforeTotal !== 200/);
-  assert.match(myTeamVerifier, /afterTotal !== 200/);
+  assert.match(myTeamVerifier, /structure.minuteControlCount !== 0/);
+  assert.match(myTeamVerifier, /structure.readOnlyMinuteCount === 0/);
+  assert.match(myTeamVerifier, /structure.rotationEditorActionCount !== 1/);
   assert.match(myTeamVerifier, /aria-controls="player-detail-drawer"/);
-  assert.match(myTeamVerifier, /selectedControlExpanded/);
-  assert.doesNotMatch(myTeamVerifier, /aria-pressed/);
-  assert.match(myTeamVerifier, /player selection did not update the inspector/);
+  assert.match(myTeamVerifier, /!rosterInteraction.inspectorChanged/);
+  assert.match(myTeamVerifier, /!rosterInteraction.selectedControlExpanded/);
+  assert.match(myTeamVerifier, /await verifyRotationWorkspaceExperience/);
+  const rotationVerifier = source.match(
+    /async function verifyRotationWorkspaceExperience[\s\S]+?\n}\n\nasync function verifyMyTeamExperience/
+  )?.[0];
+  assert.notEqual(rotationVerifier, undefined);
+  assert.match(rotationVerifier, /new Set\(result.starters\).size !== 5/);
+  assert.match(rotationVerifier, /!result.selectedChanged/);
+  assert.match(rotationVerifier, /!result.projected/);
+  assert.match(rotationVerifier, /!result.groupAdded/);
+  assert.match(rotationVerifier, /!result.adjusted/);
+  assert.match(rotationVerifier, /!result.canCommit/);
+  assert.match(rotationVerifier, /200-minute transfer/);
   assert.match(
     source,
     /route\.route\.startsWith\("my-team"\)[\s\S]{0,120}verifyMyTeamExperience/

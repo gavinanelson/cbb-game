@@ -17,20 +17,30 @@ score. Watch and Live coach advance in steps. Finish the session before
 switching devices.
 
 **Roster** separates projected starters, the bench, reserves and unavailable
-players. The lineup uses your starters and saved minute targets. Tap **OVR**, **MIN**
+players. The lineup uses your saved starting five and minute targets. Tap **OVR**, **MIN**
 or a season statistic to rank the team. Tap the same column to reverse it,
 or **Show lineup** to restore the groups. MIN is the rotation plan. The
 other statistics use recorded games. Tap a player for their profile.
 
-**Edit minutes** opens **Plan**. Expand **Starting five** to choose starters.
-Tap a name with a chevron to swap roles and minutes with a compatible teammate.
-Named groups stay with the players you picked. With **Auto-balance** on, the
-plus and minus buttons redistribute minutes to keep the team total at 200.
+**Edit rotation** opens the same plan as **Menu → Rotation**. Tap **Auto-set**
+to draft five starters and 200 minutes. It uses eligible positions, ratings,
+stamina, fatigue, workload and the current limits for restricted players.
+It keeps your groups. A first draft suggests a closing five and, when two
+eligible guards cover 40 minutes, a ball-handler group.
 
-Use **Groups** to set priorities for two to five players. For example, choose
-**Keep at least one on** for two ball handlers who can run the offense.
-**Fives** estimates how the plan might fit together. **Results** shows who
-actually shared the floor. Tap **Save** and confirm to keep the plan.
+- **Minutes** lets you change starters, tap a player to open the minute slider,
+  type an exact target or swap roles with a compatible teammate.
+  Auto-balance transfers minutes to or from teammates. Turn it off to assign
+  them manually.
+- **Groups** lets you choose two to five players, a priority and a preference.
+  Play together can include a shared minute goal. Keep apart staggers rest.
+  You can also limit overlap, keep one on the court or choose who closes.
+- **Fives** shows projected lineups. **Results** compares actual combinations
+  in completed regular-season games.
+
+Use **Undo** to reverse a change or **Save → Commit rotation** to keep it.
+The game adjusts substitutions for fouls, fatigue and the score. Targets and
+group instructions are preferences, so actual minutes can vary.
 
 **Recruiting** opens **Targets**. Check projected openings, position needs
 and the available NIL budget. Use **Class** to search by name, region, rank

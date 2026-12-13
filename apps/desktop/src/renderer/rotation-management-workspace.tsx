@@ -1,11 +1,10 @@
-import { usePhone } from "./phone-navigation.js";
 import type {
   ProgramRosterView,
   RotationAssignmentInput,
   RotationCoaching,
   RotationGroup
 } from "@cbb/contracts";
-import { useMemo, useState, useRef, type Dispatch } from "react";
+import { useMemo, useState, useRef, useEffect, type Dispatch } from "react";
 import {
   roster as previewPlayers,
   initialRotationMinutes,
@@ -29,8 +28,8 @@ import {
   canPlay,
   available,
   savedPlan,
+  samePlan,
   redistribute,
-  exchangeRotation,
   coachingIssue,
   groupIssue,
   groupLabel,
@@ -38,6 +37,8 @@ import {
   projectedRows,
   groupMatches
 } from "./rotation-plan.js";
+import { usePhone } from "./phone-navigation.js";
+import { autoRotation, tryExchangeRotation } from "./rotation-auto.js";
 import { RotationResults } from "./rotation-results.js";
 
 interface Props {
@@ -129,7 +130,8 @@ function GroupEditor({
   const update = (change: Partial<RotationGroup>) =>
     setDraft({ ...draft, ...change });
   const help: Record<RotationGroup["kind"], string> = {
-    together: "Give this group shared minutes. The staff fills any open spots.",
+    together:
+      "A shared goal is a minimum to aim for. Players can share more time.",
     anchor: "Try to keep at least one of these players on the court.",
     stagger: "Give these players separate shifts whenever possible.",
     limit: "Cap how many players from this group play at once.",
@@ -152,7 +154,7 @@ function GroupEditor({
       <label>
         Group name
         <input
-          autoFocus
+          placeholder="Name this group"
           maxLength={40}
           value={draft.name}
           onChange={(e) => update({ name: e.target.value })}
@@ -264,7 +266,7 @@ function GroupEditor({
         </p>
       ) : null}
       <div className="rp-row">
-        <button type="button" onClick={onCancel}>
+        <button className="rp-link" type="button" onClick={onCancel}>
           Cancel
         </button>
         <button className="rp-primary" type="submit" disabled={!!issue}>
@@ -303,14 +305,28 @@ function Minutes({
   player,
   value,
   max,
+  expanded,
   change
 }: {
+  expanded: boolean;
   player: Player;
   value: number;
   max: number;
   change: (minutes: number) => void;
 }) {
+  const editor = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (expanded)
+      editor.current?.closest("li")?.scrollIntoView({ block: "nearest" });
+  }, [expanded]);
   const [draft, setDraft] = useState<string>();
+  // Preview the drag locally. Balance teammates and record Undo once on release.
+  const [preview, setPreview] = useState<number>();
+  const dragging = useRef(false);
+  function cancelDrag() {
+    dragging.current = false;
+    setPreview(undefined);
+  }
   function submit() {
     if (draft !== undefined && draft.trim() !== "" && Number(draft) !== value)
       change(Number(draft));
@@ -318,26 +334,56 @@ function Minutes({
   }
   const name = playerName(player);
   return (
-    <div className="rp-step">
-      <button
-        type="button"
-        aria-label={`Decrease ${name} minutes`}
-        disabled={!value}
-        title={
-          value === 0
-            ? "Assign minutes before decreasing this target."
-            : undefined
-        }
-        onClick={() => change(value - 1)}
-      >
-        −
-      </button>
+    <div ref={editor} className="rp-target">
+      {expanded && (
+        <span>
+          Target minutes <small>Drag or type</small>
+        </span>
+      )}
+      <div className="rp-scale">
+        <div className="rp-track" aria-hidden="true">
+          <i style={{ width: `${((preview ?? value) / (max || 1)) * 100}%` }} />
+        </div>
+        <input
+          type="range"
+          min={0}
+          max={max}
+          value={preview ?? value}
+          aria-label={`Adjust minutes for ${name}`}
+          aria-valuetext={`${preview ?? value} minutes`}
+          onPointerDown={(event) => {
+            if (!event.isPrimary || event.button !== 0) return;
+            dragging.current = true;
+            event.currentTarget.setPointerCapture(event.pointerId);
+          }}
+          onChange={(event) => {
+            const next = event.currentTarget.valueAsNumber;
+            if (dragging.current) setPreview(next);
+            else change(next);
+          }}
+          onPointerUp={(event) => {
+            if (!dragging.current || !event.isPrimary) return;
+            change(event.currentTarget.valueAsNumber);
+            cancelDrag();
+          }}
+          onPointerCancel={cancelDrag}
+          onLostPointerCapture={cancelDrag}
+        />
+      </div>
+      {expanded && (
+        <div aria-hidden="true" className="rp-ticks">
+          <span>0</span>
+          <span>{max}</span>
+        </div>
+      )}
       <input
         type="number"
+        inputMode="numeric"
+        onFocus={(e) => e.target.select()}
         min={0}
         max={max}
         step={1}
-        value={draft ?? value}
+        value={draft ?? preview ?? value}
         aria-label={`Exact minutes for ${name}`}
         onChange={(e) => setDraft(e.target.value)}
         onBlur={submit}
@@ -349,19 +395,6 @@ function Minutes({
           if (e.key === "Escape") setDraft(undefined);
         }}
       />
-      <button
-        type="button"
-        aria-label={`Increase ${name} minutes`}
-        disabled={value >= max}
-        title={
-          value >= max
-            ? `At the ${max}-minute limit. Reduce the target to increase it again.`
-            : undefined
-        }
-        onClick={() => change(value + 1)}
-      >
-        +
-      </button>
     </div>
   );
 }
@@ -437,7 +470,6 @@ function RotationPlanEditor({
   gameInProgress,
   onSaveRotation
 }: Props) {
-  const phone = usePhone();
   const roster = useMemo(
     () => authoritativeRoster ?? previewRoster(),
     [authoritativeRoster]
@@ -453,7 +485,16 @@ function RotationPlanEditor({
     index: number;
     group: RotationGroup;
   }>();
-  const [tab, setTab] = useState("Plan");
+  const phone = usePhone();
+  const [view, setView] = useState("Plan");
+  const tab = !phone && view === "Groups" ? "Plan" : view;
+  const [expanded, setExpanded] = useState<string>();
+  const [showStarters, setShowStarters] = useState(false);
+  const workspace = useRef<HTMLElement>(null);
+  function changeView(next: string) {
+    setView(next);
+    workspace.current?.closest(".workboard")?.scrollTo({ top: 0 });
+  }
   const [notice, setNotice] = useState("");
   const [auto, setAuto] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -461,20 +502,28 @@ function RotationPlanEditor({
   const saveRef = useRef<HTMLButtonElement>(null);
   const { minutes, coaching } = plan;
   const { starters, groups } = coaching;
-  const isDirty = JSON.stringify(plan) !== JSON.stringify(baseline);
+  const isDirty = !samePlan(plan, baseline);
   const total = Object.values(minutes).reduce((a, b) => a + b, 0);
   const projection = useMemo(
-    () => projectRotationAssignments(roster, minutes),
-    [roster, minutes]
+    () =>
+      projectRotationAssignments(
+        {
+          players: roster.players,
+          assignments: plan.assignments ?? roster.assignments
+        },
+        minutes
+      ),
+    [roster, minutes, plan.assignments]
   );
   const fives = useMemo(
     () => (projection.ok ? projectedFives(projection.assignments, groups) : []),
     [projection, groups]
   );
+  const remaining = Math.abs(total - 200);
   const issue = gameInProgress
     ? "Resume and finish your current game before saving a new rotation."
     : total !== 200
-      ? `${total > 200 ? "Remove" : "Assign"} ${Math.abs(total - 200)} minutes before saving.`
+      ? `${total > 200 ? "Remove" : "Assign"} ${remaining} minute${remaining === 1 ? "" : "s"} before saving.`
       : !projection.ok
         ? (projection.failure.unmetPositions
             ?.map(
@@ -512,12 +561,19 @@ function RotationPlanEditor({
     2 * shared;
   const neither = 40 - shared - one;
   const assignments = projection.ok ? projection.assignments : [];
-  const split = assignments
-    .find((a) => a.playerId === selected.id)
-    ?.positionMinutes.map(
-      (p) => positionLabel[p.position] + " " + p.minutes + "m"
-    )
-    .join(" · ");
+  // The comparison subject can change while a different minute row stays open.
+  const split = (player: Player) =>
+    assignments
+      .find((a) => a.playerId === player.id)
+      ?.positionMinutes.map(
+        (p) => positionLabel[p.position] + " " + p.minutes + "m"
+      )
+      .join(" · ") ??
+    (!available(player)
+      ? "Unavailable"
+      : minutes[player.id]
+        ? "Check position coverage"
+        : "Outside the rotation");
   const label = (id: string) => {
     const p = byId.get(id);
     return p ? playerName(p) : "Unavailable";
@@ -571,6 +627,7 @@ function RotationPlanEditor({
       `${group.name} · ${groupLabel[group.kind]} · ${group.priority} priority`
     );
     setEditing(undefined);
+    if (phone) changeView("Groups");
   }
   async function save() {
     if (!projection.ok || issue || !isDirty || saving) return;
@@ -603,6 +660,19 @@ function RotationPlanEditor({
       setConfirm(false);
     }
   }
+  function recommend() {
+    const result = autoRotation(roster, groups, limit);
+    if (!result.plan || samePlan(plan, result.plan)) {
+      setNotice(
+        result.plan ? "Already using the recommended rotation." : result.message
+      );
+      return;
+    }
+    commit(result.plan, result.message);
+    setAuto(true);
+    setExpanded(undefined);
+    changeView("Plan");
+  }
   const views = [
     "Plan",
     ...(phone ? ["Groups"] : []),
@@ -614,166 +684,173 @@ function RotationPlanEditor({
     .filter((p): p is Player => p !== undefined && available(p));
   const bench = players.filter((p) => !starters.includes(p.id) && available(p));
   const unavailable = players.filter((p) => !available(p));
-  const showGroups = phone && tab === "Groups";
-  const slotLabel = (p: Player) =>
-    positionLabel[positions[starters.indexOf(p.id)] ?? p.primaryPosition];
-  function fitsRole(player: Player, other: Player) {
-    const slot = positions[starters.indexOf(other.id)];
-    return (
-      available(player) &&
-      limit(player) >= (minutes[other.id] ?? 0) &&
-      (!slot || canPlay(player, slot)) &&
-      !assignments
-        .find((a) => a.playerId === other.id)
-        ?.positionMinutes.some((m) => !canPlay(player, m.position))
-    );
-  }
+  const balanceControl = (
+    <label className="rp-auto">
+      <input
+        type="checkbox"
+        role="switch"
+        checked={auto}
+        disabled={!projection.ok}
+        onChange={(e) => setAuto(e.target.checked)}
+      />
+      Auto-balance
+    </label>
+  );
   function row(p: Player) {
     const value = minutes[p.id] ?? 0;
     const delta = value - (baseline.minutes[p.id] ?? 0);
     const starter = starters.indexOf(p.id);
-    const choices =
-      phone && projection.ok && available(p)
-        ? players.filter((other) => {
-            if (
-              other.id === p.id ||
-              (!value && !minutes[other.id]) ||
-              !fitsRole(p, other) ||
-              !fitsRole(other, p)
-            )
-              return false;
-            // A named group must retain its members in the active rotation.
-            return !coachingIssue(
-              exchangeRotation(plan, p.id, other.id),
-              players
-            );
-          })
-        : [];
+    const open = phone && expanded === p.id;
+    const swaps = open
+      ? players.flatMap((other) => {
+          const next = tryExchangeRotation(roster, plan, p, other, limit);
+          return next ? [{ other, next }] : [];
+        })
+      : [];
     return (
-      <li key={p.id} className={p.id === selected.id ? "is-selected" : ""}>
-        {phone ? (
-          <div className="rp-player">
-            {choices.length ? (
-              <select
-                aria-label={`Swap ${playerName(p)}’s rotation`}
-                value=""
-                disabled={saving}
-                onChange={(e) => {
-                  const other = choices.find(
-                    (candidate) => candidate.id === e.target.value
-                  );
-                  if (!other) return;
-                  commit(
-                    exchangeRotation(plan, p.id, other.id),
-                    `${playerName(p)} and ${playerName(other)} swapped roles.`
-                  );
-                  choose(other.id);
-                }}
-              >
-                <option value="">{playerName(p)}</option>
-                {choices.map((other) => (
-                  <option key={other.id} value={other.id}>
-                    {playerName(other)} · {slotLabel(other)} · {other.overall}{" "}
-                    OVR · {minutes[other.id]} min
-                  </option>
-                ))}
-              </select>
-            ) : (
-              <strong>{playerName(p)}</strong>
+      <li
+        key={p.id}
+        className={(phone ? open : p.id === selected.id) ? "is-selected" : ""}
+      >
+        <button
+          type="button"
+          className="rp-identity"
+          aria-pressed={phone ? undefined : p.id === selected.id}
+          aria-expanded={phone ? open : undefined}
+          aria-label={
+            phone && available(p)
+              ? `${playerName(p)}, ${value} minutes, edit target`
+              : undefined
+          }
+          onClick={() => {
+            choose(p.id);
+            setExpanded(open ? undefined : p.id);
+          }}
+        >
+          {!phone && (
+            <>
+              <Jersey number={p.jerseyNumber} starter={starter >= 0} />
+              <small>
+                {positionLabel[positions[starter] ?? p.primaryPosition]}
+              </small>
+            </>
+          )}
+          <span>
+            {playerName(p)}
+            {phone && (
+              <small className="rp-meta">
+                {positionLabel[positions[starter] ?? p.primaryPosition]} · #
+                {p.jerseyNumber} · <RatingBadge value={p.overall} />
+              </small>
             )}
-            <small>
-              {slotLabel(p)} · {p.classYear} · {p.overall} OVR
-              {p.availability === "limited" ? ` · Max ${limit(p)}m` : ""}
-              {delta ? ` · was ${baseline.minutes[p.id]}` : ""}
-            </small>
-          </div>
-        ) : (
-          <button
-            type="button"
-            className="rp-identity"
-            aria-pressed={p.id === selected.id}
-            onClick={() => choose(p.id)}
-          >
-            <Jersey number={p.jerseyNumber} starter={starter >= 0} />
-            <small>
-              {positionLabel[positions[starter] ?? p.primaryPosition]}
-            </small>
-            <span>
-              {playerName(p)}
-              {p.availability === "limited" && (
-                <small> · Limited to {limit(p)}m</small>
+            {p.availability === "limited" && (
+              <small> · Limited to {limit(p)}m</small>
+            )}
+          </span>
+          {phone && available(p) && (
+            <span className="rp-readout">
+              {!open && delta !== 0 && (
+                <small>
+                  {delta > 0 ? "+" : ""}
+                  {delta}
+                </small>
               )}
+              {!open && <strong>{value}</strong>}
+              <svg
+                aria-hidden="true"
+                width="16"
+                height="16"
+                viewBox="0 0 16 16"
+                fill="none"
+              >
+                <path
+                  d="m4 6 4 4 4-4"
+                  stroke="currentColor"
+                  strokeWidth="1.6"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              </svg>
             </span>
-          </button>
-        )}
+          )}
+        </button>
         {available(p) ? (
           <>
-            <div className="rp-track" aria-hidden="true">
-              <i style={{ width: `${value * 2.5}%` }} />
-            </div>
-            <small className="rp-delta">
-              {delta ? (delta > 0 ? `+${delta}` : delta) : ""}
-            </small>
-            <Minutes
-              player={p}
-              value={value}
-              max={limit(p)}
-              change={(n) => setMinutes(p, n)}
-            />
+            {!phone && (
+              <small className="rp-delta">
+                {delta ? (delta > 0 ? `+${delta}` : delta) : ""}
+              </small>
+            )}
+            {(!phone || open) && (
+              <Minutes
+                player={p}
+                expanded={open}
+                value={value}
+                max={limit(p)}
+                change={(n) => setMinutes(p, n)}
+              />
+            )}
           </>
         ) : (
           <span className="rp-unavailable">
             {p.eligibility === "redshirting" ? "Redshirt" : "Unavailable"}
           </span>
         )}
+        {open && (
+          <div className="rp-player-detail">
+            <p>
+              {split(p)}
+              {p.stamina != null &&
+                ` · Stamina ${p.stamina} · Fatigue ${p.fatigue ?? 0}%`}
+            </p>
+            {swaps.length > 0 && (
+              <label>
+                Swap role and minutes
+                <select
+                  value=""
+                  onChange={(e) => {
+                    const swap = swaps.find(
+                      (s) => s.other.id === e.target.value
+                    );
+                    if (swap) {
+                      commit(
+                        swap.next,
+                        `Swapped ${playerName(p)} and ${playerName(swap.other)}.`
+                      );
+                      setExpanded(undefined);
+                    }
+                  }}
+                >
+                  <option value="">Choose teammate</option>
+                  {swaps.map(({ other }) => (
+                    <option key={other.id} value={other.id}>
+                      {playerName(other)} · {minutes[other.id]} min
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
+            {value > 0 && (
+              <button
+                className="rp-link"
+                type="button"
+                onClick={() => {
+                  choose(p.id);
+                  changeView("Groups");
+                }}
+              >
+                Compare shared minutes
+              </button>
+            )}
+          </div>
+        )}
       </li>
     );
   }
-  const starterControls = (
-    <div className="rp-starters" role="group" aria-label="Starting five">
-      {positions.map((position, i) => (
-        <label key={position}>
-          {positionLabel[position]}
-          <select
-            aria-label={"Starting " + positionLabel[position]}
-            value={starters[i]}
-            onChange={(e) => {
-              const id = e.target.value;
-              const next = [...starters];
-              const swapped = next.indexOf(id);
-              const prior = byId.get(next[i]!);
-              if (
-                swapped !== -1 &&
-                prior &&
-                canPlay(prior, positions[swapped]!)
-              )
-                next[swapped] = prior.id;
-              next[i] = id;
-              coach(
-                { starters: next },
-                `${playerName(byId.get(id)!)} starts at ${positionLabel[position]}.`
-              );
-              choose(id);
-            }}
-          >
-            {active
-              .filter((p) => canPlay(p, position))
-              .map((p) => (
-                <option key={p.id} value={p.id}>
-                  {playerName(p)}
-                </option>
-              ))}
-            {!minutes[starters[i]!] && (
-              <option value={starters[i]}>Choose starter</option>
-            )}
-          </select>
-        </label>
-      ))}
-    </div>
-  );
   return (
     <>
       <section
+        ref={workspace}
         className={phone ? "rotation-workspace rp-phone" : "rotation-workspace"}
         data-rotation-management-workspace
         inert={confirm ? true : undefined}
@@ -784,32 +861,42 @@ function RotationPlanEditor({
               <button
                 key={view}
                 type="button"
-                aria-current={
-                  tab === view ||
-                  (!phone && tab === "Groups" && view === "Plan")
-                    ? "page"
-                    : undefined
-                }
-                onClick={() => setTab(view)}
+                aria-current={tab === view ? "page" : undefined}
+                onClick={() => changeView(view)}
               >
                 {phone
-                  ? view
-                      .replace("Projected fives", "Fives")
-                      .replace("Season results", "Results")
+                  ? ({
+                      Plan: "Minutes",
+                      "Projected fives": "Fives",
+                      "Season results": "Results"
+                    }[view] ?? view)
                   : view}
               </button>
             ))}
           </nav>
-          <div className="rp-actions">
+          <div
+            className="rp-actions"
+            hidden={phone && (!!editing || (tab !== "Plan" && !isDirty))}
+          >
             <b aria-label="Team minutes" data-team-minutes>
-              {total} / 200
+              {total}
+              <small> / 200</small>
             </b>
+            <button
+              type="button"
+              className="rp-recommend"
+              disabled={!!editing || saving || gameInProgress}
+              onClick={recommend}
+            >
+              Auto-set
+            </button>
             <span aria-label="Position coverage">
               {projection.ok ? "5 × 40" : "Check positions"}
             </span>
             <button
               type="button"
-              disabled={!history.length}
+              hidden={phone && !history.length}
+              disabled={!history.length || !!editing}
               title={
                 !history.length ? "Make a change to enable Undo." : undefined
               }
@@ -824,7 +911,8 @@ function RotationPlanEditor({
             </button>
             <button
               type="button"
-              disabled={!isDirty}
+              hidden={phone}
+              disabled={!isDirty || !!editing}
               title={!isDirty ? "Edit the plan to enable Reset." : undefined}
               onClick={() => {
                 commit(baseline, "Restored the saved plan.");
@@ -835,7 +923,8 @@ function RotationPlanEditor({
             </button>
             <button
               type="button"
-              className="rp-primary"
+              className="rp-save"
+              hidden={phone && !isDirty}
               ref={saveRef}
               aria-describedby="rp-receipt"
               disabled={!!issue || !!editing || !isDirty || saving}
@@ -845,10 +934,23 @@ function RotationPlanEditor({
             </button>
           </div>
         </div>
-        <div className="rp-feedback" id="rp-receipt">
-          <b>
+        <div
+          className="rp-feedback"
+          id="rp-receipt"
+          hidden={
+            phone &&
+            !issue &&
+            !editing &&
+            !notice &&
+            !isDirty &&
+            !!authoritativeRoster
+          }
+        >
+          <b hidden={phone && !!authoritativeRoster && (!isDirty || !!editing)}>
             {isDirty
-              ? "Unsaved changes"
+              ? phone
+                ? "Draft"
+                : "Unsaved changes"
               : authoritativeRoster
                 ? "Saved plan"
                 : "Session preview"}
@@ -856,18 +958,12 @@ function RotationPlanEditor({
           <span role="status" className={issue ? "rp-warning" : ""}>
             {issue ??
               (editing
-                ? phone
-                  ? "Finish the edit in Groups before saving."
-                  : tab === "Plan"
-                    ? "Apply or cancel your group before saving."
-                    : "Return to Plan to finish editing your group."
+                ? tab === (phone ? "Groups" : "Plan")
+                  ? "Apply or cancel your group before saving."
+                  : "Return to the group editor to finish editing."
                 : notice ||
                   (phone
-                    ? showGroups
-                      ? "Set priorities for two to five players."
-                      : tab === "Plan"
-                        ? "Tap a name to swap roles. Use + and − to move minutes."
-                        : ""
+                    ? "Review changes before saving."
                     : "Adjust minutes, starters or groups to save a new plan."))}
           </span>
         </div>
@@ -881,45 +977,90 @@ function RotationPlanEditor({
           )
         ) : null}
         <div hidden={tab !== "Plan" && tab !== "Groups"}>
-          {!showGroups &&
-            (phone ? (
-              <details className="rp-opening">
-                <summary>Starting five</summary>
-                {starterControls}
-              </details>
-            ) : (
-              starterControls
+          {phone && tab === "Plan" && (
+            <div className="rp-roster-tools">
+              <button
+                type="button"
+                aria-expanded={showStarters}
+                className="rp-starter-toggle"
+                onClick={() => setShowStarters(!showStarters)}
+              >
+                {showStarters ? "Hide starters" : "Change starters"}
+              </button>
+              {balanceControl}
+            </div>
+          )}
+          <div
+            hidden={phone && (!showStarters || tab !== "Plan")}
+            className="rp-starters"
+            role="group"
+            aria-label="Starting five"
+          >
+            {positions.map((position, i) => (
+              <label key={position}>
+                {positionLabel[position]}
+                <select
+                  aria-label={"Starting " + positionLabel[position]}
+                  value={starters[i]}
+                  onChange={(e) => {
+                    const id = e.target.value;
+                    const next = [...starters];
+                    const swapped = next.indexOf(id);
+                    const prior = byId.get(next[i]!);
+                    if (
+                      swapped !== -1 &&
+                      prior &&
+                      canPlay(prior, positions[swapped]!)
+                    )
+                      next[swapped] = prior.id;
+                    next[i] = id;
+                    coach(
+                      { starters: next },
+                      `${playerName(byId.get(id)!)} starts at ${positionLabel[position]}.`
+                    );
+                    choose(id);
+                  }}
+                >
+                  {active
+                    .filter((p) => canPlay(p, position))
+                    .map((p) => (
+                      <option key={p.id} value={p.id}>
+                        {playerName(p)}
+                      </option>
+                    ))}
+                  {!minutes[starters[i]!] && (
+                    <option value={starters[i]}>Choose starter</option>
+                  )}
+                </select>
+              </label>
             ))}
+          </div>
           <div className="rp-body">
-            <section className="rp-ledger" hidden={showGroups}>
-              <div className="rp-row">
-                <h2>Minute targets</h2>
-                <label className="rp-auto">
-                  <input
-                    type="checkbox"
-                    checked={auto}
-                    disabled={!projection.ok}
-                    onChange={(e) => setAuto(e.target.checked)}
-                  />
-                  Auto-balance
-                </label>
-              </div>
-              <p>
-                {auto
-                  ? "Targets can shift with fatigue, fouls and game situations."
-                  : "Manual allocation. Balance all five positions before saving or switching back."}
-              </p>
+            <section hidden={tab === "Groups"} className="rp-ledger">
+              {!phone && (
+                <div className="rp-row">
+                  <h2>Minute targets</h2>
+                  {balanceControl}
+                </div>
+              )}
+              {!auto && (
+                <p>
+                  Balance all five positions before saving or switching
+                  Auto-balance back on.
+                </p>
+              )}
+              {auto && (
+                <p className="rp-hint">
+                  {phone
+                    ? "Tap a player to set minutes or swap roles."
+                    : "Drag a bar or enter an exact minute target."}
+                </p>
+              )}
               {(
                 [
                   ["Starters", opening],
-                  [
-                    "Bench",
-                    phone ? bench.filter((p) => baseline.minutes[p.id]) : bench
-                  ],
-                  [
-                    "Reserves",
-                    phone ? bench.filter((p) => !baseline.minutes[p.id]) : []
-                  ],
+                  ["Bench", bench.filter((p) => minutes[p.id])],
+                  ["Reserves", bench.filter((p) => !minutes[p.id])],
                   ["Unavailable", unavailable]
                 ] as const
               ).map(
@@ -939,12 +1080,13 @@ function RotationPlanEditor({
                   )
               )}
             </section>
-            <aside className="rp-right" hidden={phone && !showGroups}>
+            <aside hidden={phone && tab !== "Groups"} className="rp-right">
               <div className="rp-row">
                 <h2>Group priorities</h2>
                 {!editing && (
                   <button
                     type="button"
+                    className="rp-add-group"
                     disabled={groups.length >= 12}
                     onClick={() =>
                       setEditing({
@@ -1021,7 +1163,7 @@ function RotationPlanEditor({
                           {g.kind === "limit"
                             ? ` · Max ${g.maxOnFloor}`
                             : g.targetMinutes
-                              ? ` · Aim for ${g.targetMinutes}m`
+                              ? ` · Aim for ${g.targetMinutes}m+`
                               : ""}{" "}
                           · {g.playerIds.map(label).join(", ")}
                         </p>
@@ -1049,7 +1191,10 @@ function RotationPlanEditor({
                               className="rp-link"
                               type="button"
                               aria-label={"Edit " + g.name}
-                              onClick={() => setEditing({ index, group: g })}
+                              onClick={() => {
+                                setEditing({ index, group: g });
+                                if (phone) changeView("Groups");
+                              }}
                             >
                               Edit
                             </button>
@@ -1075,7 +1220,23 @@ function RotationPlanEditor({
                   })}
                 </>
               )}
-              <div className="rp-inspector">
+              <div hidden={phone && !!editing} className="rp-inspector">
+                {phone && (
+                  <label className="rp-row">
+                    Player
+                    <select
+                      aria-label="Player"
+                      value={selected.id}
+                      onChange={(e) => choose(e.target.value)}
+                    >
+                      {players.map((p) => (
+                        <option key={p.id} value={p.id}>
+                          {playerName(p)}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                )}
                 <div className="rotation-context__identity">
                   <CharacterAvatar
                     badge={selected.jerseyNumber}
@@ -1086,27 +1247,8 @@ function RotationPlanEditor({
                     size="row"
                   />
                   <div>
-                    {phone ? (
-                      <select
-                        aria-label="Compare player"
-                        value={selected.id}
-                        onChange={(e) => choose(e.target.value)}
-                      >
-                        {players.map((p) => (
-                          <option key={p.id} value={p.id}>
-                            {playerName(p)}
-                          </option>
-                        ))}
-                      </select>
-                    ) : (
-                      <h2>{playerName(selected)}</h2>
-                    )}
-                    <p>
-                      {split ??
-                        (available(selected)
-                          ? "Outside the rotation"
-                          : "Unavailable")}
-                    </p>
+                    <h2>{playerName(selected)}</h2>
+                    <p>{split(selected)}</p>
                   </div>
                   <RatingBadge value={selected.overall} />
                 </div>
@@ -1159,7 +1301,7 @@ function RotationPlanEditor({
           busy={saving}
           cancelLabel="Keep editing"
           confirmLabel="Commit rotation"
-          description={`Save these starters, minute targets and ${groups.length === 1 ? "1 group" : `${groups.length} groups`}. Actual minutes may vary.`}
+          description={`This replaces your saved rotation with these starters, 200 regulation minutes and ${groups.length === 1 ? "1 group" : `${groups.length} groups`}. Actual minutes may vary.`}
           onCancel={() => setConfirm(false)}
           onConfirm={() => void save()}
           returnFocusRef={saveRef}

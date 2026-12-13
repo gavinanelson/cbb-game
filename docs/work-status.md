@@ -108,7 +108,7 @@ ledger records execution state and immutable run links; it may not weaken them.
 | LOOP-008 | P0 | TODO | — | — | Canonical game navigation. |
 | LOOP-009A | P0 | IN_REVIEW | /root | pending | Verify pause, resume and calendar stops across seasons. |
 | LOOP-009 | P0 | IN_REVIEW | /root | pending | Verify season review, rollover and archived results after restart. |
-| SYS-ROT | P1 | IN_REVIEW | /root | pending | Saved starters, minute targets and group preferences exercised in three modes. Formal evidence pending. |
+| SYS-ROT | P1 | IN_REVIEW | /root | pending | Auto-set and mobile coaching integrated. Independent and packaged evidence pending. |
 | SYS-STRAT | P1 | TODO | — | — | — |
 | SYS-PRACT | P1 | TODO | — | — | — |
 | SYS-DEV | P1 | TODO | — | — | Integration epic; child evidence required. |
@@ -143,7 +143,7 @@ ledger records execution state and immutable run links; it may not weaken them.
 | PAGE-001 | P1 | TODO | — | — | Home/Inbox. |
 | PAGE-002 | P1 | TODO | — | — | Pregame/Gamecast/recap. |
 | PAGE-003 | P1 | TODO | — | — | Team-page integration epic. |
-| PAGE-003A | P1 | IN_REVIEW | /root | pending | Rotation workspace preflight below. My Team and full matrix remain open. |
+| PAGE-003A | P1 | IN_REVIEW | /root | pending | Phone rotation editor and group controls in preflight. Full visual review pending. |
 | PAGE-003B | P1 | TODO | — | — | Strategy/Game Plan/Schemes. |
 | PAGE-003C | P1 | TODO | — | — | Practice/Development. |
 | PAGE-004 | P1 | IN_REVIEW | recruiting 2c26 | 67dd7c8b Android preflight below | Recruiting. |
@@ -6273,3 +6273,236 @@ IN_REVIEW, signed ARM64 SHA-256
   conflict resolution. The 67dd7c8b evidence predates the rotation merge.
   Next check integrated CI and repeat phone verification on the combined
   build before certification.
+
+### 2026-12-12 · Phone rotation and Auto-set (SYS-ROT, PAGE-003A)
+
+- Independent development review, product de7ea8d plus docs f4f22bb. No
+  tracked files edited. Ran the queued Electron harness in
+  `output/rotation-review/review.cjs` against the canonical Watch save.
+  Fingerprints and actions in `output/rotation-review/flow-GUe5M4/report.json`.
+  Auto-set, 199/201 blocks, five-player limit, three-player anchor, repeated
+  recommendation, manual change and cancelled confirmation passed. Committed
+  revision 0 → 1. Reopened at 390×812 after editing at 340×812. All 13 targets,
+  five starters, four groups and projections matched. No console, page or
+  network errors. First visible defect was singular minute grammar in the
+  budget warning. No review processes or ports remain. Next correct the copy
+  and verify on Android. Preflight only, no immutable run.
+- Independent follow-up on the same SYS-ROT / PAGE-003A source and binaries.
+  No tracked edits. `mac-queue game -- mise exec node@24.18.0 -- node
+  output/rotation-review/pair.cjs` exited zero. Swap, Undo, 12-minute shared
+  goal and Keep apart changed projected overlap from 18 to 0 and survived
+  relaunch. No console, page or network errors, running processes or ports.
+  `output/rotation-review/flow-DHqPkp/report.json` records the checks. The
+  first scratch attempt had an exact-label locator failure. No acceptance
+  claim. Next verify the singular budget warning and Android touch flow.
+- Root mobile preflight on de7ea8d with APK 0.10.0 (11), SHA-256
+  `25f8674c8f863e20fa4398c446cc8e1749e842dabd1943984ed3060c48316186`.
+  Used an isolated offline Android 15 ARM64 emulator, 390×812 and 340×740
+  display sizes at 2× density. Imported the canonical Day 160 Instant save
+  through the picker. Roster → Edit rotation → Auto-set changed 6 players to
+  10. Moved one minute from Ari to Caleb and added Inside out with a shared
+  goal of 10. Commit, process stop and relaunch kept 34 and 26 minutes and
+  the pair. Instant finished 61–62. After another cold start, Results showed
+  29:53 together. See `output/rotation/phone-{auto,groups,pair,saved,reopen,
+  restored,box,results}.png`. Logcat recorded WebView cache and variations
+  startup errors in android-errors.log. No crash observed. This is separate
+  from Electron checks. Android Watch and Live Coach still need full review.
+- Root Electron preflight, same source. Under `output/rotation`,
+  `run-instant-rMtXXg`, `run-watch-ox4YMZ` and `run-live-coach-69L1MH`
+  each have report.json, plan.json and verified.json. Used the canonical
+  mode saves, Auto-set, undo, repeat, an additional high priority anchor
+  group and one manual minute transfer. Saved then reopened. Game
+  gam_00000001 reached one final, 60–54 twice and 58–55 with a verified
+  manual substitution. Reloaded game input matched the saved plan, standings,
+  team totals and 40:00 of lineup data. No console, page or network errors.
+  Desktop zoom previews used CSS zoom on the five sizes. At 200% parts of
+  the global header can leave the viewport. The full stress matrix, shared
+  preview and independent acceptance on a frozen package remain open.
+- Root follow-up through ea73226. Consolidated the phone and desktop
+  rotation editors, removed obsolete phone-minute styles, fixed singular
+  warnings and clarified shared goals. The Android update preserved the
+  61–62 final and the plan, but the toolbar overlapped the heading. Moved
+  the gutter to the title in 88c261f. Typechecks, 557 Vitest cases, 123
+  Node checks and the 1680 fixture preview passed before that CSS change.
+  `output/rotation-review/flow-QOrhK8` reran the saved-draft flow after
+  scoping a duplicate Home/menu label to the dialog. Both one-minute
+  messages are correct. The control inventory is in docs/page-purpose-ia.md.
+- Root final phone preflight, SYS-ROT and PAGE-003A remain IN_REVIEW.
+  Product 19e2b4151786 and merge dbf5763 share tree
+  `6231160e0bb13d8b14eb8ceae7aa559bfd11f0b0`. Android could mark an
+  unchanged plan dirty after JSON keys were reordered. Comparing values
+  fixed that on a repeated Auto-set. Signed 0.10.0 (11) at
+  `output/mobile/CBB-Dynasty.apk`, SHA-256
+  `656113445d777df0a9932ca8c15aa10420bed5c5fe66999b0a159bf5d714a92d`.
+  Updated the isolated Android 15 emulator in place. The 61–62 result
+  and all three groups survived. Transferred one minute from Ari to Caleb,
+  committed and reopened at 34/26. Auto-set drafted 35/25 with the groups
+  preserved. See `output/rotation/apk-{recommend,edit,top,results,reopen,auto,narrow}.png`.
+  Focused tests (44) and all 558 Vitest cases passed.
+- Mac preflight on dbf5763. Queued `npm run package:dir` produced
+  `apps/desktop/release/mac-arm64/cbb-dynasty.app`. SHA-256 of executable
+  `837b8fb2f60394477fe7d502d7c3176cbaea359e64a36836f17ba9ac677aa628`
+  and app.asar `2022bb904859be5221837fafca62cf453461fe1dde6d60b806f493f4bae13f77`.
+  Corrected the scratch launcher's bundle name, then ran
+  `mac-queue game -- mise exec node@24.18.0 -- node output/rotation/full.cjs <mode>`.
+  Under `output/rotation/`, see `run-instant-RdFVzW`, `run-watch-dlkYpY`
+  and `run-live-coach-aKtVS3` for report.json, plan.json, verified.json
+  and captures. On separate canonical Day 160 saves, edited and committed
+  Auto-set, quit and reopened, played gam_00000001 and relaunched to
+  compare results. Exactly one final per save, 60–54, 60–54 and 58–55
+  respectively. Verified the manual change on the next possession in
+  Live Coach, exact saved input and starters, 200 player-minutes, 40:00
+  of lineup data, standings and team totals. No page, console or network
+  errors. Reviewed the five desktop sizes at four CSS zoom settings in
+  run-instant-RdFVzW/matrix.png. The global header clips at high zoom.
+  PR #12 CI flagged a line wrap in App.tsx. Prettier changed only whitespace.
+  Formatting, lint (warnings) and workspace typechecks then passed locally.
+- Dec 13, same signed APK and offline emulator at 390×812. Started with
+  `mac-queue game -- bash output/rotation/update.sh`. Imported fresh Day 160
+  mode saves with the Android picker. Committed Auto-set from Home → Rotation
+  in each. Instant and Watch ended 51–60 after advancing Watch a segment.
+  Live Coach ended 57–50 after subbing Bennett for Ari between checkpoints.
+  Each cold start showed the same final and record on Home and a saved
+  200-minute plan in Rotation. Results showed 18:52 together for the ball
+  handlers in Instant and Watch, 19:24 in Live Coach and 0:00 with neither
+  in all three. Captures in `output/rotation/{i,w,l}-{draft,saved,mode,final,restored,results}.png`,
+  plus w-step, l-step, l-sub and l-next. Empty modes-crash.log. On cold
+  launch instant-logcat.log records debugger, WebView variations seed
+  and emulator EGL startup errors. No physical-device evidence.
+  No test processes or ports remain. These are development checks only,
+  before integrating f36da8d (CI and backup flush, same Careers fixture
+  and digest mutation). No immutable acceptance run. Next verify the merged
+  source independently on a frozen package, including the high-zoom header,
+  stress states, shared preview and outstanding full game-loop evidence.
+  SYS-ROT and PAGE-003A stay IN_REVIEW. The release P0 remains open.
+
+### 2026-12-13 · Rotation controls (SYS-ROT, PAGE-003A)
+
+- IN_REVIEW. Gavin requested clearer priorities, less boxed selection, a
+  replacement for the steppers and larger adjustment targets. A small inline
+  slider made phone editing unclear. The phone now expands one full player
+  row into a wide slider with an exact number field. Tab selection uses a
+  baseline, group membership uses a checkmark, and Auto-balance is a switch.
+  See docs/page-purpose-ia.md for the updated inventory. Updated the desktop
+  route audit to use the slider's ArrowLeft key and check the one-minute delta.
+- Preflight on 61a3b2d plus local changes. 38 focused Vitest and 12 FND-006
+  tests passed, along with formatting, lint (warnings) and typechecks.
+  `output/rotation/run-instant-V1qG32` exercised a draft at 320, 340 and
+  390 px, drag, exact entry, Undo, high-priority group, save, cold start,
+  Instant 60–54 and shared minutes. The review caught a residual hover fill
+  and duplicate minute value. Removed both and made group fields flat on
+  desktop as well. New checks needed for those final visual changes.
+- SYS-ROT / PAGE-003A independent static review on fc36509. No tracked
+  reviewer edits. Prepared the revised Electron flow under
+  `output/rotation-review`. Before the first runtime step the reviewer
+  identified a mismatch by inspection. Opening Ari, comparing another
+  player under Groups and returning could show that player's position
+  split under Ari. Root changed rotation-management-workspace.tsx to
+  resolve the expanded player's own split and reselect him on Compare.
+  No evidence ID or reviewer process yet. The Android build is queued.
+  Next exercise the sequence and verify cold-start state.
+- Independent SYS-ROT / PAGE-003A preflight at 66cec87 with the Watch
+  golden save. Only scratch files changed. `mac-queue game -- mise exec
+  node@24.18.0 -- node output/rotation-review/slider.cjs` exited 0.
+  `output/rotation-review/flow-qD3AnA/report.json` records SHA-256 values
+  and interactions. All 13 minute targets and three groups survived cold
+  start with one revision. Ari → Micah → Ari kept the correct split. Undo,
+  Escape, exact entry, keyboard adjustments, 199/201 save guards, switch,
+  checkmarks and group selection passed. No console, page or network errors.
+  The first scratch attempt also exposed a duplicate locator. The slider
+  measured 289×34 at 340 px and focus crossed its tick labels. No reviewer
+  processes or ports remain. Root confirmed a drag from 35 to 31 in the
+  signed Android preflight build b12322cb558c, with 4 minutes transferred
+  to Caleb. Next enlarge the actual hit area and verify keyboard focus.
+- Independent SYS-ROT / PAGE-003A follow-up on renderer 1aa404e.
+  `mac-queue game -- mise exec node@24.18.0 -- node output/rotation-review/slider.cjs`
+  with the height assertion passed. No tracked edits. Reproduction, file
+  hashes and actions in `output/rotation-review/flow-KPOqEJ/report.json`.
+  Measured 289×48 at width 340. Keyboard focus in invalid-199.png clears
+  the tick labels. All 13 targets and three groups persisted. No console,
+  page or network failures, open processes or ports. Root repeated the
+  Instant game through the edited plan and cold start, 60–54 on the same
+  renderer, `output/rotation/run-instant-xdmFxd/verified.json`. Next review
+  desktop selection and sign the final Android renderer.
+- Root final development check for the control revision. Removed the
+  remaining desktop row fill and section box. The 1680 fixture caught
+  omitted save consequences. Restored the wording about replacing the saved
+  rotation and 200 regulation minutes. `npm run pr:screenshots --
+  premium-rotations-1680.png` passed under mac-queue game, screenshot
+  reviewed. Product 29122f0, test-only follow-up bf21356. The real Electron
+  Instant flow `output/rotation/run-instant-co9f9V` verified the 60–54
+  result, committed plan and 200 player-minutes after restart. Reviewed
+  matrix.png at five sizes and four CSS zoom levels. The shell header still
+  clips at high zoom. No console, page or network failures in this flow.
+- Reused the queued native build after renderer-only changes, then signed
+  Android 0.10.1 (12) with `mac-queue build` and apps/android/build.sh.
+  `output/mobile/CBB-Dynasty.apk` SHA-256
+  `1ecb2fc5b70f2e73371c0e2ebdde640827c9c478f7a1db7759b5871c0e2794dc`.
+  Used `mac-queue game -- bash output/rotation/update.sh` on offline
+  Android 15 ARM64. Retained the 51–60 final. Verified 35 → 31 by drag,
+  automatic transfer to Caleb, numeric keyboard entry of 34, three
+  checked bench players for Second unit, confirm, quit and restart.
+  Targets 34/26 and all three groups survived. Auto-set kept the groups.
+  Reviewed at 390×812 and 340×740. Empty crash log. See
+  `output/rotation/rotation12-{target,drag,entered,group,selected,reopen,restored,small}.png`.
+  PR #12 has three reviewed phone captures at screenshot commit 54591e7.
+- Final tests in `output/rotation/revised-final.log` passed 560 Vitest,
+  132 Node verification, native staging and traceability tests, Prettier,
+  lint (warnings) and workspace typechecks. The first broad Vitest command
+  also collected Node suites, so reran with separate runners. Extra suites
+  exposed stale checks on main f36da8d. Updated the relevant My Team test
+  to check saved roster minutes and editing in Rotation. Five other fixture
+  checks (Careers, authorization, game, recap, offseason) and five registry
+  checks including missing acceptance manifests reproduce against main.
+  See baseline-fixture.log, updated-fixture.log and baseline-quality.log
+  under output/rotation. No test processes or ports remain. SYS-ROT and
+  PAGE-003A remain IN_REVIEW. Next run the independent packaged acceptance
+  matrix, physical phone review and high-zoom check. These preflight runs
+  do not certify the game-loop P0 or replace immutable acceptance evidence.
+
+### 2026-12-13 · Rotation base refresh (SYS-ROT, PAGE-003A)
+
+- IN_REVIEW. Integrated main 46c9d9b (#8) at 442ca16. Retained the editable
+  Auto-set sheet, slider, menu and group controls. Reused main's starter
+  labels, immutable role exchange and phone Results layout. Kept swap
+  validation for availability, limits, groups and position coverage.
+- Signed Android 0.10.1 (12), SHA-256
+  `ee7dfad15ebcd3d37bf8ce17117fa52396ce8483f1c914a13df543074d894dbd`.
+  Updated the isolated Android 15 ARM64 emulator offline. At 390×812 and
+  340×740, Both, One, Neither and Team stayed readable while swiping
+  Results between possessions and efficiency. Auto-set retained all three
+  groups. Swapped Caleb and Ari, used Undo, committed and cold-started
+  back to 25/35 minutes and the same three groups. Empty crash log.
+  See `output/rotation/merge-{results,efficiency,340,340-start,swap,reopen,groups}-small.png`.
+- Queued Android build, 561 Vitest and 132 Node checks, formatting, lint
+  (warnings) and typechecks passed. See `output/rotation/merge-build.log`.
+  Desktop Instant on the Day 160 fixture ended 60–54 with the exact plan
+  and 200 player-minutes on reload. See `output/rotation/run-instant-Pv3pr0`
+  for verified.json, report.json and matrix.png. No console, page or network
+  failures. Rotation fixture capture passed at 1680. Processes and ports
+  closed. Development preflight only. Next verify the integrated package
+  independently, including physical touch, high zoom and all game modes.
+  No new acceptance manifest or change to the open game-loop P0.
+
+### 2026-12-13 · Rotation and recruiting integration (SYS-ROT, PAGE-003A)
+
+- IN_REVIEW. Integrated af583e6 (#10) at a59c4da. Preserved both work
+  histories. Android 0.12.1 (14) supersedes rotation 0.10.1 (12) and
+  recruiting 0.12.0 (13). Signed ARM64 APK SHA-256
+  `3cdbe043f5b7e7835fc7b6e510c5d10812d1698f19d0a2a8d7e4e1ce3bc3cc52`.
+- Installed over build 12 on the offline Android 15 emulator at 390×812.
+  Retained the Day 160 Pine Grove final (51–60). Dragged Ari from 35 to
+  33, saw Caleb go from 25 to 27, saved and cold-started. Both targets,
+  200 minutes and all three groups persisted. Auto-set kept the groups
+  and Undo restored 33/27. Opened Recruiting with 36 prospects. No crash
+  log entries. See `output/rotation/recur-{home,drag2,reopen,groups,auto,undo,board}-small.png`.
+- Queued Android build, 568 Vitest and 132 Node checks, formatting,
+  lint (warnings) and typechecks passed. See `output/rotation/recruit-merge-build.log`.
+- Rebuilt the Mac native module and Electron entry points. Instant finished
+  60–54 with one recorded final, the saved plan in the game input and
+  200 player-minutes on reload. No console, page or network errors. See
+  `output/rotation/run-instant-lcVCgD/{report,verified}.json`. Reviewed the
+  1680 rotation fixture. Processes and ports closed. Development preflight
+  only. Next check CI and independently verify the integrated package,
+  including physical touch, high zoom and all modes. No new acceptance
+  manifest or change to the open game-loop P0.

@@ -1551,6 +1551,14 @@ export const rosterPlayerViewSchema = z
     heightInches: z.number().int().min(60).max(96),
     weightPounds: z.number().int().min(120).max(400),
     overall: z.number().int().min(1).max(100),
+    // Position::ALL order, PG through C. Older roster responses omit conditioning.
+    positionOveralls: z
+      .array(z.number().int().min(1).max(100))
+      .length(5)
+      .optional(),
+    stamina: z.number().int().min(0).max(100).optional(),
+    fatigue: z.number().int().min(0).max(100).optional(),
+    workload: z.number().int().min(0).max(100).optional(),
     eligibility: playerEligibilityStatusSchema,
     availability: playerAvailabilitySchema,
     canCompete: z.boolean()

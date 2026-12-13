@@ -41,7 +41,7 @@ describe("phone navigation", () => {
     expect(header).toContain('aria-label="Back"');
     expect(menu).toContain('aria-current="page">Roster</button>');
     const [primary, more] = menu!.split("<details>");
-    expect(primary).toContain(">Minutes</button>");
+    expect(primary).toContain(">Rotation</button>");
     expect(primary).not.toContain(">History</button>");
     expect(more).toContain("<summary>More</summary>");
     expect(more).toContain(">History</button>");
