@@ -89,3 +89,20 @@ steps:
     )
   );
 });
+
+test("Linux routing rejects generic self-hosted machines and missing fork isolation", async () => {
+  const ci = await readFile(
+    new URL("../../.github/workflows/ci.yml", import.meta.url),
+    "utf8"
+  );
+  for (const changed of [
+    ci.replace("runs-on: *linux-runner", "runs-on: self-hosted"),
+    ci.replace("!= github.repository", "== github.repository")
+  ]) {
+    assert.ok(
+      auditWorkflowText("ci.yml", changed).some((failure) =>
+        failure.includes("Linux jobs must use Sengi")
+      )
+    );
+  }
+});

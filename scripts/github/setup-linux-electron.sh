@@ -1,11 +1,13 @@
 #!/usr/bin/env bash
-# The Electron package fetches its binary on first require. Prepare the sandbox
-# only on GitHub's disposable Linux VM, before any job launches the renderer.
+# Only the two disposable Linux x64 targets may prepare Electron's sandbox.
 set -euo pipefail
-[[ "${CBB_RUNNER:-}" == github-hosted && "${RUNNER_OS:-}" == Linux ]] || {
-  echo 'Expected a GitHub-hosted Linux runner.' >&2
-  exit 1
-}
+case "${RUNNER_OS:-}:${RUNNER_ARCH:-}:${CBB_RUNNER:-}:${CBB_RUNNER_LABEL:-}" in
+  Linux:X64:github-hosted:ubuntu-24.04|Linux:X64:self-hosted:sengi-basic-2-ubuntu-2404) ;;
+  *)
+    echo 'Expected GitHub-hosted Ubuntu 24.04 or Sengi Basic 2 Linux x64.' >&2
+    exit 1
+    ;;
+esac
 node -e 'require("electron")'
 helper=node_modules/electron/dist/chrome-sandbox
 [[ -f "$helper" && ! -L "$helper" ]]

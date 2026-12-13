@@ -10,7 +10,7 @@ evidence. Cross-built addons do not count.
 
 | Target | GitHub runner | Electron Builder output | Native boundary | Current evidence |
 | --- | --- | --- | --- | --- |
-| Linux x64 | `ubuntu-24.04` | AppImage | `linux-x64` NAPI addon built and loaded on Linux x64 | Local native smoke passed. Hosted confirmation pending |
+| Linux x64 | `sengi-basic-2-ubuntu-2404` | AppImage | `linux-x64` NAPI addon built and loaded on Linux x64 | Local native smoke passed. Hosted confirmation pending |
 | Windows x64 | `windows-2022` | NSIS and ZIP | `win32-x64` NAPI addon built and loaded on Windows x64 | Hosted confirmation pending |
 | macOS arm64 | `macos-15` | DMG and ZIP | `darwin-arm64` NAPI addon built and loaded on macOS arm64 | Hosted confirmation pending |
 

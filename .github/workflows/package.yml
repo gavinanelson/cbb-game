@@ -36,7 +36,7 @@ jobs:
             builder_script: builder:linux
             id: Linux-x64
             os: linux
-            runner: ubuntu-24.04
+            runner: sengi-basic-2-ubuntu-2404
             targets: AppImage
           - arch: x64
             builder_script: builder:win
@@ -104,6 +104,7 @@ jobs:
         if: runner.os == 'Linux'
         env:
           CBB_RUNNER: ${{ runner.environment }}
+          CBB_RUNNER_LABEL: ${{ matrix.runner }}
         run: bash scripts/github/setup-linux-electron.sh
 
       - name: Build shared packages for desktop test imports
