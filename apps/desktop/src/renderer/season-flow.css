@@ -399,12 +399,11 @@
 
 .offseason-review-seal dd {
   margin: 2px 0 0 11px;
-  overflow: hidden;
   color: var(--arena-text-tertiary);
   font-family: var(--font-mono);
   font-size: 0.7rem;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
+  white-space: normal;
 }
 
 .season-flow-panel__action {

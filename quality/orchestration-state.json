@@ -451,9 +451,9 @@
     },
     {
       "blockedReason": null,
-      "currentEvidenceLedgerId": "loop002-current-acceptance",
-      "evidenceCurrency": "CURRENT",
-      "exactNextAction": "Retain this start-only evidence until owned/dependent scope changes. LOOP-003, LOOP-004, and LOOP-005 are dependency-ready; the broader P0 remains open until mode completion and finalization are proved.",
+      "currentEvidenceLedgerId": null,
+      "evidenceCurrency": "SCOPE_INVALIDATED",
+      "exactNextAction": "Reverify exact game selection and launch after the shell and session changes.",
       "handoff": {
         "changedFiles": [
           "apps/desktop/src/main/canonical-save-fixture.ts",
@@ -708,18 +708,19 @@
         "priorAuditReporter": "/root/loop002_contract_audit",
         "recommendation": "FOCUSED_REPAIR_WAVES_THEN_ROOT_GATE_DECISION",
         "runningProcesses": [],
-        "runningPorts": []
+        "runningPorts": [],
+        "historicalLaunchLedgerId": "loop002-current-acceptance"
       },
       "owner": "/root",
-      "reviewer": "/root/loop002_independent_review",
-      "status": "PASS",
+      "reviewer": null,
+      "status": "REVERIFY",
       "taskId": "LOOP-002"
     },
     {
       "blockedReason": null,
       "currentEvidenceLedgerId": null,
       "evidenceCurrency": "NONE",
-      "exactNextAction": "Complete downstream observation after the three Instant cases passed individually but failed the combined witness check.",
+      "exactNextAction": "Verify Instant final, repeat input and downstream relaunch.",
       "handoff": {
         "acceptanceGap": {
           "A": "Lower protocol, utility, and native tests are green, but no regression proves one visible Instant action or repeated activation.",
@@ -798,14 +799,14 @@
       },
       "owner": "/root",
       "reviewer": null,
-      "status": "IN_PROGRESS",
+      "status": "IN_REVIEW",
       "taskId": "LOOP-003"
     },
     {
       "blockedReason": null,
       "currentEvidenceLedgerId": null,
       "evidenceCurrency": "NONE",
-      "exactNextAction": "Diagnose Watch on the saved dynasty, align its harness to the visible controls, then repeat on the integrated package.",
+      "exactNextAction": "Verify Watch, checkpoints and downstream relaunch.",
       "handoff": {
         "acceptanceGap": {
           "A": "Focused renderer 12/12, contract 1/1, and native restart/finalization 1/1 pass; App-handler and rapid-action regressions are missing.",
@@ -892,16 +893,16 @@
           "Post-Start R/P/C/V/F/M evidence remains absent until the repaired harness completes a fresh-scratch packaged run."
         ]
       },
-      "owner": "/root/watch",
+      "owner": "/root",
       "reviewer": null,
-      "status": "IN_PROGRESS",
+      "status": "IN_REVIEW",
       "taskId": "LOOP-004"
     },
     {
       "blockedReason": null,
       "currentEvidenceLedgerId": null,
       "evidenceCurrency": "NONE",
-      "exactNextAction": "Reproduce Live Coach baseline and tactical runs and repair the observed mode-specific failures.",
+      "exactNextAction": "Verify Live Coach and the shared three-mode completion report.",
       "handoff": {
         "acceptanceGap": {
           "A": "Renderer/protocol 41/41, core branch 2/2, and native validation/resume 2/2 pass; visible tactic regression is missing.",
@@ -995,9 +996,9 @@
           "No visible baseline-versus-tactical subsequent-play comparison exists."
         ]
       },
-      "owner": "/root/coach",
+      "owner": "/root",
       "reviewer": null,
-      "status": "IN_PROGRESS",
+      "status": "IN_REVIEW",
       "taskId": "LOOP-005"
     },
     {
@@ -1037,22 +1038,22 @@
       "blockedReason": null,
       "currentEvidenceLedgerId": null,
       "evidenceCurrency": "NONE",
-      "exactNextAction": "Wait until every declared dependency is PASS, then assign bounded ownership.",
+      "exactNextAction": "Verify pause, resume and calendar stops across seasons.",
       "handoff": null,
-      "owner": null,
+      "owner": "/root",
       "reviewer": null,
-      "status": "TODO",
+      "status": "IN_REVIEW",
       "taskId": "LOOP-009A"
     },
     {
       "blockedReason": null,
       "currentEvidenceLedgerId": null,
       "evidenceCurrency": "NONE",
-      "exactNextAction": "Wait until every declared dependency is PASS, then assign bounded ownership.",
+      "exactNextAction": "Verify season review, rollover and archived results after restart.",
       "handoff": null,
-      "owner": null,
+      "owner": "/root",
       "reviewer": null,
-      "status": "TODO",
+      "status": "IN_REVIEW",
       "taskId": "LOOP-009"
     },
     {
@@ -1345,11 +1346,11 @@
       "blockedReason": null,
       "currentEvidenceLedgerId": null,
       "evidenceCurrency": "NONE",
-      "exactNextAction": "Wait until every declared dependency is PASS, then assign bounded ownership.",
+      "exactNextAction": "Verify controlled postseason stops through elimination or the title.",
       "handoff": null,
-      "owner": null,
+      "owner": "/root",
       "reviewer": null,
-      "status": "TODO",
+      "status": "IN_REVIEW",
       "taskId": "POST-001"
     },
     {

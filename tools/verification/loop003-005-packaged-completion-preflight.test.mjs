@@ -217,6 +217,7 @@ function validObservation(scenario) {
     scenarioId: scenario.scenarioId,
     runRoot: RUN_ROOT,
     executionPlan,
+    exitCodes: { instant: 0, watch: 0, liveCoach: 0 },
     lanes: {
       instant: {
         mode: "instant",
@@ -603,4 +604,15 @@ test("mode harness stdout resolves only explicit summary paths", () => {
   );
   assert.equal(childSummaryPath("/tmp/watch.json\n"), "/tmp/watch.json");
   assert.throws(() => childSummaryPath("{}"));
+});
+
+test("a nonzero or interrupted child cannot be certified by a valid partial summary", async () => {
+  const scenario = await loadScenario();
+  for (const code of [1, null, undefined]) {
+    const observation = validObservation(scenario);
+    observation.exitCodes.liveCoach = code;
+    const result = evaluateCombinedCandidate(observation, scenario);
+    assert.equal(result.passed, false);
+    assert.ok(result.failures.includes("MODE_PROCESS_FAILED:liveCoach"));
+  }
 });

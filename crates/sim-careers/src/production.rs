@@ -212,7 +212,33 @@ pub fn rollover_production_careers(
     next_world: &WorldSnapshot,
     next_basketball: &BasketballSnapshot,
 ) -> Result<CareersState, ProductionCareersError> {
-    validate_rollover_source(current, current_world, current_basketball)?;
+    rollover_production_careers_at_checkpoint(
+        current,
+        current_world,
+        current_basketball,
+        next_world,
+        next_basketball,
+        current_world.revision,
+    )
+}
+
+/// The production context records the immutable initialization revision.
+/// Persisted campaigns prove it against their first journal checkpoint, and
+/// prove the current world against the latest one before calling this function.
+pub fn rollover_production_careers_at_checkpoint(
+    current: &CareersState,
+    current_world: &WorldSnapshot,
+    current_basketball: &BasketballSnapshot,
+    next_world: &WorldSnapshot,
+    next_basketball: &BasketballSnapshot,
+    initial_world_revision: u64,
+) -> Result<CareersState, ProductionCareersError> {
+    validate_rollover_source(
+        current,
+        current_world,
+        current_basketball,
+        initial_world_revision,
+    )?;
     validate_next_rollover_witness(
         current_world,
         current_basketball,
@@ -291,6 +317,7 @@ fn validate_rollover_source(
     current: &CareersState,
     world: &WorldSnapshot,
     basketball: &BasketballSnapshot,
+    initial_world_revision: u64,
 ) -> Result<(), ProductionCareersError> {
     current.validate()?;
     world
@@ -327,7 +354,8 @@ fn validate_rollover_source(
             ProductionCareersError::ProgramNotFound(context.controlled_program_id.clone())
         })?;
     if context.source_save_id != world.save_id.as_str()
-        || context.source_world_revision != world.revision
+        || context.source_world_revision != initial_world_revision
+        || initial_world_revision > world.revision
         || context.source_basketball_revision != basketball.revision
         || context.season_id != world.calendar.season_id.as_str()
         || context.season_year != world.calendar.season_year

@@ -506,7 +506,7 @@ export function LeagueView({
                         <th scope="col">Conf</th>
                         <th scope="col">Pct</th>
                         <th scope="col">GB</th>
-                        <th scope="col">Overall</th>
+                        <th scope="col">Regular season</th>
                         <th scope="col">PF/G</th>
                         <th scope="col">PA/G</th>
                         <th scope="col">Diff/G</th>

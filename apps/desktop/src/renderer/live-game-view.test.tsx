@@ -300,6 +300,23 @@ describe("Live game player identity", () => {
     );
   });
 
+  it("keeps the selected mode and offers a way back when a matchup is removed", () => {
+    const markup = renderToStaticMarkup(
+      <LiveGameSkeletonView
+        launchBlockReason="The selected matchup is no longer on the current schedule."
+        onClose={async () => undefined}
+        onStart={async () => undefined}
+        returnRoute="schedule"
+        runtime={{ status: "idle", mode: "watch", events: [], message: "" }}
+      />
+    );
+    expect(markup).toMatch(
+      /<button[^>]*aria-describedby="live-game-launch-block-reason"[^>]*disabled=""[^>]*>Start Watch<\/button><p[^>]*id="live-game-launch-block-reason">The selected matchup/
+    );
+    expect(markup).toContain("Return to Schedule");
+    expect(markup).not.toMatch(/advance|ready for tipoff/i);
+  });
+
   it("gives an upcoming-game preview an explicit return to its source page", () => {
     const markup = renderToStaticMarkup(
       <LiveGameSkeletonView
@@ -324,6 +341,10 @@ describe("Live game player identity", () => {
     );
 
     expect(markup).toContain("Return to Scores");
+    expect(markup).toMatch(
+      /<button[^>]*disabled=""[^>]*>Start Live coach<\/button>/
+    );
+    expect(markup).not.toContain("Advance calendar to play");
     expect(markup).toContain(
       'aria-describedby="live-game-launch-block-reason"'
     );
@@ -730,6 +751,26 @@ describe("Live game player identity", () => {
 
     expect(markup).toContain("Return to Scores");
     expect(markup).not.toContain("Return to game mode");
+  });
+
+  it("drops live possession as soon as an official recap arrives, even during hydration", () => {
+    const markup = renderToStaticMarkup(
+      <LiveGameSkeletonView
+        runtime={{
+          ...completedRuntime,
+          session: {
+            ...activeRuntime.session!,
+            persisted: true,
+            status: "complete"
+          }
+        }}
+      />
+    );
+    expect(markup).toContain("Final game recap");
+    expect(markup).toContain("Away · Your team");
+    expect(markup).not.toContain('data-possession="true"');
+    expect(markup).not.toContain("Coaching context");
+    expect(markup).not.toContain("Change tempo");
   });
 
   it("retains the saved analytics as a reviewable recap", () => {

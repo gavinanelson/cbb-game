@@ -1025,6 +1025,13 @@ export function evaluateCombinedCandidate(observation, scenario) {
   const failures = Object.entries(checks).flatMap(([name, result]) =>
     result.passed ? [] : result.failures.map((failure) => `${name}:${failure}`)
   );
+  for (const mode of MODES) {
+    check(
+      observation?.exitCodes?.[mode] === 0,
+      `MODE_PROCESS_FAILED:${mode}`,
+      failures
+    );
+  }
   const packageDigests = new Set(
     Object.values(observation?.lanes ?? {}).map((lane) => lane?.packageSha256)
   );
@@ -1197,6 +1204,9 @@ export async function runCombinedPreflight(
     scenarioId: scenario.scenarioId,
     runRoot: layout.runRoot,
     executionPlan,
+    exitCodes: Object.fromEntries(
+      modeExecutions.results.map(({ mode, exitCode }) => [mode, exitCode])
+    ),
     lanes,
     visualRouting: buildVisualCaptureRoutePlan(scenario),
     acceptanceArtifactsWritten: false,

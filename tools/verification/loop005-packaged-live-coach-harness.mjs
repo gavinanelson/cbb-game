@@ -15,11 +15,15 @@ import { fileURLToPath } from "node:url";
 import { gunzipSync } from "node:zlib";
 
 import { assertPathInsideRepo, treeDigest } from "../quality/lib/common.mjs";
-import { evaluateDownstream } from "./loop003-005-packaged-completion-preflight.mjs";
+import {
+  evaluateDownstream,
+  evaluateLiveCoachLane,
+  SCENARIO_PATH as COMBINED_SCENARIO_PATH
+} from "./loop003-005-packaged-completion-preflight.mjs";
 import {
   combineSeasonResults,
   observeSeasonResult,
-  readProgramRecord
+  observePregameSeason
 } from "./game-result-observations.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -292,7 +296,7 @@ export function evaluateReadyControls(ready) {
       `${name} must be disabled in ready state`
     );
   }
-  assert.match(ready?.reasonText ?? "", /Awaiting playback/i);
+  assert.match(ready?.reasonText ?? "", /Ready for tipoff/i);
   assert.match(ready?.reasonText ?? "", /Next checkpoint/i);
   return { passed: true };
 }
@@ -626,6 +630,16 @@ export function assertVisualCoverage(
           );
         }
         assert.equal(typeof matches[0].route, "string");
+        if (state === "checkpoint-enabled" && zoomPercent === 200) {
+          const controls = matches[0].scrolledControls;
+          assert.equal(
+            controls?.tempoReachable,
+            true,
+            "Zoomed coaching controls are obscured"
+          );
+          assertSha(controls.sha256, "scrolled controls capture");
+          assert.ok(controls.screenshot);
+        }
         if (certification)
           assert.equal(matches[0].reviewStatus, "approved-independent");
       }
@@ -1068,7 +1082,39 @@ async function homeDueGame(page) {
   };
 }
 
-async function openLiveCoach(page) {
+// Exercise repeated pointer input on a third clean save. Keep the two
+// matched branches single-click so fast input cannot mask a normal failure.
+async function rapidState(page) {
+  const root = page.locator(".live-game-skeleton");
+  await page
+    .locator('.live-game-skeleton[aria-busy="false"]')
+    .waitFor({ state: "visible" });
+  const read = () =>
+    root.evaluate((element) => ({
+      starts: Number(element.dataset.startRequestCount),
+      finishes: Number(element.dataset.finishRequestCount),
+      snapshot: element.dataset.snapshotDigest,
+      commands: Number(element.dataset.commandCount || 0),
+      checkpoint: element.querySelector(".game-scoreboard__state")?.textContent
+    }));
+  const before = await read();
+  await page.waitForTimeout(600);
+  const after = await read();
+  assert.deepEqual(
+    after,
+    before,
+    "A second operation replaced the settled game"
+  );
+  const errors = await page
+    .locator(
+      '[data-command-state="error"]:visible, [data-route-state="error"]:visible'
+    )
+    .allInnerTexts();
+  assert.deepEqual(errors, [], "Late error appeared after rapid activation");
+  return { ...after, settled: true, lateErrorOverwrite: errors.length > 0 };
+}
+
+async function openLiveCoach(page, attempts) {
   const selected = await homeDueGame(page);
   await selected.locator.click();
   await page.locator(".live-game-launch").waitFor({ state: "visible" });
@@ -1084,14 +1130,14 @@ async function openLiveCoach(page) {
   assert.equal(await start.isEnabled(), true);
   const requestedGameId = await start.getAttribute("data-game-id");
   assert.ok(requestedGameId);
-  await start.click();
+  await start.click({ clickCount: attempts, delay: 0 });
   const scoreboard = page.locator(".game-scoreboard[data-game-id]");
   await scoreboard.waitFor({ state: "visible" });
   return {
     ...selected,
     requestedGameId,
     sessionGameId: await scoreboard.getAttribute("data-game-id"),
-    startClickCount: 1
+    startClickCount: attempts
   };
 }
 
@@ -1229,6 +1275,44 @@ export function liveCoachZoomMetrics(viewport, zoomPercent) {
   };
 }
 
+// Full-page CDP screenshots stop at the edge of the workspace scrollport.
+// Capture the actual button at high zoom and verify that it receives input.
+async function captureScrolledControls(page, cdp, directory, label, metrics) {
+  const tempo = page.getByRole("button", { name: "Change tempo", exact: true });
+  await tempo.scrollIntoViewIfNeeded();
+  await tempo.hover();
+  const tempoReachable = await tempo.evaluate((button) => {
+    const rect = button.getBoundingClientRect();
+    return button.contains(
+      document.elementFromPoint(
+        rect.x + rect.width / 2,
+        rect.y + rect.height / 2
+      )
+    );
+  });
+  assert.equal(tempoReachable, true, `Change tempo is covered at ${label}`);
+  const screenshot = `${label}-controls.png`;
+  const path = join(directory, screenshot);
+  // Playwright page.screenshot restores the unzoomed viewport. Stay on the
+  // CDP session that owns the device metrics for this supplemental image.
+  const { data } = await cdp.send("Page.captureScreenshot", {
+    format: "png",
+    fromSurface: true,
+    captureBeyondViewport: false
+  });
+  const png = Buffer.from(data, "base64");
+  const { width, height, deviceScaleFactor } = metrics;
+  assert.equal(png.readUInt32BE(16), width * deviceScaleFactor);
+  assert.equal(png.readUInt32BE(20), height * deviceScaleFactor);
+  assert.deepEqual(
+    await page.evaluate(() => [innerWidth, innerHeight, devicePixelRatio]),
+    [width, height, deviceScaleFactor]
+  );
+  await writeFile(path, png, { flag: "wx" });
+  await page.locator(".game-scoreboard").scrollIntoViewIfNeeded();
+  return { screenshot, sha256: await sha256File(path), tempoReachable };
+}
+
 async function captureMatrix(page, directory, state, records, expectedGameId) {
   assert.ok(VISUAL_STATES.includes(state));
   const cdp = await page.context().newCDPSession(page);
@@ -1252,7 +1336,23 @@ async function captureMatrix(page, directory, state, records, expectedGameId) {
         });
         const label = `${state}-${viewport.width}x${viewport.height}-z${zoomPercent}`;
         const screenshotPath = join(directory, `${label}.png`);
-        await page.screenshot({ path: screenshotPath, fullPage: true });
+        const { cssContentSize } = await cdp.send("Page.getLayoutMetrics");
+        const { data } = await cdp.send("Page.captureScreenshot", {
+          format: "png",
+          captureBeyondViewport: true,
+          clip: { ...cssContentSize, scale: 1 }
+        });
+        const png = Buffer.from(data, "base64");
+        const imageSize = {
+          width: png.readUInt32BE(16),
+          height: png.readUInt32BE(20)
+        };
+        assert.ok(
+          imageSize.width >= viewport.width - 1 &&
+            imageSize.height >= viewport.height - 1,
+          `Clipped ${label}`
+        );
+        await writeFile(screenshotPath, png, { flag: "wx" });
         const measurements = await page.evaluate(() => ({
           route: location.hash || location.pathname,
           scoreboardGameId:
@@ -1270,10 +1370,22 @@ async function captureMatrix(page, directory, state, records, expectedGameId) {
           scrollHeight: document.documentElement.scrollHeight,
           clientHeight: document.documentElement.clientHeight
         }));
+        const scrolledControls =
+          state === "checkpoint-enabled" && zoomPercent === 200
+            ? await captureScrolledControls(
+                page,
+                cdp,
+                directory,
+                label,
+                metrics
+              )
+            : undefined;
         records.push({
+          scrolledControls,
           state,
           viewport,
           zoomPercent,
+          imageSize,
           cssViewport: { width: metrics.width, height: metrics.height },
           deviceScaleFactor: metrics.deviceScaleFactor,
           fullPage: true,
@@ -1347,17 +1459,17 @@ async function captureAccessibilityHooks(
   await page.emulateMedia({ reducedMotion: "no-preference" });
 }
 
-async function advanceToCheckpoint(page) {
+async function advanceToCheckpoint(page, attempts) {
   await page
     .getByRole("button", { name: "Next checkpoint", exact: true })
-    .click();
+    .click({ clickCount: attempts, delay: 0 });
   await page
     .locator('.game-scoreboard[data-game-state="awaitingCommand"]')
     .waitFor({ state: "visible" });
   return liveWitness(page);
 }
 
-async function applyTempo(page) {
+async function applyTempo(page, attempts) {
   const before = await liveWitness(page);
   const beforeStrategy = before.strategy;
   const beforePrefixDigest = before.prefixDigest;
@@ -1374,7 +1486,8 @@ async function applyTempo(page) {
     );
     assert.equal(requestSessionId, current.sessionId);
     assert.equal(requestSnapshotDigest, current.snapshotDigest);
-    await button.click();
+    const clickCount = transitions.length === 0 ? attempts : 1;
+    await button.click({ clickCount, delay: 0 });
     await page.waitForFunction(
       ({ snapshotDigest }) =>
         document
@@ -1384,6 +1497,8 @@ async function applyTempo(page) {
     );
     const after = await liveWitness(page);
     transitions.push({
+      clickCount,
+      rapid: clickCount === 2 ? await rapidState(page) : undefined,
       requestSessionId,
       requestSnapshotDigest,
       before: current,
@@ -1449,7 +1564,11 @@ async function subsequentPlay(page) {
 }
 
 async function recapWitness(page) {
-  const scoreboard = page.locator(".game-scoreboard[data-game-id]");
+  // Persistence publishes the official box score before hydration releases
+  // the live session. Wait for the recap to shed transient possession text.
+  const scoreboard = page.locator(
+    '.live-game-skeleton[aria-busy="false"]:not([data-session-id]) .game-scoreboard[data-game-id][data-game-state="persisted"]'
+  );
   await scoreboard.waitFor({ state: "visible" });
   await page
     .getByText("Official result", { exact: true })
@@ -1541,10 +1660,13 @@ async function exactScheduleFinal(page, launch, scores) {
   return { exactAction, schedule: { ...row, isFinal: true, boxActionCount } };
 }
 
-async function finishAndSchedule(page, launch) {
-  await page.getByRole("button", { name: "Sim to final", exact: true }).click();
+async function finishAndSchedule(page, launch, attempts) {
+  await page
+    .getByRole("button", { name: "Sim to final", exact: true })
+    .click({ clickCount: attempts, delay: 0 });
   const finalRecap = await recapWitness(page);
   assert.equal(finalRecap.gameId, launch.gameId);
+  const rapid = attempts === 2 ? await rapidState(page) : undefined;
   const returnHome = page.getByRole("button", {
     name: "Return to Home",
     exact: true
@@ -1554,6 +1676,7 @@ async function finishAndSchedule(page, launch) {
   await navigateTo(page, "Schedule");
   return {
     finalRecap,
+    rapid,
     ...(await exactScheduleFinal(page, launch, finalRecap.scoreboardScores))
   };
 }
@@ -1607,6 +1730,8 @@ async function runBranch({
   let relaunch;
   let relaunchCleanup;
   const flow = {};
+  const attempts = branchId === "rapid" ? 2 : 1;
+  const rapid = {};
   const season = {};
   let runtimeError;
   try {
@@ -1616,8 +1741,9 @@ async function runBranch({
       visualDirectory,
       `${branchId}-entry`
     );
-    season.before = await readProgramRecord(session.page);
-    const launch = await openLiveCoach(session.page);
+    season.before = await observePregameSeason(session.page);
+    const launch = await openLiveCoach(session.page, attempts);
+    if (attempts === 2) rapid.start = await rapidState(session.page);
     flow.launch = launch;
     const ready = await readyObservation(session.page);
     flow.ready = ready;
@@ -1630,7 +1756,8 @@ async function runBranch({
         visualRecords,
         launch.gameId
       );
-    const checkpoint = await advanceToCheckpoint(session.page);
+    const checkpoint = await advanceToCheckpoint(session.page, attempts);
+    if (attempts === 2) rapid.advance = await rapidState(session.page);
     flow.checkpoint = checkpoint;
     if (branchId === "tactical")
       await captureMatrix(
@@ -1640,9 +1767,11 @@ async function runBranch({
         visualRecords,
         launch.gameId
       );
-    if (branchId === "tactical") {
-      flow.tactic = await applyTempo(session.page);
+    if (branchId !== "baseline") {
+      flow.tactic = await applyTempo(session.page, attempts);
       assertTacticTransition(flow.tactic);
+    }
+    if (branchId === "tactical") {
       await captureMatrix(
         session.page,
         visualDirectory,
@@ -1666,7 +1795,8 @@ async function runBranch({
         visualRecords,
         launch.gameId
       );
-    const completion = await finishAndSchedule(session.page, launch);
+    const completion = await finishAndSchedule(session.page, launch, attempts);
+    if (attempts === 2) rapid.finish = completion.rapid;
     flow.finalRecap = completion.finalRecap;
     flow.schedule = completion.schedule;
     if (branchId === "tactical") {
@@ -1782,6 +1912,7 @@ async function runBranch({
           startClickCount: flow.launch.startClickCount
         }
       : undefined,
+    rapid: attempts === 2 ? rapid : undefined,
     ready: flow.ready,
     checkpoint: flow.checkpoint,
     tactic: flow.tactic,
@@ -1801,6 +1932,140 @@ async function runBranch({
     runtimeError,
     relaunchError,
     shortcuts: { ...ZERO_SHORTCUTS }
+  };
+}
+
+function completedBranch(result) {
+  const launches = [result.cleanup, result.relaunchCleanup];
+  return {
+    identity: {
+      ...result.identity,
+      boxScoreGameId: result.downstream.boxScore.gameId,
+      historyGameId: result.downstream.history.gameId
+    },
+    final: result.season.after.final,
+    persistence: {
+      before: { ...result.persistence.before, processFullyStopped: true },
+      after: {
+        ...result.persistence.after,
+        processFullyStopped: result.cleanup.processExited
+      },
+      relaunch: {
+        ...result.persistence.relaunch,
+        processFullyStopped: result.relaunchCleanup.processExited
+      }
+    },
+    downstream: result.downstream,
+    diagnostics: [result.diagnostics, result.relaunchDiagnostics],
+    shortcuts: {
+      ...result.shortcuts,
+      directBridgeCalls: 0,
+      inputMode: "playwright-visible-control-over-packaged-electron-cdp"
+    },
+    cleanup: {
+      launches,
+      ownedProcessesRemaining: launches.filter((item) => !item.processExited)
+        .length,
+      ownedPortsOpen: launches.filter((item) => !item.portClosed).length
+    }
+  };
+}
+
+export function combinedLiveCoachContract(summary) {
+  const [baseline, tactical] = summary.branches;
+  const rapid = summary.rapid;
+  assert.equal(rapid.runtimeError, undefined, rapid.runtimeError?.message);
+  assert.equal(rapid.relaunchError, undefined, rapid.relaunchError?.message);
+  assert.equal(rapid.identity.startClickCount, 2);
+  assert.deepEqual(rapid.fixture, tactical.fixture);
+  assert.deepEqual(rapid.ready, tactical.ready);
+  assertCheckpointEquivalence(tactical.checkpoint, rapid.checkpoint);
+  assertTacticTransition(rapid.tactic);
+  assert.deepEqual(rapid.subsequent, tactical.subsequent);
+  assert.deepEqual(rapid.finalRecap, tactical.finalRecap);
+  assert.deepEqual(rapid.downstream, tactical.downstream);
+  assertPersistence(rapid.persistence, rapid.finalRecap, rapid.relaunchRecap);
+  assertZeroShortcuts(rapid.shortcuts);
+  for (const phase of [rapid.diagnostics, rapid.relaunchDiagnostics])
+    assert.ok(evaluateDiagnostics(phase).passed);
+  for (const launch of [rapid.cleanup, rapid.relaunchCleanup])
+    assert.ok(evaluateCleanup(launch).passed);
+  const profiles = [
+    baseline.profilePath,
+    tactical.profilePath,
+    rapid.profilePath
+  ];
+  assert.equal(new Set(profiles).size, 3);
+  const transition = tactical.tactic.transitions.at(-1);
+  const repeated = rapid.tactic.transitions[0];
+  const { start, advance, finish } = rapid.rapid;
+  assert.equal(advance.snapshot, tactical.checkpoint.snapshotDigest);
+  assert.equal(repeated.rapid.snapshot, repeated.after.snapshotDigest);
+  const attempts = rapid.identity.startClickCount;
+  return {
+    mode: "liveCoach",
+    taskId: "LOOP-005",
+    packageSha256: summary.package.sha256,
+    profiles,
+    branches: {
+      baseline: completedBranch(baseline),
+      tactical: completedBranch(tactical)
+    },
+    source: {
+      baselineSha256: baseline.fixture.decodedSha256,
+      tacticalSha256: tactical.fixture.decodedSha256,
+      baselineBytes: baseline.fixture.bytes,
+      tacticalBytes: tactical.fixture.bytes
+    },
+    checkpoint: {
+      baseline: {
+        ...baseline.checkpoint,
+        state: baseline.checkpoint.gameState
+      },
+      tactical: { ...tactical.checkpoint, state: tactical.checkpoint.gameState }
+    },
+    tactic: {
+      ...transition,
+      visibleControl: "Change tempo",
+      beforeStrategy: transition.before.strategy,
+      afterStrategy: transition.after.strategy,
+      beforePrefixDigest: transition.before.prefixDigest,
+      afterPrefixDigest: transition.after.prefixDigest,
+      appliedStatusVisible: /applied/i.test(tactical.tactic.statusText)
+    },
+    subsequent: {
+      baseline: baseline.subsequent,
+      tactical: tactical.subsequent
+    },
+    rapidActivation: [
+      {
+        ...start,
+        action: "Start Live coach",
+        attempts,
+        acceptedStarts: start.starts
+      },
+      {
+        ...advance,
+        action: "Next checkpoint",
+        attempts,
+        acceptedTransitions: Number(
+          advance.checkpoint.match(/Possession (\d+) checkpoint/)[1]
+        )
+      },
+      {
+        ...repeated.rapid,
+        action: "Change tempo",
+        attempts: repeated.clickCount,
+        acceptedCommands: repeated.rapid.commands - repeated.before.commandCount
+      },
+      {
+        ...finish,
+        action: "Sim to final",
+        attempts,
+        acceptedFinishes: finish.finishes,
+        duplicateFinals: rapid.downstream.schedule.rowsForGame - 1
+      }
+    ]
   };
 }
 
@@ -1845,20 +2110,20 @@ async function main() {
   );
   assert.ok(golden, "Golden manifest omitted LOOP-005 member");
   const visualRecords = [];
+  const executeBranch = (branchId) =>
+    runBranch({
+      branchId,
+      executable,
+      golden,
+      goldenMember: scenario.fixture.goldenMember,
+      runRoot,
+      visualDirectory,
+      visualRecords
+    });
+  const rapid = await executeBranch("rapid");
   const branches = [];
-  for (const branch of scenario.fixture.branches) {
-    branches.push(
-      await runBranch({
-        branchId: branch.branchId,
-        executable,
-        golden,
-        goldenMember: scenario.fixture.goldenMember,
-        runRoot,
-        visualDirectory,
-        visualRecords
-      })
-    );
-  }
+  for (const branch of scenario.fixture.branches)
+    branches.push(await executeBranch(branch.branchId));
   const summary = {
     schemaVersion: 1,
     taskId: "LOOP-005",
@@ -1877,6 +2142,7 @@ async function main() {
       compressedSha256: golden.sha256
     },
     branches,
+    rapid,
     visual: {
       viewports: VISUAL_VIEWPORTS,
       zoomPercents: VISUAL_ZOOMS,
@@ -1886,6 +2152,16 @@ async function main() {
   };
   try {
     validatePreflightSummary(summary);
+    const combinedScenario = JSON.parse(
+      await readFile(COMBINED_SCENARIO_PATH, "utf8")
+    );
+    summary.combinedCompletionContract = combinedLiveCoachContract(summary);
+    summary.combinedEvaluation = evaluateLiveCoachLane(
+      summary.combinedCompletionContract,
+      combinedScenario,
+      runRoot
+    );
+    assert.deepEqual(summary.combinedEvaluation.failures, []);
     summary.passed = true;
     summary.classification = "PREFLIGHT_PASS_NOT_ACCEPTANCE";
   } catch (error) {

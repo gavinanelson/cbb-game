@@ -96,6 +96,44 @@ impl PendingPostseasonGame {
     }
 }
 
+// The history table owns the archive. Repeating it in every journal replay
+// would exceed the bounded replay envelope as soon as a second season starts.
+// Accept the original inline representation for checkpoints already on disk.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(untagged)]
+enum HistoryWitness {
+    Digest(String),
+    Inline(Box<HistoryStore>),
+}
+
+impl HistoryWitness {
+    fn new(history: &HistoryStore) -> Self {
+        if history.archives.is_empty() {
+            Self::Inline(Box::new(history.clone()))
+        } else {
+            Self::Digest(history.authoritative_digest.clone())
+        }
+    }
+
+    fn valid(&self) -> bool {
+        match self {
+            Self::Digest(digest) => valid_digest(digest),
+            Self::Inline(history) => {
+                **history == HistoryStore::default() || verify_history_digest(history)
+            }
+        }
+    }
+
+    fn matches(&self, history: &HistoryStore) -> bool {
+        match self {
+            Self::Digest(digest) => {
+                digest == &history.authoritative_digest && verify_history_digest(history)
+            }
+            Self::Inline(inline) => **inline == *history,
+        }
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub(crate) struct PostseasonProgress {
@@ -117,7 +155,7 @@ pub(crate) struct PostseasonProgress {
     pub ready_game_ids: Vec<String>,
     pub games: Vec<ArchivedGameResult>,
     pub facts: Vec<StoredFact>,
-    pub previous_history: HistoryStore,
+    previous_history: HistoryWitness,
     pub pending_game: Option<PendingPostseasonGame>,
 }
 
@@ -157,13 +195,131 @@ impl From<sim_world::PersistenceError> for PostseasonProgressError {
     }
 }
 
+// Tournament games are persisted separately from the regular season. Project
+// the controlled schedule from the bracket, including the small window between
+// a saved final and the next calendar advance consuming that result.
+pub(crate) fn controlled_postseason_games(
+    progress: &PostseasonProgress,
+    save: &AuthoritativeSaveSnapshot,
+) -> Result<Vec<ScheduledGame>, PostseasonProgressError> {
+    let mut games: Vec<_> = progress
+        .controlled_finals(save)?
+        .into_iter()
+        .map(|(_, game)| game)
+        .collect();
+    if let Some(pending) = &progress.pending_game {
+        let mut game = pending.scheduled_game(&progress.season_id);
+        if let Some(result) = &pending.result {
+            game.status = GameStatus::Final;
+            game.result = Some(sim_models::GameResult {
+                home_score: result.home_score,
+                away_score: result.away_score,
+            });
+        }
+        games.push(game);
+    }
+    Ok(games)
+}
+
+pub(crate) fn archived_tournament_final(
+    save: &AuthoritativeSaveSnapshot,
+    season: &SeasonSnapshot,
+    archive: &sim_postseason::SeasonArchive,
+    result: &ArchivedGameResult,
+) -> Result<ScheduledGame, PostseasonProgressError> {
+    let played = |game: &&sim_postseason::BracketGame| {
+        game.result
+            .as_ref()
+            .is_some_and(|r| r.source_game_id == result.game_id)
+    };
+    let division_one = save.world.ruleset.id.as_str() == sim_world::DIVISION_ONE_RULESET;
+    let (conference_id, day) =
+        if let Some(game) = archive.national_bracket.games.iter().find(played) {
+            (
+                None,
+                sim_postseason::national_game_day(&archive.national_bracket, game),
+            )
+        } else if let Some(game) = archive.secondary_bracket.games.iter().find(played) {
+            (None, secondary_day(game.round))
+        } else {
+            let id = save
+                .world
+                .universe
+                .programs
+                .iter()
+                .find(|p| p.id == result.home_program_id)
+                .ok_or(PostseasonProgressError::Validation)?
+                .conference_id
+                .clone();
+            let day = if division_one {
+                // Conference draws are not stored in SeasonArchive. reserve_game
+                // numbers these games first, in conference and round order.
+                let index = result
+                    .game_id
+                    .as_str()
+                    .strip_prefix(&format!("gam_{:04}", season.season_year))
+                    .and_then(|n| n.parse::<usize>().ok())
+                    .and_then(|n| n.checked_sub(1))
+                    .ok_or(PostseasonProgressError::Validation)?;
+                let draws = conference_draws(season)?;
+                let game = draws
+                    .iter()
+                    .flat_map(|draw| {
+                        draw.games
+                            .iter()
+                            .map(move |game| (&draw.conference_id, game))
+                    })
+                    .nth(index)
+                    .filter(|(conference, _)| **conference == id)
+                    .ok_or(PostseasonProgressError::Validation)?
+                    .1;
+                sim_postseason::conference_game_day(&id, game)
+            } else {
+                tournament_day(true)
+            };
+            (Some(id), day)
+        };
+    let arena_id = save
+        .world
+        .universe
+        .programs
+        .iter()
+        .find(|p| p.id == result.home_program_id)
+        .ok_or(PostseasonProgressError::Validation)?
+        .arena_id
+        .clone();
+    Ok(ScheduledGame {
+        id: result.game_id.clone(),
+        season_id: save.world.calendar.season_id.clone(),
+        day: if division_one {
+            day
+        } else {
+            tournament_day(conference_id.is_some())
+        },
+        home_program_id: result.home_program_id.clone(),
+        away_program_id: result.away_program_id.clone(),
+        arena_id,
+        venue_type: tournament_venue(conference_id.as_ref()),
+        conference_id,
+        status: GameStatus::Final,
+        result: Some(sim_models::GameResult {
+            home_score: result.home_score,
+            away_score: result.away_score,
+        }),
+    })
+}
+
+fn tournament_day(conference: bool) -> u16 {
+    if conference { 300 } else { 315 }
+}
+
 pub(crate) fn initialize_postseason_progress(
     save: &AuthoritativeSaveSnapshot,
     season: &SeasonSnapshot,
-    previous_history: HistoryStore,
+    previous_history: &HistoryStore,
     controlled_program_id: &ProgramId,
 ) -> Result<PostseasonProgress, PostseasonProgressError> {
-    if (!previous_history.archives.is_empty() && !verify_history_digest(&previous_history))
+    if (!previous_history.archives.is_empty() && !verify_history_digest(previous_history))
         || season
             .schedule
             .games
@@ -189,13 +345,9 @@ pub(crate) fn initialize_postseason_progress(
     )
 }
 
-fn build_initial_progress(
-    save: &AuthoritativeSaveSnapshot,
+fn conference_draws(
     season: &SeasonSnapshot,
-    previous_history: HistoryStore,
-    controlled_program_id: &ProgramId,
-    boundary: PostseasonBoundaryInput,
-) -> Result<PostseasonProgress, PostseasonProgressError> {
+) -> Result<Vec<ConferenceTournamentBracket>, PostseasonProgressError> {
     let mut conference_brackets = Vec::with_capacity(season.conference_formats.len());
     for format in &season.conference_formats {
         let standings = conference_standings(season, &format.conference_id);
@@ -249,6 +401,17 @@ fn build_initial_progress(
             build_conference_tournament(&input).map_err(|_| PostseasonProgressError::Validation)?,
         );
     }
+    Ok(conference_brackets)
+}
+
+fn build_initial_progress(
+    save: &AuthoritativeSaveSnapshot,
+    season: &SeasonSnapshot,
+    previous_history: &HistoryStore,
+    controlled_program_id: &ProgramId,
+    boundary: PostseasonBoundaryInput,
+) -> Result<PostseasonProgress, PostseasonProgressError> {
+    let conference_brackets = conference_draws(season)?;
     let facts = boundary
         .facts
         .into_iter()
@@ -273,7 +436,7 @@ fn build_initial_progress(
         ready_game_ids: Vec::new(),
         games: boundary.game_results,
         facts,
-        previous_history,
+        previous_history: HistoryWitness::new(previous_history),
         pending_game: None,
     };
     validate_progress(&progress, save, season)?;
@@ -284,9 +447,13 @@ pub(crate) fn advance_postseason_progress(
     save: &AuthoritativeSaveSnapshot,
     season: &SeasonSnapshot,
     mut progress: PostseasonProgress,
+    previous_history: &HistoryStore,
     commit_offseason_review: bool,
 ) -> Result<PostseasonAdvance, PostseasonProgressError> {
     validate_progress(&progress, save, season)?;
+    if !progress.previous_history.matches(previous_history) {
+        return Err(PostseasonProgressError::Validation);
+    }
     loop {
         if progress
             .pending_game
@@ -430,7 +597,8 @@ pub(crate) fn advance_postseason_progress(
                 if !commit_offseason_review {
                     return Ok(PostseasonAdvance::OffseasonReview(progress));
                 }
-                return finalize_postseason(save, &progress).map(PostseasonAdvance::Complete);
+                return finalize_postseason(save, &progress, previous_history)
+                    .map(PostseasonAdvance::Complete);
             }
         }
         let controlled = progress.pending_game.as_ref().is_some_and(|pending| {
@@ -531,11 +699,7 @@ fn validate_progress(
             != season_snapshot_digest(season, &save.world)
                 .map_err(|_| PostseasonProgressError::Validation)?
         || progress.regular_game_count > progress.games.len()
-        || progress
-            .previous_history
-            .archives
-            .last()
-            .is_some_and(|_| !verify_history_digest(&progress.previous_history))
+        || !progress.previous_history.valid()
         || progress
             .conference_brackets
             .iter()
@@ -689,7 +853,11 @@ impl PostseasonProgress {
                 ScheduledGame {
                     id: score.game_id.clone(),
                     season_id: self.season_id.clone(),
-                    day,
+                    day: if save.world.ruleset.id.as_str() == sim_world::DIVISION_ONE_RULESET {
+                        day
+                    } else {
+                        tournament_day(conference_id.is_some())
+                    },
                     home_program_id: score.home_program_id.clone(),
                     away_program_id: score.away_program_id.clone(),
                     arena_id: host.arena_id.clone(),
@@ -733,7 +901,7 @@ fn reserve_game(
         .map(|program| program.arena_id.clone())
         .ok_or(PostseasonProgressError::Validation)?;
     let day = if progress.selection_input.national_field_size != 76 {
-        if conference_id.is_some() { 300 } else { 315 }
+        tournament_day(conference_id.is_some())
     } else {
         match tournament_kind {
             PendingTournamentKind::Conference => {
@@ -1021,6 +1189,7 @@ fn begin_national_phase(
 fn finalize_postseason(
     save: &AuthoritativeSaveSnapshot,
     progress: &PostseasonProgress,
+    previous_history: &HistoryStore,
 ) -> Result<CompletedPostseason, PostseasonProgressError> {
     let selection = progress
         .selection
@@ -1105,7 +1274,7 @@ fn finalize_postseason(
     let record_candidates = season_records.candidates;
     facts.sort_by(|left, right| left.fact_id.cmp(&right.fact_id));
     let history = archive_season(
-        &progress.previous_history,
+        previous_history,
         &SeasonArchiveInput {
             schema_version: POSTSEASON_SCHEMA_VERSION,
             season_id: progress.season_id.clone(),
@@ -1194,4 +1363,28 @@ fn valid_digest(value: &str) -> bool {
         && value
             .bytes()
             .all(|byte| byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte))
+}
+
+#[cfg(test)]
+mod history_witness_tests {
+    use super::*;
+
+    #[test]
+    fn history_witness_reads_inline_saves_and_checks_references() {
+        let empty = HistoryStore::default();
+        let inline = serde_json::to_string(&empty).unwrap();
+        let witness: HistoryWitness = serde_json::from_str(&inline).unwrap();
+        assert_eq!(witness, HistoryWitness::new(&empty));
+        assert_eq!(serde_json::to_string(&witness).unwrap(), inline);
+        assert!(witness.valid() && witness.matches(&empty));
+        let mut history = empty.clone();
+        history.authoritative_digest = sim_postseason::history_digest(&history).unwrap();
+        let reference = HistoryWitness::Digest(history.authoritative_digest.clone());
+        assert!(reference.valid() && reference.matches(&history));
+        assert_eq!(serde_json::to_string(&reference).unwrap().len(), 66);
+        assert!(!reference.matches(&empty));
+        history.schema_version += 1;
+        assert!(!reference.matches(&history));
+        assert!(!HistoryWitness::Digest(String::new()).valid());
+    }
 }

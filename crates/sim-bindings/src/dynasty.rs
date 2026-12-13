@@ -659,10 +659,33 @@ fn execute(
                 &request.request_id,
             )?;
             let store = SaveStore::open(database_path)?;
-            let (save, season) = load_save(&store)?;
+            let (save, mut season) = load_save(&store)?;
             let control = load_dynasty_control(&store)?;
             let program_id = control_program(&save.world, &control)?.clone();
             let history = load_history_store(&store)?;
+            // Enrich this read-only view. Tournament finals do not belong to
+            // the persisted regular-season standings or schedule.
+            if let Some(record) = store.load_postseason_progress()? {
+                let progress = progress_from_record(&record, &save, &season)?;
+                let games =
+                    crate::postseason_progress::controlled_postseason_games(&progress, &save)?;
+                if let Some(entry) = season
+                    .standings
+                    .entries
+                    .iter_mut()
+                    .find(|e| e.program_id == program_id)
+                {
+                    for game in &games {
+                        if let Some(result) = &game.result {
+                            let won = (result.home_score > result.away_score)
+                                == (game.home_program_id == program_id);
+                            entry.wins += u16::from(won);
+                            entry.losses += u16::from(!won);
+                        }
+                    }
+                }
+                season.schedule.games.extend(games);
+            }
             let selected_current = request
                 .season_id
                 .as_ref()
@@ -1219,90 +1242,95 @@ fn rollover_completed_season(
     let stored_progress = store.load_postseason_progress()?;
     let progress = match stored_progress.as_ref() {
         Some(record) => progress_from_record(record, save, season)?,
-        None => initialize_postseason_progress(save, season, previous_history, program_id)?,
+        None => initialize_postseason_progress(save, season, &previous_history, program_id)?,
     };
     let original_progress = progress.clone();
     let commit_offseason_review = stored_progress.is_some()
         && original_progress.phase == crate::postseason_progress::PostseasonPhase::OffseasonReview
         && offseason_action == Some(OffseasonAction::Commit);
-    let completed =
-        match advance_postseason_progress(save, season, progress, commit_offseason_review)? {
-            PostseasonAdvance::Pending(progress) => {
-                if stored_progress.is_none() || progress != original_progress {
-                    let revision = stored_progress
+    let completed = match advance_postseason_progress(
+        save,
+        season,
+        progress,
+        &previous_history,
+        commit_offseason_review,
+    )? {
+        PostseasonAdvance::Pending(progress) => {
+            if stored_progress.is_none() || progress != original_progress {
+                let revision = stored_progress
+                    .as_ref()
+                    .map_or(0, |record| record.revision.saturating_add(1));
+                let next = progress_to_record(&progress, revision)?;
+                let checkpoint = store
+                    .load_orchestration_checkpoint()?
+                    .ok_or(DynastyError::NotFound)?;
+                let operation = if stored_progress.is_some() {
+                    "resume"
+                } else {
+                    "initialize"
+                };
+                let request_hash = postseason_progress_request_hash(
+                    operation,
+                    stored_progress.as_ref(),
+                    &next,
+                    &checkpoint.checkpoint_digest,
+                )?;
+                store.persist_postseason_progress_with_orchestration(
+                    request_id,
+                    operation,
+                    &request_hash,
+                    stored_progress.as_ref().map(|record| record.revision),
+                    stored_progress
                         .as_ref()
-                        .map_or(0, |record| record.revision.saturating_add(1));
-                    let next = progress_to_record(&progress, revision)?;
-                    let checkpoint = store
-                        .load_orchestration_checkpoint()?
-                        .ok_or(DynastyError::NotFound)?;
-                    let operation = if stored_progress.is_some() {
-                        "resume"
-                    } else {
-                        "initialize"
-                    };
-                    let request_hash = postseason_progress_request_hash(
-                        operation,
-                        stored_progress.as_ref(),
-                        &next,
-                        &checkpoint.checkpoint_digest,
-                    )?;
-                    store.persist_postseason_progress_with_orchestration(
-                        request_id,
-                        operation,
-                        &request_hash,
-                        stored_progress.as_ref().map(|record| record.revision),
-                        stored_progress
-                            .as_ref()
-                            .map(|record| record.authoritative_digest.as_str()),
-                        &checkpoint.checkpoint_digest,
-                        next,
-                        cancel_before_commit,
-                    )?;
-                }
-                return Ok(SeasonEndAdvance::PostseasonGame(
-                    progress.pending_game.ok_or(DynastyError::Validation)?,
-                ));
+                        .map(|record| record.authoritative_digest.as_str()),
+                    &checkpoint.checkpoint_digest,
+                    next,
+                    cancel_before_commit,
+                )?;
             }
-            PostseasonAdvance::OffseasonReview(progress) => {
-                if stored_progress.is_none() || progress != original_progress {
-                    let revision = stored_progress
+            return Ok(SeasonEndAdvance::PostseasonGame(
+                progress.pending_game.ok_or(DynastyError::Validation)?,
+            ));
+        }
+        PostseasonAdvance::OffseasonReview(progress) => {
+            if stored_progress.is_none() || progress != original_progress {
+                let revision = stored_progress
+                    .as_ref()
+                    .map_or(0, |record| record.revision.saturating_add(1));
+                let next = progress_to_record(&progress, revision)?;
+                let checkpoint = store
+                    .load_orchestration_checkpoint()?
+                    .ok_or(DynastyError::NotFound)?;
+                let operation = if stored_progress.is_some() {
+                    "resume"
+                } else {
+                    "initialize"
+                };
+                let request_hash = postseason_progress_request_hash(
+                    operation,
+                    stored_progress.as_ref(),
+                    &next,
+                    &checkpoint.checkpoint_digest,
+                )?;
+                store.persist_postseason_progress_with_orchestration(
+                    request_id,
+                    operation,
+                    &request_hash,
+                    stored_progress.as_ref().map(|record| record.revision),
+                    stored_progress
                         .as_ref()
-                        .map_or(0, |record| record.revision.saturating_add(1));
-                    let next = progress_to_record(&progress, revision)?;
-                    let checkpoint = store
-                        .load_orchestration_checkpoint()?
-                        .ok_or(DynastyError::NotFound)?;
-                    let operation = if stored_progress.is_some() {
-                        "resume"
-                    } else {
-                        "initialize"
-                    };
-                    let request_hash = postseason_progress_request_hash(
-                        operation,
-                        stored_progress.as_ref(),
-                        &next,
-                        &checkpoint.checkpoint_digest,
-                    )?;
-                    store.persist_postseason_progress_with_orchestration(
-                        request_id,
-                        operation,
-                        &request_hash,
-                        stored_progress.as_ref().map(|record| record.revision),
-                        stored_progress
-                            .as_ref()
-                            .map(|record| record.authoritative_digest.as_str()),
-                        &checkpoint.checkpoint_digest,
-                        next,
-                        cancel_before_commit,
-                    )?;
-                }
-                return Ok(SeasonEndAdvance::OffseasonReview(offseason_review_view(
-                    store, &progress,
-                )?));
+                        .map(|record| record.authoritative_digest.as_str()),
+                    &checkpoint.checkpoint_digest,
+                    next,
+                    cancel_before_commit,
+                )?;
             }
-            PostseasonAdvance::Complete(completed) => completed,
-        };
+            return Ok(SeasonEndAdvance::OffseasonReview(offseason_review_view(
+                store, &progress,
+            )?));
+        }
+        PostseasonAdvance::Complete(completed) => completed,
+    };
     let next_world =
         rollover_world_to_next_season(&save.world).map_err(|_| DynastyError::Validation)?;
     let recruiting = store.load_recruiting_state()?;
@@ -2621,7 +2649,22 @@ struct ScheduledGameView {
 
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
+struct ResumableGame {
+    game_id: String,
+    session_id: String,
+    mode: String,
+    snapshot_digest: String,
+}
+
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
 struct WeekDashboard {
+    // The bracket can display a later game date without advancing the save.
+    calendar_day: u16,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    resumable_game: Option<ResumableGame>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    offseason_review: Option<OffseasonReviewView>,
     summary: DynastySummary,
     program: ProgramView,
     wins: u16,
@@ -2734,7 +2777,7 @@ fn build_league_snapshot(
     })
 }
 
-fn load_history_store(store: &SaveStore) -> Result<HistoryStore, DynastyError> {
+pub(crate) fn load_history_store(store: &SaveStore) -> Result<HistoryStore, DynastyError> {
     let Some(record) = store.load_postseason_history()? else {
         return Ok(HistoryStore::default());
     };
@@ -3014,6 +3057,17 @@ fn build_history_season_detail(
         .game_results
         .iter()
         .filter(|game| &game.home_program_id == program_id || &game.away_program_id == program_id)
+        .collect::<Vec<_>>();
+    // Imported game IDs start with the scheduled day. Tournament IDs start
+    // with the year, so sorting the two together puts March ahead of January.
+    games.sort_by_key(|game| {
+        (
+            game.source_fact_id.starts_with("fact-postseason-"),
+            &game.game_id,
+        )
+    });
+    let games = games
+        .into_iter()
         .map(|game| {
             let controlled_home = &game.home_program_id == program_id;
             let team_score = if controlled_home {
@@ -3049,7 +3103,6 @@ fn build_history_season_detail(
             })
         })
         .collect::<Vec<_>>();
-    games.sort_by_key(|game| game["id"].as_str().unwrap_or_default().to_owned());
     let controlled = archive
         .aggregates
         .iter()
@@ -3123,7 +3176,7 @@ fn build_current_history_season_detail(
     season: &SeasonSnapshot,
     program_id: &ProgramId,
 ) -> serde_json::Value {
-    let mut games = season
+    let games = season
         .schedule
         .games
         .iter()
@@ -3167,7 +3220,6 @@ fn build_current_history_season_detail(
             })
         })
         .collect::<Vec<_>>();
-    games.sort_by_key(|game| game["id"].as_str().unwrap_or_default().to_owned());
     let controlled = season
         .standings
         .entries
@@ -3319,15 +3371,25 @@ fn saved_dashboard(
     control: DynastyControlView,
 ) -> Result<WeekDashboard, DynastyError> {
     let mut dashboard = build_dashboard(save, season, program_id, control)?;
+    dashboard.resumable_game = store
+        .load_live_session_checkpoint()?
+        .filter(|checkpoint| checkpoint.program_id == program_id.as_str())
+        .map(|checkpoint| ResumableGame {
+            game_id: checkpoint.game_id,
+            session_id: checkpoint.session_id,
+            mode: checkpoint.mode,
+            snapshot_digest: checkpoint.snapshot_digest,
+        });
     if season.current_day >= sim_world::postseason_checkpoint(&save.world)
         && let Some(record) = store.load_postseason_progress()?
         && record.controlled_program_id == program_id.as_str()
     {
         let progress = progress_from_record(&record, save, season)?;
-        if save.world.ruleset.id.as_str() == sim_world::DIVISION_ONE_RULESET {
-            for (kind, game) in progress.controlled_finals(save)? {
-                project_tournament_game(&mut dashboard, save, program_id, kind, &game)?;
-            }
+        for (kind, game) in progress.controlled_finals(save)? {
+            project_tournament_game(&mut dashboard, save, program_id, kind, &game)?;
+        }
+        if progress.phase == crate::postseason_progress::PostseasonPhase::OffseasonReview {
+            dashboard.offseason_review = Some(offseason_review_view(store, &progress)?);
         }
         if let Some(pending) = &progress.pending_game {
             let mut game = pending.scheduled_game(&season.season_id);
@@ -3454,8 +3516,11 @@ fn build_dashboard(
         .find(|game| game.status == GameStatus::Scheduled && game.day <= season.current_day)
         .map(|game| game.id.to_string());
     Ok(WeekDashboard {
+        calendar_day: season.current_day,
         summary: build_summary(save, season, program_id, control),
         program,
+        offseason_review: None,
+        resumable_game: None,
         wins: standing.wins,
         losses: standing.losses,
         conference_wins: standing.conference_wins,
@@ -4005,8 +4070,9 @@ mod tests {
         let (save, season) = super::load_save(&store).unwrap();
         let record = store.load_postseason_progress().unwrap().unwrap();
         let mut progress = super::progress_from_record(&record, &save, &season).unwrap();
+        let history = super::load_history_store(&store).unwrap();
         for _ in 0..16 {
-            match advance_postseason_progress(&save, &season, progress, false)
+            match advance_postseason_progress(&save, &season, progress, &history, false)
                 .expect("advance real brackets")
             {
                 PostseasonAdvance::Pending(mut next) => {
@@ -4074,14 +4140,33 @@ mod tests {
                     progress = next;
                 }
                 PostseasonAdvance::OffseasonReview(next) => {
+                    let finals = next.controlled_finals(&save).unwrap();
                     assert_eq!(next.automatic_bids.len(), 32);
                     assert_eq!(next.selection.as_ref().unwrap().national_field.len(), 76);
                     let PostseasonAdvance::Complete(final_state) =
-                        advance_postseason_progress(&save, &season, next, true).unwrap()
+                        advance_postseason_progress(&save, &season, next, &history, true).unwrap()
                     else {
                         panic!("expected completed archive")
                     };
                     assert_eq!(final_state.national_champion_id, id);
+                    let archive = final_state.history.archives.last().unwrap();
+                    let detail = super::build_history_season_detail(archive, &id, &save);
+                    assert_eq!(
+                        detail["games"].as_array().unwrap().last().unwrap()["id"],
+                        finals.last().unwrap().1.id.as_str()
+                    );
+                    for (_, expected) in finals {
+                        let score = archive
+                            .game_results
+                            .iter()
+                            .find(|g| g.game_id == expected.id)
+                            .unwrap();
+                        let archived = crate::postseason_progress::archived_tournament_final(
+                            &save, &season, archive, score,
+                        )
+                        .unwrap();
+                        assert_eq!(archived, expected);
+                    }
                     return;
                 }
                 PostseasonAdvance::Complete(_) => panic!("skipped offseason review"),
@@ -6692,13 +6777,19 @@ mod tests {
         let mut incremental = initialize_postseason_progress(
             &terminal_save,
             &terminal_season,
-            HistoryStore::default(),
+            &HistoryStore::default(),
             &program_id,
         )
         .expect("initialize incremental postseason");
         let incremental_completion = loop {
-            match advance_postseason_progress(&terminal_save, &terminal_season, incremental, false)
-                .expect("advance incremental postseason")
+            match advance_postseason_progress(
+                &terminal_save,
+                &terminal_season,
+                incremental,
+                &HistoryStore::default(),
+                false,
+            )
+            .expect("advance incremental postseason")
             {
                 PostseasonAdvance::Complete(completed) => break completed,
                 PostseasonAdvance::OffseasonReview(progress) => {
@@ -6706,6 +6797,7 @@ mod tests {
                         &terminal_save,
                         &terminal_season,
                         progress,
+                        &HistoryStore::default(),
                         true,
                     )
                     .expect("commit incremental offseason review")
@@ -6968,6 +7060,10 @@ mod tests {
             }
             if transitioned["stoppedFor"] == "offseason-review" {
                 assert_eq!(transitioned["advanced"], false);
+                assert_eq!(
+                    transitioned["dashboard"]["offseasonReview"],
+                    transitioned["offseasonReview"]
+                );
                 assert_eq!(transitioned["fromDay"], transitioned["toDay"]);
                 assert!(transitioned.get("blockedByGameId").is_none());
                 assert!(transitioned.get("pendingPostseasonGame").is_none());
@@ -7073,6 +7169,15 @@ mod tests {
                 break;
             }
             assert_eq!(transitioned["stoppedFor"], "postseason-game");
+            assert_eq!(
+                transitioned["dashboard"]["advanceBlockedByGameId"],
+                transitioned["blockedByGameId"]
+            );
+            assert_eq!(
+                transitioned["dashboard"]["nextGame"]["gameId"],
+                transitioned["blockedByGameId"]
+            );
+            assert_eq!(transitioned["dashboard"]["nextGame"]["venue"], "neutral");
             assert_eq!(transitioned["advanced"], false);
             assert_eq!(transitioned["fromDay"], transitioned["toDay"]);
             let pending_game_id = transitioned["pendingPostseasonGame"]["gameId"]

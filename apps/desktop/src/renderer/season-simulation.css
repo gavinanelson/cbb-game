@@ -1,0 +1,70 @@
+.ia-shell dialog.season-sim {
+  box-sizing: border-box;
+  width: min(480px, calc(100vw - 32px));
+  padding: 24px;
+  margin: auto;
+  color: var(--dynasty-chalk, #f4f7fb);
+  background: var(--dynasty-scouting-desk, #1c2732);
+  border: 1px solid var(--dynasty-rule, #445464);
+  border-radius: var(--dynasty-radius-dialog, 16px);
+  line-height: 1.5;
+}
+.season-sim::backdrop {
+  background: rgb(5 10 15 / 76%);
+}
+.season-sim h2 {
+  margin: 8px 0 12px;
+  line-height: 1.15;
+  font-size: 1.5rem;
+}
+.season-sim p {
+  margin: 10px 0;
+  font-size: 0.95rem;
+}
+.season-sim dl,
+.season-sim__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.season-sim dl {
+  justify-content: space-between;
+  border-block: 1px solid var(--dynasty-rule);
+  padding: 12px 0;
+}
+.season-sim dt {
+  color: var(--dynasty-chalk-muted);
+  font-size: 0.85rem;
+}
+.season-sim dd {
+  margin: 0;
+  font: 600 1.3rem var(--font-mono, monospace);
+}
+.season-sim__actions {
+  margin-top: 20px;
+  justify-content: flex-end;
+}
+.ia-shell .season-sim__actions .button {
+  padding: 10px 16px;
+  border-radius: var(--dynasty-radius-control, 8px);
+}
+.ia-shell .season-sim-entry {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.ia-shell .season-sim-entry [role="alert"] {
+  flex: 1 1 280px;
+  color: var(--dynasty-warning);
+}
+
+.ia-shell .workboard > .season-flow-panel--offseason-review {
+  margin-bottom: 20px;
+}
+
+.ia-shell .season-flow-panel--offseason-review .offseason-review-seal {
+  border: 0;
+  background: transparent;
+  padding: 0;
+}

@@ -495,3 +495,45 @@ fn archive_field_is_serde_defaulted_for_pre_rollover_states() {
     assert!(decoded.completed_season_archives.is_empty());
     assert_eq!(decoded.schema_version, CAREERS_SCHEMA_VERSION);
 }
+
+#[test]
+fn rollover_preserves_the_initial_careers_witness_after_calendar_advances() {
+    use sim_careers::production::rollover_production_careers_at_checkpoint;
+    let (mut world, basketball) = generated_source(8675309);
+    let current = initialize_production_careers(
+        &world,
+        &basketball,
+        &world.universe.programs[0].id,
+        CareersAuthorityMode::Program,
+    )
+    .unwrap();
+    let initial_revision = world.revision;
+    world.revision += 35;
+    let (next_world, next_basketball) = next_witnesses(8675309, &world, &basketball);
+    let rollover = |initial| {
+        rollover_production_careers_at_checkpoint(
+            &current,
+            &world,
+            &basketball,
+            &next_world,
+            &next_basketball,
+            initial,
+        )
+    };
+    assert!(rollover(initial_revision + 1).is_err());
+    let carried = rollover(initial_revision).expect("authenticated calendar carry");
+    let archive = &carried.completed_season_archives[0];
+    assert_eq!(archive.source_world_revision, initial_revision);
+    assert_eq!(
+        archive.source_state_digest,
+        current.authoritative_digest().unwrap()
+    );
+    assert_eq!(
+        carried
+            .production_context
+            .as_ref()
+            .unwrap()
+            .source_world_revision,
+        next_world.revision
+    );
+}

@@ -1635,7 +1635,7 @@ export function ArchivedSeasonDetailView({
         {summary?.postseasonGames === undefined ? null : (
           <span className="archive-season__postseason">
             <strong>{summary.postseasonGames}</strong>
-            <small>postseason games</small>
+            <small>national and secondary tournament games</small>
           </span>
         )}
       </header>
@@ -1962,7 +1962,7 @@ export function ArchivedSeasonDetailView({
                   .filter((value) => value !== undefined)
                   .join(" · ");
                 return (
-                  <li key={game.id}>
+                  <li data-game-id={game.id} key={game.id}>
                     <ProgramLine
                       fallbackId={game.opponentProgramId}
                       fallbackName={game.opponentProgramId}

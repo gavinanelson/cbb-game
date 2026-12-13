@@ -36,6 +36,16 @@
     "boundaryCounts": "The authoritative live-game root must expose data-start-request-count=1 and data-finish-request-count=1 for the journey. Counts reset when the exact matchup is opened.",
     "storedDestination": "The authoritative live-game root must expose data-stored-game-destination=recap:<seasonId>:<gameId> after persistence and before the first process exits.",
     "exactIdentityRule": "selectedGameId, requestedGameId, sessionGameId, analyticsGameId, finalScoreboardGameId, and the gameId encoded in the stored recap destination must all be non-empty and exactly equal.",
+    "recapControls": [
+      {
+        "id": "game-recap.jump-box-score",
+        "role": "link",
+        "name": "Box score",
+        "availableWhen": "Official result with loaded game analytics",
+        "action": "Focus #game-box-score within the recap for the same selected game ID",
+        "modes": ["Instant", "Watch", "Live Coach"]
+      }
+    ],
     "locatorRule": "Use accessible roles/names and visible DOM state for navigation, mode selection, activation, recap reopen, and return. data-* values are assertion signals and never click locators.",
     "rapidActivationRule": "The rapid case focuses the one visible action and sends two immediate keyboard activations. It records two activation attempts but still requires exactly one start request, one finish request, one persisted result, one record increment, and a successful recap rather than a late error overwrite."
   },

@@ -123,12 +123,18 @@ import {
   HistoryView,
   NationalTournamentView
 } from "./postseason-history-view.js";
+import { initialProgress, simulateSeason } from "./simulate-season.js";
+import {
+  SeasonSimulationDialog,
+  type SeasonRun
+} from "./season-simulation-dialog.js";
 import { RecruitingView } from "./recruiting-view.js";
 import { createRendererRequestId } from "./request-id.js";
 import { RotationManagementWorkspace } from "./rotation-management-workspace.js";
 import { reallocateRotationMinutes } from "./rotation-minutes.js";
 import {
   DemoSeasonProgressionPanel,
+  SeasonProgressionPanel,
   formatDashboardResult,
   SeasonGamesView,
   type CalendarActionView
@@ -142,6 +148,12 @@ export interface LiveGameLaunchResolution {
   previewGame: WeekDashboard["upcomingGames"][number] | undefined;
   playableGameId: string | undefined;
   blockReason: string | undefined;
+}
+
+export function routeNeedsEconomy(route: RouteId): boolean {
+  return (
+    route === "program-overview" || route === "staff" || route === "facilities"
+  );
 }
 
 export function resolveLiveGameLaunch(
@@ -214,7 +226,7 @@ interface DynastyRuntimeState {
   historyIndex?: HistoryIndexView;
   selectedSeason?: HistorySeasonDetail;
   roster?: ProgramRosterView;
-  economy?: EconomyView;
+  economy?: EconomyView | undefined;
   programOperations?: ProgramsOperationsProjection;
   playerStatistics?: PlayerSeasonStatisticsView;
   programs: ProgramView[];
@@ -696,6 +708,12 @@ function seasonPhaseLabel(phase: DynastySummary["phase"]): string {
   return labels[phase];
 }
 
+// The calendar's archive cursor is independent of dates in the bracket.
+function postseasonContext(dashboard?: WeekDashboard): string | undefined {
+  if (dashboard?.summary.phase !== "seasonArchive") return undefined;
+  return dashboard.offseasonReview ? "Season review" : "Postseason";
+}
+
 export function authoritativeWeekDashboardRouteCopy(
   programShortName: string,
   season: AuthoritativeWeekContext,
@@ -705,6 +723,15 @@ export function authoritativeWeekDashboardRouteCopy(
     kicker: `${season.seasonYear} season · ${programShortName}`,
     title: `Day ${season.day} · ${seasonPhaseLabel(season.phase)}`
   };
+  if (season.phase === "seasonArchive") {
+    return {
+      ...shared,
+      title: nextGame ? "Tournament game" : "Postseason",
+      description: nextGame
+        ? `${programShortName} faces ${nextGame.opponentName} at a neutral site. Open the game to choose how to play.`
+        : "Review the season before advancing to the next year."
+    };
+  }
   if (nextGame === undefined) {
     return {
       ...shared,
@@ -1229,6 +1256,7 @@ export function WeekDashboardView({
     );
   }
   const { program, nextGame, upcomingGames, recentGames } = dashboard;
+  const postseason = postseasonContext(dashboard);
   const due =
     nextGame !== undefined &&
     dashboard.advanceBlockedByGameId === nextGame.gameId;
@@ -1254,6 +1282,7 @@ export function WeekDashboardView({
       ]
     : upcomingGames;
   const finals = recentGames.filter((game) => game.status === "final");
+  const latestFinal = finals[0];
 
   async function openResult(gameId: string) {
     if (!onOpenResult || openingRecapId !== undefined) return;
@@ -1292,7 +1321,7 @@ export function WeekDashboardView({
           {nextGame ? (
             <>
               <header>
-                <h2>{due ? "Game day" : "Next game"}</h2>
+                <h2>{postseason ?? (due ? "Game day" : "Next game")}</h2>
                 <span>
                   {nextGame.dateLabel ?? `Day ${nextGame.day}`} ·{" "}
                   {nextGame.venue === "home"
@@ -1354,6 +1383,39 @@ export function WeekDashboardView({
                   type="button"
                 >
                   Review game plan
+                </button>
+              </div>
+            </>
+          ) : latestFinal ? (
+            <>
+              <header>
+                <h2>Latest final</h2>
+                <span>{latestFinal.dateLabel ?? `Day ${latestFinal.day}`}</span>
+              </header>
+              <h3>
+                {formatDashboardResult(latestFinal)} vs{" "}
+                {latestFinal.opponentName}
+              </h3>
+              <p>
+                {dashboard.offseasonReview
+                  ? "Your full schedule and box scores are saved."
+                  : "Advance to the next tournament matchup or season review."}
+              </p>
+              <div className="next-game-panel__actions">
+                <button
+                  className="button button--primary"
+                  disabled={!onOpenResult || !!openingRecapId}
+                  onClick={() => void openResult(latestFinal.gameId)}
+                  type="button"
+                >
+                  Latest box score
+                </button>
+                <button
+                  className="button button--secondary"
+                  onClick={() => go("schedule")}
+                  type="button"
+                >
+                  View all results
                 </button>
               </div>
             </>
@@ -1472,7 +1534,7 @@ export function WeekDashboardView({
                 <tr>
                   <th>Team</th>
                   <th>Conf</th>
-                  <th>Overall</th>
+                  <th>Regular season</th>
                 </tr>
               </thead>
               <tbody>
@@ -4424,6 +4486,17 @@ export function App({
           : "Advance to a scheduled game, then choose a session mode."
     })
   );
+  // Recaps and future previews share the game workspace. Keep the active
+  // session alive while browsing them, including the current revealed plays.
+  const [suspendedGame, setSuspendedGame] = useState<{
+    runtime: LiveGameRuntimeState;
+    returnRoute: RouteId;
+  }>();
+  const activeSession =
+    liveGameRuntime.session ?? suspendedGame?.runtime.session;
+  const [seasonRun, setSeasonRun] = useState<SeasonRun>();
+  const pauseSeason = useRef(false);
+  const calendarInFlight = useRef(false);
   const [calendarAction, setCalendarAction] = useState<CalendarActionView>(
     () => ({
       status: "idle",
@@ -4544,18 +4617,13 @@ export function App({
         scope: "current",
         season: summaryResult.summary.seasonYear
       });
-      const economyRequest = api.loadEconomy({
-        contractVersion: CONTRACT_VERSION,
-        requestId: nextRequestId("economy-authority")
-      });
       const supportingRequests = [
         rosterRequest,
         programsRequest,
         leagueRequest,
         postseasonRequest,
         programOperationsRequest,
-        playerStatisticsRequest,
-        economyRequest
+        playerStatisticsRequest
       ] as const;
       void Promise.allSettled(supportingRequests).then((results) => {
         if (
@@ -4575,6 +4643,7 @@ export function App({
         ...current,
         status: "ready",
         summary: dashboardResult.dashboard.summary,
+        economy: undefined,
         dashboard: dashboardResult.dashboard,
         message: "Dynasty ready. Loading the remaining workspaces…"
       }));
@@ -4648,14 +4717,14 @@ export function App({
         playerStatisticsRequest,
         (current, result) => ({ ...current, playerStatistics: result })
       );
-      mergeSupportingResult("Finances", economyRequest, (current, result) => ({
-        ...current,
-        ...(result.economy === undefined ? {} : { economy: result.economy })
-      }));
       setCalendarAction({
         status: "idle",
-        message:
-          dashboardResult.dashboard.advanceBlockedByGameId === undefined
+        ...(dashboardResult.dashboard.offseasonReview
+          ? { offseasonReview: dashboardResult.dashboard.offseasonReview }
+          : {}),
+        message: dashboardResult.dashboard.offseasonReview
+          ? "Season complete. Review your results before starting the next year."
+          : dashboardResult.dashboard.advanceBlockedByGameId === undefined
             ? "Ready to advance without simulating a scheduled game."
             : "Your next game is ready."
       });
@@ -5216,6 +5285,163 @@ export function App({
     }
   }
 
+  function requestSeasonSimulation(): void {
+    const dashboard = dynastyRuntime.dashboard;
+    if (
+      !dashboard ||
+      calendarInFlight.current ||
+      liveGameActionInFlight.current
+    )
+      return;
+    setSeasonRun({
+      team: dashboard.program.displayName,
+      year: dashboard.summary.seasonYear,
+      phase: "confirm",
+      progress: initialProgress(dashboard)
+    });
+  }
+
+  async function runSeasonSimulation(): Promise<void> {
+    const api = desktopApi();
+    const dashboard = dynastyRuntime.dashboard;
+    if (
+      !api ||
+      !dashboard ||
+      calendarInFlight.current ||
+      activeSession ||
+      seasonRun?.phase !== "confirm" ||
+      !claimLiveGameAction(liveGameActionInFlight)
+    )
+      return;
+    calendarInFlight.current = true;
+    pauseSeason.current = false;
+    setSeasonRun({ ...seasonRun, phase: "running" });
+    clearStoredGameDestination();
+    gameAnalyticsRequestToken.current++;
+    setLiveGameRuntime((current) => ({
+      status: "idle",
+      mode: current.mode,
+      events: [],
+      message: "Simulating season…"
+    }));
+    let progress = seasonRun.progress;
+    try {
+      const review = await simulateSeason(
+        api,
+        dashboard,
+        (next) => {
+          progress = next;
+          setSeasonRun((current) => current && { ...current, progress: next });
+        },
+        () => pauseSeason.current
+      );
+      if (!(await hydrateDynasty()))
+        throw new Error("Reload the saved season before continuing.");
+      dispatch({ type: "navigate", route: "week-dashboard" });
+      if (review) {
+        setCalendarAction({
+          status: "idle",
+          offseasonReview: review,
+          message:
+            "Season complete. Review the results before starting the next year."
+        });
+        setSeasonRun(undefined);
+      } else {
+        setSeasonRun({ ...seasonRun, progress, phase: "paused" });
+      }
+    } catch (error) {
+      await hydrateDynasty();
+      dispatch({ type: "navigate", route: "week-dashboard" });
+      setSeasonRun({
+        ...seasonRun,
+        progress,
+        phase: "error",
+        error: boundaryErrorMessage(
+          error,
+          "Check the saved schedule before resuming."
+        )
+      });
+    } finally {
+      calendarInFlight.current = false;
+      releaseLiveGameAction(liveGameActionInFlight);
+    }
+  }
+
+  function suspendCurrentGame(): void {
+    if (liveGameRuntime.session) {
+      setSuspendedGame({
+        runtime: liveGameRuntime,
+        returnRoute: gameSourceRoute ?? "week-dashboard"
+      });
+    }
+  }
+
+  async function resumeGame(): Promise<void> {
+    const api = desktopApi();
+    const dashboard = dynastyRuntime.dashboard;
+    if (
+      !api ||
+      !dashboard ||
+      calendarInFlight.current ||
+      liveGameActionInFlight.current
+    )
+      return;
+    gameAnalyticsRequestToken.current++;
+    if (suspendedGame && activeSession) {
+      const { gameId, seasonId } = activeSession.game;
+      setGameSourceRoute(suspendedGame.returnRoute);
+      setPreviewGameId(gameId);
+      writeStoredGameDestination({
+        view: "preview",
+        gameId,
+        seasonId,
+        returnRoute: suspendedGame.returnRoute
+      });
+      setStoredGameDestinationWitness(`preview:${seasonId}:${gameId}`);
+      setLiveGameRuntime(suspendedGame.runtime);
+      setSuspendedGame(undefined);
+      dispatch({ type: "navigate", route: "live-game" });
+      return;
+    }
+    if (liveGameRuntime.session) {
+      dispatch({ type: "navigate", route: "live-game" });
+      return;
+    }
+    const ref = dashboard.resumableGame;
+    if (!ref || !claimLiveGameAction(liveGameActionInFlight)) return;
+    try {
+      const { session, events } = await api.resumeLiveGameSession({
+        contractVersion: CONTRACT_VERSION,
+        requestId: nextRequestId("resume"),
+        sessionId: ref.sessionId,
+        expectedSnapshotDigest: ref.snapshotDigest
+      });
+      assertStartedLiveGameIdentity(session, ref.gameId);
+      if (
+        session.game.seasonId !== dashboard.summary.seasonId ||
+        session.controlledProgramId !== dashboard.program.id
+      )
+        throw new Error("This game belongs to a different season.");
+      setGameSourceRoute("week-dashboard");
+      setPreviewGameId(ref.gameId);
+      setLiveGameRuntime({
+        mode: session.mode,
+        session,
+        events,
+        status: session.status === "complete" ? "complete" : "active",
+        message: "Saved game resumed."
+      });
+      dispatch({ type: "navigate", route: "live-game" });
+    } catch (error) {
+      setCalendarAction({
+        status: "error",
+        message: boundaryErrorMessage(error, "Could not resume the saved game.")
+      });
+    } finally {
+      releaseLiveGameAction(liveGameActionInFlight);
+    }
+  }
+
   async function advanceAuthoritativeCalendar(
     offseasonAction?: "commit"
   ): Promise<void> {
@@ -5224,6 +5450,12 @@ export function App({
     if (api === undefined || programId === undefined) {
       return;
     }
+    if (calendarInFlight.current || liveGameActionInFlight.current) return;
+    if (activeSession || dynastyRuntime.dashboard?.resumableGame) {
+      await resumeGame();
+      return;
+    }
+    calendarInFlight.current = true;
     setCalendarAction((current) => ({
       status: "busy",
       message:
@@ -5235,6 +5467,12 @@ export function App({
         : {})
     }));
     try {
+      if (offseasonAction === "commit" && api.syncLeagueMemory) {
+        await api.syncLeagueMemory({
+          contractVersion: CONTRACT_VERSION,
+          requestId: nextRequestId("archive-memory")
+        });
+      }
       const result = await api.advanceCalendar(
         buildAdvanceCalendarRequest(
           programId,
@@ -5250,7 +5488,6 @@ export function App({
         rosterRefresh,
         postseasonRefresh,
         programOperationsRefresh,
-        economyRefresh,
         playerStatisticsRefresh
       ] = await Promise.allSettled([
         api.loadLeagueSnapshot({
@@ -5278,10 +5515,6 @@ export function App({
           contractVersion: CONTRACT_VERSION,
           requestId: nextRequestId("program-operations-after-advance")
         }),
-        api.loadEconomy({
-          contractVersion: CONTRACT_VERSION,
-          requestId: nextRequestId("economy-after-advance")
-        }),
         createPlayerSeasonStatisticsLoader(api, () =>
           nextRequestId("player-statistics-after-advance")
         )({
@@ -5299,12 +5532,9 @@ export function App({
         rosterRefresh.status === "rejected" ||
         postseasonRefresh.status === "rejected" ||
         programOperationsRefresh.status === "rejected" ||
-        economyRefresh.status === "rejected" ||
         playerStatisticsRefresh.status === "rejected" ||
         (programOperationsRefresh.status === "fulfilled" &&
-          programOperationsRefresh.value.programs === undefined) ||
-        (economyRefresh.status === "fulfilled" &&
-          economyRefresh.value.economy === undefined);
+          programOperationsRefresh.value.programs === undefined);
       const transitionMessage =
         transition === undefined
           ? undefined
@@ -5353,10 +5583,7 @@ export function App({
         programOperationsRefresh.value.programs !== undefined
           ? { programOperations: programOperationsRefresh.value.programs }
           : {}),
-        ...(economyRefresh.status === "fulfilled" &&
-        economyRefresh.value.economy !== undefined
-          ? { economy: economyRefresh.value.economy }
-          : {}),
+        economy: undefined,
         ...(playerStatisticsRefresh.status === "fulfilled"
           ? { playerStatistics: playerStatisticsRefresh.value }
           : {}),
@@ -5381,19 +5608,35 @@ export function App({
         (result.blockedByGameId ?? result.dashboard.advanceBlockedByGameId) !==
           undefined
       ) {
-        setPreviewGameId(
-          result.blockedByGameId ?? result.dashboard.advanceBlockedByGameId
+        openUpcomingGame(
+          result.blockedByGameId ?? result.dashboard.advanceBlockedByGameId!,
+          result.dashboard
         );
-        dispatch({ type: "navigate", route: "live-game" });
+      } else if (transition) {
+        setPreviewGameId(undefined);
+        clearStoredGameDestination();
+        setLiveGameRuntime((current) => ({
+          status: "idle",
+          mode: current.mode,
+          events: [],
+          message: "New season ready."
+        }));
+        setGamePlanRuntime(gamePlanRuntimeAfterSaveReplacement());
+        dispatch({ type: "navigate", route: "week-dashboard" });
       }
     } catch (error) {
       setCalendarAction({
         status: "error",
+        ...(offseasonAction === "commit" && offseasonReview
+          ? { offseasonReview }
+          : {}),
         message: boundaryErrorMessage(
           error,
-          "Calendar advance failed without changing the save."
+          "The calendar could not advance. Check your saved schedule."
         )
       });
+    } finally {
+      calendarInFlight.current = false;
     }
   }
 
@@ -5459,12 +5702,26 @@ export function App({
     }));
   }
 
-  function openUpcomingGame(gameId: string): void {
-    const game = dynastyRuntime.dashboard?.upcomingGames.find(
+  function openUpcomingGame(
+    gameId: string,
+    dashboard = dynastyRuntime.dashboard
+  ): void {
+    if (liveGameActionInFlight.current) return;
+    if (
+      (activeSession?.game.gameId ?? dashboard?.resumableGame?.gameId) ===
+      gameId
+    ) {
+      void resumeGame();
+      return;
+    }
+    gameAnalyticsRequestToken.current++;
+
+    const game = dashboard?.upcomingGames.find(
       (candidate) => candidate.gameId === gameId
     );
     if (game === undefined) return;
-    const seasonId = dynastyRuntime.dashboard?.summary.seasonId;
+    suspendCurrentGame();
+    const seasonId = dashboard?.summary.seasonId;
     const returnRoute =
       state.route === "live-game" ? "week-dashboard" : state.route;
     liveGameBoundaryCounts.current = { finish: 0, start: 0 };
@@ -5480,23 +5737,18 @@ export function App({
       setStoredGameDestinationWitness(`preview:${seasonId}:${game.gameId}`);
     }
     setPreviewGameId(game.gameId);
-    if (
-      liveGameRuntime.session === undefined ||
-      liveGameRuntime.session.persisted
-    ) {
-      setLiveGameRuntime((current) => ({
-        ...current,
-        status: "idle",
-        events: [],
-        session: undefined,
-        analytics: undefined,
-        analyticsRequest: undefined,
-        message:
-          dynastyRuntime.dashboard?.advanceBlockedByGameId === game.gameId
-            ? `${game.opponentName} is stopped at tipoff. Choose Instant, Watch, or Live Coach.`
-            : `${game.opponentName} is scheduled for ${game.dateLabel ?? `day ${game.day}`}. Advance the calendar to make it playable.`
-      }));
-    }
+    setLiveGameRuntime((current) => ({
+      ...current,
+      status: "idle",
+      events: [],
+      session: undefined,
+      analytics: undefined,
+      analyticsRequest: undefined,
+      message:
+        dashboard?.advanceBlockedByGameId === game.gameId
+          ? `${game.opponentName} is stopped at tipoff. Choose Instant, Watch, or Live Coach.`
+          : `${game.opponentName} is scheduled for ${game.dateLabel ?? `day ${game.day}`}. Advance the calendar to make it playable.`
+    }));
     dispatch({ type: "navigate", route: "live-game" });
   }
 
@@ -5521,6 +5773,8 @@ export function App({
       }));
       return;
     }
+    if (activeSession || dynastyRuntime.dashboard?.resumableGame)
+      return resumeGame();
     if (!claimLiveGameAction(liveGameActionInFlight)) return;
     const mode = liveGameRuntime.mode;
     setLiveGameRuntime((current) => ({
@@ -5738,7 +5992,7 @@ export function App({
           : "deliberate";
     await applyAuthoritativeTactic(
       { kind: "setTempo", pace },
-      `tempo to ${pace}`
+      `${pace.charAt(0).toUpperCase()}${pace.slice(1)} tempo`
     );
   }
 
@@ -5785,7 +6039,7 @@ export function App({
           setGameSourceRoute(returnRoute);
           setLiveGameRuntime((current) => ({
             ...current,
-            status: "complete",
+            status: "busy",
             session: persistedSession,
             analytics,
             message: "Final saved. Refreshing the schedule…"
@@ -5876,6 +6130,7 @@ export function App({
           expectedSnapshotDigest: session.snapshotDigest,
           disposition: session.persisted ? "close" : "cancel"
         });
+        if (dynastyRuntime.dashboard?.resumableGame) await hydrateDynasty();
         setLiveGameRuntime((current) => ({
           status: "idle",
           mode: current.mode,
@@ -5915,6 +6170,8 @@ export function App({
     if (api === undefined || gameId === undefined || seasonId === undefined) {
       return;
     }
+    if (liveGameActionInFlight.current || calendarInFlight.current) return;
+    suspendCurrentGame();
     const requestToken = gameAnalyticsRequestToken.current + 1;
     gameAnalyticsRequestToken.current = requestToken;
     const returnRoute =
@@ -6018,6 +6275,47 @@ export function App({
       }));
     }
   }
+
+  // Finances are optional on older saves. Read them when a consuming
+  // workspace opens, including after practice or recruiting created a ledger.
+  useEffect(() => {
+    const api = desktopApi();
+    if (
+      api === undefined ||
+      dynastyRuntime.status !== "ready" ||
+      !routeNeedsEconomy(state.route)
+    )
+      return;
+    let currentRequest = true;
+    const token = dynastyHydrationRequestToken.current;
+    void api
+      .loadEconomy({
+        contractVersion: CONTRACT_VERSION,
+        requestId: nextRequestId("economy-authority")
+      })
+      .then(({ economy }) => {
+        if (!currentRequest || token !== dynastyHydrationRequestToken.current)
+          return;
+        setDynastyRuntime((current) => ({ ...current, economy }));
+      })
+      .catch((error: unknown) => {
+        if (!currentRequest || token !== dynastyHydrationRequestToken.current)
+          return;
+        setDynastyRuntime((current) => ({
+          ...current,
+          economy: undefined,
+          ...(boundaryErrorCode(error) === "not-found"
+            ? {}
+            : {
+                message:
+                  "Finances could not be loaded. Reopen this workspace to retry."
+              })
+        }));
+      });
+    return () => {
+      currentRequest = false;
+    };
+  }, [state.route, dynastyRuntime.status, dynastyRuntime.dashboard]);
 
   useEffect(() => {
     if (!didHydrate.current && desktopApi() !== undefined) {
@@ -6294,8 +6592,26 @@ export function App({
     liveGameWorkspaceOpen &&
     liveGameRuntime.session !== undefined &&
     liveGameRuntime.analytics === undefined;
-  const headerActions: ReadonlyArray<HeaderAction> =
-    state.route === "game-plan" && planGame !== undefined && !dueLiveGameId
+  const resumable = dynastyRuntime.dashboard?.resumableGame || activeSession;
+  const offseasonReview = calendarAction.offseasonReview;
+  const showSeasonAction =
+    dynastyRuntime.status === "ready" &&
+    dynastyRuntime.dashboard &&
+    (state.route === "week-dashboard" || state.route === "schedule") &&
+    !offseasonReview;
+  const headerActions: ReadonlyArray<HeaderAction> = showSeasonAction
+    ? [
+        {
+          kind: "primary",
+          label: resumable ? "Resume game" : "Sim season",
+          disabled:
+            calendarAction.status === "busy" ||
+            liveGameRuntime.status === "busy",
+          onClick: () =>
+            resumable ? void resumeGame() : requestSeasonSimulation()
+        }
+      ]
+    : state.route === "game-plan" && planGame !== undefined && !dueLiveGameId
       ? [
           {
             kind: "primary",
@@ -6358,8 +6674,8 @@ export function App({
   const programDetailLeague = runtimeIsDemo
     ? demoLeagueSnapshot
     : dynastyRuntime.league;
-  const seasonIsArchived = seasonSummary?.phase === "seasonArchive";
-  const offseasonReview = calendarAction.offseasonReview;
+  const seasonIsArchived =
+    seasonSummary?.phase === "seasonArchive" && dueLiveGameId === undefined;
   const controlledStanding = dynastyRuntime.league?.conferences
     .flatMap((conference) => conference.entries)
     .find((entry) => entry.programId === activeProgram?.id);
@@ -6451,6 +6767,19 @@ export function App({
         } as React.CSSProperties
       }
     >
+      {seasonRun && (
+        <SeasonSimulationDialog
+          run={seasonRun}
+          onClose={() => setSeasonRun(undefined)}
+          onPause={() => {
+            pauseSeason.current = true;
+            setSeasonRun(
+              (current) => current && { ...current, phase: "pausing" }
+            );
+          }}
+          onConfirm={() => void runSeasonSimulation()}
+        />
+      )}
       <a className="skip-link" href="#main-workspace">
         Skip to main workspace
       </a>
@@ -6655,7 +6984,8 @@ export function App({
                   <span>
                     {state.route === "week-dashboard"
                       ? activeProgram?.displayName
-                      : `Day ${seasonSummary.day} · ${seasonPhaseLabel(seasonSummary.phase)}`}
+                      : (postseasonContext(dynastyRuntime.dashboard) ??
+                        `Day ${seasonSummary.day} · ${seasonPhaseLabel(seasonSummary.phase)}`)}
                   </span>
                 </>
               )}
@@ -6697,7 +7027,7 @@ export function App({
                         : offseasonReview !== undefined
                           ? "Offseason decisions"
                           : seasonIsArchived
-                            ? `${seasonSummary?.seasonYear ?? "Season"} complete`
+                            ? "Postseason"
                             : runtimeIsReady
                               ? dueLiveGameId === undefined
                                 ? "Ready to advance"
@@ -6718,7 +7048,7 @@ export function App({
                         : offseasonReview !== undefined
                           ? `Review the year, then begin ${offseasonReview.seasonYear + 1}`
                           : seasonIsArchived
-                            ? `Begin the ${(seasonSummary?.seasonYear ?? 0) + 1} season`
+                            ? "Continue to the next tournament game or review"
                             : runtimeIsReady
                               ? dueLiveGameId === undefined
                                 ? "Advance to the next decision"
@@ -6735,7 +7065,8 @@ export function App({
               !liveGameWorkspaceOpen &&
               state.route !== "schedule" &&
               !(
-                state.route === "week-dashboard" && dueLiveGameId !== undefined
+                state.route === "week-dashboard" &&
+                (dueLiveGameId !== undefined || offseasonReview !== undefined)
               ) && (
                 <button
                   className="season-advance"
@@ -6758,7 +7089,7 @@ export function App({
                     : offseasonReview !== undefined
                       ? `Start ${offseasonReview.seasonYear + 1}`
                       : seasonIsArchived
-                        ? `Start ${(seasonSummary?.seasonYear ?? 0) + 1} season`
+                        ? "Continue postseason"
                         : dueLiveGameId === undefined
                           ? "Advance"
                           : "Choose how to play"}
@@ -6779,45 +7110,63 @@ export function App({
           <StandardPageHeader
             actions={headerActions}
             copyOverride={
-              state.route === "new-dynasty" &&
-              dynastyRuntime.status === "needs-control"
+              liveGameRecapOpen
                 ? {
-                    kicker: "Dynasty setup",
-                    title: "Choose a program",
-                    description:
-                      "Your league is ready. Choose the program you will control to open the first week."
+                    kicker: "Game day",
+                    title: "Game recap",
+                    description: "Review the final, shot chart and box score."
                   }
-                : state.route === "week-dashboard" &&
-                    !runtimeIsDemo &&
-                    !runtimeIsReady
-                  ? dynastyRuntime.status === "loading"
+                : liveGameInProgress
+                  ? {
+                      kicker: "Game day",
+                      title:
+                        liveGameRuntime.mode === "watch"
+                          ? "Watch"
+                          : "Live Coach",
+                      description:
+                        liveGameRuntime.mode === "watch"
+                          ? "Reveal the next segment or simulate to the final."
+                          : "Advance to a checkpoint to adjust your lineup, coverage or tempo."
+                    }
+                  : state.route === "new-dynasty" &&
+                      dynastyRuntime.status === "needs-control"
                     ? {
-                        kicker: "Dynasty save",
-                        title: "Loading dynasty control.",
+                        kicker: "Dynasty setup",
+                        title: "Choose a program",
                         description:
-                          "Loading your dynasty before opening the week."
+                          "Your league is ready. Choose the program you will control to open the first week."
                       }
-                    : dynastyRuntime.status === "empty"
-                      ? {
-                          kicker: "Dynasty setup",
-                          title: "Start your dynasty",
-                          description:
-                            "Create a league and choose a program before weekly operations can begin."
-                        }
-                      : dynastyRuntime.status === "needs-control"
+                    : state.route === "week-dashboard" &&
+                        !runtimeIsDemo &&
+                        !runtimeIsReady
+                      ? dynastyRuntime.status === "loading"
                         ? {
-                            kicker: "Coaching appointment",
-                            title: "Choose a sideline to continue.",
-                            description:
-                              "The league is saved. Choose a program to open the first controlled week."
-                          }
-                        : {
                             kicker: "Dynasty save",
-                            title: "Dynasty control is unavailable.",
+                            title: "Loading dynasty control.",
                             description:
-                              "The saved world could not be opened safely. Recovery remains available."
+                              "Loading your dynasty before opening the week."
                           }
-                  : undefined
+                        : dynastyRuntime.status === "empty"
+                          ? {
+                              kicker: "Dynasty setup",
+                              title: "Start your dynasty",
+                              description:
+                                "Create a league and choose a program before weekly operations can begin."
+                            }
+                          : dynastyRuntime.status === "needs-control"
+                            ? {
+                                kicker: "Coaching appointment",
+                                title: "Choose a sideline to continue.",
+                                description:
+                                  "The league is saved. Choose a program to open the first controlled week."
+                              }
+                            : {
+                                kicker: "Dynasty save",
+                                title: "Dynasty control is unavailable.",
+                                description:
+                                  "The saved world could not be opened safely. Recovery remains available."
+                              }
+                      : undefined
             }
             headingRef={headingRef}
             onNavigate={(route) => dispatch({ type: "navigate", route })}
@@ -6827,6 +7176,39 @@ export function App({
               runtimeIsReady ? dynastyRuntime.dashboard : undefined
             }
           />
+          {showSeasonAction &&
+            (calendarAction.status !== "idle" ||
+              calendarAction.seasonTransition) && (
+              <div className="season-sim-entry">
+                {calendarAction.status === "error" && (
+                  <span role="alert">{calendarAction.message}</span>
+                )}
+                {calendarAction.status === "busy" && (
+                  <span role="status">Advancing the calendar…</span>
+                )}
+                {calendarAction.seasonTransition && (
+                  <span role="status">
+                    Welcome to {calendarAction.seasonTransition.nextSeasonYear}.
+                    Last season is saved in History.
+                  </span>
+                )}
+              </div>
+            )}
+          {runtimeIsReady &&
+            state.route === "week-dashboard" &&
+            dynastyRuntime.dashboard &&
+            offseasonReview && (
+              <SeasonProgressionPanel
+                dashboard={dynastyRuntime.dashboard}
+                action={calendarAction}
+                programs={dynastyRuntime.programs}
+                onAdvance={() => void advanceAuthoritativeCalendar()}
+                onChooseGame={() => void resumeGame()}
+                onCommitOffseason={() =>
+                  void advanceAuthoritativeCalendar("commit")
+                }
+              />
+            )}
           <section
             aria-labelledby={tabId(state.route, activeHeaderTab.label)}
             className="route-tabpanel"
@@ -7260,6 +7642,7 @@ export function App({
                         }
                   }
                   dueGameId={playableLiveGameId}
+                  resumeMode={dynastyRuntime.dashboard?.resumableGame?.mode}
                   launchBlockReason={liveGameLaunch.blockReason}
                   latestCompletedGameId={latestCompletedGameId}
                   analyticsGameIdWitness={
