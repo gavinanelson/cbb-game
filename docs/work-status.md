@@ -5900,6 +5900,18 @@ Separate work is bounded to the simulator and Rotation editor.
   and count. No blocking failure. Next run the remaining visual states and
   complete independent frozen-build certification. These local development
   runs do not replace acceptance manifests.
+- SYS-ROT / PAGE-003A PR #8 CI follow-up on 50a2ae6. Reproduced the
+  Rust failure in careers_soak.rs when the ignored local calibration output
+  was absent. Generated a versioned reader fixture via sim-careers-soak in
+  release mode. The three-season primary/replay digest matches the documented
+  Careers baseline. The test now embeds that sample and always changes the
+  digest in its tamper case. No runtime or package changes. With no report
+  under artifacts/verification, cargo test --locked -p sim-soak passed all
+  eight default tests with four existing extended tests ignored. Strict
+  crate Clippy and workspace formatting passed. The local logs are under
+  output/rotation in careers-before.log, careers-generate.log,
+  careers-after.log, careers-clippy.log and soak-after.log. No processes or
+  ports remain from this correction. Next check the updated PR head.
 
 ### 2026-12-12 · Phone rotation and Auto-set (SYS-ROT, PAGE-003A)
 
