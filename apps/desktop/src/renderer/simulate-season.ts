@@ -5,9 +5,17 @@ import {
 } from "@cbb/contracts";
 import { createRendererRequestId } from "./request-id.js";
 
+import { checkRecruiting, weekWarning } from "./recruiting-week.js";
+
+export interface SimulationPlan {
+  until: "review" | "postseason" | "one" | "five" | "loss" | { gameId: string };
+  protectRecruiting: boolean;
+}
+
 type SeasonApi = Pick<
   NonNullable<Window["cbb"]>,
   | "advanceCalendar"
+  | "loadWeekDashboard"
   | "startLiveGameSession"
   | "finishLiveGameSession"
   | "closeLiveGameSession"
@@ -20,6 +28,8 @@ export interface SeasonProgress {
   completed: number;
   activity: string;
   lastFinal?: string;
+  lastGameId?: string;
+  stop?: "recruiting" | "limit" | { gameId: string };
 }
 
 export function initialProgress(dashboard: WeekDashboard): SeasonProgress {
@@ -45,7 +55,8 @@ export async function simulateSeason(
   api: SeasonApi,
   initial: WeekDashboard,
   publish: (progress: SeasonProgress) => void,
-  shouldPause: () => boolean
+  shouldPause: () => boolean,
+  plan: SimulationPlan = { until: "review", protectRecruiting: false }
 ): Promise<OffseasonReview | undefined> {
   const { seasonId, seasonYear } = initial.summary;
   const programId = initial.program.id;
@@ -57,7 +68,43 @@ export async function simulateSeason(
   if (initial.resumableGame)
     throw new Error("Finish the game in progress first.");
   if (initial.offseasonReview) return initial.offseasonReview;
+  let cursor = initial;
+  const { until } = plan;
+  const target = typeof until === "object" ? until.gameId : undefined;
+  function checkTarget(d: WeekDashboard) {
+    if (
+      target &&
+      !d.upcomingGames.some(
+        (g) => g.gameId === target && g.status === "scheduled"
+      )
+    )
+      throw new Error(
+        "That game is no longer on the schedule. Choose a new stopping point."
+      );
+  }
+  checkTarget(initial);
   while (!shouldPause()) {
+    if (plan.protectRecruiting && !cursor.advanceBlockedByGameId) {
+      const destination = cursor.nextAdvanceDay ?? cursor.nextGame?.day;
+      if (destination === undefined || destination > calendarDay) {
+        const board = await checkRecruiting(cursor);
+        if (shouldPause()) break;
+        const warning =
+          board === "unknown" || destination === undefined
+            ? "Couldn’t verify the next recruiting deadline. Check your board before advancing."
+            : board === "unopened"
+              ? "Open Recruiting to set up your board before simulating."
+              : (weekWarning(board, destination, calendarDay) ??
+                (board.weekPlan?.open &&
+                destination >= board.weekPlan.resetDay + 7
+                  ? "The next advance crosses multiple recruiting weeks. Review your board or turn off recruiting pauses for this run."
+                  : undefined));
+        if (warning) {
+          publish({ ...progress, stop: "recruiting", activity: warning });
+          break;
+        }
+      }
+    }
     publish({ ...progress, activity: "Advancing the calendar…" });
     const step = await api.advanceCalendar({
       ...request("advance"),
@@ -77,6 +124,8 @@ export async function simulateSeason(
         "The active season or game changed. Check your schedule."
       );
     }
+    checkTarget(dashboard);
+    cursor = dashboard;
     calendarDay = step.toDay;
     progress.day = dashboard.summary.day;
     progress.wins = dashboard.wins;
@@ -114,6 +163,17 @@ export async function simulateSeason(
       throw new Error(
         "The next matchup could not be verified. Check your schedule."
       );
+    }
+    if (
+      game.gameId === target ||
+      (until === "postseason" && stoppedFor === "postseason-game")
+    ) {
+      publish({
+        ...progress,
+        stop: { gameId: game.gameId },
+        activity: "Ready for tipoff against " + game.opponentName + "."
+      });
+      break;
     }
     publish({
       ...progress,
@@ -174,6 +234,7 @@ export async function simulateSeason(
     progress.completed = completed.size;
     progress.wins = dashboard.wins + Number(won);
     progress.losses = dashboard.losses + Number(!won);
+    progress.lastGameId = game.gameId;
     progress.lastFinal = `${won ? "W" : "L"} ${ours.points}–${theirs.points} vs ${game.opponentName}`;
     publish({ ...progress, activity: "Final saved" });
     await api.closeLiveGameSession({
@@ -182,6 +243,43 @@ export async function simulateSeason(
       expectedSnapshotDigest: final.session.snapshotDigest,
       disposition: "close"
     });
+    if (
+      until === "one" ||
+      (until === "loss" && !won) ||
+      (until === "five" && completed.size === 5)
+    ) {
+      publish({
+        ...progress,
+        stop: "limit",
+        activity:
+          until === "loss"
+            ? completed.size === 1
+              ? "First loss of this run."
+              : "You won " +
+                (completed.size - 1) +
+                " straight before this loss."
+            : completed.size === 1
+              ? "Game saved."
+              : "Five games saved."
+      });
+      break;
+    }
+    // The pregame dashboard still points at the game we just finished.
+    // Read the next calendar boundary before risking a weekly reset.
+    if (plan.protectRecruiting && !shouldPause()) {
+      const refreshed = await api.loadWeekDashboard({
+        ...request("dashboard"),
+        programId
+      });
+      cursor = refreshed.dashboard;
+      if (
+        cursor.summary.seasonId !== seasonId ||
+        cursor.program.id !== programId ||
+        (cursor.calendarDay ?? cursor.summary.day) !== calendarDay ||
+        cursor.resumableGame
+      )
+        throw new Error("The saved calendar changed. Check your schedule.");
+    }
   }
   return undefined;
 }

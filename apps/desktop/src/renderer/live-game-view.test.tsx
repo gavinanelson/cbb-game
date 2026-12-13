@@ -322,6 +322,30 @@ describe("Live game player identity", () => {
     expect(markup).not.toMatch(/advance|ready for tipoff/i);
   });
 
+  it("offers a confirmed simulation path for a future game without exposing a premature start", () => {
+    const preview = renderToStaticMarkup(
+      <LiveGameSkeletonView
+        onSimToGame={() => {}}
+        previewGame={{
+          day: 55,
+          gameId: "rematch",
+          opponentName: "Coastal State",
+          opponentProgramId: "coastal",
+          status: "scheduled",
+          venue: "home"
+        }}
+        runtime={{
+          status: "idle",
+          mode: "watch",
+          events: [],
+          message: "Preview selected."
+        }}
+      />
+    );
+    expect(preview).toContain("Sim to this game");
+    expect(preview).not.toContain("Start Watch");
+  });
+
   it("gives an upcoming-game preview an explicit return to its source page", () => {
     const markup = renderToStaticMarkup(
       <LiveGameSkeletonView
@@ -923,5 +947,136 @@ describe("phone game stats", () => {
     expect(markup).toContain("80.0%");
     expect(markup).toContain(">+7<");
     expect(markup).toContain("Sort by Plus minus");
+  });
+});
+
+describe("Watch playback", () => {
+  function controls(
+    seconds: number,
+    period: number,
+    gap: number,
+    state: LiveGameRuntimeState["status"] = "active"
+  ) {
+    const session = activeRuntime.session!;
+    const runtime: LiveGameRuntimeState = {
+      ...activeRuntime,
+      status: state,
+      mode: "watch",
+      session: {
+        ...session,
+        status: state === "complete" ? "complete" : "ready",
+        mode: "watch",
+        period,
+        gameClockSeconds: seconds,
+        home: { ...session.home, points: session.away.points + gap }
+      }
+    };
+    return renderToStaticMarkup(
+      <LiveGameSkeletonView
+        runtime={runtime}
+        onAdvance={async () => undefined}
+        onFinish={async () => undefined}
+      />
+    );
+  }
+  it("offers paced playback, a manual segment and the existing finish action", () => {
+    const html = controls(121, 2, 5);
+    expect(html).toContain(">Play</button>");
+    expect(html).toContain('aria-pressed="true" aria-label="1× speed"');
+    for (const rate of [2, 4, 8])
+      expect(html).toContain('aria-label="' + rate + '× speed"');
+    expect(html).toContain("Reveal next segment");
+    expect(html).toContain("Sim to final");
+  });
+  it("offers single possessions in a two-possession finish, including overtime", () => {
+    expect(controls(120, 2, 6)).toContain("Next possession");
+    expect(controls(9, 3, -6)).toContain("Next possession");
+    expect(controls(80, 1, 2)).not.toContain("Next possession");
+    expect(controls(119, 2, -7)).not.toContain("Next possession");
+  });
+  it("leaves errors to manual retry, never plays past a final and isolates coach mode", () => {
+    expect(controls(180, 2, 7, "error")).not.toContain("Watch playback");
+    const final = controls(0, 2, 4, "complete");
+    expect(final).not.toContain("Watch playback");
+    expect(final).toContain("Save final");
+    expect(
+      renderToStaticMarkup(
+        <LiveGameSkeletonView
+          runtime={activeRuntime}
+          onAdvance={async () => undefined}
+        />
+      )
+    ).not.toContain("Watch playback");
+  });
+});
+
+describe("Final game story", () => {
+  const game = completedRuntime.analytics!;
+  function attempt(
+    eventSequence: number,
+    side: "home" | "away",
+    made: boolean,
+    period = 2
+  ) {
+    return {
+      eventSequence,
+      period,
+      possessionId: eventSequence,
+      teamId: game[side].programId,
+      playerId: game[side].players[0]!.playerId,
+      action: "Cut",
+      made,
+      points: made ? 2 : 0,
+      zone: "rim" as const,
+      lineup: [],
+      xTenths: 40,
+      yTenths: 40,
+      gameClockSeconds: 600 - 10 * eventSequence
+    };
+  }
+  function story(shotChart: typeof game.shotChart) {
+    return renderToStaticMarkup(
+      <PhoneGameStats
+        game={game.game}
+        analytics={{ ...game, shotChart }}
+        controlled="home-program"
+        shots={[]}
+        names={new Map()}
+        section="Box score"
+        onSection={() => undefined}
+        nav={null}
+      />
+    );
+  }
+  it("uses complete shot chronology, counts only attempts through the final basket and never implies a shutout", () => {
+    const html = story(
+      [
+        attempt(1, "away", true),
+        attempt(2, "home", false),
+        attempt(3, "away", true),
+        attempt(4, "away", false),
+        attempt(5, "home", false),
+        attempt(6, "away", true),
+        attempt(7, "home", false),
+        attempt(8, "home", true)
+      ].reverse()
+    );
+    expect(html).toContain("Away rallied from 8 down");
+    expect(html).toContain("6 points from the floor");
+    expect(html).toContain("Away shot 3 for 4 while Home went 0 for 2");
+    expect(html.indexOf(">9:50<")).toBeLessThan(html.indexOf(">9:00<"));
+  });
+  it("never joins stretches across periods, opposing baskets or missing clock data", () => {
+    const a = attempt(1, "away", true),
+      b = attempt(2, "away", true),
+      c = attempt(4, "away", true);
+    for (const html of [
+      story([{ ...a, period: 1 }, b, c]),
+      story([a, b, attempt(3, "home", true), c]),
+      story([a, { ...b, gameClockSeconds: null }, c])
+    ]) {
+      expect(html).toContain("9 lead changes");
+      expect(html).not.toContain("points from the floor");
+    }
   });
 });
