@@ -6553,6 +6553,7 @@ export function App({
         </header>
       ) : isPhone ? (
         <PhoneNavigation
+          actions={headerActions}
           active={state.route}
           program={activeProgram?.shortName ?? "CBB Dynasty"}
           season={

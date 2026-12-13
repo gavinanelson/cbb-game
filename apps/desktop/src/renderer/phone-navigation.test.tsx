@@ -10,6 +10,7 @@ function navigation(android?: { hasCopies: () => boolean }) {
   return renderToStaticMarkup(
     <PhoneNavigation
       active="week-dashboard"
+      actions={[{ label: "Resume game", onClick: () => undefined }]}
       program="Silver Harbor"
       season="2026 · Day 160"
       onNavigate={() => undefined}
@@ -24,6 +25,7 @@ describe("phone navigation", () => {
     expect(header).toContain("2026 · Day 160");
     expect(header).not.toContain("<nav");
     expect(menu).not.toContain(" open=");
+    expect(menu).toContain(">Resume game</button>");
     expect(menu).toContain(">Game plan</button>");
     expect(menu).toContain(">Practice</button>");
     expect(menu).not.toContain("Export dynasty");

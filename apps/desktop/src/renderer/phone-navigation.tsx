@@ -54,11 +54,17 @@ const destinations = [
 
 export function PhoneNavigation({
   active,
+  actions = [],
   onNavigate,
   program,
   season
 }: {
   active: RouteId;
+  actions?: ReadonlyArray<{
+    label: string;
+    disabled?: boolean;
+    onClick?: () => void;
+  }>;
   onNavigate: (route: RouteId) => void;
   program: string;
   season: string;
@@ -112,6 +118,14 @@ export function PhoneNavigation({
             Close
           </button>
         </div>
+        {home &&
+          actions.map(({ label, disabled, onClick }) =>
+            onClick && !disabled ? (
+              <button type="button" key={label} onClick={() => choose(onClick)}>
+                {label}
+              </button>
+            ) : null
+          )}
         <nav aria-label="Phone navigation">
           {destinations.map(([route, label]) => (
             <button

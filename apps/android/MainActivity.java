@@ -33,7 +33,15 @@ public final class MainActivity extends Activity {
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
         profiles = getSharedPreferences("dynasties", MODE_PRIVATE);
-        root = new File(getFilesDir(), profiles.getString("active", "first"));
+        // The verifier refuses symlink traversal. Resolve Android's user storage
+        // alias for both the running profile and a newly staged import.
+        try {
+            root = new File(getFilesDir(), profiles.getString("active", "first")).getCanonicalFile();
+        } catch (IOException error) {
+            notice("Could not locate device storage.");
+            finish();
+            return;
+        }
         if (!root.isDirectory() && !root.mkdir()) {
             notice("Could not open device storage.");
             finish();
@@ -73,7 +81,8 @@ public final class MainActivity extends Activity {
                 if (uri.toString().startsWith(origin) && path != null &&
                         !path.contains("..") && !path.contains("\\") &&
                         (path.equals("/index.html") || path.startsWith("/assets/") ||
-                         path.startsWith("/brand/") || path.startsWith("/program-marks/"))) {
+                         path.startsWith("/brand/") || path.startsWith("/division-one/") ||
+                         path.startsWith("/program-marks/"))) {
                     String type = MimeTypeMap.getSingleton().getMimeTypeFromExtension(
                         path.substring(path.lastIndexOf('.') + 1));
                     if (path.endsWith(".js")) type = "application/javascript";
@@ -168,7 +177,7 @@ public final class MainActivity extends Activity {
                         }
                         String request = "{\"kind\":\"load-dynasty-summary\",\"contractVersion\":1," +
                             "\"request\":{\"contractVersion\":1,\"requestId\":\"phone-import\"}}";
-                        JSONObject result = new JSONObject(execute("import", request, slot.getPath()));
+                        JSONObject result = new JSONObject(execute("import", request, slot.getCanonicalPath()));
                         if (!result.getBoolean("ok")) throw new IOException();
                         JSONObject summary = result.getJSONObject("result").getJSONObject("summary");
                         String name = summary.getInt("seasonYear") + " · Day " + summary.getInt("day")
