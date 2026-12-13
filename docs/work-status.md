@@ -20,6 +20,43 @@ stable scope and acceptance criteria. Only the root orchestrator updates task
 states after reviewing evidence. At session start, any existing `IN_PROGRESS`
 or `INTERRUPTED` task must be audited and resumed before unrelated work begins.
 
+### Swipe back before opening the menu
+
+UX-004 follow-up IN_PROGRESS after c682b7e from 24d2209. Root updated
+phone-navigation.tsx, scripts/phone-navigation.test.mjs, the phone menu
+inventory and Android guide. This supersedes PR 27's direct swipe to Menu.
+Development preflight under output/back. No acceptance manifests.
+
+- Android 15 ARM64 emulator, signed APK 0.13.0 SHA-256
+  212773df899f08371d73ee81adc834a2ed6f2e5dbb89467cf4061b48ec46b06f.
+  Restored Alabama A&M day 0. At 390 px a short swipe left James Graham
+  III's profile open. Full swipes returned to Roster, then Home, then
+  opened Menu. From Roster opened Rotation and expanded Sami Pissis.
+  Swiping closed his editor, then returned to Roster. Tapping Menu still
+  opened it directly and Android Back dismissed it. See profile, short,
+  back-roster, back-home, root-menu, expanded, folded, prior and direct PNGs.
+- At 340 px swiped out of the sort wheel, then opened Nolan Parker and
+  Pitch. Swiped back to Parker, board with all 100 points, Home and Menu.
+  Cold launch from Schedule restored Home with a fresh history. See
+  wheel-back, pitch, player-back, board-back, home340, menu340, cold and
+  cold-menu PNGs and commands.log. Two WebView seed errors in logcat.log,
+  no game ANR or crash. Emulator 5596 closed.
+- Chromium touch regression, 22 focused tests, desktop typecheck and
+  lint passed with unrelated lint warnings. See gesture.log, focused.log,
+  tests.log and lint.log. Electron exhibition render matched the previous
+  eight captures at five sizes and 100–200% zoom. Enter opened Menu at
+  200%. Standalone harness CSP warning in desktop.log. Reviewed desktop-*
+  and Dashboard and My Team 1280×800 fixtures from npm run pr:screenshots
+  (fixtures.log). Electron closed.
+
+- Independent swipe_check reproduced both back paths on c682b7e and
+  found a defect. Groups → Add group → Minutes → expand Sami Pissis,
+  then swipe above his bar. The hidden group draft closed instead of
+  his minutes. See reviewer/{editing,minutes,expanded,after-one}.png.
+  Same APK, mac-queue game with reviewer/phone.sh exited 0. Emulator
+  closed. WebView seed and cache errors, no game ANR. No reviewer edits.
+  Root to prioritize the visible editor and restore the draft on return.
+
 ### Swipe right to open the dynasty menu
 
 UX-004 swipe follow-up IN_REVIEW on e2e9ced. Root updated phone-navigation.tsx,
