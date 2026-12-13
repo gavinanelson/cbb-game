@@ -22,70 +22,62 @@ or `INTERRUPTED` task must be audited and resumed before unrelated work begins.
 
 ### In-place wheel selectors
 
-UX-003 and UX-006 selector interaction subset IN_REVIEW on 79513d3,
-base 2f6c545. Shared renderer preflight only, no acceptance run. The control
-inventory is under Single-choice boxes in page-purpose-ia.md.
+UX-003 and UX-006 selector interaction subset IN_REVIEW. Root integrated
+wheel-select.ts, CSS, main.tsx, tests and the Single-choice boxes inventory
+on 1a9d38b with 96fbc7a. Development preflight only, no acceptance runs.
+Local evidence below is under output/wheel unless noted.
 
-- Signed 0.13.0 Android 15 ARM64 emulator APK SHA-256
-  baf0eb9c4e1930d70d759307e7aec510f3a2325dfe52437c7bee8e09e8285ab2.
-  At 390 px, opened Text size in Accessibility, swiped to Large, canceled
-  with Back, then held and dragged to apply Large. Created Alabama A&M,
-  cold-started on day 0 and opened Recruiting. At 340 px, swiped twice
-  to JUCO and canceled back to All pools. Held Position and dragged up
-  to SG, 36 targets became seven. Tapped SF and saw seven different names.
-  At 390 px, tapped outside to cancel a pool preview, then dragged down
-  from SF to PG, eight point guards. Emulator 5594 closed. Local evidence
-  under output/wheel includes large-preview.png, android-back.png,
-  hold-test.png, juco.png, sg-wheel.png, sg-results.png, sf-results.png,
-  phone-sf.png and pg.png.
-- Original emulator package service failed during install. Streamed
-  install succeeded on retry. Android reported an input timeout at dynasty
-  creation before reaching a selector, with high I/O wait. Recovered after
-  Wait and a restart. Logs in output/wheel/android-anr.log and phone-final.log
-  include a Chromium seed signature error. Physical device testing and
-  formal acceptance remain open.
-- All 495 desktop Vitest tests passed with two workers. Typecheck and
-  focused formatting passed. The Chromium gesture test in
-  apps/desktop/scripts/wheel-select.test.mjs passed at 340 px. An initial
-  tap prematurely selected the opening row. The regression test now checks
-  for that, repeated swipes, one change, keyboard, cancellation, disabled
-  choices and page scrolling. Electron initially timed out, then lacked
-  the development binding path. Retried with the staged native module.
-  A fractional label width wrapped All positions, stretching every row.
-  Corrected in 51008a5 and verified 30 px rows in the Chromium regression.
-- On 51008a5, signed Android APK 9edc1b6f50d7bca33a7e88007362c6583d6e7e6a93a7e98e4e989cdb95445810,
-  cold-launched Alabama A&M. Swiped from All pools to JUCO in two steps,
-  canceled, held to SG, tapped SF and dragged down to PG. Reviewed
-  output/wheel/final-*.png and narrow-SF.png. No ANR, one WebView seed
-  and four cache errors in compact-android.log. Emulator closed.
-  Electron on another day 0 save restored Alabama A&M and filtered SF
-  by typing, SG by mouse drag. Escape canceled scroll. No console,
-  page or request errors. Reviewed desk-*, viewport-*, native-* and
-  keyboard-end.png at five desktop sizes and 100/125/150/200% zoom.
-  Native captures supersede cropped automation frames, viewport captures
-  supersede height-limited windows. First native capture helper failed on
-  require, retry succeeded. All 495 Vitest tests and fixture Recruiting
-  passed. No running processes. New recruiting and shared design changes
-  on main require updated preflight.
+- Signed 0.13.0 Android 15 ARM64 emulator, APK SHA-256
+  4149cf4856b51114f0560043a9f0319872bc269dcbba477e833766f4749dc004.
+  Cold launch restored Alabama A&M, day 0. At 390 px, Recruiting sort
+  opened on Priority. Two swipes previewed Best chance. Back canceled.
+  Hold and drag applied Est. overall. Tapping NIL ask put Omari Hayes
+  first. At 340 px, swiped status and tapped outside to cancel. Held
+  the pool field to select JUCO, then tapped Transfer. Nine results for
+  each, with different players. Reviewed sort-390.png, sort-hold.png,
+  sort-ask.png, status-choice.png, pool-340.png and merged-transfer.png.
+  One WebView seed signature error in integrated-phone.log, no ANR.
+  Emulator 5594 closed.
+- Electron with development bindings on another Alabama A&M save.
+  Restored day 0, canceled mouse wheel preview with Escape, typed SF
+  and accepted it with Enter. Dragged to SG. Reviewed updated-*.png at
+  1280×720, 1280×800, 1440×900, 1680×1050, 1920×1080 and zoom
+  100/125/150/200%, including keyboard End with reduced motion.
+  No console, page or request errors in updated.log. Electron closed.
+  Typecheck, 497 Vitest tests with two workers and Recruiting fixture
+  passed. First fixture timed out waiting for a slot, retry succeeded.
+  See updated-tests.log, new-fixture*.log and output/pr-screenshots.
+- Independent read-only review by wheel_review on 2f6c545 plus wheel TS
+  2563fd63, CSS 24302d9b, tests aeb49c2e and entry b2b9b94b. Source
+  inspection and git diff --check, no edits, runtime or ports. Found a
+  first swipe could commit, long bold labels could shift the wheel,
+  opening animated from zero and drag could overshoot disabled ends.
+  Fixed all four. A synthetic click also closed a just-opened wheel.
+  The Chromium gesture regression passed at 340 px after the fixes.
+- Independent Android preflight by wheel_phone on 79513d3, APK baf0eb9c.
+  No edits or open processes. On the earlier Recruiting design, cold
+  launch at 390 px restored Alabama A&M. Two swipes previewed PG then SF.
+  Back kept all 36. A 1250 ms drag applied SG, seven guards led by Rashad
+  James. Tapping SF showed seven small forwards led by Rashad Reed. No
+  selector failure or ANR. One Chromium seed signature and four cache
+  errors. See review-*.png and review-logcat.log. Emulator exited 0.
+- Historical failures on 79513d3 included package service failure, an
+  Android input timeout creating the dynasty before opening a selector
+  and a desktop launch without the binding path. Retried with streamed
+  install and the staged development binding. See android-anr.log and
+  phone-final.log. The width fix in 51008a5 stopped a fractional label
+  width from forcing two-line spacing. The merged run above supersedes
+  earlier screenshots and the clipped zoom captures.
 
-- Independent read-only review by wheel_review, 2f6c545 + wheel-select.ts
-  2563fd63, CSS 24302d9b, tests aeb49c2e, entry b2b9b94b. Source inspection
-  and git diff --check, no edits, runtime, ports or evidence IDs. Found tap-open drags could commit before a second
-  swipe, and long bold options could shift width. Fixed by retaining the preview until
-  confirmation and measuring width at the selected weight.
-  Same review found initial transitions from item zero and disabled end
-  rows under the slot. Set the initial transform before measuring and
-  clamped movement to the first and last available options.
-
-- Independent Android preflight by wheel_phone on 79513d3, APK baf0eb9c
-  above. No edits, acceptance IDs or open processes. Cold launch at 390 px
-  restored Alabama A&M. Tap and two swipes previewed PG then SF with 36
-  targets. Back restored the original filter. A 1250 ms drag applied SG,
-  seven guards led by Rashad James. Tapping SF showed seven small forwards
-  led by Rashad Reed. No selector failure or ANR. One Chromium seed
-  signature and four cache errors. See output/wheel/review-*.png and
-  review-logcat.log. Emulator 5594 closed, exit 0. Next verify the width
-  correction on 51008a5.
+- Independent integrated Android preflight by wheel_phone, 1a9d38b,
+  APK 4149cf48 above, 390 px. Restored Alabama A&M day 0. Swiped
+  Recommended and Open only through the original status line. Back
+  restored Any status and 36. Held and dragged to We lead, four prospects
+  headed by Xavier Banks. No selector failure, ANR, crash or source edits.
+  One WebView seed signature error. See verified-{ready,board,open,swipe1,
+  swipe2,cancel,hold}.png and verified-{logcat,emulator}.log. Emulator
+  5594 closed, exit 0. No open sessions or ports. Next repeat on a physical
+  phone and packaged desktop for the shared UX gate.
 
 ### Shared phone and desktop interface
 
