@@ -19,6 +19,9 @@ env:
   # Full-season simulations exceed the PR time budget without optimization.
   # Keep the test profile's debug assertions and overflow checks enabled.
   CARGO_PROFILE_TEST_OPT_LEVEL: 1
+  # Match the main and PR profiles so PRs can reuse main's dependency builds.
+  CARGO_PROFILE_TEST_DEBUG: 0
+  CARGO_PROFILE_DEV_DEBUG: 0
   NODE_VERSION: 24.18.0
   NPM_VERSION: 11.16.0
   RUST_VERSION: 1.97.1
@@ -139,9 +142,6 @@ jobs:
     if: github.event_name == 'pull_request' && needs.changes.outputs.cargo != ''
     runs-on: ubuntu-24.04
     timeout-minutes: 25
-    env:
-      CARGO_PROFILE_TEST_DEBUG: 0
-      CARGO_PROFILE_DEV_DEBUG: 0
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -152,17 +152,52 @@ jobs:
           toolchain: ${{ env.RUST_VERSION }}
       - uses: Swatinem/rust-cache@42dc69e1aa15d09112580998cf2ef0119e2e91ae # v2
         with:
-          shared-key: pr-Linux-x64-rust-${{ env.RUST_VERSION }}
-      - name: Format, lint and test selected packages
+          shared-key: verify-Linux-x64-rust-${{ env.RUST_VERSION }}-node-${{ env.NODE_VERSION }}-npm-${{ env.NPM_VERSION }}
+      - name: Select Rust packages
         env:
           SCOPE: ${{ needs.changes.outputs.cargo }}
         run: |
           set -euo pipefail
           cargo metadata --format-version 1 --no-deps --locked | node tools/verification/pr-scope.mjs cargo "$SCOPE" > "$RUNNER_TEMP/packages"
+          cat "$RUNNER_TEMP/packages"
+      - name: Check Rust formatting
+        run: cargo fmt --all -- --check
+      - name: Lint selected packages with Clippy
+        run: |
           mapfile -t packages < "$RUNNER_TEMP/packages"
-          cargo fmt --all -- --check
           cargo clippy --locked "${packages[@]}" --all-targets --all-features -- -D warnings
+      - name: Compile Rust tests
+        run: |
+          mapfile -t packages < "$RUNNER_TEMP/packages"
+          cargo test --locked "${packages[@]}" --no-run
+      - name: Run Rust tests
+        run: |
+          mapfile -t packages < "$RUNNER_TEMP/packages"
           cargo test --locked "${packages[@]}"
+
+  windows-storage:
+    name: Windows backup and restore
+    needs: changes
+    if: >-
+      github.event_name == 'pull_request' &&
+      (needs.changes.outputs.cargo == 'workspace' ||
+       contains(format(' {0} ', needs.changes.outputs.cargo), ' sim-storage '))
+    runs-on: windows-2022
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@4cda84d5c5c54efe2404f9d843567869ab1699d4 # stable
+        with:
+          toolchain: ${{ env.RUST_VERSION }}
+      - uses: Swatinem/rust-cache@42dc69e1aa15d09112580998cf2ef0119e2e91ae # v2
+        with:
+          shared-key: package-Windows-x64-rust-${{ env.RUST_VERSION }}-node-${{ env.NODE_VERSION }}-npm-${{ env.NPM_VERSION }}
+      - name: Compile storage recovery tests
+        run: cargo test --locked -p sim-storage --test storage_recovery --no-run
+      - name: Run storage recovery tests
+        run: cargo test --locked -p sim-storage --test storage_recovery
 
   verification:
     needs: changes
