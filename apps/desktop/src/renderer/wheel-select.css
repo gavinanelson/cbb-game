@@ -31,9 +31,40 @@ dialog.wheel-selector {
   background: transparent;
 }
 
-.wheel-selector [role="listbox"] {
+/* Defocus only the lettering that would collide with the choices.
+   Feather the effect at the edges so there is no visible panel. */
+.wheel-selector::before {
+  content: "";
   position: absolute;
-  width: max-content;
+  pointer-events: none;
+  left: calc(var(--wheel-left) - 28px);
+  top: calc(var(--wheel-top) - 24px);
+  width: calc(var(--wheel-width) + 56px);
+  height: calc(var(--wheel-height) + 48px);
+  backdrop-filter: blur(6px);
+  mask-image:
+    linear-gradient(
+      to right,
+      transparent,
+      black 30px,
+      black calc(100% - 30px),
+      transparent
+    ),
+    linear-gradient(
+      transparent,
+      black 28px,
+      black calc(100% - 28px),
+      transparent
+    );
+  mask-composite: intersect;
+}
+
+.wheel-selector [role="listbox"] {
+  left: var(--wheel-left);
+  top: var(--wheel-top);
+  height: var(--wheel-height);
+  width: var(--wheel-width, max-content);
+  position: absolute;
   max-width: calc(100% - 12px);
   overflow: clip;
   outline: none;
@@ -72,7 +103,7 @@ dialog.wheel-selector {
   font-weight: 800;
 }
 
-.wheel-selector [role="listbox"]:focus-visible [aria-selected="true"] {
+.wheel-selector.keyboard [role="listbox"]:focus-visible [aria-selected="true"] {
   text-decoration: underline;
   text-underline-offset: 3px;
 }

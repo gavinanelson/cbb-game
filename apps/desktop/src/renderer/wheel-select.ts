@@ -45,7 +45,7 @@ export function wheelBounds(
   };
 }
 
-function openWheel(select: HTMLSelectElement) {
+function openWheel(select: HTMLSelectElement, keyboard = false) {
   const options = Array.from(select.options);
   const enabled = options.map((option) => !option.matches(":disabled"));
   if (!enabled.includes(true)) return;
@@ -62,6 +62,7 @@ function openWheel(select: HTMLSelectElement) {
 
   const dialog = document.createElement("dialog");
   dialog.className = "wheel-selector";
+  dialog.classList.toggle("keyboard", keyboard);
   dialog.setAttribute("aria-label", name);
   const list = document.createElement("div");
   list.tabIndex = 0;
@@ -90,19 +91,21 @@ function openWheel(select: HTMLSelectElement) {
   track.classList.add("dragging");
   dialog.showModal();
   const width = list.offsetWidth;
-  list.style.width = width + "px";
+  dialog.style.setProperty("--wheel-width", width + "px");
   // Long names may wrap on a phone. Keep every step the same height.
   const row = Math.max(...rows.map((item) => item.offsetHeight));
   dialog.style.setProperty("--wheel-row", row + "px");
   track.style.removeProperty("font-weight");
-  list.style.left =
+  dialog.style.setProperty(
+    "--wheel-left",
     Math.max(
       6,
       Math.min(
         window.innerWidth - width - 6,
         rect.left + (rect.width - width) / 2
       )
-    ) + "px";
+    ) + "px"
+  );
 
   let painted = -1;
   function paint(position: number) {
@@ -116,8 +119,8 @@ function openWheel(select: HTMLSelectElement) {
       index,
       rows.length
     );
-    list.style.top = top + "px";
-    list.style.height = bottom - top + "px";
+    dialog.style.setProperty("--wheel-top", top + "px");
+    dialog.style.setProperty("--wheel-height", bottom - top + "px");
     list.style.setProperty("--wheel-slot", center - top - row / 2 + "px");
     list.setAttribute("aria-activedescendant", rows[index]!.id);
     rows.forEach((item, i) => {
@@ -224,6 +227,7 @@ function openWheel(select: HTMLSelectElement) {
   let search = "";
   let typed = 0;
   dialog.addEventListener("keydown", (e) => {
+    dialog.classList.add("keyboard");
     if (e.ctrlKey || e.metaKey) return;
     if (e.key === "Tab") {
       close(true);
@@ -421,7 +425,7 @@ export function installWheelSelects() {
         [" ", "Enter", "F4", "ArrowUp", "ArrowDown"].includes(event.key)
       ) {
         event.preventDefault();
-        openWheel(event.target);
+        openWheel(event.target, true);
       }
     },
     true
