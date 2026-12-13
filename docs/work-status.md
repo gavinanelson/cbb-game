@@ -6085,3 +6085,12 @@ Separate work is bounded to the simulator and Rotation editor.
   Instant 60–54 and shared minutes. The review caught a residual hover fill
   and duplicate minute value. Removed both and made group fields flat on
   desktop as well. New checks needed for those final visual changes.
+- SYS-ROT / PAGE-003A independent static review on fc36509. No tracked
+  reviewer edits. Prepared the revised Electron flow under
+  `output/rotation-review`. Before the first runtime step the reviewer
+  identified a mismatch by inspection. Opening Ari, comparing another
+  player under Groups and returning could show that player's position
+  split under Ari. Root changed rotation-management-workspace.tsx to
+  resolve the expanded player's own split and reselect him on Compare.
+  No evidence ID or reviewer process yet. The Android build is queued.
+  Next exercise the sequence and verify cold-start state.

@@ -561,12 +561,19 @@ function RotationPlanEditor({
     2 * shared;
   const neither = 40 - shared - one;
   const assignments = projection.ok ? projection.assignments : [];
-  const split = assignments
-    .find((a) => a.playerId === selected.id)
-    ?.positionMinutes.map(
-      (p) => positionLabel[p.position] + " " + p.minutes + "m"
-    )
-    .join(" · ");
+  // The comparison subject can change while a different minute row stays open.
+  const split = (player: Player) =>
+    assignments
+      .find((a) => a.playerId === player.id)
+      ?.positionMinutes.map(
+        (p) => positionLabel[p.position] + " " + p.minutes + "m"
+      )
+      .join(" · ") ??
+    (!available(player)
+      ? "Unavailable"
+      : minutes[player.id]
+        ? "Check position coverage"
+        : "Outside the rotation");
   const label = (id: string) => {
     const p = byId.get(id);
     return p ? playerName(p) : "Unavailable";
@@ -792,7 +799,7 @@ function RotationPlanEditor({
         {open && (
           <div className="rp-player-detail">
             <p>
-              {split ?? (available(p) ? "Outside the rotation" : "Unavailable")}
+              {split(p)}
               {p.stamina != null &&
                 ` · Stamina ${p.stamina} · Fatigue ${p.fatigue ?? 0}%`}
             </p>
@@ -827,7 +834,10 @@ function RotationPlanEditor({
               <button
                 className="rp-link"
                 type="button"
-                onClick={() => changeView("Groups")}
+                onClick={() => {
+                  choose(p.id);
+                  changeView("Groups");
+                }}
               >
                 Compare shared minutes
               </button>
@@ -1238,12 +1248,7 @@ function RotationPlanEditor({
                   />
                   <div>
                     <h2>{playerName(selected)}</h2>
-                    <p>
-                      {split ??
-                        (available(selected)
-                          ? "Outside the rotation"
-                          : "Unavailable")}
-                    </p>
+                    <p>{split(selected)}</p>
                   </div>
                   <RatingBadge value={selected.overall} />
                 </div>
