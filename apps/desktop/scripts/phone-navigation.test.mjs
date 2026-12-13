@@ -37,7 +37,7 @@ test("a right swipe backs out one step before opening the phone menu", async (t)
             )}
           </>;
         }
-        createRoot(document.querySelector("#root")).render(<Shell />);
+        createRoot(document.querySelector("#app")).render(<Shell />);
       `,
       loader: "tsx",
       resolveDir: renderer
@@ -61,12 +61,17 @@ test("a right swipe backs out one step before opening the phone menu", async (t)
   page.setDefaultTimeout(3000);
   await page.setContent(`
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <div id="root"></div>
+    <div id="root"><div class="app-shell" id="app"></div></div>
     <main style="height:1600px">
       <button class="rp-minute-bar" style="width:100%;height:60px">Drag minutes</button>
       <div id="stats" style="overflow-x:auto"><div style="width:900px;height:60px">Stats</div></div>
       <dialog style="width:90%;height:80%">Player</dialog>
     </main>`);
+  await page.addStyleTag({ path: renderer + "phone.css" });
+  await page.addStyleTag({
+    content:
+      "body {margin:0} .app-shell {height:auto} .phone-header dialog {background:#111}"
+  });
   await page.addScriptTag({ content: bundle.outputFiles[0].text });
   const menu = page.getByRole("dialog", { name: "Dynasty menu" });
   const button = page.getByRole("button", { name: "Menu" });
@@ -74,13 +79,74 @@ test("a right swipe backs out one step before opening the phone menu", async (t)
   const session = await page.context().newCDPSession(page);
   const touch = (type, ...touchPoints) =>
     session.send("Input.dispatchTouchEvent", { type, touchPoints });
+  const settled = () =>
+    page.waitForFunction(() => !document.querySelector("[data-swiping]"));
+  const menuSheet = page.locator(".phone-header dialog");
+  async function position(locator, x) {
+    await page.waitForFunction(
+      ([selector, expected]) =>
+        Math.abs(
+          document.querySelector(selector).getBoundingClientRect().left -
+            expected
+        ) < 1,
+      [locator, x]
+    );
+  }
   async function swipe(x, y, dx, dy = 0, end = "touchEnd") {
     await touch("touchStart", { x, y });
     for (let i = 1; i <= 5; i++) {
       await touch("touchMove", { x: x + (dx * i) / 5, y: y + (dy * i) / 5 });
     }
     await touch(end);
+    await settled();
   }
+  // Check live positions, reversal and release before any navigation occurs.
+  await touch("touchStart", { x: 50, y: 400 });
+  await touch("touchMove", { x: 170, y: 400 });
+  await position(".phone-header dialog", -270);
+  await touch("touchMove", { x: 290, y: 400 });
+  await position(".phone-header dialog", -150);
+  assert.equal(await menuSheet.evaluate((el) => el.inert && !el.open), true);
+  await touch("touchMove", { x: 90, y: 400 });
+  await position(".phone-header dialog", -350);
+  await touch("touchEnd");
+  await settled();
+  assert.equal(await menuSheet.isVisible(), false);
+
+  await button.tap();
+  await page.mouse.move(270, 360);
+  await page.mouse.down();
+  await page.mouse.move(150, 360, { steps: 4 });
+  await position(".phone-header dialog", -120);
+  await page.mouse.up();
+  await settled();
+  assert.equal(await menuSheet.isVisible(), false);
+  await page.mouse.move(60, 370);
+  await page.mouse.down();
+  await page.mouse.move(190, 370, { steps: 4 });
+  await position(".phone-header dialog", -260);
+  await page.mouse.up();
+  await menu.waitFor();
+  // Dragging within the same button must suppress the synthesized click.
+  const roster = menu.getByRole("button", { name: "Roster" });
+  const rect = await roster.boundingBox();
+  await page.mouse.move(rect.x + 3, rect.y + 8);
+  await page.mouse.down();
+  await page.mouse.move(rect.x + 28, rect.y + 8, { steps: 3 });
+  await page.mouse.up();
+  await settled();
+  assert.equal(await menu.isVisible(), true);
+  await swipe(60, 300, 170);
+  assert.equal(await menuSheet.isVisible(), false);
+
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await touch("touchStart", { x: 50, y: 400 });
+  await touch("touchMove", { x: 180, y: 400 });
+  assert.equal(await menuSheet.isVisible(), false);
+  await touch("touchEnd");
+  await menu.waitFor();
+  await menu.getByRole("button", { name: "Close" }).tap();
+  await page.emulateMedia({ reducedMotion: "no-preference" });
   // At 390 px the quarter-width threshold falls between 97 and 98 px.
   await swipe(100, 400, 97);
   assert.equal(await menu.isVisible(), false);
@@ -130,7 +196,12 @@ test("a right swipe backs out one step before opening the phone menu", async (t)
     assert.equal(await menu.isVisible(), false);
   };
   await page.setViewportSize({ width: 340, height: 812 });
-  await swipe(60, 360, 84);
+  await touch("touchStart", { x: 60, y: 360 });
+  await touch("touchMove", { x: 144, y: 360 });
+  await position(".app-shell", 84);
+  await touch("touchEnd");
+  await settled();
+  await position(".app-shell", 0);
   await page.getByText("my-team", { exact: true }).waitFor();
   await tap("Edit rotation");
   await page.locator("main dialog").evaluate((el) => el.showModal());
