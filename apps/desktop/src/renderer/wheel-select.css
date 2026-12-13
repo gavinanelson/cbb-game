@@ -1,6 +1,7 @@
 /* Leave the field in flow and replace only its ink while the wheel is open. */
 select[data-wheel-open] {
-  opacity: 0 !important;
+  -webkit-text-fill-color: transparent !important;
+  text-shadow: none !important;
 }
 
 dialog.wheel-selector {
@@ -18,8 +19,7 @@ dialog.wheel-selector {
   overscroll-behavior: contain;
   touch-action: none;
   user-select: none;
-  font: 600 17px/1.12 var(--font-interface, system-ui);
-  letter-spacing: -0.015em;
+  line-height: 1.15;
   color: var(--dynasty-chalk);
   text-shadow:
     0 1px 2px #000,
@@ -53,6 +53,10 @@ dialog.wheel-selector {
     linear-gradient(
       transparent,
       black 28px,
+      black calc(var(--wheel-center) - var(--wheel-top) - 1px),
+      transparent calc(var(--wheel-center) - var(--wheel-top) + 8px),
+      transparent calc(var(--wheel-center) - var(--wheel-top) + 40px),
+      black calc(var(--wheel-center) - var(--wheel-top) + 49px),
       black calc(100% - 28px),
       transparent
     );
@@ -74,33 +78,43 @@ dialog.wheel-selector {
 .wheel-track {
   position: relative;
   top: var(--wheel-slot);
-  transition: transform 120ms ease-out;
 }
 
 .wheel-track.dragging {
-  transition: none;
   cursor: grabbing;
 }
 
 .wheel-track [role="option"] {
+  position: absolute;
   display: grid;
-  place-items: center;
+  align-items: center;
   box-sizing: border-box;
+  width: max-content;
+  min-width: var(--wheel-field);
+  max-width: calc(100vw - 12px);
   height: var(--wheel-row);
   min-height: 30px;
-  padding: 4px 8px;
-  text-align: center;
+  padding: 4px var(--wheel-end) 4px var(--wheel-start);
   overflow-wrap: anywhere;
+  transform: translateY(calc(var(--wheel-shift) + var(--wheel-pull)));
+  transition:
+    transform 120ms ease-out,
+    opacity 120ms ease-out;
 }
 
 .wheel-track .wheel-far {
-  color: var(--dynasty-chalk-muted);
-  font-size: 15px;
+  opacity: 0.68;
 }
 
 .wheel-track [aria-selected="true"] {
   color: var(--dynasty-info);
-  font-weight: 800;
+  transform: translateY(var(--wheel-shift));
+  z-index: 1;
+}
+
+.wheel-track.dragging [role="option"],
+.wheel-track .wheel-snap {
+  transition: none;
 }
 
 .wheel-selector.keyboard [role="listbox"]:focus-visible [aria-selected="true"] {
@@ -121,12 +135,12 @@ dialog.wheel-selector {
   }
 }
 
-:root[data-ui-motion="reduced"] .wheel-track {
+:root[data-ui-motion="reduced"] .wheel-track [role="option"] {
   transition: none;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .wheel-track {
+  .wheel-track [role="option"] {
     transition: none;
   }
 }
