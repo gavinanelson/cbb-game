@@ -1,11 +1,12 @@
-import type { CSSProperties } from "react";
 import { useId, useMemo, useState } from "react";
-import type { ProgramView } from "@cbb/contracts";
+import type { LeagueSnapshotView, ProgramView } from "@cbb/contracts";
 
 import { ConferenceMark, ProgramMark } from "./program-mark.js";
 import "./program-directory-view.css";
 
 export interface ProgramDirectoryViewProps {
+  league?: LeagueSnapshotView | undefined;
+  onRoster?: ((programId: string) => void) | undefined;
   activeProgramId?: string | undefined;
   onSelectProgram?: ((programId: string) => void) | undefined;
   programs: readonly ProgramView[];
@@ -75,19 +76,16 @@ export function programDirectoryConferences(
   );
 }
 
-function colorStyle(program: ProgramView): CSSProperties {
-  return {
-    "--program-directory-primary": program.primaryColor,
-    "--program-directory-secondary": program.secondaryColor
-  } as CSSProperties;
-}
-
 function ProgramDirectoryCard({
   controlled,
+  record,
+  onRoster,
   onSelectProgram,
   program
 }: {
   controlled: boolean;
+  record?: string | undefined;
+  onRoster?: ProgramDirectoryViewProps["onRoster"];
   onSelectProgram?: ((programId: string) => void) | undefined;
   program: ProgramView;
 }): React.JSX.Element {
@@ -102,7 +100,7 @@ function ProgramDirectoryCard({
       <span className="program-directory-card__identity-copy">
         <strong>{program.displayName}</strong>
         <small>
-          {program.locationName} · {program.shortName}
+          {record ?? program.locationName} · {program.conferenceName}
         </small>
       </span>
       {controlled && (
@@ -125,7 +123,6 @@ function ProgramDirectoryCard({
       }`}
       data-controlled-program={controlled ? "true" : undefined}
       data-program-id={program.id}
-      style={colorStyle(program)}
     >
       <article>
         {onSelectProgram === undefined ? (
@@ -157,9 +154,16 @@ function ProgramDirectoryCard({
         <span className="program-directory-card__number">
           {program.rosterCount} players
         </span>
-        <span aria-hidden="true" className="program-directory-card__action">
-          View →
-        </span>
+        {onRoster && (
+          <button
+            type="button"
+            className="program-directory-card__action"
+            aria-label={"Open " + program.displayName + " roster"}
+            onClick={() => onRoster(program.id)}
+          >
+            Roster →
+          </button>
+        )}
       </article>
     </li>
   );
@@ -167,6 +171,8 @@ function ProgramDirectoryCard({
 
 export function ProgramDirectoryView({
   activeProgramId,
+  league,
+  onRoster,
   onSelectProgram,
   programs
 }: ProgramDirectoryViewProps): React.JSX.Element {
@@ -179,13 +185,45 @@ export function ProgramDirectoryView({
     () => programDirectoryConferences(programs),
     [programs]
   );
+  const [sort, setSort] = useState("name");
+  const records = useMemo(() => {
+    const ranks = new Map(
+      league?.polls.media.map((row) => [row.programId, row.rank])
+    );
+    return new Map(
+      league?.conferences.flatMap((conf) =>
+        conf.entries.map((row) => {
+          const rank = ranks.get(row.programId);
+          return [
+            row.programId,
+            {
+              rank: rank ?? Infinity,
+              wins: row.wins,
+              label:
+                (rank ? "#" + rank + " · " : "") + row.wins + "–" + row.losses
+            }
+          ] as const;
+        })
+      )
+    );
+  }, [league]);
   const visiblePrograms = useMemo(
     () =>
       filterProgramDirectory(programs, {
         conferenceId: selectedConferenceId,
         query
+      }).sort((a, b) => {
+        const left = records.get(a.id),
+          right = records.get(b.id);
+        const diff =
+          sort === "wins"
+            ? (right?.wins ?? 0) - (left?.wins ?? 0)
+            : sort === "rank"
+              ? (left?.rank ?? Infinity) - (right?.rank ?? Infinity)
+              : 0;
+        return diff || a.displayName.localeCompare(b.displayName, "en-US");
       }),
-    [programs, query, selectedConferenceId]
+    [programs, query, selectedConferenceId, sort, records]
   );
   const activeProgram = programs.find(
     (program) => program.id === activeProgramId
@@ -200,12 +238,7 @@ export function ProgramDirectoryView({
     >
       <header className="program-directory__header">
         <div>
-          <span className="program-directory__kicker">League programs</span>
           <h2 id="program-directory-title">National program directory</h2>
-          <p>
-            Search the complete saved universe by program, location, conference,
-            or arena.
-          </p>
         </div>
         <div className="program-directory__summary">
           <strong>{programs.length.toLocaleString("en-US")}</strong>
@@ -252,6 +285,16 @@ export function ProgramDirectoryView({
             ))}
           </select>
         </div>
+        {league && (
+          <label className="program-directory__field">
+            Sort by
+            <select value={sort} onChange={(e) => setSort(e.target.value)}>
+              <option value="name">School</option>
+              <option value="rank">Media rank</option>
+              <option value="wins">Wins</option>
+            </select>
+          </label>
+        )}
         {filtersActive && (
           <button
             className="program-directory__clear"
@@ -314,6 +357,8 @@ export function ProgramDirectoryView({
             {visiblePrograms.map((program) => (
               <ProgramDirectoryCard
                 controlled={program.id === activeProgramId}
+                record={records.get(program.id)?.label}
+                onRoster={onRoster}
                 key={program.id}
                 onSelectProgram={onSelectProgram}
                 program={program}

@@ -20,6 +20,22 @@ stable scope and acceptance criteria. Only the root orchestrator updates task
 states after reviewing evidence. At session start, any existing `IN_PROGRESS`
 or `INTERRUPTED` task must be audited and resumed before unrelated work begins.
 
+### Public program scouting
+
+PAGE-006C · IN_PROGRESS · root, t3/team-program-roster-views from 3ec6290.
+Requested development slice for phone Programs, opponent scouting, roster and
+player drill-down. Keep controlled team management separate. No certification.
+
+- scouting_review read-only preflight, base 3ec6290 plus working changes.
+  Source inspection of dynasty.rs, live_game.rs, statistics.rs and program
+  detail found a score-only CPU final would open a missing box score. No
+  edits, runs, ports or processes. Projected detailed game IDs and filtered
+  recaps, game logs and player averages accordingly. Review also found a failed
+  standings read could stall roster loading and recap reload lost the school.
+  Used the dynasty summary independently and preserved the school on recap
+  return in App and game-navigation-state. Reviewer ran rg, sed, git diff and
+  git diff --check (clean). Next verify Android and score-only vs detailed finals.
+
 ### Swipe right to open the dynasty menu
 
 UX-004 swipe follow-up IN_REVIEW on e2e9ced. Root updated phone-navigation.tsx,
@@ -970,7 +986,7 @@ ledger records execution state and immutable run links; it may not weaken them.
 | PAGE-006 | P1 | TODO | — | — | League-page integration epic. |
 | PAGE-006A | P1 | TODO | — | — | Overview/Scores. |
 | PAGE-006B | P1 | IN_REVIEW | — | [Preflight](#rankings-and-bracketology) | Standings/Rankings. |
-| PAGE-006C | P1 | TODO | — | — | Statistics/Programs. |
+| PAGE-006C | P1 | IN_PROGRESS | /root | [Scouting](#public-program-scouting) | Statistics/Programs. |
 | PAGE-006D | P1 | IN_REVIEW | — | [Preflight](#rankings-and-bracketology) | Tournament. |
 | PAGE-007 | P1 | TODO | — | — | History. |
 | PAGE-008 | P1 | TODO | — | — | Setup/offseason/recovery integration epic. |

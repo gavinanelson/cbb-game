@@ -136,7 +136,7 @@ If a table has columns hidden to the left, a right swipe reveals them.
 Close and Android Back dismiss the menu and keep the current page. Season
 contains Home, Schedule and Inbox. Team contains Roster, Rotation, Game plan,
 Practice, Playbook and Recruiting. Program contains Program and Finances.
-League contains League, Standings, Rankings, Tournament, Scores and History.
+League contains League, Programs, Standings, Rankings, Tournament, Scores and History.
 Settings and the device's save actions follow. Each destination closes the menu and opens
 its named route. The current route carries a check and an accessible current
 state. On desktop, Player, OVR and Minutes sort the roster and reverse on
@@ -182,7 +182,7 @@ SETTINGS                      /settings
 - **Game recap:** `/games/:gameId/{summary,box-score,play-by-play,impact}`.
 - **Player:** `/players/:playerId/{overview,stats,game-log,ratings,history}`.
 - **Prospect:** `/prospects/:prospectId/{overview,scouting,recruitment,visits}`.
-- **Program:** `/programs/:programId/{overview,schedule,roster,staff,history}`.
+- **Program:** `/programs/:programId/{summary,roster,schedule,coaches,school,history}`.
 - **Coach:** `/coaches/:coachId/{overview,skills,contract,career}`.
 - **New Dynasty:** onboarding only; it yields into Home after creation and
   control selection.
@@ -757,6 +757,22 @@ The staff chooses substitutions during play. Live Coach allows manual changes.
 - **Data:** program identities, league standings/rankings, prestige/attributes,
   controlled marker, coach and roster/talent summary.
 - **Location:** League / Programs.
+
+#### Public scouting controls
+
+| Control | Result |
+| --- | --- |
+| Home opponent, League team name or mark, Programs school | Open that school’s Summary. Read-only scouting never switches control. |
+| Search programs, Conference, Sort by | Match school, location, conference or arena. Combine with conference and sort by school, media rank or wins. Clear filters or Show all programs resets search and conference. |
+| Roster in the directory, Full roster on Summary | Open that team's roster with the projected five first. |
+| Summary, Roster, Schedule, Coaches, School, History | Stay with the same program. Show its rates and projected starters, players, games, head coach, arena and facilities, or current and archived seasons. |
+| All, Guards, Wings, Bigs | Filter primary positions. Shooting guards appear with guards and wings. |
+| OVR, PPG, RPG, APG, MPG | Sort descending, then reverse. Missing statistics stay last. Show lineup restores the rotation order. |
+| Player name or portrait | Open the exact profile with skills, position ratings and any recorded production. Close returns to the same roster and sort. No development or rotation changes. |
+| Head coach | Open the school’s Coaches page with the coach's preferred systems and abilities. |
+| Schedule opponent, final | Open that opponent’s Summary or the exact recorded box score. Simulated scores without detailed game data are labeled Score only. They contribute to the team record and do not contribute to player averages. |
+| Back, Android Back | Close the player, retrace opponent schedules, then return to the source. The directory, standings and rankings retain filters and scroll within the session. |
+| Retry | Request the selected school’s data again after a failed read. |
 
 ### History · My Program
 

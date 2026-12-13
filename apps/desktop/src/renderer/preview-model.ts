@@ -1,3 +1,4 @@
+import type { ProgramTab } from "./program-scouting.js";
 import type { CharacterAppearance } from "./character-appearance.js";
 
 export type RouteId =
@@ -84,6 +85,8 @@ export interface PreviewState {
   selectedProgramId: string;
   programDetailProgramId?: string;
   programDetailReturnRoute?: RouteId;
+  programTab?: ProgramTab;
+  programTrail?: string[];
   selectedPlayerId: string;
   rotationMinutes: Record<string, string>;
   rotationNotice: string | undefined;
@@ -122,7 +125,10 @@ export type PreviewAction =
       type: "open-program-detail";
       programId: string;
       returnRoute: RouteId;
+      tab?: ProgramTab;
     }
+  | { type: "program-tab"; tab: ProgramTab }
+  | { type: "scout-opponent"; programId: string }
   | { type: "close-program-detail" }
   | { type: "set-mode"; mode: DynastyMode }
   | { type: "set-seed"; seed: string }
@@ -701,10 +707,36 @@ export function previewReducer(
         ...state,
         route: "program-detail",
         programDetailProgramId: action.programId,
+        programTrail: [],
+        programTab: action.tab ?? "Summary",
         programDetailReturnRoute: action.returnRoute
       };
+    case "program-tab":
+      return { ...state, programTab: action.tab };
+    case "scout-opponent":
+      return state.programDetailProgramId
+        ? {
+            ...state,
+            programDetailProgramId: action.programId,
+            programTab: "Summary",
+            programTrail: [
+              ...(state.programTrail ?? []),
+              state.programDetailProgramId
+            ]
+          }
+        : state;
     case "close-program-detail": {
+      const parent = state.programTrail?.at(-1);
+      if (parent)
+        return {
+          ...state,
+          programDetailProgramId: parent,
+          programTab: "Schedule",
+          programTrail: state.programTrail!.slice(0, -1)
+        };
       const {
+        programTrail: _trail,
+        programTab: _tab,
         programDetailProgramId: _programDetailProgramId,
         programDetailReturnRoute: _programDetailReturnRoute,
         ...rest

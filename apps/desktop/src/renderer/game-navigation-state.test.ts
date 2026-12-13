@@ -8,6 +8,22 @@ import {
 } from "./game-navigation-state.js";
 
 describe("exact game destination storage", () => {
+  it("preserves the school on recap reload with a directory fallback for older links", () => {
+    const dest = {
+      view: "recap",
+      gameId: "game-1",
+      seasonId: "season-2026",
+      returnRoute: "program-detail",
+      programId: "prg_00000003"
+    };
+    expect(parseStoredGameDestination(JSON.stringify(dest))).toEqual(dest);
+    expect(
+      parseStoredGameDestination(
+        JSON.stringify({ ...dest, programId: "../bad" })
+      )?.returnRoute
+    ).toBe("programs");
+  });
+
   it("round-trips a source-aware recap destination", () => {
     let stored: string | null = null;
     const storage = {

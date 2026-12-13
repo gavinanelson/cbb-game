@@ -41,6 +41,7 @@ import {
   type WeekDashboard
 } from "@cbb/contracts";
 import {
+  Activity,
   lazy,
   Suspense,
   useEffect,
@@ -302,6 +303,7 @@ export function routeNeedsPrograms(route: RouteId): boolean {
 
 export function routeNeedsLeague(route: RouteId): boolean {
   return (
+    route === "programs" ||
     route === "week-dashboard" ||
     route === "league-overview" ||
     route === "standings" ||
@@ -1650,7 +1652,26 @@ export function WeekDashboardView({
                     }
                     programId={nextGame.opponentProgramId}
                   />
-                  <strong>{nextGame.opponentName}</strong>
+                  <strong>
+                    {opponent ? (
+                      <button
+                        className="home-scout"
+                        type="button"
+                        aria-label={"Scout " + nextGame.opponentName}
+                        onClick={() =>
+                          dispatch({
+                            type: "open-program-detail",
+                            programId: opponent.id,
+                            returnRoute: "week-dashboard"
+                          })
+                        }
+                      >
+                        {nextGame.opponentName}
+                      </button>
+                    ) : (
+                      nextGame.opponentName
+                    )}
+                  </strong>
                   <span>
                     {theirRecord
                       ? `${theirRecord.wins}–${theirRecord.losses} · ${theirRecord.conferenceWins}–${theirRecord.conferenceLosses} conf.`
@@ -4898,10 +4919,21 @@ export function App({
       ? (initialPreviewState ?? createInitialPreviewState())
       : {
           ...(initialPreviewState ?? createInitialPreviewState()),
+          ...(restoredGameDestination.programId
+            ? {
+                programDetailProgramId: restoredGameDestination.programId,
+                programDetailReturnRoute: "programs" as const,
+                programTab: "Schedule" as const
+              }
+            : {}),
           route: "live-game"
         }
   );
   usePhoneBack(state.route, (route) => {
+    if (state.route === "program-detail") {
+      dispatch({ type: "close-program-detail" });
+      return;
+    }
     if (
       state.route === "live-game" &&
       liveGameRuntime.analytics &&
@@ -5017,6 +5049,23 @@ export function App({
   const workboardRef = useRef<HTMLElement>(null);
   const navigationRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const previousRoute = useRef<RouteId>(state.route);
+  const leagueScroll = useRef(0);
+  const scouting =
+    state.route === "program-detail" ||
+    (state.route === "live-game" && gameSourceRoute === "program-detail");
+  const leagueSource = scouting ? state.programDetailReturnRoute : state.route;
+  function openSchool(
+    programId: string,
+    tab: "Summary" | "Roster" = "Summary"
+  ) {
+    leagueScroll.current = workboardRef.current?.scrollTop ?? 0;
+    dispatch({
+      type: "open-program-detail",
+      programId,
+      returnRoute: state.route,
+      tab
+    });
+  }
 
   const didHydrate = useRef(false);
   const dynastyHydrationRequestToken = useRef(0);
@@ -6580,7 +6629,10 @@ export function App({
       view: "recap",
       gameId,
       seasonId,
-      returnRoute
+      returnRoute,
+      ...(returnRoute === "program-detail" && state.programDetailProgramId
+        ? { programId: state.programDetailProgramId }
+        : {})
     });
     setStoredGameDestinationWitness(`recap:${seasonId}:${gameId}`);
     setLiveGameRuntime((current) =>
@@ -6965,7 +7017,13 @@ export function App({
 
   useLayoutEffect(() => {
     if (previousRoute.current !== state.route) {
-      workboardRef.current?.scrollTo({ top: 0, left: 0 });
+      const returning =
+        previousRoute.current === "program-detail" &&
+        ["standings", "programs", "rankings"].includes(state.route);
+      workboardRef.current?.scrollTo({
+        top: returning ? leagueScroll.current : 0,
+        left: 0
+      });
       headingRef.current?.focus({ preventScroll: true });
       previousRoute.current = state.route;
     }
@@ -8472,49 +8530,41 @@ export function App({
                     runtime={dynastyRuntime}
                   />
                 ))}
-              {(state.route === "standings" || state.route === "rankings") &&
-                (runtimeIsDemo ? (
-                  <LeagueView
-                    activeProgramId="demo-prg-01"
-                    onSelectProgram={(programId) =>
-                      dispatch({
-                        type: "open-program-detail",
-                        programId,
-                        returnRoute: state.route
-                      })
-                    }
-                    programs={demoLeaguePrograms}
-                    variant={state.route}
-                  />
-                ) : runtimeIsReady &&
-                  dynastyRuntime.league !== undefined &&
-                  dynastyRuntime.programs.length > 0 ? (
-                  <LeagueView
-                    onBracketology={() =>
-                      dispatch({
-                        type: "navigate",
-                        route: "national-tournament"
-                      })
-                    }
-                    activeProgramId={activeProgram?.id}
-                    league={dynastyRuntime.league}
-                    onSelectProgram={(programId) =>
-                      dispatch({
-                        type: "open-program-detail",
-                        programId,
-                        returnRoute: state.route
-                      })
-                    }
-                    programs={dynastyRuntime.programs}
-                    variant={state.route}
-                  />
-                ) : (
-                  <DynastyStateView
-                    dispatch={dispatch}
-                    onRetry={() => void hydrateDynasty()}
-                    runtime={dynastyRuntime}
-                  />
-                ))}
+              {(leagueSource === "standings" ||
+                leagueSource === "rankings") && (
+                <Activity mode={scouting ? "hidden" : "visible"}>
+                  {runtimeIsDemo ? (
+                    <LeagueView
+                      activeProgramId="demo-prg-01"
+                      onSelectProgram={openSchool}
+                      programs={demoLeaguePrograms}
+                      variant={leagueSource}
+                    />
+                  ) : runtimeIsReady &&
+                    dynastyRuntime.league !== undefined &&
+                    dynastyRuntime.programs.length > 0 ? (
+                    <LeagueView
+                      onBracketology={() =>
+                        dispatch({
+                          type: "navigate",
+                          route: "national-tournament"
+                        })
+                      }
+                      activeProgramId={activeProgram?.id}
+                      league={dynastyRuntime.league}
+                      onSelectProgram={openSchool}
+                      programs={dynastyRuntime.programs}
+                      variant={leagueSource}
+                    />
+                  ) : (
+                    <DynastyStateView
+                      dispatch={dispatch}
+                      onRetry={() => void hydrateDynasty()}
+                      runtime={dynastyRuntime}
+                    />
+                  )}
+                </Activity>
+              )}
               {(state.route === "statistics" ||
                 state.route === "leaderboards") &&
                 (runtimeIsDemo ? (
@@ -8639,38 +8689,31 @@ export function App({
                       : { onCreate: createDynasty })}
                   />
                 ))}
-              {state.route === "programs" &&
-                (runtimeIsDemo ? (
-                  <ProgramDirectoryView
-                    activeProgramId="demo-prg-01"
-                    onSelectProgram={(programId) =>
-                      dispatch({
-                        type: "open-program-detail",
-                        programId,
-                        returnRoute: "programs"
-                      })
-                    }
-                    programs={demoLeaguePrograms}
-                  />
-                ) : runtimeIsReady && dynastyRuntime.programs.length > 0 ? (
-                  <ProgramDirectoryView
-                    activeProgramId={activeProgram?.id}
-                    onSelectProgram={(programId) =>
-                      dispatch({
-                        type: "open-program-detail",
-                        programId,
-                        returnRoute: "programs"
-                      })
-                    }
-                    programs={dynastyRuntime.programs}
-                  />
-                ) : (
-                  <DynastyStateView
-                    dispatch={dispatch}
-                    onRetry={() => void hydrateDynasty()}
-                    runtime={dynastyRuntime}
-                  />
-                ))}
+              {leagueSource === "programs" && (
+                <Activity mode={scouting ? "hidden" : "visible"}>
+                  {runtimeIsDemo ? (
+                    <ProgramDirectoryView
+                      activeProgramId="demo-prg-01"
+                      onSelectProgram={openSchool}
+                      programs={demoLeaguePrograms}
+                    />
+                  ) : runtimeIsReady && dynastyRuntime.programs.length > 0 ? (
+                    <ProgramDirectoryView
+                      activeProgramId={activeProgram?.id}
+                      onSelectProgram={openSchool}
+                      league={dynastyRuntime.league}
+                      onRoster={(id) => openSchool(id, "Roster")}
+                      programs={dynastyRuntime.programs}
+                    />
+                  ) : (
+                    <DynastyStateView
+                      dispatch={dispatch}
+                      onRetry={() => void hydrateDynasty()}
+                      runtime={dynastyRuntime}
+                    />
+                  )}
+                </Activity>
+              )}
               {state.route === "program-detail" &&
                 (programDetailProgram === undefined ? (
                   <RouteState
@@ -8692,10 +8735,26 @@ export function App({
                   />
                 ) : (
                   <ProgramDossierView
+                    key={programDetailProgram.id}
+                    seasonSummary={dynastyRuntime.summary}
+                    tab={state.programTab}
+                    onTab={
+                      runtimeIsReady
+                        ? (tab) => dispatch({ type: "program-tab", tab })
+                        : undefined
+                    }
+                    onOpponent={(programId) => {
+                      workboardRef.current?.scrollTo({ top: 0 });
+                      dispatch({ type: "scout-opponent", programId });
+                    }}
+                    onFinal={(gameId, seasonId) =>
+                      void openGameAnalytics(gameId, seasonId, "program-detail")
+                    }
                     activeProgramId={activeProgram?.id}
                     league={programDetailLeague}
                     onBack={() => dispatch({ type: "close-program-detail" })}
                     onViewSchedule={
+                      runtimeIsDemo &&
                       programDetailProgram.id === activeProgram?.id
                         ? () =>
                             dispatch({ type: "navigate", route: "schedule" })
@@ -8703,16 +8762,24 @@ export function App({
                     }
                     program={programDetailProgram}
                     sourceLabel={
-                      state.programDetailReturnRoute === "programs"
-                        ? "Program directory"
-                        : state.programDetailReturnRoute === "rankings"
-                          ? "Rankings"
-                          : state.programDetailReturnRoute ===
-                              "national-tournament"
-                            ? "Tournament"
-                            : state.programDetailReturnRoute === "inbox-news"
-                              ? "Inbox"
-                              : "Standings"
+                      state.programDetailReturnRoute === "week-dashboard" &&
+                      !state.programTrail?.length
+                        ? "Home"
+                        : state.programTrail?.length
+                          ? "Schedule"
+                          : state.programDetailReturnRoute === "league-overview"
+                            ? "League"
+                            : state.programDetailReturnRoute === "programs"
+                              ? "Program directory"
+                              : state.programDetailReturnRoute === "rankings"
+                                ? "Rankings"
+                                : state.programDetailReturnRoute ===
+                                    "national-tournament"
+                                  ? "Tournament"
+                                  : state.programDetailReturnRoute ===
+                                      "inbox-news"
+                                    ? "Inbox"
+                                    : "Standings"
                     }
                   />
                 ))}

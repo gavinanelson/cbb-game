@@ -21,6 +21,14 @@ hex value such as `#43D8CF`. The phone remembers your choice for this dynasty.
 Dark colors appear lighter to keep text readable. **Reset** brings back
 basketball orange.
 
+To scout your next opponent, tap its name on Home. For any other school,
+open **Menu → Programs**. Search by school, city, conference or arena, then
+tap a school or go straight to **Roster**. The program pages show projected
+starters, schedules, coaching preferences, facilities and past seasons.
+Tap a player to see ratings. Player averages cover games with saved box
+scores. **Score only** means the game counts in the team record but has no
+player box score. Back returns to the same list. Scouting never switches teams.
+
 **Roster** separates projected starters, the bench, reserves and unavailable
 players. The lineup uses your saved starting five and minute targets. Tap **OVR**, **MIN**
 or a season statistic to rank the team. Tap the same column to reverse it,
