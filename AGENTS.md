@@ -12,6 +12,23 @@ and any gaps. A narrow browser preview helps with layout, but only a mobile
 build can demonstrate mobile behavior. Keep the desktop checks below for the
 desktop pass.
 
+## Batch phone changes by default
+
+Gavin sends changes one at a time or as a list. Treat them as one wave until
+he asks for a phone update. Start work immediately. Group related requests
+in the same branch and PR when practical. Keep focused checks, UI previews,
+review and the usual merge process moving. Don't queue an Android build,
+bump the phone version or replace the download after each edit or merge.
+Build earlier only when requested or needed to diagnose or verify a specific
+change on Android. Keep those test builds local.
+
+**“What's in this wave?”** lists merged changes and outstanding work without
+building. **“Update my phone”** or an equivalent request triggers the
+[combined phone update](docs/AGENT_GIT_WORKFLOW.md#phone-updates). One
+owner builds and checks the agreed changes together, then hands off one
+update. Carry later changes into the next wave automatically. Report any
+pending phone checks explicitly. All acceptance requirements still apply.
+
 ## T3 and GitHub delivery
 
 Follow [the delivery workflow](docs/AGENT_GIT_WORKFLOW.md) for implementation
