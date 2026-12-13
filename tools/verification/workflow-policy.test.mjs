@@ -121,14 +121,24 @@ test("Play publication requires verified main and isolated signing", async () =>
     play.replace("environment: play-internal", "# environment: play-internal"),
     play.replaceAll("if: steps.latest.outputs.current == 'true'", ""),
     play + "\n  extra:\n    permissions:\n      id-token: write",
-    play.replace("branches: [main]", "branches: [feature]"),
-    play.replace("== 'push'", "== 'pull_request'"),
-    play.replace("== 'success'", "== 'failure'"),
-    play.replace("environment: play-internal", ""),
+    play.replace("workflow_dispatch:", "push:"),
+    play.replace("required: true", "required: false"),
+    play.replace("refs/heads/main", "refs/heads/feature"),
+    play.replace("inputs.revision == github.sha", "true"),
+    play.replace("event=push", "event=pull_request"),
+    play.replace("head_sha=$GITHUB_SHA", "head_sha=other"),
+    play.replace("== success", "== failure"),
     play.replace(
-      "  bundle:",
-      "  bundle:\n    permissions:\n      id-token: write"
+      "      - name: Require",
+      "      - if: false\n        name: Require"
     ),
+    play.replace(
+      "      - name: Require",
+      "      - continue-on-error: true\n        name: Require"
+    ),
+    play.replace("environment: play-internal", ""),
+    play.replace("actions: read", "id-token: write"),
+    play.replace("actions: read", "actions: write"),
     play.replace("cancel-in-progress: false", "cancel-in-progress: true")
   ]) {
     assert.ok(auditWorkflowText("play-internal.yml", change).length);

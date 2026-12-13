@@ -110,12 +110,20 @@ grant, set `gh variable set PLAY_INTERNAL_ENABLED --body true`.
 
 ## Later releases and recovery
 
-A successful main push verification starts the [Android workflow](../../.github/workflows/play-internal.yml).
-A newer verified build supersedes compilation. Before signing, the job checks
-the current main revision again. The version code is 1000 plus the workflow
-run number. A rerun keeps its code. Keep this workflow filename stable.
-Update [the notes](whats-new.txt) when player-facing behavior changes.
-The phone and Play use the same text, limited to 500 characters.
+Batch changes until Gavin requests a [phone update](../../docs/AGENT_GIT_WORKFLOW.md#phone-updates).
+Include [the notes](whats-new.txt) in review for the wave. The phone and
+Play use the same text, limited to 500 characters. Merges alone do not
+start a Play build.
+
+After verifying the requested wave, open **Actions → Android internal
+testing → Run workflow** on `main`. Enter the full commit SHA pinned for
+that update. The [Android workflow](../../.github/workflows/play-internal.yml)
+requires a successful push verification for that exact revision and
+rechecks main before signing. If main moves, stop and review the cutoff
+before retrying. Never substitute a newer commit automatically.
+
+The version code is 1000 plus the workflow run number. A rerun keeps its
+code. Keep this workflow filename stable.
 
 The publisher checks the existing internal test, uploaded version and
 SHA-256, then validates the edit before committing. Never promote this

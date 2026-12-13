@@ -4991,7 +4991,7 @@ async function verifyDevelopmentCoreLoop(
   const identity = await evaluate<{
     exactSignals: boolean;
     focused: boolean;
-    heroName: string | null;
+    profileCount: number;
     profileName: string | null;
     rowName: string | null;
     routeActions: boolean;
@@ -5009,10 +5009,9 @@ async function verifyDevelopmentCoreLoop(
         document.querySelector(
           ".development-profile .player-identity__copy strong"
         )?.textContent?.trim() ?? null;
-      const heroName =
-        document.querySelector(
-          ".development-hero .player-identity__copy strong"
-        )?.textContent?.trim() ?? null;
+      const profileCount = document.querySelectorAll(
+        ".development-workspace .player-identity--profile"
+      ).length;
       const text =
         document.querySelector(".development-workspace")?.textContent ?? "";
       if (rowName !== null) globalThis.__cbbCoreLoopSelectedName = rowName;
@@ -5024,18 +5023,18 @@ async function verifyDevelopmentCoreLoop(
           text.includes("workload") &&
           text.includes("active injury"),
         focused: focused === row,
-        heroName,
+        profileCount,
         profileName,
         rowName,
-        routeActions: [...document.querySelectorAll(".workspace-actions button")].some(
-          (button) => button.textContent?.trim() === "Review rotations"
+        routeActions: [...document.querySelectorAll(".page-tabs [role=tab]")].some(
+          (button) => button.textContent?.trim() === "Rotation" && !button.disabled
         )
       };
     })()`
   );
   if (
     identity.rowName === null ||
-    identity.heroName !== identity.rowName ||
+    identity.profileCount !== 1 ||
     identity.profileName !== identity.rowName ||
     !identity.focused ||
     !identity.exactSignals ||
@@ -9266,7 +9265,7 @@ async function run(): Promise<void> {
       height: 909,
       heading: "Finances & Boosters",
       label: "Finances & Boosters",
-      readyText: "Finances are current",
+      readyText: "Review next payment",
       route: "finances-boosters",
       width: 1680
     },
@@ -9746,7 +9745,7 @@ async function run(): Promise<void> {
       height: 768,
       heading: "Finances & Boosters",
       label: "Finances & Boosters",
-      readyText: "Finances are current",
+      readyText: "Review next payment",
       route: "finances-boosters-compact",
       width: 1024
     },
@@ -10144,7 +10143,12 @@ async function run(): Promise<void> {
         console.log(`opened retained decision route ${route.route}`);
       }
       if ("readyText" in route) {
-        // Home also says "Recruiting board" while the lazy workspace loads.
+        if ("recruitingFixture" in route) {
+          // The fixture exercises the full class after the initial target list.
+          await pollText(window, "Targets", ".rc-tabs [aria-pressed='true']");
+          await clickButtonText(window, "Class");
+          await pollText(window, "Class", ".rc-tabs [aria-pressed='true']");
+        }
         await pollText(
           window,
           route.readyText,
@@ -10180,7 +10184,7 @@ async function run(): Promise<void> {
             `${route.route} could not select ${route.statisticsSection}`
           );
         }
-        await pollText(window, "Every possession, aggregated");
+        await pollText(window, "Team averages");
       }
       if ("selectArchivedSeasonYear" in route) {
         const openedNationalHistory = await evaluate<boolean>(

@@ -43,6 +43,35 @@ language on phone and desktop.
   desktop for additional columns, a persistent navigation rail and adjacent
   context. Keep the same priorities, selection cues and actions.
 
+### Apply the same reading order to existing screens
+
+Start with what changed or what needs a decision. Follow it with the action
+and the few numbers that explain it. Leave supporting history and breakdowns
+within reach. A page title already tells the coach where they are. Spend the
+next line on the subject, time period, or deadline. Skip that line when it
+would only repeat the title.
+
+| Screen | First read and action | Supporting detail |
+| --- | --- | --- |
+| Home and Inbox | Next matchup on Home. In Inbox, lead with decisions due, then unread results and polls. | Routine status, schedule, league links |
+| Schedule and game day | Opponent, date, result or action for that exact game | Matchup details, mode consequences and box score |
+| Roster and Rotation | Player, role, minutes and remaining team minutes | Shooting splits, eligibility, player profile |
+| Practice | Selected player, availability, training plan and whether it has changed | Player picker, workload, eligibility and ratings |
+| Game plan | Opponent and which games this plan affects | Individual calls and the reasons a change is blocked |
+| Recruiting | Points and reset, then targets in priority order | Class search, filters, visits, offers, commits and weekly review |
+| Program, Staff and Retention | Current record, open job or roster decision and its deadline | Health, individual evaluations and history |
+| Finance and Facilities | Due payments or project funding, with the relevant action | Balances, past obligations, agreements and cost breakdown |
+| League, Scores and History | Season or week, competition and the relevant table or results | Filters, other periods, records and individual games |
+| Statistics and leaders | Active population, qualifying rule and sortable numbers | National highlights and individual profiles |
+| Setup, Settings and recovery | Current choice, what it changes and whether it is saved | Explanations and confirmation before changes with lasting consequences |
+
+Keep deadlines, unsaved changes, costs and reasons for disabled actions
+visible alongside the decision. A phone can put the roster behind **Change
+player**. A desktop can leave it beside the same plan. In either layout,
+choosing a player must update the identity, controls and report together.
+Check this order again after a selection, an edit, a failed save and a return
+from detail. Check the first day of a dynasty as well as a populated week.
+
 ### Where the decisions came from
 
 Only the coach's mobile feedback sets the visual direction. Later feedback

@@ -1,0 +1,391 @@
+@layer phone {
+  .ia-shell .phone-stats[data-final="true"] {
+    --recap-label: #a4a6ac;
+    --recap-rule: #27272a;
+    --phone-action: #ff8b28;
+    --phone-ink: #050506;
+    background: var(--phone-ink);
+    color: #e4e4e6;
+    line-height: 1.25;
+    font-size: 14px;
+    --inset: min(4vw, 16px);
+    padding-inline: var(--inset);
+    box-sizing: border-box;
+  }
+  .ia-shell:has(.recap-header) {
+    --phone-ink: #050506;
+    --dynasty-gutter: 0px;
+  }
+  .ia-shell:has(.recap-header) .workboard {
+    padding-inline: 0 !important;
+    background: var(--phone-ink) !important;
+  }
+  .ia-shell:has(.recap-header)
+    .live-game-skeleton
+    > :is(.game-controls-preview, .play-by-play-preview) {
+    margin-inline: 16px !important;
+  }
+  .ia-shell .phone-stats .recap-mark {
+    width: var(--mark-size, 24px) !important;
+    height: var(--mark-size, 24px) !important;
+    flex: none;
+    display: inline-grid;
+    vertical-align: middle;
+    margin: 0;
+  }
+  .recap-header {
+    position: sticky;
+    top: calc(0px - var(--phone-workboard-top));
+    z-index: 4;
+    background: var(--phone-ink);
+    margin-inline: calc(-1 * var(--inset));
+  }
+  .recap-matchup {
+    font-size: 15px;
+    font-weight: 650;
+    text-align: center;
+    padding-top: 4px;
+  }
+  .recap-final {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    align-items: center;
+    text-align: center;
+    padding: 9px var(--inset) 12px;
+    gap: 8px;
+    font-size: 15px;
+    font-weight: 650;
+  }
+  .recap-final small {
+    display: block;
+    color: var(--recap-label);
+    font-weight: 450;
+    margin-top: 3px;
+    font-size: 12px;
+  }
+  .ia-shell .phone-stats .recap-score {
+    display: grid !important;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: 3px;
+    --mark-size: clamp(28px, 8vw, 36px);
+    text-align: center;
+    line-height: 1.1;
+    color: var(--recap-label) !important;
+  }
+  .ia-shell .recap-score:last-child {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .recap-score .recap-mark {
+    grid-row: 1/3;
+  }
+  .recap-score:last-child .recap-mark {
+    grid-column: 2;
+  }
+  .recap-score > span:last-child {
+    font-size: 12px;
+    overflow-wrap: anywhere;
+  }
+  .recap-score strong {
+    font-size: clamp(25px, 7.6vw, 32px);
+    font-weight: 700;
+  }
+  .recap-score[data-won="true"] strong {
+    color: #eee;
+  }
+  .recap-score[data-won="true"] > span:last-child {
+    color: var(--phone-action);
+  }
+  .recap-header[data-compact="true"] .recap-final {
+    padding-block: 0 4px;
+  }
+  .ia-shell .recap-header[data-compact="true"] .recap-score {
+    display: flex !important;
+    justify-content: center;
+    gap: 6px;
+    --mark-size: 20px;
+  }
+  .recap-header[data-compact="true"] .recap-score:last-child {
+    flex-direction: row-reverse;
+  }
+  .recap-header[data-compact="true"] .recap-score strong {
+    font-size: 22px;
+  }
+  .recap-header[data-compact="true"]
+    :is(.recap-score > span:last-child, small) {
+    display: none;
+  }
+  .recap-tabs {
+    border-block: 1px solid var(--recap-rule);
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+  .ia-shell
+    .phone-stats
+    :is(.recap-tabs, .recap-shooters, .recap-filters)
+    button {
+    font-weight: 650 !important;
+    font-size: clamp(13px, 3.7vw, 16px);
+    overflow-wrap: anywhere;
+    min-width: 0;
+    color: inherit !important;
+  }
+  .ia-shell
+    .phone-stats
+    :is(.recap-tabs, .recap-shooters, .recap-filters)
+    button[aria-pressed="true"] {
+    color: var(--phone-action) !important;
+  }
+  .ia-shell .phone-stats .recap-tabs button[aria-pressed="true"] {
+    border-bottom: 2px solid currentColor !important;
+  }
+  .recap-overview {
+    --away-ink: color-mix(in srgb, var(--away-color) 70%, #444a57);
+    --home-ink: color-mix(in srgb, var(--home-color) 55%, #241e1a);
+    color: var(--recap-label);
+  }
+  .recap-overview strong,
+  .recap-periods span {
+    color: #dedfe2;
+  }
+  .recap-periods {
+    display: grid;
+    padding-block: 12px;
+    overflow-x: auto;
+    --mark-size: 20px;
+  }
+  .recap-periods > div {
+    display: grid;
+    grid-template-rows: repeat(3, 25px);
+    place-items: center;
+    border-left: 1px solid var(--recap-rule);
+    font-size: 16px;
+  }
+  .recap-periods > div:first-child {
+    border: none;
+    justify-items: start;
+  }
+  .recap-periods b {
+    font-size: 14px;
+  }
+  .recap-periods [data-won="true"] {
+    font-weight: 700;
+  }
+  .recap-block {
+    margin-inline: calc(-1 * var(--inset));
+    padding: 12px var(--inset);
+    border-bottom: 1px solid var(--recap-rule);
+  }
+  .recap-periods {
+    border-bottom: 1px solid var(--recap-rule);
+  }
+  .ia-shell .phone-stats .recap-block h3 {
+    margin: 0 0 9px !important;
+    font-size: 15px !important;
+    line-height: 1.25;
+    font-weight: 650 !important;
+    text-transform: none !important;
+    color: inherit !important;
+    letter-spacing: normal !important;
+  }
+  .recap-block h3 span {
+    font-weight: 400;
+  }
+  .recap-graph {
+    position: relative;
+    --mark-size: 16px;
+  }
+  .recap-graph svg {
+    display: block;
+    width: 100%;
+    height: clamp(76px, 22vw, 138px);
+  }
+  .recap-graph .recap-mark {
+    position: absolute;
+    top: 6px;
+    left: 0;
+  }
+  .recap-graph .recap-mark:last-child {
+    bottom: 6px;
+    top: auto;
+  }
+  .recap-axis {
+    display: flex;
+    font-size: 11px;
+    font-weight: 650;
+  }
+  .recap-pair,
+  .recap-pair > span,
+  .recap-run {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .recap-pair {
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .recap-pair > span {
+    flex: 1;
+    font-size: clamp(11px, 3.3vw, 15px);
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .recap-pair small {
+    display: block;
+    font-size: 11px;
+  }
+  .recap-pair strong,
+  .recap-comparison strong,
+  .recap-run strong {
+    font-size: 16px;
+  }
+  .recap-run + .recap-run {
+    margin-top: 8px;
+  }
+  .recap-comparison {
+    margin-top: 12px;
+  }
+  .recap-comparison > div:first-child {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    align-items: baseline;
+    font-size: 14px;
+  }
+  .recap-comparison span:first-child,
+  .recap-comparison span:last-child {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .recap-comparison span:last-child {
+    flex-direction: row-reverse;
+  }
+  .recap-comparison small {
+    font-size: 14px;
+  }
+  .recap-bar {
+    margin-top: 4px;
+    height: 7px;
+    background: var(--home-ink);
+  }
+  .recap-bar div {
+    background: var(--away-ink);
+    height: 100%;
+    border-right: 1px solid #aaa;
+    box-sizing: border-box;
+  }
+  .recap-courts {
+    display: flex;
+    margin-inline: calc(-1 * var(--inset));
+    gap: 1px;
+  }
+  .ia-shell .phone-stats .recap-courts button {
+    position: relative;
+    display: block !important;
+    flex: 1;
+    min-width: 0;
+  }
+  .recap-courts svg {
+    width: 100%;
+    display: block;
+  }
+  .recap-courts .recap-mark {
+    position: absolute;
+    bottom: 6px;
+    left: 6px;
+    --mark-size: 20px;
+  }
+  .recap-courts button:last-child .recap-mark {
+    left: auto;
+    right: 6px;
+  }
+  .recap-filters,
+  .recap-shooters {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0 12px;
+  }
+  .ia-shell .phone-stats .recap-filters button {
+    min-width: 44px;
+  }
+  .recap-filters:last-child button::before {
+    display: inline-block;
+    content: "";
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: #339ace;
+    margin-right: 4px;
+  }
+  .recap-filters:last-child button:last-child::before {
+    border-radius: 0;
+    background: #ec4751;
+  }
+  .ia-shell .phone-stats[data-final="true"] .shot-summary i {
+    color: #339ace;
+  }
+  .ia-shell .phone-stats[data-final="true"] .shot-summary b {
+    color: #ec4751;
+  }
+  .ia-shell .phone-stats .recap-shooters button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    flex: 1;
+  }
+  .ia-shell .phone-stats .recap-player {
+    display: grid !important;
+    width: 100%;
+    grid-template-columns: clamp(34px, 10vw, 46px) minmax(0, 1fr);
+    gap: 10px;
+    align-items: center;
+    min-height: 60px;
+    text-align: left !important;
+    line-height: 1.16;
+    --mark-size: clamp(34px, 10vw, 46px);
+    color: inherit !important;
+  }
+  .recap-player:first-child {
+    padding-block: 8px;
+    border-bottom: 1px solid var(--recap-rule);
+  }
+  .ia-shell .recap-player .character-avatar {
+    width: var(--mark-size) !important;
+    height: var(--mark-size) !important;
+  }
+  .recap-name {
+    display: block;
+    font-size: 13px;
+    overflow-wrap: anywhere;
+    white-space: normal;
+  }
+  .recap-line {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr) 1.25fr 1.5fr;
+  }
+  .recap-player:first-child .recap-line {
+    grid-template-columns: repeat(3, 1.55fr) repeat(3, 1fr);
+  }
+  .recap-player:first-child .recap-line strong {
+    font-size: clamp(13px, 3.8vw, 18px);
+  }
+  .recap-line strong {
+    display: block;
+    font-size: clamp(14px, 4.1vw, 18px);
+    font-weight: 700;
+  }
+  .recap-player small {
+    display: block;
+    font-size: 10px;
+    color: var(--recap-label);
+  }
+  .recap-table summary {
+    line-height: 44px;
+    color: var(--phone-action);
+    cursor: pointer;
+  }
+}

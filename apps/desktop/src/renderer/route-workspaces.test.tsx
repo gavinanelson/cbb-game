@@ -47,7 +47,7 @@ describe("route workspaces", () => {
     expect(markup).toContain("2026 player statistics");
     expect(markup).toContain("Player record book");
     expect(markup).toContain("2025 · Archived season");
-    expect(markup).toContain("Every possession, aggregated");
+    expect(markup).toContain("Team averages");
   });
 
   it("does not fabricate a team record book when save data is unavailable", () => {
@@ -57,7 +57,7 @@ describe("route workspaces", () => {
 
     expect(markup).not.toContain('role="tablist"');
     expect(markup).toContain("No saved team statistics");
-    expect(markup).not.toContain("Every possession, aggregated");
+    expect(markup).not.toContain("Team averages");
     expect(markup).not.toContain("Player and team record books");
   });
 

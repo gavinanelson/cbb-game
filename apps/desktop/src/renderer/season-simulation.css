@@ -1,7 +1,9 @@
 .ia-shell dialog.season-sim {
   box-sizing: border-box;
   width: min(480px, calc(100vw - 32px));
-  padding: 24px;
+  padding: clamp(16px, 5vw, 24px);
+  max-height: calc(100dvh - 40px);
+  overflow-y: auto;
   margin: auto;
   color: var(--dynasty-chalk, #f4f7fb);
   background: var(--dynasty-scouting-desk, #1c2732);
@@ -67,4 +69,39 @@
   border: 0;
   background: transparent;
   padding: 0;
+}
+.season-sim .sim-until {
+  display: grid;
+  gap: 6px;
+  color: var(--dynasty-chalk-muted);
+}
+.season-sim .sim-until select {
+  min-width: 0;
+  width: 100%;
+  min-height: 44px;
+  padding-inline: 12px;
+  color: var(--dynasty-chalk);
+  background: var(--dynasty-scouting-desk);
+  border: 1px solid var(--dynasty-rule);
+  border-radius: var(--dynasty-radius-control, 8px);
+  font: inherit;
+  text-overflow: ellipsis;
+}
+.season-sim .sim-protect {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  margin-top: 10px;
+  gap: 10px;
+  font-weight: 600;
+}
+.season-sim .sim-protect input {
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: var(--interactive);
+}
+.season-sim .sim-protect + p {
+  margin-top: 0;
+  color: var(--dynasty-chalk-muted);
 }

@@ -11,6 +11,48 @@ The target is an original college-basketball management game informed by the
 interaction philosophy of *Football Coach: College Dynasty* (FC:CD), not a
 literal reproduction of its art, wording, names, or assets.
 
+## Reading order and supporting controls
+
+Use the [mobile reading order](../DESIGN.md#apply-the-same-reading-order-to-existing-screens)
+on existing and new routes. Keep titles, actions and numbers in that order
+of importance when the layout changes width. Preserve the same control
+names and selected state across phone and desktop.
+
+| Location | Control | Expected result |
+| --- | --- | --- |
+| Inbox | Update row | Due decisions precede unread news. The latest final opens that exact box score. |
+| Final on phones | Game, Plays and Shots | Open the summary by default. Switch to the play feed or the selected team’s shot details. Back returns to Game before leaving the recap. |
+| Game shot chart | All, period, Makes, Misses and each court | Filter both courts together. Tap a court to inspect the same selection for that team. |
+| Phone box score | Score or team abbreviation, player row, Full box score | Select either team, open one player’s shot details or expand the sortable table with all splits. |
+| Practice on phones | Change player | Expand the roster, choose a player and return focus to the trigger. Desktop keeps the roster alongside the selected player. |
+| Practice | Ratings, eligibility and workload | Expand or collapse the selected player's report. Close it when the player changes. |
+| Practice | Save training plan and Run weekly checkpoint | A changed plan enables Save. A saved plan enables the checkpoint confirmation. |
+| Recruiting | Targets, Class, Visits, Offers, Commits and Review | Open Targets by priority, then restore the applied search, filters and sort when returning to a list. Empty lists link to the relevant source list. |
+| Scores on phones | Season and filters | Reveal season, team, conference and matchup choices. Keep the week control visible. |
+| Team statistics | National team leaders | Toggle the national breakdown without replacing the team table or its sort. |
+| Program | Priority action | Open the relevant staff, facilities, schedule or history destination. |
+| Finance | Review next payment | Focus the payment for the first due obligation when one exists. |
+
+### Simulation and history control inventory
+
+| Surface | Control | Expected result |
+| --- | --- | --- |
+| Home menu or desktop header | Sim season | Review the stopping point and recruiting choice before advancing. |
+| Future game preview | Sim to this game | Preselect this game by ID. Cancel leaves the calendar unchanged. |
+| Simulation | Stopping point | One or five saved games, next loss, next postseason game, selected tipoff or season review. A tipoff is never simulated past the selected game. |
+| Simulation | Pause for recruiting | Read the active board before crossing a reset. Stop for usable points, visits, expiring offers or an unknown board. Unchecked skips reminders. |
+| Simulation | Start simulation, Pause simulation, Back to Home | Save each Instant result and finish any in-flight transaction before returning. |
+| Simulation | Open last box score, Review recruiting, Choose how to play | Open the exact saved result, the board before expiry, or the selected unplayed matchup. |
+| Watch | Play, Pause, speed 1×, 2×, 4×, 8× | Advance one checkpoint per tick. Stop in the background, on error and once at a close finish per period. |
+| Watch | Reveal next segment, Next possession, Sim to final, Save final | Stop playback before stepping or finishing. Save one authoritative result. |
+| Final | Game story disclosure | Show lead changes, leading scorer and any documented field-goal stretch. |
+| Recruiting | Find other prospects | Switch to the same position among open, untargeted players sorted by interest. Clear filters to broaden the list. |
+| Tournament | Selection opponent, View bracket | Open the named program or switch to the saved bracket. |
+| History | My Program, National, Seasons, Games, Awards, Records, year picker | Change scope and page. Switch seasons by touch or keyboard and load only the selected archive. |
+| Games | Find team, Within 5, Clear filters, More finals, Retry | Filter loaded scores, include margins of five, reset, append the next national page or retry the failed page. |
+| Games and Records | Final rows and season highs | Open the exact controlled game and season. Return to the history page. Other national finals show scores only. |
+| Awards and Records | Trophy year, most wins, national honors, archive details | Revisit the season, switch to the national awards list or expand saved data. |
+
 ## Product direction
 
 ### Human, job, and feel
@@ -130,12 +172,16 @@ are not equivalent.
 ### Phone menu and roster controls
 
 Tap Menu to open the navigation sheet immediately. A one-finger right
-swipe across at least half the screen takes one Back step first. It can
+swipe across at least a quarter of the screen takes one Back step first. It can
 start away from the edge. Handle the open dialog or selector first, then
 the current editor, detail or box score subview, then the previous page.
 At Home with nothing open, the same swipe opens Menu. For example, from
 a prospect pitch, successive swipes return to the prospect, the recruiting
 board, its source page and eventually Menu. Back never submits an edit.
+In the phone layout the menu, full-screen player profile or current page
+follows a horizontal touch or mouse drag. Release below the threshold to
+return to the starting position. An open menu can slide off either side.
+Reduced motion skips the movement and keeps the same release threshold.
 Form fields, rotation minute bars and live court controls keep their own
 gestures. If a table has columns hidden to the left, a right swipe reveals
 them before navigating. In Rotation, close visible minute and starter
@@ -147,9 +193,10 @@ contains Home, Schedule and Inbox. Team contains Roster, Rotation, Game plan,
 Practice, Playbook and Recruiting. Program contains Program and Finances.
 League contains League, Standings, Rankings, Tournament, Scores and History.
 Settings and the device's save actions follow. On Android, What’s new
-opens the installed version and bundled notes offline. Close, Escape or
-Android Back dismiss the notes without changing the active dynasty.
-Each destination closes the menu and opens its named route. The current route carries a check and an accessible current
+opens the installed version and bundled notes offline. Close, Escape,
+Android Back or a quarter-screen right swipe dismisses the notes and
+keeps the current page. Each destination closes the menu and opens
+its named route. The current route carries a check and an accessible current
 state. On desktop, Player, OVR and Minutes sort the roster and reverse on
 repeat. Show lineup restores the saved groups without clearing the filter.
 
@@ -557,7 +604,9 @@ The staff chooses substitutions during play. Live Coach allows manual changes.
 | Swap role and minutes | Tap a player, choose an eligible swap and verify both targets and starting roles. Keep group membership attached to players. | Draft |
 | Compare shared minutes, Player | Open Groups for the selected player or switch the comparison subject. | View only |
 | Minutes, Groups, Fives, Results on phones / Plan, Projected fives, Season results on desktop | Inspect the draft, estimated overlap or completed regular-season games. Unbalanced plans explain missing projections. | View only |
-| Starting PG, SG, SF, PF, C | Select eligible starters with minutes. A duplicate or missing starter blocks saving. | Draft |
+| Starting PG, SG, SF, PF, C | Select eligible starters with minutes. Moving a starter fills his old slot with an eligible teammate when possible. A missing replacement leaves the five unchanged. | Draft |
+| Minutes by position, player names under each bar | Expand the five 40-minute bars. Select a player to open his editor. Compare his share across positions. | View only |
+| Position minute fields, Apply split, Cancel edits, Auto split | Give a multi-position player whole minutes at each eligible position, including zero. Apply updates his total and holds those minutes during teammate edits. Unapplied changes block Save until applied or canceled. Auto-balance fits the remaining minutes. Manual mode allows incomplete drafts. Auto split or editing that player’s total releases the constraint. Auto-set replaces the draft. Verify Undo and save a changed split with the same total. | Exact position minutes save with the rotation. Locks are local to this editor session. |
 | Player row, Compare with | Inspect one player and select another active player to compare time together, apart and resting. | View only |
 | Auto-balance, minute bar, target field | On a phone, press anywhere on an eligible player’s name bar and slide left or right to preview fewer or more minutes. Each notch marks five minutes up to the player’s limit. Release to apply in one-minute increments. Scrolling or cancelling leaves the draft intact. Tap to reveal the full-width slider. Drag or use arrow keys to change minutes. Tap the number to type an exact target. A drag is one undoable change. Enter accepts and Escape cancels an entry. A failed transfer leaves targets intact. | Draft |
 | Add group, Edit, Remove, Priority | Add up to 12 groups, change or remove a group and reprioritize it. Remove a group to make space. | Draft |

@@ -1,3 +1,13 @@
+import {
+  DynastyRecords,
+  NationalGames,
+  ProgramGames,
+  SelectionResult,
+  SeasonBests,
+  TrophyCase,
+  type LoadFinals
+} from "./dynasty-history.js";
+import { SeasonContext } from "./season-context.js";
 import type {
   DynastySummary,
   HistoryIndexView,
@@ -39,6 +49,7 @@ interface TournamentSeasonProps extends ConnectedSeasonProps {
 }
 
 interface HistorySeasonProps extends ConnectedSeasonProps {
+  onLoadPage?: LoadFinals;
   historyIndex?: HistoryIndexView | undefined;
   onSelectSeason?: ((seasonId: string) => void) | undefined;
   selectedSeason?: HistorySeasonDetail | undefined;
@@ -961,6 +972,18 @@ export function NationalTournamentView({
         id={`tournament-panel-${section}`}
         role="tabpanel"
       >
+        {section === "selection" && tournament?.selectionSnapshot && (
+          <SelectionResult
+            tournament={tournament}
+            program={dashboard.program}
+            programs={programs}
+            open={onSelectProgram}
+            bracket={() => {
+              setSection("bracket");
+              tabRefs.current[2]?.focus();
+            }}
+          />
+        )}
         {section === "selection" ? (
           tournament?.projection && !tournament.selectionSnapshot ? (
             <SelectionWatch
@@ -1056,11 +1079,6 @@ function CurrentSeasonHistory({
   const activeStanding = standingFor(league, dashboard.program.id);
   return (
     <div className="current-season-history">
-      <CommandStatus
-        label="Current season"
-        message={`Season ${dashboard.summary.seasonYear} records through day ${dashboard.summary.day}.`}
-        state="neutral"
-      />
       <div className="history-current-grid">
         <section aria-labelledby="history-program-title">
           <header className="history-program-header">
@@ -1099,14 +1117,6 @@ function CurrentSeasonHistory({
                     )}
               </dd>
             </div>
-            <div>
-              <dt>Current day</dt>
-              <dd>{dashboard.summary.day}</dd>
-            </div>
-            <div>
-              <dt>Season phase</dt>
-              <dd>{connectedSeasonPhaseLabel(dashboard.summary.phase)}</dd>
-            </div>
           </dl>
           <footer className="history-program-actions">
             <button
@@ -1131,17 +1141,13 @@ function CurrentSeasonHistory({
         >
           <header className="season-section-heading">
             <div>
-              <span className="section-kicker">Dashboard result window</span>
               <h3 id="history-results-title">Recent team games</h3>
             </div>
           </header>
           {dashboard.recentGames.length === 0 ? (
-            <RouteState
-              kicker="Season results"
-              message="No completed team games appear in the current result window."
-              state="empty"
-              title="No recent results"
-            />
+            <p className="history-note">
+              Your results will appear here after the first game.
+            </p>
           ) : (
             <ol className="history-result-list">
               {dashboard.recentGames.map((game) => {
@@ -1178,19 +1184,10 @@ function CurrentSeasonHistory({
           )}
         </section>
       </div>
-      {hasArchivedHistory ? (
-        <CommandStatus
-          label="Archive available"
-          message="Choose an archived season above to inspect its champions, your program’s record, and game ledger."
-          state="saved"
-        />
-      ) : (
-        <RouteState
-          kicker="Archive coverage"
-          message="Archived seasons are not available for this dynasty yet. Earlier champions, awards, records, coaches, and games will appear here after a season is archived."
-          state="unavailable"
-          title="Earlier seasons are not readable yet"
-        />
+      {!hasArchivedHistory && (
+        <p className="history-note">
+          Finish a season to see its champions, awards and records here.
+        </p>
       )}
     </div>
   );
@@ -1802,8 +1799,8 @@ export function ArchivedSeasonDetailView({
               </dd>
             </div>
             <div>
-              <dt>Season ID</dt>
-              <dd title={detail.seasonId}>{detail.seasonId}</dd>
+              <dt>Season</dt>
+              <dd>{detail.seasonYear}</dd>
             </div>
             <div>
               <dt>Games archived</dt>
@@ -2013,7 +2010,15 @@ export function ArchivedSeasonDetailView({
   );
 }
 
+const pages = ["Seasons", "Games", "Awards", "Records"] as const;
+type BookPage = (typeof pages)[number];
+const returnToBook = new WeakMap<
+  WeekDashboard,
+  { scope: HistoryPerspective; page: BookPage; selection: string }
+>();
+
 export function HistoryView({
+  onLoadPage,
   dashboard,
   historyIndex,
   league,
@@ -2024,17 +2029,21 @@ export function HistoryView({
   seasonTransition,
   selectedSeason
 }: HistorySeasonProps): React.JSX.Element {
+  const archives = useMemo(
+    () =>
+      (historyIndex?.seasons ?? [])
+        .filter((season) => season.status === "archived")
+        .toSorted((left, right) => right.seasonYear - left.seasonYear),
+    [historyIndex]
+  );
   const availableSelections = useMemo<HistoryTab[]>(() => {
-    const archived = (historyIndex?.seasons ?? [])
-      .filter((season) => season.status === "archived")
-      .toSorted((left, right) => right.seasonYear - left.seasonYear)
-      .map((season) => ({
-        key: `archive:${season.seasonId}`,
-        kind: "archive" as const,
-        label: "Archived season",
-        seasonId: season.seasonId,
-        year: season.seasonYear
-      }));
+    const archived = archives.map((season) => ({
+      key: `archive:${season.seasonId}`,
+      kind: "archive" as const,
+      label: "Archived season",
+      seasonId: season.seasonId,
+      year: season.seasonYear
+    }));
     const tabs: HistoryTab[] = [
       {
         key: "current",
@@ -2053,14 +2062,29 @@ export function HistoryView({
       });
     }
     return tabs;
-  }, [dashboard.summary.seasonYear, historyIndex, seasonTransition]);
+  }, [dashboard.summary.seasonYear, archives, seasonTransition]);
   const initialArchive = availableSelections.find(
     (candidate) =>
       candidate.kind === "archive" &&
       candidate.seasonId === selectedSeason?.seasonId
   );
-  const [selection, setSelection] = useState(initialArchive?.key ?? "current");
-  const [perspective, setPerspective] = useState<HistoryPerspective>("program");
+  const saved = returnToBook.get(dashboard);
+  const [selection, setSelection] = useState(
+    saved?.selection ?? initialArchive?.key ?? "current"
+  );
+  const [perspective, setPerspective] = useState<HistoryPerspective>(
+    saved?.scope ?? "program"
+  );
+  const [page, setPage] = useState<BookPage>(saved?.page ?? "Seasons");
+  useEffect(() => {
+    returnToBook.delete(dashboard);
+  }, [dashboard]);
+  const openFinal =
+    onOpenGame &&
+    ((game: string, season: string) => {
+      returnToBook.set(dashboard, { scope: perspective, page, selection });
+      onOpenGame(game, season);
+    });
   const buttonRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const perspectiveRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const perspectives = [
@@ -2098,11 +2122,34 @@ export function HistoryView({
       : undefined;
 
   function activateSelection(candidate: HistoryTab): void {
+    if (candidate.kind === "transition") setPage("Seasons");
     setSelection(candidate.key);
     if (candidate.kind === "archive" && candidate.seasonId !== undefined) {
       onSelectSeason?.(candidate.seasonId);
     }
   }
+
+  function chooseSeason(season: HistoryIndexEntry) {
+    const candidate = availableSelections.find(
+      (c) => c.seasonId === season.seasonId
+    );
+    if (!candidate) return;
+    setPage("Seasons");
+    activateSelection(candidate);
+    buttonRefs.current[availableSelections.indexOf(candidate)]?.focus();
+  }
+  const book = {
+    archives,
+    program: dashboard.program,
+    programs,
+    scope: perspective,
+    choose: chooseSeason
+  };
+  const gameProps = {
+    programs,
+    programId: dashboard.program.id,
+    onOpenGame: openFinal
+  };
 
   function handleSeasonKeyDown(
     event: KeyboardEvent<HTMLButtonElement>,
@@ -2159,42 +2206,19 @@ export function HistoryView({
       aria-labelledby="history-workspace-title"
       className="connected-season-workspace history-workspace"
     >
-      <header className="history-context-strip">
-        <div className="history-context-strip__identity">
-          <span aria-hidden="true" className="history-context-strip__icon">
-            <NavigationIcon name="history" />
-          </span>
-          <div>
-            <h2 className="sr-only" id="history-workspace-title">
-              History
-            </h2>
-            <strong>Program archive / national record book</strong>
-            <p>
-              {historyIndex === undefined
-                ? "Read your current program ledger or the national season desk. Archived records appear only when the save can prove them."
-                : "Separate your program’s path from the national record book, then choose the season you want to inspect."}
-            </p>
-          </div>
-        </div>
-        <dl className="history-context-strip__facts">
-          <div>
-            <dt>Current season</dt>
-            <dd>{dashboard.summary.seasonYear}</dd>
-          </div>
-          <div>
-            <dt>Day</dt>
-            <dd>{dashboard.summary.day}</dd>
-          </div>
-          <div>
-            <dt>Phase</dt>
-            <dd>{connectedSeasonPhaseLabel(dashboard.summary.phase)}</dd>
-          </div>
-          <div>
-            <dt>Readable seasons</dt>
-            <dd>{availableSelections.length}</dd>
-          </div>
-        </dl>
-      </header>
+      <h2 className="sr-only" id="history-workspace-title">
+        History
+      </h2>
+      <SeasonContext label="Season archive">
+        <span>Current season · {dashboard.summary.seasonYear}</span>
+        <span>
+          Day {dashboard.summary.day} ·{" "}
+          {connectedSeasonPhaseLabel(dashboard.summary.phase)}
+        </span>
+        <span>
+          {archives.length + 1} {archives.length === 0 ? "season" : "seasons"}
+        </span>
+      </SeasonContext>
 
       <div
         aria-label="History scope"
@@ -2232,12 +2256,43 @@ export function HistoryView({
         id="history-perspective-panel"
         role="tabpanel"
       >
+        <nav className="book-tabs" aria-label="History pages">
+          {pages.map((name) => (
+            <button
+              key={name}
+              type="button"
+              aria-pressed={page === name}
+              onClick={() => {
+                if (activeSelection.kind === "transition" && name !== "Seasons")
+                  setSelection("current");
+                setPage(name);
+              }}
+            >
+              {name}
+            </button>
+          ))}
+        </nav>
         <div
           aria-label={`${perspective === "program" ? "My Program" : "National"} seasons`}
           className="history-season-picker"
+          hidden={availableSelections.length < 2}
           role="tablist"
         >
           {availableSelections.map((candidate, index) => {
+            const archive =
+              candidate.kind === "archive" ? archives[index - 1] : undefined;
+            const champion = archive?.championProgramId
+              ? programById(programs, archive.championProgramId)
+              : undefined;
+            const label =
+              perspective === "national"
+                ? champion?.shortName
+                : archive?.controlledProgram
+                  ? record(
+                      archive.controlledProgram.wins,
+                      archive.controlledProgram.losses
+                    )
+                  : undefined;
             return (
               <button
                 aria-controls="history-season-panel"
@@ -2254,7 +2309,7 @@ export function HistoryView({
                 type="button"
               >
                 <span>{candidate.year}</span>
-                <small>{candidate.label}</small>
+                <small>{label ?? candidate.label}</small>
               </button>
             );
           })}
@@ -2262,46 +2317,167 @@ export function HistoryView({
 
         <div
           aria-busy={
+            !(page === "Games" && perspective === "national") &&
             activeSelection.kind === "archive" &&
             activeArchiveDetail === undefined &&
             onSelectSeason !== undefined
           }
-          aria-labelledby={`history-season-tab-${availableSelections.indexOf(
-            activeSelection
-          )}`}
+          aria-labelledby={
+            availableSelections.length > 1
+              ? `history-season-tab-${availableSelections.indexOf(activeSelection)}`
+              : undefined
+          }
+          aria-label={
+            availableSelections.length === 1 ? activeSelection.label : undefined
+          }
           className="connected-season-panel"
           id="history-season-panel"
           role="tabpanel"
         >
-          {activeSelection.kind === "transition" &&
-          seasonTransition !== undefined ? (
-            <SeasonReceipt programs={programs} transition={seasonTransition} />
-          ) : activeSelection.kind === "archive" ? (
-            activeArchiveDetail === undefined ? (
-              onSelectSeason === undefined ? (
-                <RouteState
-                  kicker="Archived season"
-                  message="This season appears in the archive, but its full details are unavailable. Awards, records, and results cannot be shown."
-                  state="unavailable"
-                  title="Archive detail unavailable"
-                />
-              ) : (
-                <RouteState
-                  kicker="Archived season"
-                  message={`Loading featured honors, record marks, and team games for ${activeSelection.year}. The season index remains available.`}
-                  state="loading"
-                  title={`Loading ${activeSelection.year} archive detail`}
-                />
-              )
+          {page === "Games" && perspective === "national" ? (
+            onLoadPage ? (
+              <NationalGames
+                dashboard={dashboard}
+                {...gameProps}
+                key={activeSelection.key}
+                seasonId={
+                  activeSelection.seasonId ?? dashboard.summary.seasonId
+                }
+                onLoadPage={onLoadPage}
+              />
             ) : (
-              <ArchivedSeasonDetailView
-                detail={activeArchiveDetail}
-                {...(onOpenGame === undefined ? {} : { onOpenGame })}
-                perspective={perspective}
-                programs={programs}
-                summary={selectedIndexEntry}
+              <button
+                className="text-button"
+                type="button"
+                onClick={() => onNavigate("scores")}
+              >
+                Open scores
+              </button>
+            )
+          ) : activeSelection.kind === "transition" &&
+            seasonTransition !== undefined ? (
+            <SeasonReceipt programs={programs} transition={seasonTransition} />
+          ) : activeSelection.kind === "archive" &&
+            activeArchiveDetail === undefined ? (
+            onSelectSeason === undefined ? (
+              <RouteState
+                kicker="Archived season"
+                message="This season appears in the archive, but its full details are unavailable. Awards, records, and results cannot be shown."
+                state="unavailable"
+                title="Archive detail unavailable"
+              />
+            ) : (
+              <RouteState
+                kicker="Archived season"
+                message={`Loading featured honors, record marks, and team games for ${activeSelection.year}. The season index remains available.`}
+                state="loading"
+                title={`Loading ${activeSelection.year} archive detail`}
               />
             )
+          ) : page === "Games" ? (
+            <ProgramGames
+              key={activeSelection.key}
+              {...gameProps}
+              dashboard={dashboard}
+              detail={activeArchiveDetail}
+            />
+          ) : page === "Awards" || page === "Records" ? (
+            <>
+              {activeArchiveDetail && (
+                <SeasonHonors
+                  page={page}
+                  detail={activeArchiveDetail}
+                  year={activeSelection.year}
+                  programs={programs}
+                  scope={perspective}
+                  onNational={() => setPerspective("national")}
+                />
+              )}
+              {page === "Records" ? (
+                <DynastyRecords {...book} />
+              ) : (
+                <TrophyCase dashboard={dashboard} {...book} />
+              )}
+              {page === "Records" && perspective === "program" && (
+                <SeasonBests
+                  programs={programs}
+                  dashboard={dashboard}
+                  detail={activeArchiveDetail}
+                  onOpenGame={openFinal}
+                />
+              )}
+            </>
+          ) : activeArchiveDetail ? (
+            <>
+              <section className="dynasty-book" aria-label="Season in review">
+                {perspective === "program" ? (
+                  <>
+                    <h3>
+                      {activeArchiveDetail.seasonYear} ·{" "}
+                      {dashboard.program.shortName}
+                    </h3>
+                    {activeArchiveDetail.controlledProgram && (
+                      <p>
+                        {record(
+                          activeArchiveDetail.controlledProgram.wins,
+                          activeArchiveDetail.controlledProgram.losses
+                        )}{" "}
+                        overall
+                        {activeArchiveDetail.championProgramId ===
+                        dashboard.program.id
+                          ? " · National champion"
+                          : activeArchiveDetail.secondaryChampionProgramId ===
+                              dashboard.program.id
+                            ? " · Secondary champion"
+                            : ""}
+                      </p>
+                    )}
+                    <button type="button" onClick={() => setPage("Games")}>
+                      View results →
+                    </button>
+                  </>
+                ) : (
+                  <>
+                    <h3>
+                      {activeArchiveDetail.seasonYear} · National champion
+                    </h3>
+                    <p>
+                      {activeArchiveDetail.championProgramId
+                        ? (programById(
+                            programs,
+                            activeArchiveDetail.championProgramId
+                          )?.displayName ?? "Unknown program")
+                        : "Not published"}
+                    </p>
+                    <button type="button" onClick={() => setPage("Awards")}>
+                      View awards →
+                    </button>
+                  </>
+                )}
+              </section>
+              {perspective === "program" && (
+                <SeasonBests
+                  programs={programs}
+                  dashboard={dashboard}
+                  detail={activeArchiveDetail}
+                  onOpenGame={openFinal}
+                />
+              )}
+              <details
+                className="book-index"
+                key={perspective + activeSelection.key}
+              >
+                <summary>Search {activeSelection.year} archive</summary>
+                <ArchivedSeasonDetailView
+                  detail={activeArchiveDetail}
+                  onOpenGame={openFinal}
+                  key={perspective + activeSelection.key}
+                  perspective={perspective}
+                  programs={programs}
+                  summary={selectedIndexEntry}
+                />
+              </details>
+            </>
           ) : perspective === "program" ? (
             <CurrentSeasonHistory
               dashboard={dashboard}
@@ -2310,7 +2486,7 @@ export function HistoryView({
               )}
               league={league}
               onNavigate={onNavigate}
-              {...(onOpenGame === undefined ? {} : { onOpenGame })}
+              onOpenGame={openFinal}
               programs={programs}
             />
           ) : (
@@ -2326,6 +2502,77 @@ export function HistoryView({
           )}
         </div>
       </div>
+    </section>
+  );
+}
+
+export function SeasonHonors({
+  detail,
+  page,
+  scope,
+  programs,
+  year,
+  onNational
+}: {
+  detail: HistorySeasonDetail;
+  page: "Awards" | "Records";
+  scope: HistoryPerspective;
+  programs: ProgramView[];
+  year: number;
+  onNational: () => void;
+}) {
+  const rows =
+    page === "Awards"
+      ? detail.awards.map((a) => ({
+          id: a.awardId + "-" + a.place,
+          entity: a.winner,
+          label: awardKindLabel(a.kind),
+          value: "#" + a.place,
+          meta: "Ballot score " + a.voteScore
+        }))
+      : detail.records.map((r) => ({
+          id: r.recordId,
+          entity: r.holder,
+          label: recordCategoryLabel(r.category),
+          value: r.value,
+          meta: recordScopeLabel(r.scope)
+        }));
+  const visible = rows.filter(
+    (r) =>
+      scope === "national" ||
+      (r.entity.entityType === "program" &&
+        r.entity.entityId === detail.controlledProgram?.programId)
+  );
+  return (
+    <section className="dynasty-book" aria-label={year + " " + page}>
+      <h3>
+        {year} · {page}
+      </h3>
+      {!visible.length ? (
+        <p>
+          No {scope === "program" ? "team " : ""}
+          {page.toLowerCase()} listed for {year}.
+        </p>
+      ) : (
+        <ol>
+          {visible.map((r) => (
+            <li key={r.id}>
+              <span>
+                <strong>{r.label}</strong>
+                <small>
+                  {historyEntityName(r.entity, programs)} · {r.meta}
+                </small>
+              </span>
+              <b>{r.value}</b>
+            </li>
+          ))}
+        </ol>
+      )}
+      {scope === "program" && (
+        <button type="button" onClick={onNational}>
+          See national {page.toLowerCase()} →
+        </button>
+      )}
     </section>
   );
 }

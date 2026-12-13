@@ -20,6 +20,317 @@ stable scope and acceptance criteria. Only the root orchestrator updates task
 states after reviewing evidence. At session start, any existing `IN_PROGRESS`
 or `INTERRUPTED` task must be audited and resumed before unrelated work begins.
 
+### Shorter swipes and draggable phone navigation
+
+UX-004 sensitivity follow-up IN_REVIEW from be9354f. Root changed
+phone-navigation.tsx, phone-swipe.ts, phone.css, the touch regression and
+phone navigation guides. Development preflight under output/sensitivity.
+At 1362c99 Chromium drag, reversal, OS motion and priority checks passed
+in motion1.log. 22 focused and 14 visual source tests, lint with warnings
+and typecheck passed in tests2.log and visual-test.log.
+
+- Independent swipe_review, read-only diff against be9354f and rg on
+  1362c99. No edits, processes, ports or runtime runs. Found the in-game
+  reduced motion preference was ignored and a wheel above Performance
+  could move the profile behind it. Both addressed in 596a6f4, including
+  new browser assertions. 22 tests, typecheck and lint with existing
+  warnings passed again (tests3.log). Queued Chromium regression passed
+  including the wheel and both motion settings (motion2.log).
+- mac-queue build for the signed Android APK exited 1 before packaging
+  on 596a6f4. SSD free 19.6 GiB below 20 GiB reserve (build2.log).
+  Rechecked at 40.4 GiB free. Queued local diagnostic APK build on
+  2c054aa passed (build3.log). No acceptance manifests or distribution.
+- Android 15 ARM64 emulator 5596, WebView 124, 0.13.0 local APK SHA-256
+  45d1d1ad444a71522a0465d1fa2e11a9701f7830b116fcfdc45955d07b68c1bc.
+  Reused the matching native library after checking source and binary.
+  First in-place install succeeded. Launcher and media services timed out
+  and UI dump access failed (initial.png, initial.xml, logcat.log).
+  Rebooted the same AVD and captured under android/ with a writable dump
+  path. Alabama A&M, 2026 day 0. At 390 px a 76 px pull canceled, 113.5 px
+  opened Menu and a left drag dismissed it. Reversing past the threshold
+  back to 60 px restored Home. James Graham III to Roster to Home to Menu
+  took three right swipes. Confirmed vertical scroll. Full stop and cold
+  launch at 340 px restored the same dynasty. A 75 px swipe canceled and
+  95 px opened Menu. See android/{commands.log,partial.png,reversed.png,
+  from-player-moving.png,from-player.png,from-roster-moving.png,
+  from-roster.png,after-home.png,scroll.png,cold.png,short340.png,
+  menu340.png,logcat.log}. WebView cache warnings. No game ANR or crash.
+  Emulator closed.
+- Integrated the exact position split checks from e51c8a8, then the Game
+  tab Back priority from 2bb53e6. The test recap initially failed to load
+  after adding ProgramMark without a base URL (motion3.log). Supplied the
+  fixture URL and checked page errors. Queued Chromium passed on b8b0b13,
+  including Shots and team stats to Game, then back from the recap, group
+  draft retention, exact minutes, mouse and touch (motion4.log). Renderer
+  built with existing size warning (renderer.log).
+- Independent swipe_android preflight on 2c054aa. The installed APK
+  digest matched. mac-queue game with reviewer/phone.sh exited 0. On
+  780 physical pixels, 190 canceled and 205 opened Menu. Reversed 380 to
+  90 and restored Home. From Sami Pissis went to Roster, Home and Menu
+  in three swipes. Left drag, vertical scroll and Android Back worked.
+  See reviewer/{fingerprint.log,commands.log,logcat.log,reverse-in-progress,
+  reversed,below,above,step-one-moving,step-one,step-two,step-three} with
+  PNG captures. JavaBinder and disk cache warnings, no game crash, ANR or
+  logged console/network errors. No tracked edits. Emulator 5596 closed.
+- Reviewed Electron exhibition screenshots under desktop-* at five sizes
+  and 100–200% zoom on b8b0b13. Enter opened Menu at 200%. Standalone CSP
+  warning, no failed requests (desktop.log). After integrating e24d74e
+  on 8fa2d7c, Chromium touch passed (motion5.log), 55 focused tests,
+  typecheck and lint passed with existing warnings (tests6.log).
+  Dashboard fixture passed at 1280×800 (fixture.log). No active processes.
+- Combined phone checklist for UX-004. From Home drag right, reverse
+  below a quarter of the screen and release. Stay on Home. Repeat past
+  a quarter and release to open Menu. Drag Menu left to dismiss. Open
+  Roster and a player. Swipe right three times to reach Roster, Home,
+  Menu in order. Verify vertical scrolling and reduced motion. After a
+  final, swipe from Shots or team stats to Game before leaving the recap.
+  Repeat on the combined APK with the later recap and season changes.
+  Physical device, packaged desktop and certification checks remain open.
+
+### Dynasty pace and history
+
+IN_REVIEW for LOOP-004, LOOP-009A, PAGE-002, PAGE-004, PAGE-007 and POST-002.
+[Gameplay evaluation](campus-hoops-evaluation.md) and
+[control inventory](page-purpose-ia.md#simulation-and-history-control-inventory).
+Root integrated the shared renderer. Development preflight only, no
+acceptance run IDs or independent runtime proof. No schema changes.
+
+- Android 15 ARM64 emulator dynasty, 390 × 812, local diagnostic APK 0.13.0
+  SHA-256 6f50c5ddec3458f5e76a55dfa25a5d826210a57fecd672e145f2a5179ae3a6cf,
+  renderer 10d0e71. Local evidence in output/dynasty. New Alabama dynasty,
+  day 162 cold restart → Choose how to play → Watch at 8× → Pause →
+  Sim to final. Sam Houston 98–80, ten lead changes. Restarted, 1–0.
+  Before Scores, National → Games loaded 100 of 140 regular-season
+  finals after a slow initial sync. My Program → Within 5 → Clear filters
+  → Sam Houston reopened the correct box. See dueRestart, playing,
+  story, coldFinal, nat3, programFilter and reopened PNGs.
+- Schedule → Seton Hall → Sim to this game → Pause for recruiting stopped
+  at 0 games and opened the board. Adrian Banks → Find other PG prospects
+  showed 325 untargeted guards. Repeated without pauses, saved Arkansas
+  State and Oakland and stopped at Seton Hall day 172. Chose Instant,
+  lost 71–81, restarted at 3–1. See protect, prospect, other, simEnd2,
+  final2 and cold2 PNGs.
+- Advanced through the recruiting warning. Live Coach against Kennesaw
+  State, two checkpoints, change coverage then Sim to final, won 83–74.
+  Cold restart at 4–1. Checked History, season bests, SEC standings and
+  Back to a scrolled result after opening the first game (live5, liveCold,
+  back5, seasonBest, sec and secteam PNGs). App closed, own emulator
+  stopped. Logcat retained, no full network trace. Not Gavin's save.
+- Integrated e51c8a8 rotation work at 9e8801a. Changed Instant's temporary
+  Live Coach heading and the initial low-contrast Watch Play button after
+  this diagnostic. No phone package delivered. For the combined build
+  repeat each start and restart, verify the header and contrast, a tight
+  last two minutes, background pause, recruiting pause and alternatives,
+  sim to a game and postseason, selection result, archived awards and
+  records, and filtered History → box → Back on a physical phone.
+- Focused Vitest 135 passed, renderer typecheck, formatting, lint with
+  pre-existing warnings and diff checks passed before final visual fixes.
+  Next P0 is LOOP-002 on the canonical due-game save, followed by
+  independent three-mode replay, full persistence and visual matrix.
+
+- PAGE-007 static review handoff on be9354f plus edits. No files edited,
+  evidence IDs, running processes or ports. Traced App, dynasty.rs,
+  league_memory_persistence.rs and live_game.rs. First failure predicted
+  on History → National → Games before Scores, then opening CPU scores
+  with no full recap. Sync before reading the first page and restrict
+  recap controls to controlled finals. Recheck both with an isolated save.
+
+- LOOP-009A, PAGE-007 review follow-up on same source, no edits or
+  runtime. Six focused suites passed (78 tests, one worker). Static
+  schedule and index review found new invitational games may appear,
+  national scores cover regular season. Clarify both labels. Android
+  pending recap restart concern withdrawn after checking route cleanup.
+  Guard against a late response after Back. No evidence IDs or ports.
+
+- Final review handoff, LOOP-004/009A, PAGE-002/004/007, POST-002,
+  same base, no files edited. Same focused test results, no new runs.
+  Back to Games clashed with the parent scroll reset on route change.
+  Move restoration after layout and verify on the device with both
+  scores-index fixes. No acceptance IDs, ports or child processes.
+
+- LOOP-004 and PAGE-002 playback handoff, be9354f plus edits. Renderer
+  live-game-view, phone-game-stats, watch-playback, game-story, scoped
+  styles and tests. Focused Vitest (one worker, 31), TS diagnostics, lint
+  and whitespace clean. No failed step, evidence IDs, ports or games.
+  Next check Watch speed, close finish, recap and restart on Android.
+
+- PAGE-007 and POST-002 history handoff, be9354f plus edits. Renderer
+  dynasty-history, postseason-history-view, scoped CSS and tests. Fixed
+  initial JSX syntax error. Three focused Vitest suites (28, one worker),
+  renderer TS, oxlint, Prettier and diff checks passed. No runtime, ports
+  or evidence IDs. National search covers loaded finals. My Program only
+  attributes honors with an explicit team identity. Next verify selection,
+  current and archived results and return from recaps in the Android build.
+
+Earlier storage check on be9354f. No implementation or task
+evidence changed for LOOP-004, LOOP-009A, PAGE-002, PAGE-004, PAGE-007
+or POST-002. npm ci succeeded. mac-queue build -- bash apps/android/native.sh
+stopped before launch with 19.5 GiB free on the internal SSD, below the
+20 GiB reserve. See output/dynasty/android-build.log. No running jobs or
+acceptance manifests. Once storage recovers, check mac-queue status and
+storage, then resume the mobile saved-game start check (LOOP-002) before
+integrating simulation stops, Watch playback, recruiting and history.
+
+### Phone game recap and box scores
+
+PAGE-002 phone recap slice, IN_REVIEW on 4eaf5f8. Development preflight
+only. The broader PAGE-002 dependencies remain open. The renderer opens
+Game with period scores, lead history, comparisons, paired courts and runs.
+Team tabs retain sortable totals and individual shots. The native analytics
+response projects made shots and free throws from existing events. No save
+or simulation change.
+
+- Chromium touch fixture, Auburn 89–78 Clemson, 390×844. Both team tabs,
+  H2 makes into Auburn Shots, player detail, Back to Game, full box sorting
+  and Plays exercised. Also checked 320, 340, 430 and 600 px. No observed
+  console, page, failed request or measured overflow errors. Local
+  output/recap/preview-1797174052144/{game,stats,shots,inspect,team,player,
+  sort,opponent,back}.png and output/recap/preview-3.log. Earlier fixture
+  exposed content above the sticky header and inaccessible filter labels.
+  Both were corrected and rechecked. No acceptance manifests.
+- 26 focused renderer tests passed. See output/recap/updated.log and the
+  earlier checked.log. Native preflight originally stopped at the SSD
+  reserve (native.log). Storage recovered. Canceled the waiting standalone
+  build before it started (native-resume.log) to use the combined Android
+  update. Check the sim-bindings archived scoring regression in PR CI.
+- Next combined Android touch check, open a saved final in Schedule. Compare
+  the periods to the final, filter H2 makes and tap each court. Switch teams,
+  tap a player, sort the full box by points, then use Back and reopen the
+  same final after a full quit. Check an OT game if available. Combined APK,
+  physical phone, packaged desktop and independent verification remain open.
+
+### Exact minutes by position
+
+SYS-ROT and PAGE-003A exact split preflight IN_REVIEW on 32bddfa,
+[PR 32](https://github.com/gavinanelson/cbb-game/pull/32). Root owns
+the editor, projection, tests and verification. Development preflight
+only, no acceptance manifests. No migration or simulation changes.
+
+- Android 15 ARM64 emulator rot, WebView 124, local signed APK 0.13.0
+  SHA-256 627ba6f9f4c16b18c7f0f661298d4cb759ce796b72d71a23aa460efc4fb68bfc.
+  In-place update preserved Alabama A&M day 0 and Sami Pissis at PG 20 /
+  SG 10. Checked two-digit values under all five bars at 390 and 340 px.
+  Some names wrap to two lines. Set SG 30 alone, checked SG on his row,
+  then Undo. Applied 18 / 12. Typing 19 / 11 disabled Save until Cancel
+  edits restored 18 / 12. Committed, waited for Rotation saved, stopped
+  the process, relaunched and saw the same 18 / 12, James Graham III
+  22 / 18 and 200 total. First launch and save were slow under load.
+  Android permission and media services reported ANRs and WebView
+  logged seed and DNS warnings. No game ANR, fatal, console or failed
+  request error observed in logcat.
+- Evidence in output/rotation/final. See build.log, launch.log, android.log,
+  {oldplan,chart390,chart340,chart340lower,secondary,undo,split,applied,
+  blocked,canceled,confirm,committed,cold,reloaded,distribution}.png.
+  Chromium 340 px touch regression passed (touch.log). Reviewed full
+  Rotation workspace fixtures at five sizes and four effective zoom widths
+  (desktop-*.png, sheet0.png, sheet1.png and matrix.log). No overflow
+  in the new chart or fields. Initial Electron captures timed out starting
+  Vite and waiting for an Electron slot (fixtures.log, fixtures-retry.log).
+- Independent SYS-ROT / PAGE-003A Android preflight on 32bddfa and
+  the same APK at 390 px. From Alabama A&M day 0 changed Pissis back
+  to PG 20 / SG 10. Save took about 30 seconds. Force-stop, relaunch,
+  Rotation and chart retained the split with 40 per position and 200
+  overall. No failed interaction or tracked edits. WebView seed warnings,
+  no observed app ANR, fatal, console or request failure. See review{Before,
+  Chart,Typed,Applied,Confirm,Saved2,ColdHome,Reloaded,After}-small.png,
+  reviewCommands.log and reviewRuntime.log under output/rotation/final.
+  No acceptance run. Reviewer stopped app and root shut down emulator
+  5592. Next verify the combined build and assess save latency on a phone.
+- For the combined phone check, update over a disposable dynasty, open Rotation
+  → Minutes by position, tap a two-position guard, shift a few minutes
+  between his slots at the same total, Apply split, Save → Commit rotation.
+  Check 40 at both spots and 200 overall after a full restart. Combined
+  phone, physical device and packaged desktop acceptance remain open.
+
+- Earlier preflight in output/rotation. On 3a3f285, 48 focused rotation
+  tests and desktop typecheck passed (combined.log), seven GitHub checks
+  passed. On the previous working source, 340 px Chromium touch test
+  caught a delayed Save guard (touch2.log). Synchronous update passed
+  invalid entry, apply, pending edit, cancel and undo (touch3.log).
+  Reviewed desktop Chromium fixture at five sizes and four effective
+  zoom widths (matrix.log, sheet0.png and sheet1.png). Some lower rows
+  were outside the captures. These predate the final chart CSS and main.
+- First failing step on the integrated source was the queued APK rebuild.
+  mac-queue reported 19.6 GiB free on /Users/gavin below its 20 GiB
+  reserve (repack.log). Stopped without retry or cleanup. Resumed
+  after storage passed at 40.4 GiB free.
+
+- Independent SYS-ROT / PAGE-003A source review on df83ba9 + working
+  changes. No reviewer edits, run IDs, processes or ports. 47 focused
+  Vitest rotation tests and git diff --check passed. Review found Save
+  still accepted 20 PG / 10 SG while unapplied 21 / 9 was visible. A
+  secondary-only allocation also showed the primary position. Root updated
+  rotation-positions.tsx, rotation-management-workspace.tsx and the phone
+  navigation test to guard Save, show actual minutes and explain that
+  simulated substitutions use totals. Retested above.
+- Android 15 ARM64 phone preflight on df83ba9 + working changes,
+  3931691fc83990117aa3a6a1a19de541eb1e7f7ff44b3c7f1e3be6a937e7b191.
+  Created Alabama A&M day 0 at 390 px, opened Rotation and chose Sami
+  Pissis from Minutes by position. Changed PG 28 / SG 12 to 20 / 10,
+  applied, committed, force-stopped and reopened. Saw PG 20 / SG 10 and
+  200 total. See output/rotation/{rotation,chart,edit,values,applied,
+  confirm,saved,cold,reloaded}-small.png and android1.log. Chart digits
+  wrapped. Changed flex sizing in b71bfdf. Earlier screenshots and
+  checks predate the pending-edit fix and be9354f integration.
+
+### Coaching information hierarchy
+
+UX-001 through UX-006, IN_REVIEW. Root updated the shared renderer, design
+guide, page inventory, tests and visual/packaged readiness checks. Source
+824715e includes 3ec6290. Development preflight only. Local evidence in
+output/hierarchy/verified, earlier attempts in output/hierarchy and
+output/hierarchy/final. No acceptance manifests. All owned games closed.
+
+- Integrated the one-step swipe navigation from df83ba9 at 38f532f.
+  Retested on the signed Android 0.13.0 APK SHA-256
+  2a64ad790cea884bab50f4a717f677c9a0547a7ea06a9fb5f89bc2687e6f6ecf.
+  Android 15 ARM64 emulator, Alabama A&M day 0, 390 px. Scouted West
+  Florida, opened DePaul from Inbox, swiped right once and returned to
+  Inbox. Selected Samuel Onu in Practice and confirmed his saved 64.
+  See output/hierarchy/sync/{later,inbox,next,returned,selected}.png.
+  Chromium touch regression, 610 Vitest, 4 staging and 120 verification
+  tests, typecheck, formatting, lint and both builds succeeded (touch.log
+  and check.log). Emulator closed. Earlier visual matrix remains preflight
+  on 824715e. Independent runtime and packaged checks are still pending.
+- Signed Android 0.13.0, API 35 ARM64 emulator, WebView 124. APK SHA-256
+  cf5d288241c3fb3b9272e74d3c2f966e6028d40e0fad8f88112a2c39eb7779be.
+  Isolated Alabama A&M 2026 day 0 at 390 and 340 logical pixels. Chose
+  Samuel Onu from Practice, edited Conditioning from 50 to 64, saved, forced
+  a full stop and relaunched. Reselecting Samuel showed 64 and Saved
+  (compare.png, savestate.png, restored-samuel.png). Opened West Florida
+  from Schedule, then DePaul from Inbox. Back returned to Inbox
+  (phone-west.png, phone-next.png, phone-return.png). Reviewed standings,
+  polls, Program and current History at 340. Android logs contain WebView
+  graphics and DNS warnings, no fatal exception or console error observed.
+- Development Electron with native bindings, separate Alabama A&M save.
+  Repeated the opponent switch and returned to Inbox. Keyboard player
+  selection and report expansion worked. Reviewed Practice at 1280×720,
+  1280×800, 1440×900, 1680×1050 and 1920×1080 plus 100/125/150/200% zoom.
+  Names now fit at 125%. Team statistics withheld ranks before the first
+  final. Targets restored the Nolan search after a position shortcut.
+  Desktop diagnostics empty. See practice-*.png, report.png, preseason.png,
+  west-florida.png, next.png, targets.png and filter.png.
+- check5.log records typecheck, lint (nine existing warnings), formatting,
+  610 Vitest, 4 native staging and 120 verification tests, Electron and
+  Android builds. Earlier Inbox, Practice and Program fixture previews
+  passed (fixtures2.log). Prior failures include a stale heading variable,
+  missing responsive breakpoints, clipped phone tables and wrong Back route.
+  Retested the affected flows after corrections. No rules or schema change.
+- Next, independently repeat the changed controls on a packaged build and
+  device, including populated and archived seasons, stress data, recovery,
+  keyboard and reduced motion. The full visual and persistence matrices and
+  the saved-game Play blocker remain open.
+
+- Independent source review of 6b0b281 against 24d2209 (merge base 1b270af).
+  Inspected the Git diff, renderer, styles and verification scripts. No
+  reviewer edits, builds, games, ports or evidence run IDs. First failure
+  by inspection was an incomplete draft comparison in Practice. The review
+  also found lost Targets filters after using position shortcuts, clipped
+  phone team stats, missing affiliation in Scores, a stale opponent after
+  visiting a later game in Schedule, and obsolete Finance and Recruiting
+  readiness checks. Root addressed these in d194a5a and followed up
+  on the device findings above. Independent runtime reproduction is outstanding.
+
 ### Swipe back before opening the menu
 
 UX-004 follow-up IN_REVIEW on e72169e after integrating 3ec6290.
@@ -195,9 +506,40 @@ Development evidence under output/accent. No acceptance manifests.
 
 ### Private Android updates
 
-REL-006 supporting work IN_REVIEW after integrating df83ba9 with 3508e3a. Owner
+REL-006 supporting work IN_REVIEW after integrating f991a9d with b7beb85. Owner
 root, independent workflow review play_review. The full release gate
 stays TODO. No certification manifests. Development evidence in output/play.
+
+- Integrated draggable navigation and the phone update batching rule.
+  The menu test targets the menu dialog separately from What’s new.
+  On a 340 px Chromium touch viewport, an 84 px drag kept the notes
+  open and 85 px dismissed them to Roster. See drag/gestures.log.
+  The Play workflow now requires a manual request for a specific main
+  SHA and checks its push verification before building. A merge alone
+  cannot start a Play build. Publishing remains off. Human review must
+  cover the revised trigger. See drag/validation.log and actionlint.log
+  for policy, lint, formatting, 11 publisher and workflow tests and
+  simulated verification results. Only success allowed the build.
+  The 14 renderer tests passed. Rebuilt stale contract declarations
+  for scoringPlays before repeating the renderer typecheck successfully.
+  See drag/package.log and rebuilt.log.
+- Diagnostic 0.14.0 (19) AAB SHA-256
+  f6f2504c2721c2d3b10e230cfe1b7100a77c838576c8262c57de5605f2997f82.
+  Bundle, upload signature, device split signers and 16 KB alignment
+  passed. No delivery or checkpoint change. The emulator could not
+  initialize graphics as CBBWork unmounted. Stopped, reported and
+  confirmed storage recovered with mac-queue storage. On retry macOS
+  blocked libandroid-emu-metrics.dylib in the shared SDK. Both attempts
+  stopped before install. See drag/{20261213-102821,20261213-102933}/boot.log.
+  No emulator left running. Next restore SDK access, install the retained
+  drag-phone splits over 18 on PlayUpdate, check the saved dynasty and
+  quarter-screen swipe from What’s new, then relaunch offline.
+- Chromium preview with a simulated Android bridge and built CSS.
+  Reviewed drag/menu390, notes390 and narrow340 PNGs. Text fit on both
+  widths. Kept the tiled capture after resize, the timed-out retry and
+  the mid-transition menu locally. A fresh 340 px viewport rendered
+  the notes once. See drag/preview.log, narrow.log and compact.log.
+  Browser closed. Physical phone and updated Android preflight remain open.
 
 - Resolved the phone navigation conflict by keeping the release notes
   dialog and main’s one-step Back gesture. Updated the gesture instructions.
@@ -1073,12 +1415,12 @@ ledger records execution state and immutable run links; it may not weaken them.
 | LOOP-001 | P0 | PASS | /root | /root/fnd005_final_independent_review | [Producer](../artifacts/acceptance/LOOP-001/9b04ba9fefd63ca9117e9b737de2975b50c2ea81e36e3218a33d6f241196ea29/producer-20260804t113209000z/manifest.json) (`0c1c6951…`) + [current independent recertification](../artifacts/acceptance/LOOP-001/e72a19b8f3b66987e0d30b91791f4eb80f6ebe521c13a68fef70e17584806b27/independent-review-recert-20260804t121110z/manifest.json) (`5cc493a0…`). Bounded diagnosis PASS only; P0-GAME-START, completion/finalization, LOOP-002–005, and the Instant result-stack overlap remain open. |
 | LOOP-002 | P0 | REVERIFY | /root | pending | Recheck the integrated shell and session lifecycle. Historical launch evidence on one frozen package: Home/Schedule entry, Instant/Watch/Live Coach Start, precise disabled reasons, stale-selection rejection, zero duplicate starts, and clean diagnostics/process teardown. Completion and finalization remain open in LOOP-003 through LOOP-005. |
 | LOOP-003 | P0 | IN_REVIEW | /root | pending | Android v3 Instant final and reopen checked. Verify repeat input and downstream relaunch independently. |
-| LOOP-004 | P0 | IN_REVIEW | /root | pending | Android v3 Watch checkpoint and final reopened. Independent verification pending. |
+| LOOP-004 | P0 | IN_REVIEW | — | [preflight](#dynasty-pace-and-history) | Android v3 Watch checkpoint and final reopened. Independent verification pending. |
 | LOOP-005 | P0 | IN_REVIEW | /root | pending | Android v3 tempo, substitution and final reopened. Independent three-mode verification pending. |
 | LOOP-006 | P0 | TODO | — | — | Exact-once finalization. |
 | LOOP-007 | P0 | TODO | — | — | Resume/reload/idempotency. |
 | LOOP-008 | P0 | TODO | — | — | Canonical game navigation. |
-| LOOP-009A | P0 | IN_REVIEW | /root | pending | Verify pause, resume and calendar stops across seasons. |
+| LOOP-009A | P0 | IN_REVIEW | — | [preflight](#dynasty-pace-and-history) | Verify pause, resume and calendar stops across seasons. |
 | LOOP-009 | P0 | IN_REVIEW | /root | pending | Verify season review, rollover and archived results after restart. |
 | SYS-ROT | P1 | IN_REVIEW | /root | pending | Auto-set, mobile coaching and possession v3 integrated. Independent verification pending. |
 | SYS-STRAT | P1 | TODO | — | — | v3 consumes strategy. Full saved-plan acceptance still depends on LOOP-003–005. |
@@ -1107,18 +1449,18 @@ ledger records execution state and immutable run links; it may not weaken them.
 | RET-004 | P1 | TODO | — | — | Cross-domain reconciliation. |
 | SYS-POST | P1 | TODO | — | — | Integration epic; child evidence required. |
 | POST-001 | P1 | IN_REVIEW | /root | pending | Verify controlled postseason stops through elimination or the title. |
-| POST-002 | P1 | TODO | — | — | Tournaments/awards/history. |
+| POST-002 | P1 | IN_REVIEW | — | [preflight](#dynasty-pace-and-history) | Tournaments/awards/history. |
 | POST-003 | P1 | TODO | — | — | Durable offseason checkpoint. |
 | POST-004 | P1 | TODO | — | — | Offseason decision integration. |
 | POST-005 | P1 | TODO | — | — | Year rollover continuity. |
 | SYS-SET | P1 | TODO | — | — | — |
 | PAGE-001 | P1 | TODO | Home | [Poll updates](#home-poll-updates) | Weekly updates in review. Remaining Home/Inbox dependencies open. |
-| PAGE-002 | P1 | TODO | — | — | Pregame/Gamecast/recap. |
+| PAGE-002 | P1 | IN_REVIEW | — | [preflight](#dynasty-pace-and-history) | Pregame/Gamecast/recap. |
 | PAGE-003 | P1 | TODO | — | — | Team-page integration epic. |
 | PAGE-003A | P1 | IN_REVIEW | /root | pending | Phone rotation editor and group controls in preflight. See [shared interface](#shared-phone-and-desktop-interface). |
 | PAGE-003B | P1 | TODO | — | — | Strategy/Game Plan/Schemes. |
 | PAGE-003C | P1 | TODO | — | — | Practice/Development. |
-| PAGE-004 | P1 | IN_REVIEW | recruiting balance | [preflight](#recruiting-balance-and-discovery) | Recruiting. |
+| PAGE-004 | P1 | IN_REVIEW | — | [preflight](#dynasty-pace-and-history) | Recruiting. |
 | PAGE-005 | P1 | TODO | — | — | Program-page integration epic. |
 | PAGE-005A | P1 | TODO | — | — | Overview/Staff/Career. |
 | PAGE-005B | P1 | TODO | — | — | Facilities/Finance. |
@@ -1129,7 +1471,7 @@ ledger records execution state and immutable run links; it may not weaken them.
 | PAGE-006B | P1 | IN_REVIEW | — | [Preflight](#rankings-and-bracketology) | Standings/Rankings. |
 | PAGE-006C | P1 | TODO | — | — | Statistics/Programs. |
 | PAGE-006D | P1 | IN_REVIEW | — | [Preflight](#rankings-and-bracketology) | Tournament. |
-| PAGE-007 | P1 | TODO | — | — | History. |
+| PAGE-007 | P1 | IN_REVIEW | — | [preflight](#dynasty-pace-and-history) | History. |
 | PAGE-008 | P1 | TODO | — | — | Setup/offseason/recovery integration epic. |
 | PAGE-008A | P1 | TODO | — | — | New Dynasty/Settings. |
 | PAGE-008B | P1 | TODO | — | — | Postseason/offseason decisions. |
@@ -1146,6 +1488,18 @@ ledger records execution state and immutable run links; it may not weaken them.
 | REL-007 | P1 | TODO | — | — | Shared T3 handoff. |
 
 ## Session log
+
+### 2026-12-13 — Batch Android updates
+
+- Delivery workflow only, based on be9354f. AGENTS.md, the Git workflow
+  and verification workflow now group changes until Gavin asks for a phone
+  update. Keep each outstanding touch flow with its PR for the combined run.
+- Exercised the documented commands with disposable Git history on the Mac.
+  First handoff, empty wave, two changes, a late merge, a stale writer,
+  a second handoff and unrelated history behaved as expected. No game,
+  APK, real delivery checkpoint, save or acceptance status changed.
+- Next phone handoff should establish the local checkpoint from the actual
+  delivered revision after testing the combined update and relaunch.
 
 ### 2026-12-12 — Rust verification and Windows backup checks
 

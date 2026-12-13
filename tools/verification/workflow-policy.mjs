@@ -97,28 +97,37 @@ export function auditWorkflowText(name, source) {
   if (name === "play-internal.yml") {
     const workflow = load(source);
     const { bundle, publish } = workflow.jobs;
-    const verified = [
+    const requested = [
       "vars.PLAY_INTERNAL_ENABLED == 'true'",
-      "github.event.workflow_run.event == 'push'",
-      "github.event.workflow_run.conclusion == 'success'",
-      "github.event.workflow_run.head_repository.full_name == github.repository",
-      "github.event.workflow_run.head_sha == github.sha"
+      "github.ref == 'refs/heads/main'",
+      "inputs.revision == github.sha"
     ].join(" && ");
+    const check = bundle?.steps?.[0];
     if (
-      !isDeepStrictEqual(workflow.on, {
-        workflow_run: {
-          workflows: ["Pull request verification"],
-          types: ["completed"],
-          branches: ["main"]
-        }
-      }) ||
-      bundle?.if !== verified ||
+      !isDeepStrictEqual(Object.keys(workflow.on ?? {}), [
+        "workflow_dispatch"
+      ]) ||
+      workflow.on.workflow_dispatch?.inputs?.revision?.required !== true ||
+      bundle?.if !== requested ||
+      check?.run?.trim() !==
+        `set -euo pipefail
+result=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?branch=main&event=push&head_sha=$GITHUB_SHA&per_page=1" --jq '.workflow_runs[0].conclusion')
+[[ "$result" == success ]]` ||
+      check.if !== undefined ||
+      check["continue-on-error"] !== undefined ||
+      bundle["continue-on-error"] !== undefined ||
       Object.keys(workflow.jobs).length !== 2
     ) {
-      failures.push("Play releases must follow successful main pushes only");
+      failures.push(
+        "Play releases require a requested, verified main revision"
+      );
     }
     if (
       !isDeepStrictEqual(workflow.permissions, { contents: "read" }) ||
+      !isDeepStrictEqual(bundle?.permissions, {
+        contents: "read",
+        actions: "read"
+      }) ||
       /secrets\.|id-token|google-github-actions|environment/.test(
         JSON.stringify(bundle)
       ) ||

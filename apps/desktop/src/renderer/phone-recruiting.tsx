@@ -1,6 +1,8 @@
+import { RecruitingRace } from "./recruiting-race.js";
 import { CharacterAvatar } from "./identity-system.js";
 import {
   boardReminder,
+  recruitingLists as tabs,
   signed,
   targetReminder,
   visitStatus
@@ -33,14 +35,6 @@ import {
 } from "./recruiting-filters.js";
 import { RatingBadge } from "./data-grammar.js";
 
-const tabs = {
-  targets: "Targets",
-  board: "Class",
-  visits: "Visits",
-  offers: "Offers",
-  commitments: "Commits",
-  recap: "Review"
-} as const;
 const priorities = {
   "must-have": "Must have",
   priority: "Priority",
@@ -55,9 +49,11 @@ const name = (p: Prospect) => p.firstName + " " + p.lastName;
 const rating = (p: Prospect) =>
   grade(p.overallLow) + "–" + grade(p.overallHigh);
 type Props = {
+  findAlternatives: () => void;
   deadline: number;
   act: (action: RecruitAction) => void;
   query: Query;
+  switchTab: (next: keyof typeof tabs) => void;
   search: string;
   setSearch: (value: string) => void;
   filter: (q: Query) => void;
@@ -103,23 +99,7 @@ export function PhoneRecruiting(props: Props) {
   };
   const tab = tabs[desk];
   const total = b.matchingCount ?? b.totalProspectCount;
-  // A trip to Offers or Targets should not undo the class the coach was comparing.
-  const previous = useRef<Partial<Record<keyof typeof tabs, Query>>>({});
-  const switchTab = (next: keyof typeof tabs) => {
-    if (next === desk) return;
-    previous.current[desk] = q;
-    const destination = previous.current[next] ?? {
-      desk: next,
-      sort:
-        next === "targets"
-          ? "priority"
-          : next === "visits"
-            ? "deadline"
-            : "rank"
-    };
-    setSearch(destination.search ?? "");
-    filter(destination);
-  };
+  const { switchTab } = props;
   const [editor, setEditor] = useState<Editor>();
   const root = useRef<HTMLElement>(null);
   useLayoutEffect(() => setEditor(undefined), [p?.playerId, b.revision]);
@@ -273,6 +253,12 @@ export function PhoneRecruiting(props: Props) {
             </div>
           </div>
           <MarketValue p={p} />
+          <RecruitingRace
+            p={p}
+            b={b}
+            busy={busy}
+            find={props.findAlternatives}
+          />
           {props.query.desk === "recap" && !!p.change?.week && (
             <p>{recap(p, b)}</p>
           )}
@@ -406,6 +392,15 @@ export function PhoneRecruiting(props: Props) {
             const closed =
               signed(r) ||
               (r.signingWeek !== undefined && b.week >= r.signingWeek);
+            const rival = r.topSchools.find(
+              (s) => s.programId !== b.program.id
+            );
+            const stage =
+              !closed &&
+              !r.committedTo &&
+              ["Top group", "Finalist"].includes(r.commitmentStatus)
+                ? r.commitmentStatus
+                : undefined;
             const status =
               desk === "recap"
                 ? recap(r, b)
@@ -473,11 +468,11 @@ export function PhoneRecruiting(props: Props) {
                       />
                     </span>
                   </span>
-                  {(status || r.attentionThisWeek > 0) && (
+                  {(status || stage || r.attentionThisWeek > 0) && (
                     <small>
-                      {status}
+                      {[stage, status].filter(Boolean).join(" · ")}
                       {r.attentionThisWeek
-                        ? (status ? " · " : "") +
+                        ? (status || stage ? " · " : "") +
                           r.attentionThisWeek +
                           " pts spent"
                         : ""}
@@ -491,6 +486,7 @@ export function PhoneRecruiting(props: Props) {
                     </span>
                     <span>
                       You <b>#{r.standing}</b> · {leadText(r)}
+                      {rival && !closed && <> vs {rival.programName}</>}
                     </span>
                   </div>
                   {desk === "board" && !r.onBoard && !closed && (
@@ -531,9 +527,11 @@ export function PhoneRecruiting(props: Props) {
                         ? "Review a target’s offer to see the cost and playing time before you send it."
                         : tab === "Commits"
                           ? "Your verbal commitments and signings will appear here."
-                          : "Find players in the class to build your target list."}
+                          : desk === "board"
+                            ? "No players in this class yet."
+                            : "Find players in the class to build your target list."}
               </p>
-              {!hasFilters(q) && (
+              {!hasFilters(q) && desk !== "board" && (
                 <button
                   type="button"
                   onClick={() =>

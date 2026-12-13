@@ -250,17 +250,6 @@ export function careersRosterNextIndex(
     : (index - 1 + playerCount) % playerCount;
 }
 
-function CareersBallMark(): React.JSX.Element {
-  return (
-    <span aria-hidden="true" className="careers-ball-mark">
-      <svg viewBox="0 0 64 64">
-        <circle cx="32" cy="32" r="24" />
-        <path d="M8 32h48M32 8c-9 8-14 16-14 24s5 16 14 24M32 8c9 8 14 16 14 24s-5 16-14 24M13 19c10 5 28 5 38 0M13 45c10-5 28-5 38 0" />
-      </svg>
-    </span>
-  );
-}
-
 function deadlineCountdown(day: number, deadline: number): string {
   if (day > deadline) return `Closed on day ${deadline}`;
   if (day === deadline) return `Closes today · day ${deadline}`;
@@ -1218,21 +1207,15 @@ export function CareersReadyView({
         subject={selectedPlayerName}
       />
 
+      <CareersDeadlineRail view={view} />
       <section
         aria-labelledby="careers-hero-title"
         className="careers-hero arena-card arena-card--hero"
       >
-        <div className="careers-hero__identity">
-          <CareersBallMark />
-          <div>
-            <span className="section-kicker">Roster decision</span>
-            <h2 id="careers-hero-title">Roster Retention</h2>
-            <p>
-              Find the player most likely to leave, understand why, and decide
-              what role or commitment the program can realistically offer.
-            </p>
-          </div>
-        </div>
+        <h2 id="careers-hero-title" className="sr-only">
+          Roster Retention
+        </h2>
+        <strong className="retention-subject">{selectedPlayerName}</strong>
         <dl className="careers-pulse">
           <div>
             <dt>Roster decisions</dt>
@@ -1266,8 +1249,6 @@ export function CareersReadyView({
         </dl>
       </section>
 
-      <CareersDeadlineRail view={view} />
-
       <div className="careers-layout">
         <section
           aria-labelledby="careers-roster-title"
@@ -1275,7 +1256,6 @@ export function CareersReadyView({
         >
           <header className="careers-card-heading">
             <div>
-              <span className="section-kicker">Current roster</span>
               <h2 id="careers-roster-title">Player retention board</h2>
             </div>
             <span>{rosterPlayers.length} players</span>

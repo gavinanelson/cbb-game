@@ -17,8 +17,13 @@ and export any dynasty you want to keep first.
 
 Home shows the next opponent. Tap **Advance to next game**, then **Choose
 how to play**. Pick **Instant** and **Start Instant** for a final and box
-score. Watch and Live coach advance in steps. Finish the session before
-switching devices.
+score. In **Watch**, tap **Play** and choose 1×, 2×, 4× or 8×. Playback
+pauses in the last two minutes of regulation or overtime when the
+margin is six or less. Tap **Play** again to continue or take one possession
+at a time. You can also reveal a segment manually or simulate to the final.
+Live coach stops at coaching decisions. Finish the session before switching
+devices. In a final box score, expand the winning team's headline to see
+lead changes, the top scorer and any highlighted stretch of baskets.
 
 In **Menu → Settings → Game**, tap an **Accent color** or enter a six-digit
 hex value such as `#43D8CF`. The phone remembers your choice for this dynasty.
@@ -47,8 +52,14 @@ eligible guards cover 40 minutes, a ball-handler group.
   Each notch marks five minutes. Slide between notches for single minutes.
   Lift your finger to apply the change. Tap to open the slider, type an exact
   target or swap roles with a compatible teammate.
-  Auto-balance transfers minutes to or from teammates. Turn it off to assign
-  them manually.
+  Open **Minutes by position** for five 40-minute bars. Tap a name under
+  a bar or open the player’s row. For a guard who plays both spots, enter
+  **20** at PG and **10** at SG, then tap **Apply split**. That gives him
+  30 total. Auto-balance fits teammates around his split. Turn it off to
+  adjust several players by hand before saving.
+  **Auto split** or changing his total returns that player to automatic
+  allocation. **Auto-set** replaces the whole draft. The saved plan keeps
+  each position’s minutes. Manual split locks last for this editing session.
 - **Groups** lets you choose two to five players, a priority and a preference.
   Play together can include a shared minute goal. Keep apart staggers rest.
   You can also limit overlap, keep one on the court or choose who closes.
@@ -73,7 +84,21 @@ on this device.
 When **Advance to next game** crosses the reset with points you can spend
 or decisions due, choose **Review recruiting** to stay on the same day or
 **Advance anyway** to continue. Games in the same recruiting week need no
-extra confirmation. **Sim season** skips these weekly reminders.
+extra confirmation. From Home, tap **Menu → Sim season** to simulate one game, five games,
+through the next loss, to the postseason, to a scheduled tipoff or to season
+review. **Pause for recruiting** checks deadlines before advancing. Leave
+it off to skip reminders and let unspent points expire. From Schedule, open
+a future matchup and tap **Sim to this game** to start with that opponent
+selected. Review the stopping point before tapping **Start simulation**.
+The selected game waits at tipoff. Pick **Choose how to play** to open it.
+
+**History** has **My Program** and **National** views. Choose **Games**,
+search the loaded results or use **Within 5** for close finishes. Tap one of
+your scores for the recap. National lists regular-season finals, with
+score-only rows for other programs. **Awards** shows trophies and season honors.
+**Records** shows program results and national title leaders across saved
+seasons. Choose a year to revisit it. In **Tournament**, the published
+field shows your selection result and the opening matchup when known.
 
 **Recruiting** opens **Targets**. Check next year's openings, position needs
 and available NIL. A new cycle starts with a short, editable list covering
@@ -112,18 +137,23 @@ each position at two price levels and a few national leaders.
 6. During the season, advance the calendar. In the offseason use **Advance
    recruiting week** when available. Open **Review** to see changes to your
    standing and each recruit's decision. Reassign attention for the next week.
+   Check the rival, interest gap and signing deadline in a prospect’s
+   report. If you're behind on a target or missed out, **Find other**
+   opens players at the same position who are uncommitted and off your board.
 
 If an older save advanced past signing without processing decisions, those
 open races can continue through the regular season. Offers already charged
 by the older app show the guarantee year. They cannot be withdrawn or
 charged a second time against next year's budget.
 
-Swipe right across at least half the screen to go back one step. For
+Swipe right across at least a quarter of the screen to go back one step. For
 example, if you opened Roster from Home and tapped a player, the first
 swipe closes the profile, the next returns to Home and the next opens
 **Menu**. Tap **Menu** at the top right to open it immediately.
 
-You can start away from the edge. A table scrolled sideways gets the
+Start anywhere on the page and drag slowly to see the menu or page move
+with your finger. Pull back below a quarter of the screen before lifting to
+cancel. Drag the open menu either way to dismiss it. A table scrolled sideways gets the
 first swipe back to its opening columns. Android Back and the Back arrow
 follow the same steps through open details and previous pages.
 

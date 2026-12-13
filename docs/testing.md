@@ -807,8 +807,10 @@ and executing the native addon on the target OS/architecture.
 
 ### Android internal delivery
 
-The [internal Play workflow](../apps/android/PLAY.md) is separate from
-desktop packaging. Test its restrictions and mocked API receipts with
+The [internal Play workflow](../apps/android/PLAY.md) runs only on request
+for the specified main revision after successful push verification. Play
+Store auto-updates apply after a release. Test the restrictions and mocked
+API receipts with
 `node --test --test-concurrency=2 tools/verification/{workflow-policy,play-internal}.test.mjs`.
 For a release candidate, check the signed bundle and generated device
 splits. Update a real saved dynasty in place, check the installed build

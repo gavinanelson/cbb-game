@@ -255,8 +255,8 @@ body,
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 12px 24px;
-  margin-bottom: 20px;
+  gap: 8px 24px;
+  margin-bottom: 16px;
 }
 .workspace-title {
   min-width: 0;
@@ -296,7 +296,7 @@ body,
 .ia-shell:not([data-route="week-dashboard"]) .page-tabs {
   flex-basis: 100%;
   border-bottom: 1px solid var(--dynasty-rule-soft);
-  padding-bottom: 12px;
+  padding-bottom: 4px;
 }
 .ia-shell[data-route="week-dashboard"] .route-description {
   display: none;
