@@ -22,9 +22,40 @@ or `INTERRUPTED` task must be audited and resumed before unrelated work begins.
 
 ### Coaching information hierarchy
 
-UX-001 through UX-006, IN_PROGRESS. Root owns the shared renderer and
-related verification scripts. Base 24d2209. Prior visual evidence is
-historical. Development preflight only.
+UX-001 through UX-006, IN_REVIEW. Root updated the shared renderer, design
+guide, page inventory, tests and visual/packaged readiness checks. Source
+824715e includes 3ec6290. Development preflight only. Local evidence in
+output/hierarchy/verified, earlier attempts in output/hierarchy and
+output/hierarchy/final. No acceptance manifests. All owned games closed.
+
+- Signed Android 0.13.0, API 35 ARM64 emulator, WebView 124. APK SHA-256
+  cf5d288241c3fb3b9272e74d3c2f966e6028d40e0fad8f88112a2c39eb7779be.
+  Isolated Alabama A&M 2026 day 0 at 390 and 340 logical pixels. Chose
+  Samuel Onu from Practice, edited Conditioning from 50 to 64, saved, forced
+  a full stop and relaunched. Reselecting Samuel showed 64 and Saved
+  (compare.png, savestate.png, restored-samuel.png). Opened West Florida
+  from Schedule, then DePaul from Inbox. Back returned to Inbox
+  (phone-west.png, phone-next.png, phone-return.png). Reviewed standings,
+  polls, Program and current History at 340. Android logs contain WebView
+  graphics and DNS warnings, no fatal exception or console error observed.
+- Development Electron with native bindings, separate Alabama A&M save.
+  Repeated the opponent switch and returned to Inbox. Keyboard player
+  selection and report expansion worked. Reviewed Practice at 1280×720,
+  1280×800, 1440×900, 1680×1050 and 1920×1080 plus 100/125/150/200% zoom.
+  Names now fit at 125%. Team statistics withheld ranks before the first
+  final. Targets restored the Nolan search after a position shortcut.
+  Desktop diagnostics empty. See practice-*.png, report.png, preseason.png,
+  west-florida.png, next.png, targets.png and filter.png.
+- check5.log records typecheck, lint (nine existing warnings), formatting,
+  610 Vitest, 4 native staging and 120 verification tests, Electron and
+  Android builds. Earlier Inbox, Practice and Program fixture previews
+  passed (fixtures2.log). Prior failures include a stale heading variable,
+  missing responsive breakpoints, clipped phone tables and wrong Back route.
+  Retested the affected flows after corrections. No rules or schema change.
+- Next, independently repeat the changed controls on a packaged build and
+  device, including populated and archived seasons, stress data, recovery,
+  keyboard and reduced motion. The full visual and persistence matrices and
+  the saved-game Play blocker remain open.
 
 - Independent source review of 6b0b281 against 24d2209 (merge base 1b270af).
   Inspected the Git diff, renderer, styles and verification scripts. No
@@ -33,9 +64,8 @@ historical. Development preflight only.
   also found lost Targets filters after using position shortcuts, clipped
   phone team stats, missing affiliation in Scores, a stale opponent after
   visiting a later game in Schedule, and obsolete Finance and Recruiting
-  readiness checks. Root addressed these in d194a5a. Next, reproduce
-  Schedule → later game → Inbox → next game and check controls on both
-  runtimes. Independent runtime reproduction is outstanding.
+  readiness checks. Root addressed these in d194a5a and followed up
+  on the device findings above. Independent runtime reproduction is outstanding.
 
 ### Swipe right to open the dynasty menu
 
