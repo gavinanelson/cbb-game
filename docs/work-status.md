@@ -22,9 +22,9 @@ or `INTERRUPTED` task must be audited and resumed before unrelated work begins.
 
 ### Phone rotation minute bars
 
-SYS-ROT and PAGE-003A phone editing subset IN_PROGRESS on
-t3/mobile-rotation-minute-sliders from 2f6c545. Root owns the row gesture,
-visual feedback and preflight. Existing parent gates stay open.
+SYS-ROT and PAGE-003A phone editing subset IN_REVIEW. Root preflight
+on t3/mobile-rotation-minute-sliders from 2f6c545. No acceptance run.
+The control inventory is under Team · Rotation in page-purpose-ia.md.
 
 - Independent source review on aa54bf8 against 2f6c545, no edits, tests,
   runtime sessions, ports or evidence runs. The new fill reduced contrast
@@ -37,6 +37,39 @@ visual feedback and preflight. Existing parent gates stay open.
   Updated signed APK built on fe1a312, SHA-256
   1d4f5008cd4cf138eb014c55dfd5ebacfc2f9e8bef5ca111d730cc61634f33ed.
   All 43 focused cases, typechecks, formatting and lint (warnings) passed.
+
+- On that APK at 390×812, held a name and dragged left, previewed 30
+  and released at 29. Dragging right from the first name added five.
+  At 340×812, Undo restored 29, then a four-minute slide gave Sami 33
+  and Bilal 7. Tapping opened exact entry and swaps. Scrolling over
+  players preserved the draft. Force-stop during “Committing…” reopened
+  the previous 40/0. Retried, waited for “Rotation saved”, force-stopped
+  and relaunched to the correct 33/7 and 200 total. See output/slide/
+  {sliding,draft,increase,narrow-undo,narrow-slide,narrow-tap,bench,
+  saved,reopened,committed,cold-rotation,cold-bench}-sm.png. An early
+  UI dump found no root at launch. android-diagnostics.log shows Chromium
+  seed errors and two Android service ANRs, no game ANR or fatal exception.
+- Integrated recruiting base e09061a at a61faac after the APK build.
+  Typecheck and 48 focused Vitest cases passed. Queued pr:screenshots
+  passed Rotation at 1024 and 1680. Reviewed Electron fixture captures
+  across all five desktop sizes using equivalent CSS viewports for
+  100/125/150/200% zoom. No page overflow. Some scrolled headings sit
+  behind the sticky toolbar. Electron logged the dev CSP warning.
+  See output/slide/{fixture.log,matrix.log,sheet0.png,sheet1.png}.
+  Electron closed. This fixture does not exercise desktop persistence.
+
+- Independent touch preflight on the same fe1a312 APK, Alabama A&M Day 0,
+  340×812. From Home → Rotation, slid Sami 33 → 30 → 35. Undo restored
+  30. Tap opened the editor. Scroll preserved the draft. Saved, waited
+  for the receipt and cold-started to 30 for Sami, 10 for Bilal and 200
+  total. Ratings readable. No source edits, runtime failure or acceptance
+  run. See output/slide/review{Start,Left,Right,Undo,Tap,Scroll,Committed,
+  Reopen,ReopenBench}-sm.png and review{Before,After}.log. Chromium seed,
+  EGL and debugger errors, no game crash or ANR. Reviewer stopped the
+  app. Root closed emulator 5588. No test processes or ports remain.
+- Next check touch on physical hardware with the integrated build and
+  complete the independent packaged acceptance matrix. SYS-ROT and
+  PAGE-003A remain IN_REVIEW.
 
 ### Home poll updates
 
