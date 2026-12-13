@@ -62,6 +62,40 @@ Development preflight under output/swipe. No acceptance manifests.
 
 ### In-place wheel selectors
 
+UX-003 and UX-006 blur refinement IN_REVIEW on b6da50f. Root changed
+only wheel-select.css in the renderer. Local development evidence in
+output/soft, no acceptance runs.
+
+- Signed 0.13.0 Android 15 ARM64 emulator, APK SHA-256
+  7ea50416ee5a9e7dedb394b194327178a5b04e43c77dc25d6546e7c89cec18d0.
+  Alabama A&M day 0 restored. At 390 px, opened Priority in Recruiting,
+  swiped beside it through School rank to Best chance and canceled with
+  Back. Applying Recommended returned seven. At 340 px canceled a preview
+  over helper text, then held and dragged to We lead for four. Compared
+  open390, sort390, best390, settled390, best340 and held340 PNGs with
+  the earlier output/anchor/second390.png. Labels stayed sharp, with less
+  blur over the position row and separators. One WebView seed warning,
+  no game ANR in logcat.log. Emulator 5594 closed.
+- Electron dev with native bindings on another saved Alabama A&M dynasty.
+  Verified side drag, Escape, SF typeahead, held drag to SG and keyboard
+  End. Reviewed verified/updated-*.png across five desktop sizes and
+  100–200% zoom. Both masks computed to 3px and 140ms. The initial
+  harness expected literal zero for reduced motion. Confirmed the shared
+  0.01ms rule in styles.css and reran with that limit. No page, console
+  or request errors in verified/desktop.log. Electron closed.
+- Renderer typecheck, 33 focused tests and the Chromium touch regression
+  passed. See focused.log and gestures.log. The first Recruiting fixture
+  timed out on Vite startup. The retry passed in verified/fixture.log.
+- Independent review by soft_review on b6da50f. Source inspection and
+  git diff --check clean. Same installed APK verified, Android 15 at
+  390 px. Restored Alabama A&M day 0. Priority to Best chance via side
+  swipe showed clearer positions and prospect stars. Back restored
+  Priority and 36 prospects. No selector issue or game ANR. WebView
+  logged one seed and four cache errors. See reviewer/{current,recruiting,
+  open,middle,cancel}.png, emulator.log and logcat.log. Queued phone.sh
+  exited 0, emulator 5594 closed. No tracked edits or open processes.
+  Next verify on physical hardware and packaged desktop for the UX gate.
+
 UX-003 and UX-006 follow-up IN_REVIEW. Root updated wheel-select.ts,
 wheel-select.css, the Chromium gesture test and the single-choice inventory
 on b5449db. cfa06a3 extends Android's 4px internal text inset to Electron.
