@@ -15,6 +15,9 @@ concurrency:
 
 env:
   CARGO_TERM_COLOR: always
+  CARGO_PROFILE_TEST_OPT_LEVEL: 1
+  CARGO_PROFILE_TEST_DEBUG: 0
+  CARGO_PROFILE_DEV_DEBUG: 0
   CSC_IDENTITY_AUTO_DISCOVERY: "false"
   NODE_VERSION: 24.18.0
   NPM_VERSION: 11.16.0
@@ -106,8 +109,14 @@ jobs:
       - name: Build shared packages for desktop test imports
         run: npm run build --workspace @cbb/contracts && npm run build --workspace @cbb/data-packs
 
-      - name: Run TypeScript and Rust suites
-        run: npm run test:ts && npm run test:rust
+      - name: Run TypeScript tests
+        run: npm run test:ts
+
+      - name: Compile Rust tests
+        run: npm run test:rust -- --locked --no-run
+
+      - name: Run Rust tests
+        run: npm run test:rust -- --locked
 
       - name: Build the host-native NAPI addon
         run: npm run build:native:release

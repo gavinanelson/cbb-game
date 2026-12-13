@@ -106,7 +106,12 @@ fn canonical_careers_artifact_rejects_truncation_reordering_count_and_metadata_t
     assert!(missing_invariant.validate_artifact().is_err());
 
     let mut digest_drift = report.clone();
-    digest_drift.primary_digest.replace_range(..1, "0");
+    let changed = if report.primary_digest.starts_with('0') {
+        "1"
+    } else {
+        "0"
+    };
+    digest_drift.primary_digest.replace_range(..1, changed);
     assert!(digest_drift.validate_artifact().is_err());
 
     let mut unknown_field: serde_json::Value = serde_json::from_slice(bytes).expect("JSON");
