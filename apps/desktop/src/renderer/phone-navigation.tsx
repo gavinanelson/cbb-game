@@ -147,6 +147,67 @@ const menuGroups = {
   ]
 } as const;
 
+function openMenu(menu: HTMLDialogElement | null) {
+  if (!menu || menu.open) return;
+  menu.showModal();
+  menu.scrollTop = 0;
+}
+
+function useMenuSwipe(
+  active: RouteId,
+  dialog: React.RefObject<HTMLDialogElement | null>
+) {
+  useLayoutEffect(() => {
+    let start: Touch | undefined;
+    const modal = 'dialog[open], [role="dialog"], [role="alertdialog"]';
+    function begin(event: TouchEvent) {
+      start = undefined;
+      const target = event.target;
+      if (
+        event.touches.length !== 1 ||
+        !(target instanceof Element) ||
+        target.closest(
+          'input, textarea, select, [contenteditable], [role="slider"], .rp-minute-bar, .touch-court'
+        ) ||
+        document.querySelector(modal)
+      )
+        return;
+
+      // A table panned to later columns gets the entire return swipe,
+      // even if it reaches its first column before the finger lifts.
+      for (let el: Element | null = target; el; el = el.parentElement) {
+        if (el.scrollLeft > 0) return;
+      }
+      start = event.touches[0];
+    }
+    function cancel() {
+      start = undefined;
+    }
+    function finish(event: TouchEvent) {
+      const from = start;
+      cancel();
+      const to = event.changedTouches[0];
+      if (!from || !to || from.identifier !== to.identifier) return;
+      const dx = to.clientX - from.clientX;
+      const dy = Math.abs(to.clientY - from.clientY);
+      if (
+        dx >= window.innerWidth / 2 &&
+        dx >= 2 * dy &&
+        !document.querySelector(modal)
+      )
+        openMenu(dialog.current);
+    }
+    // Passive touch events let the WebView scroll normally, even when
+    // it cancels pointer events as soon as a pan begins.
+    const controller = new AbortController();
+    const options = { passive: true, signal: controller.signal };
+    document.addEventListener("touchstart", begin, options);
+    document.addEventListener("touchcancel", cancel, options);
+    document.addEventListener("touchend", finish, options);
+    return () => controller.abort();
+  }, [active, dialog]);
+}
+
 export function PhoneNavigation({
   active,
   actions = [],
@@ -167,6 +228,7 @@ export function PhoneNavigation({
   season: string;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
+  useMenuSwipe(active, dialog);
   const host = window.CbbAndroid;
   const home = active === "week-dashboard";
   function choose(action: () => void) {
@@ -229,12 +291,7 @@ export function PhoneNavigation({
         type="button"
         aria-label="Menu"
         aria-haspopup="dialog"
-        onClick={() => {
-          const menu = dialog.current;
-          if (!menu) return;
-          menu.showModal();
-          menu.scrollTop = 0;
-        }}
+        onClick={() => openMenu(dialog.current)}
       >
         <svg
           width="24"
