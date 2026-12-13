@@ -10,17 +10,7 @@
   align-items: center;
   min-height: 168px;
   overflow: hidden;
-  background:
-    radial-gradient(
-      circle at 8% 50%,
-      color-mix(in srgb, var(--program-accent) 18%, transparent),
-      transparent 34%
-    ),
-    linear-gradient(
-      110deg,
-      color-mix(in srgb, var(--surface-secondary) 94%, #101e2a),
-      var(--surface-primary)
-    );
+  background: var(--dynasty-scouting-desk);
   border-color: color-mix(
     in srgb,
     var(--program-accent) 32%,
@@ -29,17 +19,7 @@
 }
 
 .season-flow-panel--demo {
-  background:
-    radial-gradient(
-      circle at 8% 50%,
-      color-mix(in srgb, var(--signal-blue) 18%, transparent),
-      transparent 34%
-    ),
-    linear-gradient(
-      110deg,
-      color-mix(in srgb, var(--surface-secondary) 94%, #101e2a),
-      var(--surface-primary)
-    );
+  background: var(--dynasty-scouting-desk);
   border-color: color-mix(in srgb, var(--signal-blue) 32%, var(--arena-border));
 }
 
@@ -90,7 +70,6 @@
   width: 32px;
   height: 32px;
   border: 1px solid color-mix(in srgb, var(--program-accent) 42%, #fff);
-  box-shadow: 0 5px 12px rgba(0, 0, 0, 0.24);
 }
 
 .season-flow-panel__identity > span {
@@ -136,7 +115,7 @@
   padding: 10px;
   background: rgba(3, 11, 18, 0.36);
   border: 1px solid var(--arena-border);
-  border-radius: 9px;
+  border-radius: 0;
 }
 
 .season-flow-steps li:not(:last-child)::after {
@@ -219,8 +198,6 @@
     var(--program-accent) 56%,
     var(--arena-border)
   );
-  box-shadow: inset 0 0 0 1px
-    color-mix(in srgb, var(--program-accent) 12%, transparent);
 }
 
 .season-flow-steps li.is-current > .season-flow-step-icon {
@@ -251,22 +228,12 @@
   );
   border: 1px solid
     color-mix(in srgb, var(--signal-gold) 28%, var(--arena-border));
-  border-radius: 4px;
+  border-radius: var(--dynasty-radius-panel);
 }
 
 .season-flow-panel--offseason-review {
   min-height: 224px;
-  background:
-    radial-gradient(
-      circle at 52% 44%,
-      color-mix(in srgb, var(--signal-gold) 9%, transparent),
-      transparent 38%
-    ),
-    linear-gradient(
-      110deg,
-      color-mix(in srgb, var(--surface-secondary) 94%, #101e2a),
-      var(--surface-primary)
-    );
+  background: var(--dynasty-scouting-desk);
 }
 
 .offseason-review-seal header {
@@ -497,14 +464,9 @@
 .season-latest-result,
 .season-games-columns > section,
 .season-games-footer {
-  background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.022), transparent 48%),
-    var(--surface-primary);
+  background: var(--surface-primary);
   border: 1px solid var(--arena-border);
-  border-radius: 11px;
-  box-shadow:
-    inset 0 1px var(--arena-highlight),
-    0 12px 28px rgba(0, 0, 0, 0.13);
+  border-radius: var(--dynasty-radius-panel);
 }
 
 .season-games-hero {
@@ -516,13 +478,7 @@
   align-items: center;
   min-height: 116px;
   padding: 17px 19px;
-  background:
-    linear-gradient(
-      100deg,
-      color-mix(in srgb, var(--program-secondary) 32%, transparent),
-      transparent 48%
-    ),
-    var(--surface-primary);
+  background: var(--surface-primary);
 }
 
 .season-games-journey-icons {
@@ -541,11 +497,7 @@
 .season-games-journey-icons span {
   width: 18px;
   height: 1px;
-  background: linear-gradient(
-    90deg,
-    var(--arena-border-strong),
-    var(--program-accent)
-  );
+  background: var(--dynasty-clipboard);
 }
 
 .season-games-hero__mark {
@@ -592,7 +544,7 @@
 .season-games-hero__status > span {
   padding: 5px 8px;
   border: 1px solid;
-  border-radius: 999px;
+  border-radius: 0;
   font-family: var(--font-interface);
   font-size: 0.7rem;
   font-weight: 700;
@@ -619,13 +571,7 @@
   align-items: center;
   min-height: 118px;
   padding: 16px 19px;
-  background:
-    linear-gradient(
-      100deg,
-      color-mix(in srgb, var(--program-accent) 11%, transparent),
-      transparent 46%
-    ),
-    var(--surface-primary);
+  background: var(--surface-primary);
   border-color: color-mix(
     in srgb,
     var(--program-accent) 28%,
@@ -898,7 +844,7 @@
   padding: 8px;
   background: rgba(2, 10, 17, 0.28);
   border: 1px solid transparent;
-  border-radius: 8px;
+  border-radius: 0;
   transition:
     background-color 140ms ease,
     border-color 140ms ease,
@@ -985,7 +931,7 @@
   background: var(--signal-orange-soft);
   border: 1px solid
     color-mix(in srgb, var(--interactive) 30%, var(--arena-border));
-  border-radius: 4px;
+  border-radius: 0;
   cursor: pointer;
 }
 
@@ -1283,7 +1229,7 @@
   padding: 8px 12px;
   background: var(--surface-raised, var(--surface-primary));
   border-color: var(--arena-border-strong);
-  border-radius: 3px;
+  border-radius: var(--dynasty-radius-panel);
   box-shadow: none;
 }
 
@@ -1312,7 +1258,7 @@
 
 .season-games-view--schedule .season-games-hero__status > span {
   padding: 3px 6px;
-  border-radius: 2px;
+  border-radius: 0;
   font-size: 0.69rem;
 }
 
@@ -1327,7 +1273,7 @@
   overflow: visible;
   background: var(--surface-main);
   border: 1px solid var(--arena-border-strong);
-  border-radius: 3px;
+  border-radius: var(--dynasty-radius-panel);
   box-shadow: none;
 }
 
@@ -1372,7 +1318,7 @@
 .season-games-view--schedule .season-flow-step-icon {
   width: 22px;
   height: 22px;
-  border-radius: 2px;
+  border-radius: var(--dynasty-radius-control);
 }
 
 .season-games-view--schedule .season-flow-step-icon > small,
@@ -1387,7 +1333,7 @@
 .season-games-view--schedule .season-flow-cta {
   min-height: 42px;
   padding: 8px 10px;
-  border-radius: 2px;
+  border-radius: var(--dynasty-radius-control);
 }
 
 .season-games-view--schedule .season-flow-feedback {
@@ -1401,7 +1347,7 @@
   overflow: hidden;
   background: var(--surface-main);
   border-color: var(--arena-border-strong);
-  border-radius: 3px;
+  border-radius: var(--dynasty-radius-panel);
 }
 
 .season-games-view--schedule .season-schedule-ledger > header {
@@ -1458,7 +1404,7 @@
   padding-inline: 7px;
   background: transparent;
   border-color: var(--arena-border-strong);
-  border-radius: 2px;
+  border-radius: 0;
 }
 
 .season-games-view--schedule .season-games-footer {
@@ -1466,7 +1412,7 @@
   padding: 7px 10px;
   background: transparent;
   border-color: var(--arena-border);
-  border-radius: 3px;
+  border-radius: var(--dynasty-radius-panel);
   box-shadow: none;
 }
 

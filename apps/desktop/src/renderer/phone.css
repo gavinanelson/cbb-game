@@ -135,6 +135,10 @@
     max-width: 100%;
     min-height: 44px;
   }
+  .ia-shell .phone-title button:enabled {
+    color: var(--dynasty-info);
+    padding-inline: 0;
+  }
   .ia-shell .phone-title h1:focus {
     outline: none !important;
   }
@@ -322,7 +326,7 @@
     border: 0 !important;
     min-height: 44px;
     white-space: normal;
-    padding: 4px;
+    padding: 4px 0;
   }
   .app-shell.ia-shell
     .workboard
@@ -377,7 +381,7 @@
     font-size: 16px;
     border: 0;
     background: #ffffff0d;
-    border-radius: 14px;
+    border-radius: var(--dynasty-radius-panel);
   }
   .app-shell.ia-shell .workboard .mode-option {
     display: flex;
@@ -543,7 +547,7 @@
     font-size: 16px;
     border: none !important;
     min-height: 50px;
-    border-radius: 12px !important;
+    border-radius: var(--dynasty-radius-control) !important;
   }
   .ia-shell
     .workboard
@@ -901,7 +905,7 @@
     grid-column: 1/-1;
     background: var(--dynasty-game-plan) !important;
     color: var(--dynasty-on-action) !important;
-    border-radius: 12px;
+    border-radius: var(--dynasty-radius-control);
     font-size: 16px;
   }
   .ia-shell .game-controls-preview__state .section-kicker,
@@ -1166,6 +1170,10 @@
       outline: 2px solid var(--phone-action) !important;
       outline-offset: 2px;
     }
+    /* Keep the entire ring visible inside a full-width field. */
+    .ia-shell .workboard :is(.development-workspace, .strategy-workspace) :is(input, select):focus-visible {
+      outline-offset: -2px !important;
+    }
     /* Android keeps focus on the native picker after it closes. */
     .ia-shell .phone-class select:focus {
       outline-color: transparent !important;
@@ -1173,7 +1181,7 @@
     .ia-shell .phone-class select:focus-visible {
       background-color: #343434 !important;
       color: var(--dynasty-chalk) !important;
-      border-radius: 8px !important;
+      border-radius: var(--dynasty-radius-control) !important;
     }
     .ia-shell
       :is(
@@ -1799,6 +1807,9 @@
       border: none !important;
       justify-self: start;
     }
+    .ia-shell .workboard :is(.strategy-matchup, .strategy-team, .league-memory-scores) {
+      padding: 0 !important;
+    }
     .ia-shell .workboard .strategy-priorities {
       padding: 0 !important;
       gap: 8px !important;
@@ -1814,7 +1825,8 @@
     .ia-shell .workboard .strategy-emphasis {
       padding-block: 8px !important;
     }
-    .ia-shell .workboard .strategy-emphasis input {
+    .ia-shell .workboard :is(.strategy-emphasis, .development-range) input[type="range"] {
+      min-height: 44px;
       accent-color: var(--phone-action) !important;
     }
     .ia-shell .workboard .strategy-emphasis b {
@@ -2589,7 +2601,7 @@
     width: 100%;
     color: var(--phone-ink);
     background: var(--dynasty-chalk);
-    border-radius: 12px;
+    border-radius: var(--dynasty-radius-control);
     margin: 12px 0;
   }
 }
@@ -2915,7 +2927,7 @@
     font: 600 17px/1.2 system-ui;
     background: var(--dynasty-game-plan);
     color: var(--dynasty-on-action);
-    border-radius: 14px;
+    border-radius: var(--dynasty-radius-control);
   }
   & .decision-submit span {
     font-size: 22px;
@@ -2958,7 +2970,6 @@
     font-size: 14px !important;
   }
   .ia-shell .workboard .development-range input {
-    min-height: 36px;
     margin: 0;
   }
   .ia-shell .workboard .program-overview__identity {
@@ -3040,11 +3051,12 @@
     grid-template-columns: 44px minmax(0, 1fr) 44px;
   }
   .ia-shell .workboard .league-score-weekrail > button {
-    font-size: 0 !important;
+    min-height: 44px;
     padding: 0;
-  }
-  .ia-shell .workboard .league-score-weekrail > button span {
     font-size: 18px !important;
+  }
+  .ia-shell .workboard .league-score-weekrail .score-week-label {
+    display: none;
   }
 }
 @media (max-width: 700px), (pointer: coarse) and (max-width: 1100px) {

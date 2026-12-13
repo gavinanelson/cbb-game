@@ -941,7 +941,6 @@ function RotationPlanEditor({
         identityKey={p.id}
         badge={p.jerseyNumber}
         size="row"
-        baseline={false}
         colors={
           authoritativeRoster && {
             primary: authoritativeRoster.program.primaryColor,

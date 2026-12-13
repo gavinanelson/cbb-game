@@ -78,7 +78,7 @@
   padding: 10px var(--space-4);
   background: var(--surface-secondary);
   border: 1px solid var(--arena-border);
-  border-radius: 6px;
+  border-radius: var(--dynasty-radius-control);
 }
 
 .player-statistics__provenance > span:first-child {
@@ -88,7 +88,7 @@
   height: 30px;
   color: var(--surface-app);
   background: var(--signal-success);
-  border-radius: 3px;
+  border-radius: var(--dynasty-radius-control);
   font: 800 0.69rem/1 var(--font-data);
   letter-spacing: 0.05em;
 }
@@ -342,7 +342,6 @@
   width: 390px;
   min-width: 390px;
   background: var(--surface-main);
-  box-shadow: 1px 0 var(--arena-border);
   text-align: left;
 }
 
@@ -379,7 +378,6 @@
 .player-statistics__table thead th[aria-sort="ascending"],
 .player-statistics__table thead th[aria-sort="descending"] {
   color: var(--text-primary);
-  box-shadow: inset 0 -2px var(--interactive);
 }
 
 .player-statistics__table tbody tr:hover > * {
@@ -398,7 +396,7 @@
   color: var(--text-primary);
   background: var(--surface-shell);
   border: 1px solid var(--arena-border);
-  border-radius: 3px;
+  border-radius: 0;
   font: 700 0.72rem/1 var(--font-data);
 }
 
@@ -532,8 +530,6 @@
 
 .player-statistics__dossier-program.is-user-affiliated {
   background: var(--your-team-surface);
-  box-shadow: inset 0 0 0 1px
-    color-mix(in srgb, var(--your-team-stripe) 52%, transparent);
 }
 
 .player-statistics__dossier-production {
@@ -690,7 +686,7 @@
   grid-template-columns: minmax(300px, 1fr) minmax(440px, 0.95fr);
   min-height: 56px;
   border: 1px solid var(--border-subtle);
-  border-radius: 3px;
+  border-radius: var(--dynasty-radius-panel);
 }
 
 .ia-shell .player-statistics__hero > div {
@@ -728,7 +724,7 @@
   min-height: 38px;
   padding: 4px 8px;
   border-color: var(--border-subtle);
-  border-radius: 3px;
+  border-radius: var(--dynasty-radius-panel);
 }
 
 .ia-shell .player-statistics__provenance.sr-only {

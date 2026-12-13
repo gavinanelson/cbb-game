@@ -9,7 +9,6 @@
   --avatar-main: var(--program-accent, var(--interactive, #f06418));
   --avatar-deep: transparent;
   --avatar-highlight: #f3f6f8;
-  --avatar-baseline: var(--program-accent, var(--interactive, #f06418));
 
   overflow: hidden;
   border: 0 !important;
@@ -22,23 +21,6 @@
 .ia-shell .character-avatar::before {
   display: none !important;
   content: none !important;
-}
-
-.ia-shell .character-avatar::after {
-  position: absolute;
-  right: 0;
-  bottom: 0;
-  left: 0;
-  z-index: 3;
-  display: none !important;
-  height: 2px;
-  background: var(--avatar-baseline);
-  content: "" !important;
-  pointer-events: none;
-}
-
-.ia-shell .character-avatar[data-baseline="true"]::after {
-  display: block !important;
 }
 
 .ia-shell .character-avatar > svg {
@@ -98,7 +80,6 @@
     var(--recruiting-accent, var(--interactive, #f06418)) 58%,
     #292d31
   );
-  --avatar-baseline: var(--recruiting-accent, var(--interactive, #f06418));
 }
 
 .ia-shell .coach-identity {

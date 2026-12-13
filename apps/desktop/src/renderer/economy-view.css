@@ -77,7 +77,7 @@
   );
   border: 1px solid
     color-mix(in srgb, var(--signal-success) 36%, var(--arena-border));
-  border-radius: 6px;
+  border-radius: var(--dynasty-radius-panel);
 }
 
 .economy-authority-rail > span {
@@ -87,7 +87,7 @@
   height: 30px;
   color: var(--surface-app);
   background: var(--signal-success);
-  border-radius: 3px;
+  border-radius: var(--dynasty-radius-panel);
   font: 800 0.69rem/1 var(--font-data);
 }
 
@@ -504,7 +504,7 @@
   color: var(--text-secondary);
   background: var(--surface-shell);
   border: 1px solid var(--arena-border-strong);
-  border-radius: 4px;
+  border-radius: var(--dynasty-radius-panel);
 }
 
 .economy-proposal__error {
@@ -512,7 +512,7 @@
   background: var(--signal-red-soft);
   border: 1px solid
     color-mix(in srgb, var(--signal-danger) 60%, var(--arena-border));
-  border-radius: 4px;
+  border-radius: var(--dynasty-radius-panel);
 }
 
 .economy-proposal > .button {

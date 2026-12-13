@@ -20,6 +20,71 @@ stable scope and acceptance criteria. Only the root orchestrator updates task
 states after reviewing evidence. At session start, any existing `IN_PROGRESS`
 or `INTERRUPTED` task must be audited and resumed before unrelated work begins.
 
+### Game-wide visual rules
+
+UX-002, UX-003, UX-005, UX-006, PAGE-003A and PAGE-003C follow-up
+IN_REVIEW on t3/consistent-visual-rules from 19976d2. Shared geometry,
+flat rows and tabs, gutters, selection and data color are documented in
+DESIGN.md. Renderer source checks cover every stylesheet. Electron capture
+checks inspect computed corners, edge consistency, tab decoration, shadows
+and rating frames. Product acceptance and Android checks remain open.
+No phone download change. Preserve earlier saves and the exhibition handoff.
+
+PAGE-003A/C, practice_visual on 19976d2 plus edits. Changed development.css
+and rotation-management-workspace.css for flat controls, fewer boxes,
+and slider and picker corners. UX-002/003/005/006, fixture_visual on
+the same base added computed style checks in visual-capture-fixture.ts.
+Both ran git diff --check successfully. Source-only changes, no runtime
+or failure yet, no process, port or acceptance runs. Next check actual
+phone and desktop cascade, portraits, minute sliders and fixture detection.
+
+UX-002/003/005/006 and PAGE-003A/C, visual_review on 19976d2 plus edits.
+Read-only inspection of output/ui-rules/after PNGs at 390 and 1280 in
+development Electron. No files changed, processes, ports or certification
+runs. Flagged the minute meter against the bottom edge, varying range
+thumbs, Practice data color and the dim Game Plan preview. Next check
+the meaning of the data, inset the functional meter and unify controls.
+
+Root preflight on 19976d2 plus the visual changes. The first real
+Electron sweep found a partial Settings outline. Extending the check
+to more elements also caught the Roster footer, Playbook grid and
+Finances proposals. Fixed those edges and text clipping in finance
+and backup detail. In development Electron, the isolated Abilene
+Christian dynasty went through 60 captures in output/ui-rules/verified
+including 320 and 390 phone layouts, 1280 desktop and Home size variants.
+No shape, clipping, small text or page overflow flags. The full-page
+zoom PNGs cropped the viewport, so use output/ui-rules/zoom-review for
+the separate 20 Home viewport captures on the Auburn save at five
+desktop sizes and 100, 125, 150 and 200 percent. No overflow flags.
+After the last phone focus adjustment, repeated 11 affected checks
+in output/ui-rules/focus-confirm on renderer index-BuK0p-nI.css.
+Changed Practice intensity from 60 to 59 and back without saving,
+verified the entire focus ring and matching fill across five selected
+cells, switched to Chemistry and checked Game Plan and Playbook.
+These are development checks only. No acceptance manifest or PASS.
+Next verify touch, focus, scrolling, sliders and overlays on the next
+combined Android build, then independently reproduce required states.
+
+Additional preflight corrected stale fixture expectations for the
+July 16 reset, due-game entry and the four live buttons plus coverage
+and tempo selects. The expanded fixture checks then caught the shot
+chart ledger and player drawer edges. Removed both partial outlines
+and applied the shared primary action color to Next checkpoint.
+Development logs in output/ui-rules include fixture-confirm.log
+(Home, Schedule, appointment), fixture-detail*.log (prior diagnostics)
+and fixture-publish.log (Recruiting, Live Coach, player drawer on
+index-CkF-ho2L.css). All six fixture routes passed in their respective
+runs. all-final.log records typecheck, 679 Vitest cases, four staging
+checks, formatting, lint with warnings and 120 verification tests.
+last-focused.log records 53 passing checks after the action color edit.
+No native or save changes. No certification or device evidence.
+
+Final development Electron run on index-CkF-ho2L.css, 19 captures
+in output/ui-rules/publish from the Abilene Christian save. Reviewed
+Home, Rotation and its minutes editor, Practice and Chemistry, Game
+Plan and Settings. No computed shape, clipping, page overflow, console
+or request failures in this sample. All owned sessions closed.
+
 ### Coaching week and playtest fixes
 
 IN_REVIEW on t3/gameplay-quality-audit from 5228e49. PAGE-001 and

@@ -198,27 +198,17 @@ h3 {
   height: 8px;
   background: #74a488;
   border-radius: 50%;
-  box-shadow: 0 0 0 3px rgba(116, 164, 136, 0.14);
 }
 
 .status-light--preview {
   background: var(--color-hardwood);
-  border-radius: 1px;
-  box-shadow: 0 0 0 3px rgba(199, 121, 50, 0.15);
+  border-radius: var(--dynasty-radius-panel);
 }
 
 .workspace {
   min-width: 0;
   min-height: 100vh;
-  background:
-    linear-gradient(
-        90deg,
-        transparent 49.8%,
-        rgba(16, 33, 43, 0.022) 50%,
-        transparent 50.2%
-      )
-      0 0 / 112px 100%,
-    var(--color-paper-cool);
+  background: var(--color-paper-cool);
 }
 
 .strip-label {
@@ -371,7 +361,7 @@ h3 {
   color: var(--color-slate);
   background: rgba(41, 64, 76, 0.055);
   border: 1px solid var(--border-subtle);
-  border-radius: 2px;
+  border-radius: var(--dynasty-radius-panel);
   font-family: var(--font-data);
   font-size: 0.66rem;
   letter-spacing: 0.035em;
@@ -564,7 +554,7 @@ h3 {
   color: var(--color-ink-navy);
   background: #fff;
   border: 1px solid var(--border-strong);
-  border-radius: 1px;
+  border-radius: var(--dynasty-radius-control);
 }
 
 .form-field input[aria-invalid="true"],
@@ -592,7 +582,7 @@ h3 {
 .button {
   min-height: 34px;
   padding: 7px 12px;
-  border-radius: 1px;
+  border-radius: var(--dynasty-radius-control);
   font-family: var(--font-display);
   font-size: 0.85rem;
   font-weight: 600;
@@ -847,12 +837,10 @@ h3 {
 
 .data-table tbody tr.is-selected {
   background: var(--surface-selected);
-  box-shadow: inset 0 0 0 1px var(--color-hardwood);
 }
 
 .data-table tbody tr.has-error {
   background: var(--surface-danger);
-  box-shadow: inset 0 0 0 1px var(--color-buzzer-red);
 }
 
 .data-cell {
@@ -1307,9 +1295,6 @@ h3 {
   margin: 24px auto;
   border: 1px solid rgba(238, 242, 240, 0.42);
   border-radius: 50%;
-  box-shadow:
-    inset 0 0 0 10px var(--color-slate),
-    inset 0 0 0 11px rgba(238, 242, 240, 0.18);
   text-align: center;
 }
 
@@ -1332,7 +1317,7 @@ h3 {
 
 .program-monogram {
   color: var(--color-hardwood);
-  border-radius: 2px;
+  border-radius: 0;
   font-family: var(--font-display);
   font-size: 3rem;
   font-weight: 700;

@@ -7,21 +7,13 @@
 .arena-card {
   min-width: 0;
   overflow: hidden;
-  background:
-    linear-gradient(180deg, var(--arena-highlight), transparent 72px),
-    var(--surface-elevated);
+  background: var(--surface-elevated);
   border: 1px solid var(--arena-border);
-  border-radius: var(--radius-card);
-  box-shadow:
-    inset 0 1px rgba(255, 255, 255, 0.025),
-    0 12px 28px rgba(0, 0, 0, 0.13);
+  border-radius: var(--dynasty-radius-panel);
 }
 
 .arena-card--hero {
-  border-radius: var(--radius-hero);
-  box-shadow:
-    inset 0 1px rgba(255, 255, 255, 0.04),
-    0 18px 38px rgba(0, 0, 0, 0.18);
+  border-radius: var(--dynasty-radius-panel);
 }
 
 .development-pulse {
@@ -88,17 +80,6 @@
   font-weight: 650;
 }
 
-.development-section-tabs button::after {
-  position: absolute;
-  right: var(--space-4);
-  bottom: -1px;
-  left: var(--space-4);
-  height: 3px;
-  content: "";
-  background: transparent;
-  border-radius: 2px 2px 0 0;
-}
-
 .development-section-tabs button:hover {
   color: var(--text-primary);
   background: rgba(255, 255, 255, 0.025);
@@ -106,12 +87,8 @@
 
 .development-section-tabs button[aria-selected="true"] {
   color: var(--text-primary);
-}
-
-.development-section-tabs button[aria-selected="true"]::after {
-  background: var(--program-accent);
-  box-shadow: 0 0 14px
-    color-mix(in srgb, var(--program-accent) 30%, transparent);
+  font-weight: 700;
+  background: var(--surface-selected);
 }
 
 .development-layout {
@@ -163,7 +140,7 @@
   z-index: 2;
   top: 0;
   background: var(--surface-secondary);
-  box-shadow: 0 1px var(--arena-border);
+  border-bottom: 1px solid var(--arena-border);
 }
 
 .development-table th,
@@ -250,37 +227,17 @@
 }
 
 .development-status-badge {
-  display: inline-flex;
-  align-items: center;
-  min-height: 24px;
-  padding: 3px 8px;
   color: var(--text-secondary);
-  background: var(--surface-secondary);
-  border-radius: 4px;
-  font-size: 0.72rem;
-  font-weight: 650;
-}
-
-.development-status-badge--positive {
-  color: var(--signal-success);
-  background: var(--signal-green-soft);
+  font-size: 0.75rem;
+  font-weight: 600;
 }
 
 .development-status-badge--danger {
   color: var(--signal-danger);
-  background: var(--signal-red-soft);
-}
-
-.development-value--positive {
-  color: var(--signal-success) !important;
 }
 
 .development-value--warning {
   color: var(--signal-warning) !important;
-}
-
-.development-value--danger {
-  color: var(--signal-danger) !important;
 }
 
 .development-profile {
@@ -293,13 +250,7 @@
   align-items: center;
   gap: var(--space-3);
   padding: var(--space-5);
-  background:
-    linear-gradient(
-      120deg,
-      color-mix(in srgb, var(--program-secondary) 16%, transparent),
-      transparent 64%
-    ),
-    var(--surface-secondary);
+  background: var(--surface-secondary);
   border-bottom: 1px solid var(--arena-border);
 }
 
@@ -308,7 +259,7 @@
   height: 76px;
   border: 1px solid
     color-mix(in srgb, var(--program-secondary) 54%, var(--arena-border));
-  border-radius: 7px;
+  border-radius: var(--dynasty-radius-control);
 }
 
 .development-profile__header h2 {
@@ -346,8 +297,7 @@
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   margin: var(--space-4) var(--space-5);
-  background: var(--surface-main);
-  border-radius: var(--radius-control);
+  background: transparent;
 }
 
 .development-evaluation-grid > div {
@@ -355,10 +305,6 @@
   gap: 4px;
   min-height: 78px;
   padding: var(--space-3);
-}
-
-.development-evaluation-grid > div:nth-child(odd) {
-  border-right: 1px solid var(--arena-border);
 }
 
 .development-evaluation-grid > div:nth-child(n + 3) {
@@ -381,10 +327,8 @@
 .development-plan,
 .development-chemistry,
 .development-latest {
-  margin: 0 var(--space-5);
-  padding: var(--space-4);
-  background: rgba(5, 11, 18, 0.28);
-  border-radius: var(--radius-control);
+  margin: 0;
+  padding-block: var(--space-4);
 }
 
 .development-attribute-read header,
@@ -431,17 +375,13 @@
   height: 4px;
   overflow: hidden;
   background: var(--surface-secondary);
-  border-radius: 3px;
+  border-radius: 0;
 }
 
 .development-attribute-row i b {
   display: block;
   height: 100%;
-  background: linear-gradient(
-    90deg,
-    var(--program-secondary),
-    color-mix(in srgb, var(--program-accent) 72%, var(--program-secondary))
-  );
+  background: var(--program-accent);
   border-radius: inherit;
 }
 
@@ -488,7 +428,7 @@
   padding: 7px 9px;
   border: 1px solid
     color-mix(in srgb, var(--signal-warning) 34%, var(--arena-border));
-  border-radius: 4px;
+  border-radius: var(--dynasty-radius-control);
   background: var(--surface-main);
   color: var(--text-secondary);
   font-size: 0.6875rem;
@@ -512,7 +452,7 @@
   color: var(--text-primary);
   background: var(--surface-secondary);
   border: 1px solid var(--arena-border-strong);
-  border-radius: var(--radius-control);
+  border-radius: var(--dynasty-radius-control);
 }
 
 .development-range span {
@@ -522,7 +462,7 @@
 
 .development-range input {
   width: 100%;
-  accent-color: var(--program-accent);
+  accent-color: var(--dynasty-info);
 }
 
 .development-actions {
@@ -546,7 +486,7 @@
   gap: 1px;
   overflow: hidden;
   background: var(--arena-border);
-  border-radius: var(--radius-control);
+  border-radius: var(--dynasty-radius-control);
 }
 
 .development-chemistry__read > div {
@@ -587,8 +527,7 @@
 
 .development-latest {
   margin-top: var(--space-3);
-  border: 1px solid
-    color-mix(in srgb, var(--signal-info) 30%, var(--arena-border));
+  border: 0;
 }
 
 .development-latest strong {
@@ -609,7 +548,7 @@
   color: var(--text-secondary);
   background: color-mix(in srgb, var(--surface-secondary) 72%, transparent);
   border: 1px solid var(--arena-border);
-  border-radius: 4px;
+  border-radius: var(--dynasty-radius-control);
 }
 
 .development-state {
@@ -619,14 +558,7 @@
   gap: var(--space-6);
   min-height: 220px;
   padding: var(--space-8);
-  background:
-    radial-gradient(
-      circle at 14% 120%,
-      color-mix(in srgb, var(--program-accent) 18%, transparent),
-      transparent 44%
-    ),
-    linear-gradient(180deg, var(--arena-highlight), transparent 74px),
-    var(--surface-elevated);
+  background: var(--surface-elevated);
 }
 
 .development-state__mark {
@@ -638,7 +570,7 @@
   background: var(--surface-shell);
   border: 1px solid
     color-mix(in srgb, var(--program-accent) 38%, var(--arena-border));
-  border-radius: 10px;
+  border-radius: var(--dynasty-radius-control);
   font-family: var(--font-display);
   font-size: 1.7rem;
   font-weight: 700;
@@ -670,13 +602,8 @@
 
 .development-skeleton i {
   height: 12px;
-  background: linear-gradient(
-    90deg,
-    var(--surface-secondary),
-    var(--surface-hover),
-    var(--surface-secondary)
-  );
-  border-radius: 3px;
+  background: var(--surface-secondary);
+  border-radius: 0;
   animation: development-shimmer 1.4s ease-in-out infinite;
 }
 
@@ -792,8 +719,4 @@
 .development-workspace .development-pulse {
   background: transparent;
   border-left: 0;
-}
-
-.development-workspace .development-attribute-row i b {
-  background: var(--program-accent);
 }

@@ -2,7 +2,7 @@
   align-items: stretch;
   background: #0b0c0e;
   border: 1px solid #313337;
-  border-radius: 6px;
+  border-radius: var(--dynasty-radius-panel);
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   margin: 0 0 16px;

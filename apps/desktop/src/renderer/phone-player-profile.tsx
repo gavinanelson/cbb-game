@@ -205,7 +205,6 @@ export function PhonePlayerProfile({
             identityKey={playerId}
             name={name}
             size="profile"
-            baseline={false}
             badge={bio?.number}
             colors={bio && { primary: bio.primary, secondary: bio.trim }}
           />

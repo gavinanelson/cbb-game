@@ -143,7 +143,6 @@ export function ScoutingRoster({
                       colors={colors}
                       size="row"
                       badge={p.jerseyNumber}
-                      baseline={false}
                     />
                     <span>
                       <strong>{name}</strong>

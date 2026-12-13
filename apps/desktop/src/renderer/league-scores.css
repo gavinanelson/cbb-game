@@ -6,7 +6,7 @@
   color: var(--text-primary);
   background: var(--surface-main);
   border: 1px solid var(--border-subtle);
-  border-radius: 3px;
+  border-radius: var(--dynasty-radius-panel);
   font-variant-numeric: tabular-nums;
 }
 
@@ -101,7 +101,7 @@
   place-items: center;
   color: var(--surface-app);
   background: var(--interactive);
-  border-radius: 2px;
+  border-radius: 0;
   font: 800 0.69rem/1 var(--font-data);
   letter-spacing: 0.05em;
 }
@@ -222,7 +222,7 @@
   color: var(--text-primary);
   background: var(--surface-main);
   border: 1px solid var(--border-strong);
-  border-radius: 3px;
+  border-radius: var(--dynasty-radius-control);
   font: 650 0.69rem/1 var(--font-interface);
   text-overflow: ellipsis;
 }
@@ -522,7 +522,7 @@
   color: var(--dynasty-info);
   background: transparent;
   border: 1px solid var(--border-strong);
-  border-radius: 3px;
+  border-radius: var(--dynasty-radius-control);
   cursor: pointer;
 }
 
@@ -560,8 +560,7 @@
   color: var(--text-primary);
   background: var(--surface-main);
   border: 1px solid var(--border-strong);
-  border-radius: 3px;
-  box-shadow: 0 8px 24px rgb(0 0 0 / 22%);
+  border-radius: var(--dynasty-radius-dialog);
   font-variant-numeric: tabular-nums;
 }
 
@@ -596,7 +595,7 @@
   color: var(--text-secondary);
   background: var(--surface-main);
   border: 1px solid var(--border-strong);
-  border-radius: 3px;
+  border-radius: var(--dynasty-radius-control);
   font: 700 0.69rem/1 var(--font-interface);
   cursor: pointer;
 }
@@ -815,16 +814,17 @@
   }
 
   .ia-shell .league-score-weekrail {
-    grid-template-columns: 42px minmax(0, 1fr) 42px;
+    grid-template-columns: 44px minmax(0, 1fr) 44px;
   }
 
   .ia-shell .league-score-weekrail > button {
     padding: 0;
-    font-size: 0;
+    min-height: 44px;
+    font-size: 1rem;
   }
 
-  .ia-shell .league-score-weekrail > button span {
-    font-size: 0.8rem;
+  .ia-shell .league-score-weekrail .score-week-label {
+    display: none;
   }
 
   .ia-shell .league-score-weekrail > label {

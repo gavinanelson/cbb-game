@@ -126,6 +126,57 @@ describe("Arena Night visual-system contract", () => {
     );
   });
 
+  it("keeps every renderer radius on the shared scale", () => {
+    const renderer = new URL("../renderer/", import.meta.url);
+    const sheets = readdirSync(renderer, { recursive: true, encoding: "utf8" })
+      .filter((name) => name.endsWith(".css"))
+      .map((name) => ({
+        name,
+        css: readFileSync(new URL(name, renderer), "utf8")
+      }));
+    const tokens = new Map([
+      ["--dynasty-radius-control", "8px"],
+      ["--dynasty-radius-panel", "12px"],
+      ["--dynasty-radius-dialog", "16px"]
+    ]);
+    const values = new Set(["0", "inherit", "50%"]);
+    for (const [token, size] of tokens) {
+      expect(
+        sheets.find((sheet) => sheet.name === "coach-ui/college-dynasty.css")
+          ?.css
+      ).toContain(token + ": " + size + ";");
+      values.add("var(" + token + ")");
+    }
+    for (const { name, css } of sheets) {
+      for (const [, key = "", value = ""] of css.matchAll(
+        /(--[\w-]*radius[\w-]*):\s*([^;{}]+);/g
+      )) {
+        if (tokens.has(key)) {
+          expect(value, name + " " + key).toBe(tokens.get(key));
+        } else {
+          expect(value, name + " " + key).toMatch(
+            /^var\(--dynasty-radius-(control|panel|dialog)\)$/
+          );
+          values.add("var(" + key + ")");
+        }
+      }
+    }
+    for (const { name, css } of sheets) {
+      expect(css, name).not.toMatch(/border-[\w-]+-radius:/);
+      for (const [, value = ""] of css.matchAll(
+        /border-radius:\s*([^;{}]+?)(?:\s*!important)?;/g
+      )) {
+        // The court arcs are drawn as opposing semicircles.
+        if (
+          name === "live-game-polish.css" &&
+          ["0 50% 50% 0", "50% 0 0 50%"].includes(value)
+        )
+          continue;
+        expect(values.has(value), name + " border-radius: " + value).toBe(true);
+      }
+    }
+  });
+
   it("keeps straight separators thin and leaves button geometry to each control", () => {
     const renderer = new URL("../renderer/", import.meta.url);
     const sheets = readdirSync(renderer, {

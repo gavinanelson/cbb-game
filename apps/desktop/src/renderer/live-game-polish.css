@@ -122,7 +122,6 @@
 }
 
 .live-game-mode-picker label:has(input:checked) {
-  box-shadow: 0 0 0 1px color-mix(in srgb, var(--interactive) 34%, transparent);
   transform: translateY(-1px);
 }
 
@@ -141,7 +140,7 @@
   color: var(--text-primary);
   background: rgba(255, 255, 255, 0.045);
   border: 1px solid var(--arena-border-strong);
-  border-radius: 8px;
+  border-radius: 0;
   font-family: var(--font-display);
   font-size: 0.72rem;
   font-style: normal;
@@ -168,7 +167,7 @@
   color: var(--dynasty-info);
   background: color-mix(in srgb, var(--interactive) 11%, transparent);
   border: 1px solid color-mix(in srgb, var(--interactive) 28%, transparent);
-  border-radius: 999px;
+  border-radius: 0;
   font-family: var(--font-interface);
   font-size: 0.7rem;
   letter-spacing: 0.055em;
@@ -218,7 +217,6 @@
   color: var(--arena-text-secondary);
   background: rgba(5, 15, 24, 0.64);
   border-color: var(--arena-border-strong);
-  box-shadow: inset 0 1px rgba(255, 255, 255, 0.035);
   opacity: 1;
 }
 
@@ -367,7 +365,7 @@
   color: var(--text-tertiary);
   background: rgba(255, 255, 255, 0.035);
   border: 1px solid var(--arena-border);
-  border-radius: 3px;
+  border-radius: var(--dynasty-radius-panel);
   line-height: 1;
   text-align: center;
 }
@@ -698,7 +696,7 @@
   min-height: 84px;
   background: var(--surface-raised);
   border: 1px solid var(--arena-border-strong);
-  border-radius: 3px;
+  border-radius: var(--dynasty-radius-panel);
 }
 
 .ia-shell .game-scoreboard__team {
@@ -730,7 +728,7 @@
   overflow: hidden;
   background: #141b21;
   border: 1px solid var(--arena-border-strong);
-  border-radius: 3px;
+  border-radius: var(--dynasty-radius-panel);
 }
 
 .ia-shell .gamecast-preview > .live-game-panel-heading {
@@ -832,7 +830,7 @@
   padding: 12px;
   background: var(--surface-raised);
   border: 1px solid var(--arena-border-strong);
-  border-radius: 3px;
+  border-radius: var(--dynasty-radius-panel);
 }
 
 .ia-shell .game-controls-preview > .live-game-coach-identity,
@@ -871,7 +869,7 @@
 .ia-shell .game-controls-preview__actions button {
   min-height: 34px;
   padding: 6px 8px;
-  border-radius: 2px;
+  border-radius: var(--dynasty-radius-control);
   font-size: 0.72rem;
 }
 
@@ -882,7 +880,7 @@
   overflow: hidden;
   background: var(--surface-raised);
   border: 1px solid var(--arena-border-strong);
-  border-radius: 3px;
+  border-radius: var(--dynasty-radius-panel);
 }
 
 .ia-shell .play-by-play-preview > .live-game-panel-heading,
@@ -926,7 +924,7 @@
   overflow: auto;
   background: var(--surface-raised);
   border: 1px solid var(--arena-border-strong);
-  border-radius: 3px;
+  border-radius: var(--dynasty-radius-panel);
 }
 
 .ia-shell .game-context-preview > :not(.live-game-panel-heading) {
@@ -1029,7 +1027,7 @@
   color: var(--dynasty-chalk);
   background: var(--dynasty-clipboard) !important;
   border: 1px solid var(--dynasty-rule);
-  border-radius: 10px;
+  border-radius: var(--dynasty-radius-panel);
   box-shadow: none;
 }
 
@@ -1049,8 +1047,6 @@
   > label:has(input:checked) {
   background: var(--dynasty-game-plan-soft) !important;
   border-color: #7599e2;
-  box-shadow: 0 0 0 1px
-    color-mix(in srgb, var(--dynasty-game-plan) 36%, transparent);
   transform: none;
 }
 
@@ -1079,7 +1075,7 @@
       #b98f60 40px
     ) !important;
   border: 1px solid #6f553b;
-  border-radius: 4px;
+  border-radius: var(--dynasty-radius-panel);
   box-shadow: inset 0 0 24px rgb(74 48 25 / 12%) !important;
 }
 
@@ -1152,7 +1148,7 @@
   color: #fff8e7;
   background: rgba(54, 30, 13, 0.78);
   border: 1px solid rgba(255, 246, 222, 0.44);
-  border-radius: 4px;
+  border-radius: var(--dynasty-radius-panel);
   font: 700 0.6875rem/1 var(--font-interface);
   letter-spacing: 0.055em;
   text-align: center;
@@ -1205,7 +1201,7 @@
   .court-shot-marker.is-missed {
   background: #f7f8f8;
   border-color: #26313a;
-  border-radius: 2px;
+  border-radius: var(--dynasty-radius-control);
   transform: rotate(45deg);
 }
 
@@ -1305,7 +1301,7 @@
   overflow: hidden;
   background: var(--dynasty-scouting-desk);
   border: 1px solid var(--dynasty-rule);
-  border-radius: 8px;
+  border-radius: var(--dynasty-radius-control);
 }
 
 .live-game-team-box.is-winner {
@@ -1538,10 +1534,6 @@
   min-height: 118px;
 }
 
-.game-scoreboard__team.has-possession {
-  box-shadow: inset 0 -2px var(--scoreboard-amber);
-}
-
 .game-scoreboard__identity em {
   display: inline-flex;
   align-items: center;
@@ -1597,7 +1589,7 @@
   color: var(--scoreboard-amber);
   background: rgba(243, 180, 47, 0.07);
   border: 1px solid rgba(243, 180, 47, 0.32);
-  border-radius: 4px;
+  border-radius: var(--dynasty-radius-panel);
 }
 
 .game-scoreboard__shot-clock small {
@@ -2241,7 +2233,7 @@
 
 /* Gamecast keeps the controls alongside the court, or above it when stacked. */
 .ia-shell .live-game-skeleton:not(.live-game-skeleton--empty) {
-  --game-radius: 12px;
+  --game-radius: var(--dynasty-radius-panel);
   grid-template-columns: minmax(0, 1.5fr) minmax(330px, 1fr);
   grid-template-rows: auto auto auto auto auto;
   gap: 14px;
@@ -2301,7 +2293,7 @@
   white-space: normal;
   overflow-wrap: anywhere;
   text-align: center;
-  border-radius: 8px;
+  border-radius: var(--dynasty-radius-control);
 }
 
 .ia-shell .live-game-skeleton .game-controls-preview__actions a {
@@ -2434,9 +2426,9 @@
   .live-game-skeleton
   .game-controls-preview
   .live-game-control-primary:not(:disabled) {
-  color: #18120b;
-  background: var(--scoreboard-amber) !important;
-  border-color: var(--scoreboard-amber);
+  color: var(--dynasty-on-action);
+  background: var(--dynasty-game-plan) !important;
+  border-color: transparent;
 }
 
 .ia-shell
@@ -2444,8 +2436,8 @@
   .game-controls-preview
   .live-game-control-primary:hover:not(:disabled),
 .ia-shell .live-game-skeleton .game-controls-preview__actions a:hover {
-  background: #ffca63 !important;
-  border-color: #ffca63;
+  background: var(--dynasty-game-plan-hover) !important;
+  border-color: transparent;
 }
 
 .ia-shell .live-game-skeleton .play-by-play-preview li > b {
@@ -2515,7 +2507,7 @@
   min-height: 44px;
   padding: 8px 12px;
   border: 1px solid var(--arena-border-strong);
-  border-radius: 8px;
+  border-radius: var(--dynasty-radius-control);
   background: var(--arena-surface, #202126);
   color: var(--text-primary);
 }

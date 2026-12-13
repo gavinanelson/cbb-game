@@ -18,7 +18,7 @@
   .ia-shell .recovery-selected__number,
   .ia-shell .recovery-replacement-candidate {
     padding: 12px;
-    border-radius: 8px;
+    border-radius: var(--dynasty-radius-control);
   }
   .ia-shell .recovery-restore-button {
     min-height: 44px;

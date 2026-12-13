@@ -406,7 +406,7 @@
 }
 .feed-bar i {
   background: var(--dynasty-info);
-  border-radius: 4px;
+  border-radius: var(--dynasty-radius-panel);
 }
 .feed-margins {
   border-block: 1px solid var(--dynasty-rule-soft);

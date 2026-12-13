@@ -32,7 +32,7 @@
   padding-block: 4px;
   background: transparent;
   border: 0;
-  border-radius: 6px;
+  border-radius: var(--dynasty-radius-control);
 }
 
 .statistics-season-switcher label {

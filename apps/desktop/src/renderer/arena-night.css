@@ -45,9 +45,9 @@
   --space-6: 24px;
   --space-8: 32px;
 
-  --radius-control: 6px;
-  --radius-card: 9px;
-  --radius-hero: 12px;
+  --radius-control: var(--dynasty-radius-control);
+  --radius-card: var(--dynasty-radius-panel);
+  --radius-hero: var(--dynasty-radius-panel);
   --font-size-floor: 0.6875rem;
 
   /* Compatibility aliases used by the original route surfaces. */
@@ -115,14 +115,7 @@ body {
   --program-selection: var(--signal-orange-soft);
 
   color: var(--arena-text);
-  background:
-    radial-gradient(
-      circle at 48% -20%,
-      rgba(62, 103, 133, 0.16),
-      transparent 38%
-    ),
-    linear-gradient(180deg, rgba(255, 255, 255, 0.018), transparent 140px),
-    var(--arena-app);
+  background: var(--arena-app);
 }
 
 .ia-shell :is(button, input, select, textarea, [tabindex]):focus-visible {
@@ -206,7 +199,7 @@ body {
   color: #c8d9e5;
   background: var(--signal-blue-soft);
   border-color: rgba(92, 166, 209, 0.3);
-  border-radius: 5px;
+  border-radius: var(--dynasty-radius-control);
   font-size: 0.6875rem;
 }
 
@@ -238,9 +231,7 @@ body {
 /* Page frame, tabs, buttons, and shared state */
 
 .ia-shell .workspace {
-  background:
-    linear-gradient(90deg, rgba(255, 255, 255, 0.012), transparent 20%),
-    var(--arena-main);
+  background: var(--arena-main);
 }
 
 .ia-shell .button {
@@ -258,9 +249,6 @@ body {
   color: #fff;
   background: var(--program-accent);
   border-color: color-mix(in srgb, var(--program-accent) 72%, #fff);
-  box-shadow:
-    inset 0 1px rgba(255, 255, 255, 0.12),
-    0 6px 16px rgba(122, 43, 7, 0.2);
 }
 
 .ia-shell .button--primary:hover:not(:disabled) {
@@ -271,7 +259,6 @@ body {
   color: var(--arena-text-secondary);
   background: var(--arena-elevated);
   border-color: var(--arena-border-strong);
-  box-shadow: inset 0 1px var(--arena-highlight);
 }
 
 .ia-shell .button--secondary:hover:not(:disabled) {
@@ -294,7 +281,7 @@ body {
   color: var(--arena-text-secondary);
   background: rgba(155, 170, 186, 0.08);
   border-color: var(--arena-border);
-  border-radius: 6px;
+  border-radius: var(--dynasty-radius-control);
   font-family: var(--font-data);
   font-size: 0.6875rem;
 }
@@ -327,13 +314,10 @@ body {
   height: 40px;
   margin: var(--space-2) 0 var(--space-3);
   overflow: hidden;
-  background:
-    linear-gradient(90deg, var(--program-selection), transparent 38%),
-    var(--arena-shell);
+  background: var(--arena-shell);
   border-color: var(--arena-border);
   border: 1px solid var(--program-accent);
-  border-radius: 7px;
-  box-shadow: inset 0 1px var(--arena-highlight);
+  border-radius: var(--dynasty-radius-panel);
 }
 
 .ia-shell .shot-clock {
@@ -380,15 +364,10 @@ body {
 .rotation-audit,
 .context-inspector {
   color: var(--arena-text);
-  background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.035), transparent 72px),
-    var(--arena-elevated);
+  background: var(--arena-elevated);
   border: 1px solid var(--arena-border);
   border-top-color: var(--arena-border-strong);
   border-radius: var(--radius-card);
-  box-shadow:
-    inset 0 1px var(--arena-highlight),
-    0 10px 28px rgba(0, 0, 0, 0.13);
 }
 
 .dashboard-panel,
@@ -429,7 +408,7 @@ body {
   color: var(--arena-text-tertiary);
   background: rgba(5, 11, 18, 0.34);
   border-color: var(--arena-border);
-  border-radius: 5px;
+  border-radius: var(--dynasty-radius-panel);
   font-size: 0.6875rem;
 }
 
@@ -448,18 +427,13 @@ body {
   width: 42px;
   height: 36px;
   color: #fff;
-  background: linear-gradient(
-    145deg,
-    color-mix(in srgb, var(--program-secondary) 62%, var(--arena-elevated)),
-    var(--program-logo-bg)
-  );
+  background: var(--dynasty-clipboard);
   border-color: color-mix(
     in srgb,
     var(--program-secondary) 60%,
     var(--arena-border)
   );
-  border-radius: 8px;
-  box-shadow: inset 0 1px rgba(255, 255, 255, 0.1);
+  border-radius: 0;
   font-size: 1.25rem;
 }
 
@@ -485,7 +459,7 @@ body {
   margin-top: var(--space-3);
   background: rgba(5, 11, 18, 0.24);
   border-color: var(--arena-border);
-  border-radius: 7px;
+  border-radius: var(--dynasty-radius-panel);
 }
 
 .compact-metrics div {
@@ -510,7 +484,7 @@ body {
   color: #d2a78f;
   background: rgba(240, 100, 24, 0.08);
   border-color: var(--program-accent);
-  border-radius: 0 6px 6px 0;
+  border-radius: var(--dynasty-radius-control);
   font-size: 0.6875rem;
 }
 
@@ -589,7 +563,7 @@ body {
   min-height: 38px;
   padding: 6px var(--space-2);
   border-bottom-color: var(--arena-border);
-  border-radius: 5px;
+  border-radius: 0;
   font-size: 0.6875rem;
 }
 
@@ -603,7 +577,6 @@ body {
 
 .ranking-list li.is-team {
   background: var(--program-selection);
-  box-shadow: inset 0 0 0 1px var(--program-accent);
 }
 
 .ranking-list b {
@@ -618,7 +591,7 @@ body {
   overflow: hidden;
   background: rgba(5, 11, 18, 0.2);
   border-color: var(--arena-border);
-  border-radius: 8px;
+  border-radius: var(--dynasty-radius-panel);
 }
 
 .performer-strip article {
@@ -653,7 +626,7 @@ body {
 .table-scroll {
   overflow: auto;
   border: 1px solid var(--arena-border);
-  border-radius: 8px;
+  border-radius: var(--dynasty-radius-panel);
   scrollbar-color: var(--arena-hover) var(--arena-main);
 }
 
@@ -683,9 +656,7 @@ body {
   top: 0;
   z-index: 2;
   color: var(--arena-text-secondary);
-  background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.035), transparent),
-    var(--arena-secondary);
+  background: var(--arena-secondary);
   border-bottom: 1px solid var(--arena-border-strong);
   font-family: var(--font-body);
   font-size: 0.75rem;
@@ -709,12 +680,10 @@ body {
 .data-table tr.is-selected,
 .my-team-table tr.is-selected {
   background: var(--program-selection);
-  box-shadow: inset 0 0 0 1px var(--program-accent);
 }
 
 .data-table tr.has-error {
   background: var(--signal-red-soft);
-  box-shadow: inset 0 0 0 1px var(--signal-red);
 }
 
 .my-team-layout,
@@ -757,14 +726,10 @@ body {
   min-width: 32px;
   min-height: 32px;
   color: #fff;
-  background: linear-gradient(
-    145deg,
-    color-mix(in srgb, var(--program-secondary) 50%, var(--arena-secondary)),
-    var(--program-logo-bg)
-  );
+  background: var(--dynasty-scouting-desk);
   border: 1px solid
     color-mix(in srgb, var(--program-secondary) 48%, var(--arena-border));
-  border-radius: 7px;
+  border-radius: var(--dynasty-radius-control);
   font-family: var(--font-display);
 }
 
@@ -829,13 +794,10 @@ body {
 
 .team-metric-strip {
   overflow: hidden;
-  background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.028), transparent),
-    var(--arena-elevated);
+  background: var(--arena-elevated);
   border-color: var(--arena-border);
   border-top-color: var(--arena-border-strong);
   border-radius: var(--radius-card);
-  box-shadow: inset 0 1px var(--arena-highlight);
 }
 
 .team-metric-strip > div {
@@ -882,7 +844,7 @@ body {
   overflow: hidden;
   border-color: var(--arena-border);
   border-color: rgba(92, 166, 209, 0.44);
-  border-radius: 6px;
+  border-radius: 0;
 }
 
 .rotation-stack li.is-selected {
@@ -929,7 +891,7 @@ body {
   color: #efa5a1;
   background: var(--signal-red-soft);
   border-color: var(--signal-red);
-  border-radius: 0 6px 6px 0;
+  border-radius: var(--dynasty-radius-panel);
 }
 
 .rotation-builder-state.is-valid {
@@ -948,17 +910,7 @@ body {
 
 .player-drawer,
 .context-inspector {
-  background:
-    radial-gradient(
-      circle at 50% -10%,
-      color-mix(in srgb, var(--program-secondary) 20%, transparent),
-      transparent 35%
-    ),
-    linear-gradient(180deg, rgba(255, 255, 255, 0.035), transparent 160px),
-    var(--arena-elevated);
-  box-shadow:
-    inset 0 1px var(--arena-highlight),
-    -12px 0 32px rgba(0, 0, 0, 0.18);
+  background: var(--arena-elevated);
 }
 
 .player-drawer__header {
@@ -1018,7 +970,7 @@ body {
   background: rgba(5, 11, 18, 0.3);
   border: 1px solid var(--arena-border);
   border: 1px solid var(--program-secondary);
-  border-radius: 0 7px 7px 0;
+  border-radius: var(--dynasty-radius-panel);
 }
 
 .drawer-development > span,
@@ -1039,12 +991,11 @@ body {
 /* Recruiting and live-game supporting routes */
 
 .recruiting-kpis,
-.recruiting-pipeline,
-.gamecast-preview dl {
+.recruiting-pipeline {
   overflow: hidden;
   background: rgba(5, 11, 18, 0.22);
   border-color: var(--arena-border);
-  border-radius: 8px;
+  border-radius: var(--dynasty-radius-panel);
 }
 
 .recruiting-kpis {
@@ -1115,20 +1066,13 @@ body {
   width: 72px;
   height: 88px;
   color: #fff;
-  background: linear-gradient(
-    145deg,
-    color-mix(in srgb, var(--program-secondary) 58%, var(--arena-secondary)),
-    var(--program-logo-bg)
-  );
+  background: var(--dynasty-scouting-desk);
   border-color: color-mix(
     in srgb,
     var(--program-secondary) 55%,
     var(--arena-border)
   );
-  border-radius: 10px;
-  box-shadow:
-    inset 0 1px rgba(255, 255, 255, 0.11),
-    0 10px 24px rgba(0, 0, 0, 0.2);
+  border-radius: var(--dynasty-radius-control);
   font-size: 1.5rem;
 }
 
@@ -1165,19 +1109,9 @@ body {
 .game-scoreboard {
   min-height: 104px;
   padding: var(--space-3) var(--space-6);
-  background:
-    radial-gradient(
-      circle at 50% 130%,
-      rgba(240, 100, 24, 0.14),
-      transparent 48%
-    ),
-    linear-gradient(135deg, rgba(47, 120, 157, 0.16), transparent 38%),
-    var(--arena-elevated);
+  background: var(--arena-elevated);
   border-color: var(--arena-border-strong);
   border-radius: var(--radius-hero);
-  box-shadow:
-    inset 0 1px var(--arena-highlight),
-    0 12px 30px rgba(0, 0, 0, 0.18);
 }
 
 .game-scoreboard > div:nth-child(2) {
@@ -1236,7 +1170,7 @@ body {
     ),
     linear-gradient(145deg, #0f2a3a, #0a202e);
   border-color: rgba(151, 176, 196, 0.28);
-  border-radius: 10px;
+  border-radius: var(--dynasty-radius-panel);
 }
 
 .preview-court::before,
@@ -1294,13 +1228,10 @@ body {
 
 .route-heading {
   padding: var(--space-3) var(--space-4);
-  background:
-    linear-gradient(90deg, var(--program-selection), transparent 46%),
-    var(--arena-elevated);
+  background: var(--arena-elevated);
   border-color: var(--arena-border);
   border-color: var(--program-accent);
   border-radius: var(--radius-card);
-  box-shadow: inset 0 1px var(--arena-highlight);
 }
 
 .route-heading p,
@@ -1368,7 +1299,7 @@ body {
   color: var(--arena-text);
   background: rgba(5, 11, 18, 0.24);
   border-color: var(--arena-border);
-  border-radius: 8px;
+  border-radius: var(--dynasty-radius-panel);
 }
 
 .association-tally div,
@@ -1469,7 +1400,7 @@ body {
   background: rgba(5, 11, 18, 0.3);
   border-color: var(--arena-border);
   border: 1px solid var(--signal-info);
-  border-radius: 0 7px 7px 0;
+  border-radius: var(--dynasty-radius-control);
 }
 
 .audit-note strong {
@@ -1488,12 +1419,9 @@ body {
   min-height: 104px;
   padding: var(--space-4);
   color: var(--arena-text-secondary);
-  background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.028), transparent),
-    var(--arena-main);
+  background: var(--arena-main);
   border-color: var(--arena-border);
   border-radius: var(--radius-card);
-  box-shadow: inset 0 1px var(--arena-highlight);
 }
 
 .live-game-mode-picker label:hover {
@@ -1504,15 +1432,12 @@ body {
 
 .live-game-mode-picker label:has(input:checked) {
   color: var(--arena-text);
-  background:
-    linear-gradient(135deg, var(--program-selection), transparent 72%),
-    var(--arena-secondary);
+  background: var(--arena-secondary);
   border-color: color-mix(
     in srgb,
     var(--program-accent) 60%,
     var(--arena-border)
   );
-  box-shadow: inset 0 0 0 1px var(--program-accent);
 }
 
 .live-game-mode-picker strong {
@@ -1564,7 +1489,7 @@ body {
   color: var(--arena-text-secondary);
   background: rgba(5, 11, 18, 0.2);
   border-color: var(--arena-border);
-  border-radius: 8px;
+  border-radius: 0;
 }
 
 .mode-option:hover {
@@ -1576,7 +1501,6 @@ body {
   color: var(--arena-text);
   background: var(--program-selection);
   border-color: rgba(240, 100, 24, 0.34);
-  box-shadow: inset 0 0 0 1px var(--program-accent);
 }
 
 .mode-option input {
@@ -1605,7 +1529,6 @@ body {
 
 .form-field input[aria-invalid="true"] {
   border-color: var(--signal-red);
-  box-shadow: 0 0 0 3px var(--signal-red-soft);
 }
 
 .inline-notice,
@@ -1617,7 +1540,7 @@ body {
   background: var(--signal-blue-soft);
   border: 1px solid rgba(92, 166, 209, 0.22);
   border: 1px solid var(--signal-blue);
-  border-radius: 0 8px 8px 0;
+  border-radius: var(--dynasty-radius-panel);
 }
 
 .inline-notice--danger {
@@ -1649,7 +1572,7 @@ body {
   overflow: hidden;
   background: rgba(5, 11, 18, 0.2);
   border-color: var(--arena-border);
-  border-radius: 8px;
+  border-radius: var(--dynasty-radius-panel);
 }
 
 .profile-facts div,
@@ -1677,7 +1600,7 @@ body {
   overflow: hidden;
   background: rgba(5, 11, 18, 0.22);
   border-color: var(--arena-border);
-  border-radius: 8px;
+  border-radius: var(--dynasty-radius-control);
 }
 
 .rotation-balance div {
@@ -1689,7 +1612,7 @@ body {
 .skill-row i {
   overflow: hidden;
   background: var(--arena-hover);
-  border-radius: 999px;
+  border-radius: var(--dynasty-radius-control);
 }
 
 .rotation-balance i b,
@@ -1717,25 +1640,18 @@ body {
 .profile-overall,
 .overall-stamp {
   color: #fff;
-  background: linear-gradient(
-    145deg,
-    color-mix(in srgb, var(--program-secondary) 54%, var(--arena-secondary)),
-    var(--program-logo-bg)
-  );
+  background: var(--dynasty-clipboard);
   border-color: color-mix(
     in srgb,
     var(--program-secondary) 54%,
     var(--arena-border)
   );
-  border-radius: 9px;
-  box-shadow: inset 0 1px rgba(255, 255, 255, 0.1);
+  border-radius: 0;
 }
 
 .placeholder-scoreboard {
   min-height: 148px;
-  background:
-    linear-gradient(135deg, var(--program-selection), transparent 52%),
-    var(--arena-elevated);
+  background: var(--arena-elevated);
 }
 
 .placeholder-scoreboard > span {
@@ -1759,20 +1675,12 @@ body {
   color: var(--arena-text);
   background: var(--arena-elevated);
   border: 1px solid var(--arena-border-strong);
-  border-radius: 12px;
-  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.5);
+  border-radius: var(--dynasty-radius-dialog);
 }
 
 [data-loading="true"],
 .loading-state {
-  background:
-    linear-gradient(
-      100deg,
-      transparent 20%,
-      rgba(255, 255, 255, 0.04) 45%,
-      transparent 70%
-    ),
-    var(--arena-elevated);
+  background: var(--arena-elevated);
   background-size: 220% 100%;
   animation: arena-loading 1.5s linear infinite;
 }
@@ -1881,13 +1789,7 @@ body {
 
 .ia-shell {
   --font-body: var(--font-interface);
-  background:
-    radial-gradient(
-      ellipse at 53% -8%,
-      rgba(58, 101, 132, 0.16),
-      transparent 38%
-    ),
-    var(--surface-app);
+  background: var(--surface-app);
 }
 
 .ia-shell :is(p, li, dd, td) {
@@ -1945,7 +1847,7 @@ body {
   color: #d6e1e8;
   background: #1a3447;
   border: 0;
-  border-radius: 5px;
+  border-radius: var(--dynasty-radius-control);
   font-family: var(--font-interface);
   font-size: 0.6875rem;
   font-weight: 750;
@@ -1971,7 +1873,7 @@ body {
   color: #6f8293;
   background: rgba(10, 25, 36, 0.84);
   border-color: rgba(155, 182, 203, 0.12);
-  border-radius: 6px;
+  border-radius: var(--dynasty-radius-control);
   font-family: var(--font-interface);
   font-size: 0.875rem;
 }
@@ -1979,20 +1881,13 @@ body {
 /* Page context and shared controls */
 
 .ia-shell .workspace {
-  background:
-    radial-gradient(
-      ellipse at 58% -14%,
-      rgba(52, 94, 125, 0.11),
-      transparent 36%
-    ),
-    linear-gradient(180deg, rgba(255, 255, 255, 0.012), transparent 160px),
-    var(--surface-main);
+  background: var(--surface-main);
 }
 
 .ia-shell .button {
   min-height: 38px;
   padding: 8px 14px;
-  border-radius: 6px;
+  border-radius: var(--dynasty-radius-control);
   font-family: var(--font-interface);
   font-size: 0.8125rem;
   font-weight: 670;
@@ -2001,20 +1896,13 @@ body {
 }
 
 .ia-shell .button--primary {
-  background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.12), transparent 50%),
-    var(--program-accent);
+  background: var(--program-accent);
   border-color: color-mix(in srgb, var(--program-accent) 76%, #fff);
-  box-shadow:
-    inset 0 1px rgba(255, 255, 255, 0.18),
-    0 8px 18px rgba(117, 38, 5, 0.24);
 }
 
 .ia-shell .button--secondary {
   color: #bdc9d3;
-  background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.04), transparent),
-    var(--surface-secondary);
+  background: var(--surface-secondary);
   border-color: rgba(155, 182, 203, 0.18);
 }
 
@@ -2022,7 +1910,7 @@ body {
   min-height: 25px;
   padding: 4px 8px;
   border: 0;
-  border-radius: 5px;
+  border-radius: var(--dynasty-radius-control);
   font-family: var(--font-interface);
   font-size: 0.75rem;
   font-weight: 680;
@@ -2036,19 +1924,10 @@ body {
 .ia-shell .possession-ribbon {
   height: 48px;
   margin: 12px 0 16px;
-  background:
-    linear-gradient(
-      90deg,
-      color-mix(in srgb, var(--program-accent) 12%, transparent),
-      transparent 45%
-    ),
-    #07131f;
+  background: #07131f;
   border: 1px solid rgba(158, 186, 208, 0.12);
   border: 1px solid var(--program-accent);
-  border-radius: 8px;
-  box-shadow:
-    inset 0 1px rgba(255, 255, 255, 0.045),
-    0 8px 20px rgba(0, 0, 0, 0.13);
+  border-radius: var(--dynasty-radius-panel);
 }
 
 .ia-shell .shot-clock {
@@ -2124,15 +2003,10 @@ body {
 .recovery-card,
 .economy-card {
   color: var(--text-primary);
-  background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.042), transparent 88px),
-    var(--surface-elevated);
+  background: var(--surface-elevated);
   border: 1px solid rgba(157, 184, 205, 0.11);
   border-top-color: rgba(177, 200, 218, 0.18);
-  border-radius: 9px;
-  box-shadow:
-    inset 0 1px rgba(255, 255, 255, 0.045),
-    var(--shadow-card);
+  border-radius: var(--dynasty-radius-panel);
 }
 
 .dashboard-panel,
@@ -2171,7 +2045,7 @@ body {
   color: #93a4b3;
   background: rgba(5, 14, 22, 0.42);
   border: 0;
-  border-radius: 5px;
+  border-radius: var(--dynasty-radius-panel);
   font-family: var(--font-interface);
   font-size: 0.75rem;
   font-weight: 650;
@@ -2192,7 +2066,7 @@ body {
 .empty-state,
 .loading-state,
 .error-state {
-  border-radius: 8px;
+  border-radius: var(--dynasty-radius-panel);
   font-family: var(--font-interface);
 }
 
@@ -2200,9 +2074,7 @@ body {
 .loading-state,
 .error-state {
   padding: 28px;
-  background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.035), transparent),
-    var(--surface-elevated);
+  background: var(--surface-elevated);
   border: 1px solid rgba(158, 185, 205, 0.12);
 }
 
@@ -2213,14 +2085,10 @@ body {
   height: 42px;
   color: #fff;
   background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.09), transparent),
     color-mix(in srgb, var(--program-secondary) 78%, #0b1723);
   border: 1px solid
     color-mix(in srgb, var(--program-accent) 42%, var(--arena-border-strong));
-  border-radius: 8px;
-  box-shadow:
-    inset 0 1px rgba(255, 255, 255, 0.1),
-    0 8px 18px rgba(0, 0, 0, 0.2);
+  border-radius: 0;
   font-family: var(--font-display);
   font-size: 1.5rem;
 }
@@ -2238,7 +2106,6 @@ body {
   font-size: clamp(4.15rem, 4.4vw, 5.25rem);
   letter-spacing: -0.025em;
   line-height: 0.78;
-  text-shadow: 0 4px 20px rgba(0, 0, 0, 0.32);
 }
 
 .record-line > span {
@@ -2257,7 +2124,7 @@ body {
   margin-top: 16px;
   background: rgba(2, 10, 17, 0.36);
   border: 0;
-  border-radius: 7px;
+  border-radius: var(--dynasty-radius-panel);
 }
 
 .compact-metrics div {
@@ -2288,7 +2155,7 @@ body {
   color: #c5a697;
   background: rgba(243, 106, 31, 0.075);
   border: 1px solid var(--program-accent);
-  border-radius: 0 6px 6px 0;
+  border-radius: var(--dynasty-radius-control);
   font-family: var(--font-interface);
   font-size: 0.75rem;
 }
@@ -2385,7 +2252,7 @@ body {
   min-height: 43px;
   padding: 8px 10px;
   border-bottom: 0;
-  border-radius: 6px;
+  border-radius: 0;
   font-family: var(--font-interface);
   font-size: 0.8125rem;
 }
@@ -2396,9 +2263,7 @@ body {
 
 .ranking-list li.is-team {
   background:
-    linear-gradient(90deg, var(--program-selection), transparent),
     rgba(17, 38, 54, 0.78);
-  box-shadow: inset 0 0 0 1px var(--program-accent);
 }
 
 .ranking-list b {
@@ -2421,7 +2286,7 @@ body {
   overflow: hidden;
   background: rgba(3, 11, 18, 0.3);
   border: 0;
-  border-radius: 8px;
+  border-radius: var(--dynasty-radius-panel);
 }
 
 .performer-strip article {
@@ -2463,7 +2328,7 @@ body {
 .table-scroll {
   background: #091722;
   border: 1px solid rgba(158, 185, 205, 0.11);
-  border-radius: 8px;
+  border-radius: var(--dynasty-radius-panel);
 }
 
 .data-table,
@@ -2493,8 +2358,7 @@ body {
 .my-team-table thead th,
 .recruiting-table thead th {
   color: #9aaab8;
-  background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.045), transparent), #102433;
+  background: #102433;
   border-bottom: 1px solid rgba(166, 192, 211, 0.2);
   font-family: var(--font-interface);
   font-size: 0.75rem;
@@ -2525,9 +2389,7 @@ body {
 
 .data-table tr.is-selected,
 .my-team-table tr.is-selected {
-  background:
-    linear-gradient(90deg, var(--program-selection), transparent 88%), #122838;
-  box-shadow: inset 0 0 0 1px var(--program-accent);
+  background: #122838;
 }
 
 .my-team-table thead button {
@@ -2552,19 +2414,14 @@ body {
 .profile-number {
   min-width: 36px;
   min-height: 36px;
-  border-radius: 7px;
+  border-radius: var(--dynasty-radius-control);
   font-size: 1.125rem;
 }
 
 .team-metric-strip {
-  background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.038), transparent),
-    var(--surface-elevated);
+  background: var(--surface-elevated);
   border-color: rgba(158, 185, 205, 0.11);
-  border-radius: 9px;
-  box-shadow:
-    inset 0 1px rgba(255, 255, 255, 0.05),
-    var(--shadow-card);
+  border-radius: var(--dynasty-radius-panel);
 }
 
 .team-metric-strip > div {
@@ -2586,7 +2443,7 @@ body {
 .rotation-stack li {
   border: 0;
   border: 1px solid rgba(92, 166, 209, 0.43);
-  border-radius: 6px;
+  border-radius: 0;
 }
 
 .rotation-stack button {
@@ -2612,17 +2469,7 @@ body {
 .player-drawer,
 .context-inspector,
 .prospect-inspector {
-  background:
-    radial-gradient(
-      ellipse at 50% -5%,
-      color-mix(in srgb, var(--program-secondary) 22%, transparent),
-      transparent 35%
-    ),
-    linear-gradient(180deg, rgba(255, 255, 255, 0.05), transparent 170px),
-    var(--surface-elevated);
-  box-shadow:
-    inset 0 1px rgba(255, 255, 255, 0.06),
-    -16px 0 38px rgba(0, 0, 0, 0.2);
+  background: var(--surface-elevated);
 }
 
 .player-drawer__header {
@@ -2634,7 +2481,7 @@ body {
 .drawer-close {
   width: 34px;
   height: 34px;
-  border-radius: 6px;
+  border-radius: var(--dynasty-radius-panel);
 }
 
 .player-drawer__header p,
@@ -2669,7 +2516,7 @@ body {
   background: rgba(3, 11, 18, 0.36);
   border: 0;
   border: 1px solid var(--program-secondary);
-  border-radius: 0 7px 7px 0;
+  border-radius: var(--dynasty-radius-panel);
 }
 
 .drawer-development > span,
@@ -2688,18 +2535,16 @@ body {
 }
 
 [role="dialog"] {
-  border-radius: 10px;
-  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.48);
+  border-radius: var(--dynasty-radius-dialog);
 }
 
 /* Recruiting inherits the system without losing its specialist layout. */
 
 .recruiting-kpis,
-.recruiting-pipeline,
-.gamecast-preview dl {
+.recruiting-pipeline {
   background: rgba(3, 11, 18, 0.34);
   border: 0;
-  border-radius: 8px;
+  border-radius: var(--dynasty-radius-panel);
 }
 
 .recruiting-kpis div,
@@ -2745,13 +2590,13 @@ body {
 .prospect-portrait {
   width: 78px;
   height: 96px;
-  border-radius: 10px;
+  border-radius: var(--dynasty-radius-control);
   font-size: 1.75rem;
 }
 
 .prospect-actions button {
   min-height: 42px;
-  border-radius: 6px;
+  border-radius: var(--dynasty-radius-control);
   font-family: var(--font-interface);
   font-size: 0.8125rem;
   font-weight: 680;
@@ -2762,24 +2607,9 @@ body {
 .game-scoreboard {
   min-height: 126px;
   padding: 18px 28px;
-  background:
-    radial-gradient(
-      ellipse at 50% 125%,
-      color-mix(in srgb, var(--program-accent) 19%, transparent),
-      transparent 50%
-    ),
-    linear-gradient(
-      110deg,
-      color-mix(in srgb, var(--program-secondary) 21%, transparent),
-      transparent 38% 63%,
-      rgba(92, 74, 37, 0.09)
-    ),
-    var(--surface-elevated);
+  background: var(--surface-elevated);
   border: 1px solid rgba(170, 195, 214, 0.18);
-  border-radius: 11px;
-  box-shadow:
-    inset 0 1px rgba(255, 255, 255, 0.07),
-    var(--shadow-hero);
+  border-radius: var(--dynasty-radius-panel);
 }
 
 .game-scoreboard span {
@@ -2848,12 +2678,12 @@ body {
 
 .game-controls-preview {
   padding: 14px;
-  border-radius: 9px;
+  border-radius: var(--dynasty-radius-panel);
 }
 
 .game-controls-preview button {
   min-height: 40px;
-  border-radius: 6px;
+  border-radius: var(--dynasty-radius-control);
   font-family: var(--font-interface);
   font-size: 0.8125rem;
 }
@@ -2862,15 +2692,10 @@ body {
 
 .route-heading {
   padding: 18px 20px;
-  background:
-    linear-gradient(90deg, var(--program-selection), transparent 48%),
-    var(--surface-elevated);
+  background: var(--surface-elevated);
   border: 1px solid rgba(157, 184, 204, 0.11);
   border: 1px solid var(--program-accent);
-  border-radius: 9px;
-  box-shadow:
-    inset 0 1px rgba(255, 255, 255, 0.05),
-    var(--shadow-card);
+  border-radius: var(--dynasty-radius-control);
 }
 
 .route-heading p,
@@ -2907,7 +2732,7 @@ body {
 .validation-strip {
   background: rgba(3, 11, 18, 0.34);
   border-color: rgba(157, 184, 204, 0.1);
-  border-radius: 8px;
+  border-radius: var(--dynasty-radius-panel);
 }
 
 /* Validated local program identity assets */
@@ -2942,7 +2767,7 @@ body {
 }
 
 .program-monogram.team-mark {
-  border-radius: 10px;
+  border-radius: var(--dynasty-radius-control);
 }
 
 .program-monogram.team-mark img {
@@ -2964,16 +2789,10 @@ body {
   width: 44px;
   height: 44px;
   color: #fff;
-  background:
-    linear-gradient(
-      145deg,
-      color-mix(in srgb, var(--program-accent) 16%, transparent),
-      transparent
-    ),
-    var(--surface-secondary);
+  background: var(--surface-secondary);
   border: 1px solid
     color-mix(in srgb, var(--program-accent) 36%, var(--arena-border));
-  border-radius: 8px;
+  border-radius: var(--dynasty-radius-control);
 }
 
 .game-scoreboard__mark {
@@ -2986,7 +2805,7 @@ body {
     var(--surface-secondary)
   );
   border: 1px solid rgba(169, 196, 215, 0.14);
-  border-radius: 9px;
+  border-radius: var(--dynasty-radius-control);
 }
 
 .game-scoreboard__mark img {
@@ -2996,9 +2815,7 @@ body {
 
 .ia-shell .button--primary {
   color: var(--surface-app);
-  background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.12), transparent 50%),
-    var(--interactive);
+  background: var(--interactive);
   border-color: color-mix(in srgb, var(--interactive) 68%, #fff);
 }
 
@@ -3010,18 +2827,13 @@ body {
 .ia-shell .economy-market-action:not(:disabled) {
   color: #d8efff;
   background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.075), transparent 58%),
     color-mix(in srgb, var(--signal-blue) 24%, var(--surface-secondary));
   border-color: color-mix(in srgb, var(--signal-blue) 52%, var(--arena-border));
-  box-shadow:
-    inset 0 1px rgba(255, 255, 255, 0.08),
-    0 5px 12px rgba(2, 11, 20, 0.2);
 }
 
 .ia-shell .economy-market-action:hover:not(:disabled) {
   color: #fff;
   background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.09), transparent 58%),
     color-mix(in srgb, var(--signal-blue) 34%, var(--surface-secondary));
   border-color: color-mix(in srgb, var(--signal-blue) 68%, #fff);
 }

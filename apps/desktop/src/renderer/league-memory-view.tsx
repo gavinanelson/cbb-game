@@ -797,7 +797,7 @@ export function LeagueScoresView({
           type="button"
         >
           <span aria-hidden="true">←</span>
-          Previous
+          <span className="score-week-label">Previous</span>
         </button>
         <label>
           <span>
@@ -836,7 +836,7 @@ export function LeagueScoresView({
           }}
           type="button"
         >
-          Next
+          <span className="score-week-label">Next</span>
           <span aria-hidden="true">→</span>
         </button>
       </div>
