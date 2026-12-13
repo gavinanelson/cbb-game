@@ -33,6 +33,9 @@ language on phone and desktop.
   a generous drag target for minutes. Show the 200-minute balance as it
   changes. Let a coach adjust an Auto-set draft or a market-based NIL offer
   without repeatedly typing numbers. Show the consequence before committing.
+- **Keep a selector anchored.** Tap to open choices, or hold and slide
+  vertically through them. Keep the selected value where the finger first
+  landed while the choices move past it. Keep a keyboard path on desktop.
 - **Adapt the layout to the space.** Use a single vertical scroll on a phone,
   with a reachable menu and a way back from detail. Use the extra width on
   desktop for additional columns, a persistent navigation rail and adjacent
@@ -46,13 +49,18 @@ Older desktop references describe workflows and historical comparisons.
 
 - [Mobile-First Game Development](t3-thread://v2/5bd311f7-0571-471f-af09-dfa5bd85b7cd/e81281ca-0ad8-4787-bccd-0621312581ca) and [Create a Mobile Game Version](t3-thread://v2/5bd311f7-0571-471f-af09-dfa5bd85b7cd/4293563d-aff3-41d5-8b39-a547ec664575) — priority, contrast, navigation, tables and depth.
 - [Home Updates and Ranking Guidance](t3-thread://v2/5bd311f7-0571-471f-af09-dfa5bd85b7cd/24e7617e-e907-4e13-8d1d-5f0d937c589b) and [Recruiting Time and Action Cadence](t3-thread://v2/5bd311f7-0571-471f-af09-dfa5bd85b7cd/baf198c6-edf4-4652-b56f-c1bcfd2ca0c2) — the Home layout, deadlines and updates.
-- [Explain the Recruiting System](t3-thread://v2/5bd311f7-0571-471f-af09-dfa5bd85b7cd/7a1e1e4b-27d4-4234-ac55-6ea60c28eda1) and [Improve Recruiting and Player Development](t3-thread://v2/5bd311f7-0571-471f-af09-dfa5bd85b7cd/b89227c4-6e62-499d-8d0e-83ace33a467b) — clear priorities, quick offers and sorting.
+- [Explain the Recruiting System](t3-thread://v2/5bd311f7-0571-471f-af09-dfa5bd85b7cd/7a1e1e4b-27d4-4234-ac55-6ea60c28eda1), [Deeper NIL Recruiting System](t3-thread://v2/5bd311f7-0571-471f-af09-dfa5bd85b7cd/000c27de-57fc-4f0e-9589-65210d048a87) and [Improve Recruiting and Player Development](t3-thread://v2/5bd311f7-0571-471f-af09-dfa5bd85b7cd/b89227c4-6e62-499d-8d0e-83ace33a467b) — clear priorities, quick offers and sorting.
 - [Explore Location Page Designs](t3-thread://v2/5bd311f7-0571-471f-af09-dfa5bd85b7cd/54818d39-4aba-469c-865f-b44bd35bbd6d), [Advanced Roster Rotation Setup](t3-thread://v2/5bd311f7-0571-471f-af09-dfa5bd85b7cd/4f8b587f-398a-451d-a62a-f72c50a7e999) and [Add Mobile Rotation Minute Slider](t3-thread://v2/5bd311f7-0571-471f-af09-dfa5bd85b7cd/cac0d984-0c31-46dc-a729-2f5c2c49eedc) — group priorities, minute targets and touch controls.
+- [Consistent Scroll Wheel Selectors](t3-thread://v2/5bd311f7-0571-471f-af09-dfa5bd85b7cd/d69934e7-447e-45da-9acb-b51b61060926) — a fixed selection point for short lists of options.
 
 These are design requirements. Check current implementation and verification
 status in [the work log](docs/work-status.md).
 
-## Management UX System
+## Management workflows
+
+The sections below describe the basketball information and actions each
+workflow needs. Apply the mobile design decisions above when choosing
+what stays on screen and what opens on demand.
 
 ### Current production rotation direction
 
@@ -98,8 +106,8 @@ Every management screen contains five layers in this order of emphasis:
    selected subject.
 2. **Primary decision area.** One ledger, board, timeline, lineup builder,
    player brief, or other working surface dominates the screen.
-3. **Consequence area.** A persistent adjacent region explains what the current
-   selection or unsaved change affects.
+3. **Consequences.** Show what an edit affects next to the control or just
+   below it. On a wide screen this can sit alongside the list.
 4. **Supporting detail.** Filters, balance summaries, comparisons, and reasons
    surround the decision without competing with it.
 5. **Secondary analytics.** Matrices, networks, histories, and raw data live in
@@ -137,10 +145,9 @@ action.
 
 ### Contextual side panels
 
-The right-side inspector is a consequence surface, not a second dashboard. It
-keeps the current selection visible, answers the page-specific questions about
-that selection, and places the next relevant action beside its expected effect.
-It does not reproduce the workboard's columns.
+Open details in a sheet on the phone or alongside the list when space
+allows. Keep the selected person or game visible and put the next action
+beside its expected effect. Return to the same selection on close.
 
 Inspectors use this order: identity, current interpretation, pending
 consequence, status reasons, affected relationships, and actions. The selected
@@ -265,7 +272,7 @@ reasons rather than false precision.
 **Who should play together, and who covers the bench minutes?**
 
 - Select one eligible starter per position independently of player targets.
-  Use direct entry or the stepper to edit minutes. Auto-balance tries to move
+  Drag to set minutes or enter an exact value. Auto-balance tries to move
   minutes to or from eligible teammates. With it off, resolve the remaining
   budget and coverage before saving. Undo or reset the draft before committing.
 - A plan covers 40 minutes at each position. A player's number is a target.
@@ -288,21 +295,16 @@ reasons rather than false precision.
 The primary question is: **What does my team look like, and where are the
 problems?**
 
-The default view groups players by meaningful roster status: starters,
-rotation, reserves, and unavailable/redshirt. It combines a sortable identity
-ledger with a contextual inspector; it is not an undifferentiated player
-table. Positional and class balance are compact visual summaries, and warnings
-appear only when they imply a current decision.
+Open in saved lineup order. Group starters, bench, reserves and unavailable
+players. Within each group, show the most minutes first. Break ties by
+overall rating, then name. Label a player's role the same way in the list
+and profile.
 
-The default surface must communicate role, minutes, morale, chemistry,
-development, NIL exposure, draft risk, and transfer risk without turning each
-domain into an equal-weight column. The row carries one contextual status; the
-selected player inspector and balance summaries carry the rest.
-
-Roster ledgers group starters, rotation, reserves, and unavailable/redshirt
-players before applying sort order within a group. A depth-map alternative
-groups by basketball position and roster succession. Both use the same compact
-player reference and persistent selected-player inspector.
+A column heading lets the coach compare the entire filtered roster. A second
+tap reverses the order. Give the coach a way to return to the saved lineup
+without losing the filter. Keep minutes, position and availability close to
+the name. Open the player for development, morale, chemistry, NIL, draft and
+transfer details. Keep positional and class balance summaries compact.
 
 ### Recruiting management system
 

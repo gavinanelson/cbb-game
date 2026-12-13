@@ -838,24 +838,21 @@
 }
 
 .season-schedule-ledger [role="group"] button {
-  min-height: 32px;
-  padding: 0 10px;
+  min-height: 36px;
+  padding: 8px 12px;
   color: var(--text-tertiary);
-  background: var(--surface-secondary);
-  border: 1px solid var(--arena-border);
-  font: 700 0.7rem/1 var(--font-interface);
+  background: transparent;
+  border: 0;
+  font: 500 0.8rem/1 var(--font-interface);
 }
 
-.season-schedule-ledger [role="group"] button:hover,
-.season-schedule-ledger [role="group"] button:focus-visible {
+.season-schedule-ledger [role="group"] button:is(:hover, :focus-visible) {
   color: var(--text-primary);
-  border-color: var(--arena-border-strong);
 }
 
 .season-schedule-ledger [role="group"] button[aria-pressed="true"] {
-  color: var(--surface-app);
-  background: var(--interactive);
-  border-color: var(--interactive);
+  color: var(--dynasty-info);
+  font-weight: 700;
 }
 
 .season-schedule-ledger .season-games-list {
@@ -966,14 +963,6 @@
   font-family: var(--font-display);
   font-size: 0.92rem;
   white-space: nowrap;
-}
-
-.season-game-score.is-win {
-  color: #7de0b4;
-}
-
-.season-game-score.is-loss {
-  color: #ff9d8b;
 }
 
 .season-game-score--large {
@@ -1437,22 +1426,6 @@
 
 .season-games-view--schedule .season-schedule-ledger p {
   margin-top: 3px;
-}
-
-.season-games-view--schedule .season-schedule-ledger [role="group"] button {
-  min-height: 28px;
-  padding-inline: 9px;
-  background: transparent;
-  border-radius: 2px;
-}
-
-.season-games-view--schedule
-  .season-schedule-ledger
-  [role="group"]
-  button[aria-pressed="true"] {
-  color: var(--text-primary);
-  background: color-mix(in srgb, var(--interactive) 13%, transparent);
-  border-color: var(--interactive);
 }
 
 .season-games-view--schedule .season-schedule-ledger .season-games-list {

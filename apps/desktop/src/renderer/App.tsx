@@ -2201,6 +2201,8 @@ export function MyTeamView({
     Reserves: "Reserve",
     Unavailable: "Unavailable"
   };
+  const selectedDepthRole =
+    depthLabels[rosterGroup(rosterRows[selectedIndex]!, stableStarterIds)];
   const totalMinutes = rosterRows.reduce(
     (total, player) => total + player.minutes,
     0
@@ -2500,9 +2502,7 @@ export function MyTeamView({
                 year: selectedPlayer.classYear,
                 height: selectedPlayer.height,
                 weight: selectedAuthoritativePlayer.weightPounds,
-                role: stableStarterIds.has(selectedPlayer.id)
-                  ? "Starter"
-                  : selectedPlayer.role,
+                role: selectedDepthRole,
                 minutes: teamMinutes[selectedPlayer.id] ?? 0,
                 status: rosterAvailabilityValueLabel(
                   selectedAuthoritativePlayer.availability
@@ -2571,7 +2571,7 @@ export function MyTeamView({
                 <dl className="drawer-summary">
                   <div>
                     <dt>Depth role</dt>
-                    <dd>{selectedPlayer.role}</dd>
+                    <dd>{selectedDepthRole}</dd>
                   </div>
                   <div>
                     <dt>Assigned</dt>

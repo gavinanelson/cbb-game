@@ -10,8 +10,8 @@ It is a product and migration blueprint, not a new source of simulation truth.
 When this document conflicts with the repository authority, use the order in
 [`spec.md`](spec.md): explicit product-owner decisions, the architecture
 addendum, locked master-spec decisions, configurable defaults, then the
-simplest compatible implementation. The authoritative visual values remain in
-[`design-system.md`](design-system.md). Balance constants remain governed by
+simplest compatible implementation. Follow [the mobile design decisions](../DESIGN.md)
+on both platforms. Balance constants remain governed by
 [`tuning/README.md`](tuning/README.md).
 
 The target is not a reskin of the current UI. It is a management operating
@@ -497,11 +497,11 @@ history includes teams, games, stats, awards, agreements where appropriate,
 draft/transfer decisions, and career. Historical screens always resolve the
 rules/version context under which a result occurred.
 
-## UI tokens and layout measurements
+## Historical UI tokens and layout measurements
 
-The following values summarize the authoritative Arena Night system in
-[`design-system.md`](design-system.md). That document remains the source of
-truth if values change.
+The following values describe the former Arena Night design. Use
+[DESIGN.md](../DESIGN.md) and the [shared theme](../apps/desktop/src/renderer/coach-ui/college-dynasty.css)
+for current colors, type and control treatments.
 
 ### Color tokens
 

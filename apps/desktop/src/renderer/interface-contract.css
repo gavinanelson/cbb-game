@@ -855,14 +855,6 @@
   flex-wrap: wrap;
   background: transparent !important;
 }
-.ia-shell
-  .season-games-view--schedule
-  .season-schedule-ledger
-  [role="group"]
-  button {
-  padding: 8px 12px;
-  min-height: 36px;
-}
 .ia-shell .season-games-view--schedule .season-games-list li {
   gap: 16px;
   padding: 8px 12px;

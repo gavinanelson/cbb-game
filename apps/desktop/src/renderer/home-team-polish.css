@@ -128,7 +128,7 @@
 
 .ia-shell .roster-ledger-table {
   width: 100%;
-  min-width: 760px;
+  min-width: 680px;
   border-collapse: collapse;
   table-layout: fixed;
 }
@@ -151,6 +151,12 @@
   font-size: 0.78rem;
   text-align: left;
   vertical-align: middle;
+}
+
+@media (max-width: 980px) {
+  .ia-shell .roster-ledger-table :is(th, td) {
+    padding-inline: 6px;
+  }
 }
 
 .ia-shell .roster-ledger-table thead th {
