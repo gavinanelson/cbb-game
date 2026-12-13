@@ -2733,7 +2733,7 @@
   border-radius: var(--dynasty-radius-control);
   background: var(--dynasty-clipboard);
 }
-.ia-shell .workboard .phone-class .rc-primary {
+.ia-shell .workboard .phone-class button.rc-primary {
   color: var(--phone-ink);
   background: var(--dynasty-chalk);
   border-radius: 12px;

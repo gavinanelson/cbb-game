@@ -26,7 +26,7 @@ impl RecruitingState {
     // Older calendars advanced the clock without resolving recruiting. Keep
     // already-processed cycles closed and pin the resume week before advancing
     // so a deadline reached on this build cannot reopen next week.
-    pub(crate) fn legacy_resume_week(&self) -> Option<u16> {
+    fn legacy_resume_week(&self) -> Option<u16> {
         if self.simulation_version != "recruiting-production-v1" {
             return None;
         }
@@ -42,6 +42,39 @@ impl RecruitingState {
                 self.week
             }
         }))
+    }
+
+    // Capture the old standings before the first new action. A zero-week
+    // baseline is hidden from Review until a real week has resolved.
+    pub(crate) fn resume_legacy_cycle(&mut self) -> Result<(), RecruitingError> {
+        if self.simulation_version != "recruiting-production-v1"
+            || self
+                .production_context
+                .as_ref()
+                .is_none_or(|c| c.legacy_resume_week.is_some())
+        {
+            return Ok(());
+        }
+        let week = self.legacy_resume_week();
+        let context = self
+            .production_context
+            .as_mut()
+            .expect("legacy production context");
+        context.legacy_resume_week = week;
+        let user = context.user_program_id.to_string();
+        for id in self.prospects.keys().cloned().collect::<Vec<_>>() {
+            let ranking = ranked_schools(self, &id)?;
+            record_standing(self, &id, &user, &ranking)?;
+            if let Some(row) = self
+                .prospects
+                .get_mut(&id)
+                .and_then(|p| p.courtships.get_mut(&user))
+                .and_then(|c| c.last_week.as_mut())
+            {
+                row.week = 0;
+            }
+        }
+        Ok(())
     }
 
     /// Honor future signing dates and give missed, unresolved legacy pools

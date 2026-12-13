@@ -302,6 +302,7 @@ fn android_v1_resumes_missed_juco_race_and_visit_without_moving_future_deadlines
     early.apply_action(RecruitingAction::AdvanceWeek).unwrap();
     assert_eq!(early.signing_week(RecruitingPool::JuniorCollege), 8);
     state.week = 25;
+    let before = state.evaluate_interest(PLAYER, SCHOOL).unwrap().total;
     assert_eq!(state.signing_week(RecruitingPool::JuniorCollege), 41);
     state.apply_action(offer()).unwrap();
     state
@@ -329,6 +330,12 @@ fn android_v1_resumes_missed_juco_race_and_visit_without_moving_future_deadlines
             coach_involvement: 88,
         })
         .unwrap();
+    let movement = restored.prospects[PLAYER].courtships[SCHOOL]
+        .last_week
+        .as_ref()
+        .unwrap();
+    assert_eq!(movement.previous_score, before);
+    assert_ne!(movement.score, before);
     assert!(
         restored.prospects[PLAYER].courtships[SCHOOL]
             .offer

@@ -5929,3 +5929,26 @@ postdate packaging. No acceptance credit transfers between builds.
   in output/mobile/{prior-offer,first-profile,old-empty2}.png.
   Closed emulator-5588. Next preserve the liability, resume unresolved
   old cycles and verify a pitch, visit and restart on the updated APK.
+- Independent phone preflight on e80e054f (Android 0.11.0 code 12).
+  No tracked edits or builds. Ran mac-queue game -- bash
+  output/mobile/check2/emu.sh on offline emulator-5594. Upgraded 0.9.0,
+  retained Auburn 3–3 on day 178, the Rutgers result and Warren's
+  $93,900 2026 guarantee, 10 points and W26 visit. First failure was
+  low-contrast Pitch text at both 390 and 340 wide. Scouted Darius
+  Price and pitched playing time with the head coach. Paid 15 attention
+  points and moved from #8 to #4. Changed $97,000 to $87,000 and sent
+  a starter offer for 24–34 minutes. Relaunch showed $87,000 reserved.
+  Withdrawal restored $3,908,750 available. Second restart showed only
+  Warren. No fatal, console, ANR or panic matches. Emulator exited 0,
+  ports 5594/5595 closed. Local preflight evidence under
+  output/mobile/check2/{upgradedWarren,alternate,scout,pitch,pitched,
+  custom,review,narrowOffers,withdrawn,restart2,narrowWarren}.png and
+  diagnostics.txt. No acceptance manifest.
+- Producer ran the same upgrade offline on emulator-5588. Warren's
+  10-point pitch, day 178 to 183, W26 visit completion, export and restart
+  succeeded. Verified SQLite integrity and foreign keys, one unchanged
+  guarantee, saved pitch and completed visit in output/mobile/upgrade-check.txt.
+  Logcat included WebView first-paint timing diagnostics. No app crash.
+  Closed the emulator. First Review showed zero movement because prior
+  standings were absent. Next verify contrast and capture the opening
+  standings before the first action on the old phone save.

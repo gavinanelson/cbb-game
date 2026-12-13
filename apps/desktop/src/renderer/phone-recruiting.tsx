@@ -205,7 +205,7 @@ export function PhoneRecruiting(props: Props) {
             Week {b.week} · {b.attentionRemaining} pts left ·{" "}
             {b.visitsRemaining} visits left
           </small>
-          {p.change && <small>{recap(p, b)}</small>}
+          {!!p.change?.week && <small>{recap(p, b)}</small>}
           {!budgetReady && budget}
           {props.children}
         </article>
