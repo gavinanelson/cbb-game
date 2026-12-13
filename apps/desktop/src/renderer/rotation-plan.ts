@@ -89,9 +89,32 @@ export function savedPlan(roster: RotationRoster): Plan {
   };
 }
 
+export function projectPlan(roster: RotationRoster, plan: Plan) {
+  return projectRotationAssignments(
+    {
+      players: roster.players,
+      assignments: plan.assignments ?? roster.assignments
+    },
+    plan.minutes,
+    plan.splits
+  );
+}
+
+// Releasing both guards' locks can leave them at their original totals but
+// different positions. The solver emits canonical player and position order.
+function sameAssignments(a: Plan, b: Plan, roster: RotationRoster) {
+  if (a.assignments === b.assignments) return true;
+  const left = projectPlan(roster, a);
+  const right = projectPlan(roster, b);
+  return (
+    left.ok &&
+    right.ok &&
+    JSON.stringify(left.assignments) === JSON.stringify(right.assignments)
+  );
+}
+
 // Android and desktop can serialize coaching fields in different orders.
-// Compare the actual draft, excluding the solver's cached position breakdown.
-export function samePlan(a: Plan, b: Plan) {
+export function samePlan(a: Plan, b: Plan, roster: RotationRoster) {
   const sameIds = (left: string[], right: string[]) =>
     left.length === right.length && left.every((id, i) => id === right[i]);
   const { starters, groups } = a.coaching;
@@ -122,7 +145,8 @@ export function samePlan(a: Plan, b: Plan) {
         g.maxOnFloor === other.maxOnFloor &&
         sameIds(g.playerIds, other.playerIds)
       );
-    })
+    }) &&
+    sameAssignments(a, b, roster)
   );
 }
 

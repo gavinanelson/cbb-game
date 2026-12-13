@@ -25,7 +25,16 @@ or `INTERRUPTED` task must be audited and resumed before unrelated work begins.
 SYS-ROT and PAGE-003A follow-up IN_PROGRESS on f7469a1. Root owns the
 rotation editor, draft logic, styles, tests and control inventory. Verify
 moving minutes to an eligible reserve without changing another position
-and previewing a guard split at the same total. Independent review pending.
+and previewing a guard split at the same total. Independent rotation_review
+on e69e45f reproduced an equal-total Save bug via Node and esbuild,
+output/splits/review-same-plan.log. After trading five PG and SG minutes
+and releasing both locks, Save vanished while the projection remained
+changed. No tracked reviewer edits or acceptance run. Independent
+mac-queue game Node test of phone-navigation.test.mjs passed transfer,
+eligibility, limits, cancel, preset and undo at 340 px in Chromium.
+See output/splits/review-touch.log. No processes or ports left by
+reviewer. Root added a projected comparison and an equal-total regression.
+Next reproduce the lock release through touch controls.
 
 ### Shorter swipes and draggable phone navigation
 

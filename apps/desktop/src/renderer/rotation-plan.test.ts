@@ -8,6 +8,7 @@ import {
 import {
   setPositionMinutes,
   editPositionShares,
+  projectPlan,
   splitOptions,
   changeStarter,
   coachingIssue,
@@ -238,6 +239,43 @@ describe("position minutes", () => {
       );
     expect(untouched(after.assignments)).toEqual(untouched(before.assignments));
   });
+  it("recognizes a position-only change even after both locks are released", () => {
+    const team = guards();
+    const baseline = savedPlan(team);
+    const pg = editPositionShares(
+      team,
+      baseline,
+      team.assignments,
+      "pointGuard",
+      { p0: 25, p1: 5 },
+      () => 40
+    ).plan!;
+    const sg = editPositionShares(
+      team,
+      pg,
+      pg.assignments!,
+      "shootingGuard",
+      { p0: 5, p1: 21 },
+      () => 40
+    ).plan!;
+    const released = { ...sg, splits: {} };
+    expect(released.minutes).toEqual(baseline.minutes);
+    expect(samePlan(released, baseline, team)).toBe(false);
+    const projection = projectPlan(team, released);
+    expect(projection.ok && projection.assignments[0]?.positionMinutes).toEqual(
+      [
+        { position: "pointGuard", minutes: 25 },
+        { position: "shootingGuard", minutes: 5 }
+      ]
+    );
+    expect(
+      samePlan(
+        { ...baseline, assignments: [...team.assignments].reverse() },
+        baseline,
+        team
+      )
+    ).toBe(true);
+  });
   it("brings a reserve into the rotation and guards against invalid position edits", () => {
     const team = guards();
     team.players.push({ ...team.players[5]!, id: "reserve" });
@@ -274,7 +312,7 @@ describe("position minutes", () => {
       true
     )!;
     expect(next.minutes).toEqual(original.minutes);
-    expect(samePlan(next, original)).toBe(false);
+    expect(samePlan(next, original, team)).toBe(false);
     const result = projectRotationAssignments(team, next.minutes, next.splits);
     expect(result.ok && result.assignments[0]?.positionMinutes).toEqual(split);
     expect(result.ok && result.assignments[1]?.positionMinutes).toEqual([
@@ -444,9 +482,13 @@ describe("Auto-set rotation", () => {
         starters: plan!.coaching.starters
       }
     };
-    expect(samePlan(plan!, reordered)).toBe(true);
+    expect(
+      samePlan(plan!, reordered, { ...team, assignments: plan!.assignments! })
+    ).toBe(true);
     reordered.coaching.groups[0]!.priority = "low";
-    expect(samePlan(plan!, reordered)).toBe(false);
+    expect(
+      samePlan(plan!, reordered, { ...team, assignments: plan!.assignments! })
+    ).toBe(false);
   });
   it("uses position fit and moves minutes away from tired players", () => {
     const team = roster();

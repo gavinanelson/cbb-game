@@ -37,6 +37,7 @@ import {
   available,
   savedPlan,
   samePlan,
+  projectPlan,
   redistribute,
   changeStarter,
   setPositionMinutes,
@@ -648,20 +649,9 @@ function RotationPlanEditor({
   const saveRef = useRef<HTMLButtonElement>(null);
   const { minutes, coaching } = plan;
   const { starters, groups } = coaching;
-  const isDirty = !samePlan(plan, baseline);
+  const isDirty = !samePlan(plan, baseline, roster);
   const total = Object.values(minutes).reduce((a, b) => a + b, 0);
-  const projection = useMemo(
-    () =>
-      projectRotationAssignments(
-        {
-          players: roster.players,
-          assignments: plan.assignments ?? roster.assignments
-        },
-        minutes,
-        plan.splits
-      ),
-    [roster, minutes, plan.assignments, plan.splits]
-  );
+  const projection = useMemo(() => projectPlan(roster, plan), [roster, plan]);
   const fives = useMemo(
     () => (projection.ok ? projectedFives(projection.assignments, groups) : []),
     [projection, groups]
@@ -818,7 +808,7 @@ function RotationPlanEditor({
   }
   function recommend() {
     const result = autoRotation(roster, groups, limit);
-    if (!result.plan || samePlan(plan, result.plan)) {
+    if (!result.plan || samePlan(plan, result.plan, roster)) {
       setNotice(
         result.plan ? "Already using the recommended rotation." : result.message
       );
@@ -870,14 +860,7 @@ function RotationPlanEditor({
           const next = setPositionMinutes(roster, plan, p, values, limit, auto);
           if (!next) return;
           const changes = [];
-          const projected = projectRotationAssignments(
-            {
-              players: roster.players,
-              assignments: next.assignments ?? roster.assignments
-            },
-            next.minutes,
-            next.splits
-          );
+          const projected = projectPlan(roster, next);
           if (!projected.ok)
             return auto
               ? undefined
@@ -905,7 +888,7 @@ function RotationPlanEditor({
           return { plan: next, changes, balanced: true };
         }}
         apply={(next, values) => {
-          if (!samePlan(plan, next)) {
+          if (!samePlan(plan, next, roster)) {
             const summary = values
               .map((m) => positionLabel[m.position] + " " + m.minutes)
               .join(" · ");

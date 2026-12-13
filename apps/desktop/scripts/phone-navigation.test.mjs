@@ -283,7 +283,23 @@ test("a right swipe backs out one step before opening the phone menu", async (t)
   await chart
     .getByRole("button", { name: "Edit Marcus Cole, 34 minutes at SG" })
     .waitFor();
-  await tap("Undo");
+  // Trade minutes at the other spot so both totals return to baseline.
+  // Releasing the two locks must keep the changed positions saveable.
+  await tap("Edit SG minutes");
+  await tap("Take 5 SG minutes from Marcus Cole");
+  await tap("Give 5 SG minutes to Andrés Reyes");
+  await tap("Apply SG split");
+  await tap("Edit Andrés Reyes, 5 minutes at SG");
+  await tap("Auto split");
+  await tap("Edit Marcus Cole, 5 minutes at PG");
+  await tap("Auto split");
+  assert.equal(
+    await page.getByRole("button", { name: "Save", exact: true }).isEnabled(),
+    true
+  );
+  await tap("Save");
+  await tap("Keep editing");
+  for (let i = 0; i < 4; i++) await tap("Undo");
   await tap("Edit PG minutes");
   assert.equal(await depth.getByLabel("Marcus Cole at PG").inputValue(), "0");
   await depth.getByLabel("Marcus Cole at PG").fill("7");

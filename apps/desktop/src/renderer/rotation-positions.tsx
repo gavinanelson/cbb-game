@@ -145,9 +145,9 @@ export function PositionMinutes({
           {!candidate.balanced
             ? "Adjust teammates after applying to cover all five positions."
             : candidate.changes.length
-              ? candidate.changes.map(({ name, delta }, i) => (
+              ? candidate.changes.map(({ name: teammate, delta }, i) => (
                   <span className="rp-change" key={i}>
-                    <span>{name}</span>
+                    <span>{teammate}</span>
                     <span>{delta}</span>
                   </span>
                 ))
