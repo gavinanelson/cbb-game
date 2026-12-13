@@ -22,7 +22,7 @@ or `INTERRUPTED` task must be audited and resumed before unrelated work begins.
 
 ### Phone game recap and box scores
 
-PAGE-002 phone recap slice, BLOCKED on Mac storage, 2026-12-13. Development
+PAGE-002 phone recap slice, IN_PROGRESS after storage recovery, 2026-12-13. Development
 preflight at d7f6f56 on t3/game-boxscore-mobile-layout. The broader page
 dependencies remain open. The renderer opens Game with period scores, lead
 history, comparisons, paired courts and scoring runs. Team tabs retain the
