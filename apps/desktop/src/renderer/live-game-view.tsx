@@ -1239,9 +1239,7 @@ export function LiveGameSkeletonView({
                 ? "Starting session…"
                 : dueGameId === undefined
                   ? "Advance calendar to play"
-                  : phone && runtime.mode === "instant"
-                    ? "Simulate game"
-                    : `Start ${formatMode(runtime.mode)}`}
+                  : `Start ${formatMode(runtime.mode)}`}
             </button>
             {!isBusy && startUnavailableReason !== undefined ? (
               <p
@@ -1476,9 +1474,9 @@ export function LiveGameSkeletonView({
           </header>
           {playByPlay.length === 0 ? (
             <p className="fixture-disclaimer">
-              {phone && session
-                ? "Advance to see the next plays."
-                : "Start the game to reveal each possession."}
+              {session?.mode === "watch"
+                ? "Reveal the first segment to see the opening plays."
+                : "Advance to the first checkpoint to see the opening plays."}
             </p>
           ) : (
             <>
@@ -1917,21 +1915,20 @@ export function LiveGameSkeletonView({
                 : "Cancel session"}
             </button>
           </div>
-          {!isPersistedFinal &&
-            (!phone || runtime.status === "error" || isBusy) && (
-              <CommandStatus
-                className="live-game-command-status"
-                label={
-                  runtime.status === "error"
-                    ? "Game action failed"
-                    : isBusy
-                      ? "Game action"
-                      : "Session state"
-                }
-                message={commandStatusMessage}
-                state={liveGameCommandState(runtime)}
-              />
-            )}
+          {(!isPersistedFinal || runtime.status === "error") && (
+            <CommandStatus
+              className="live-game-command-status"
+              label={
+                runtime.status === "error"
+                  ? "Game action failed"
+                  : isBusy
+                    ? "Game action"
+                    : "Session state"
+              }
+              message={commandStatusMessage}
+              state={liveGameCommandState(runtime)}
+            />
+          )}
         </footer>
       </div>
       {discardRequested && (

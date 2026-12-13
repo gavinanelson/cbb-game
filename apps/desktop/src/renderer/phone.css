@@ -1291,6 +1291,8 @@
       border: 0 !important;
       padding: 0 !important;
     }
+    .ia-shell
+      .live-game-command-status:not([role="alert"]):not([aria-busy="true"]),
     .ia-shell .pregame-funnel__team small,
     .ia-shell .pregame-funnel__game strong,
     .ia-shell .pregame-funnel__game small,

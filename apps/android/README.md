@@ -12,7 +12,7 @@ installed app and its data. If Android asks to uninstall the old app, cancel
 and export any dynasty you want to keep first.
 
 Home shows the next opponent. Tap **Advance to next game**, then **Choose
-how to play**. Pick **Instant** and **Simulate game** for a final and box
+how to play**. Pick **Instant** and **Start Instant** for a final and box
 score. Watch and Live coach advance in steps. Finish the session before
 switching devices.
 
