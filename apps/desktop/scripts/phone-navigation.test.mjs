@@ -132,6 +132,50 @@ test("a right swipe backs out one step before opening the phone menu", async (t)
   await page.locator("main dialog").evaluate((el) => el.showModal());
   await backTo("rotation");
   assert.equal(await page.locator("main dialog").isVisible(), false);
+  const chart = page.locator(".rp-position-chart");
+  await chart.locator("summary").tap();
+  await chart
+    .getByRole("button", { name: /Edit Marcus Cole,/ })
+    .first()
+    .tap();
+  const pg = page.getByLabel("PG minutes for Marcus Cole");
+  const sg = page.getByLabel("SG minutes for Marcus Cole");
+  await pg.fill("20");
+  await sg.fill("25");
+  assert.equal(
+    await page.getByRole("button", { name: "Apply split" }).isDisabled(),
+    true
+  );
+  await sg.fill("10");
+  await tap("Apply split");
+  await chart
+    .getByRole("button", { name: "Edit Marcus Cole, 20 minutes at PG" })
+    .waitFor();
+  await chart
+    .getByRole("button", { name: "Edit Marcus Cole, 10 minutes at SG" })
+    .waitFor();
+  assert.equal(
+    await page.getByLabel("Team minutes").textContent(),
+    "200 / 200"
+  );
+  await pg.fill("21");
+  assert.equal(
+    await page.getByRole("button", { name: "Save", exact: true }).isDisabled(),
+    true
+  );
+  await tap("Cancel edits");
+  assert.equal(await pg.inputValue(), "20");
+  assert.equal(
+    await page.getByRole("button", { name: "Save", exact: true }).isEnabled(),
+    true
+  );
+  await tap("Undo");
+  assert.equal(
+    Number(await pg.inputValue()) + Number(await sg.inputValue()),
+    34
+  );
+  await page.getByRole("button", { name: /Marcus Cole, .*edit target/ }).tap();
+  await chart.locator("summary").tap();
   // Keep the group draft alive when swiping out of another tab's editor.
   await tap("Groups");
   await tap("Add group");
