@@ -107,6 +107,7 @@ import {
 } from "./game-plan-schemes-view.js";
 import { TeamStatisticsView } from "./team-statistics-view.js";
 import { type PlayerSeasonStatisticsView } from "./player-season-statistics-view.js";
+import { RosterProfile } from "./phone-player-profile.js";
 import { PlayerDossierOverlay } from "./player-dossier-overlay.js";
 import { createPlayerSeasonStatisticsLoader } from "./player-season-statistics-loader.js";
 import { ProgramDirectoryView } from "./program-directory-view.js";
@@ -1785,8 +1786,12 @@ function moraleLabel(score: number): string {
 export function MyTeamView({
   state,
   dispatch,
+  dashboard,
+  statistics,
   authoritativeRoster
 }: ViewProps & {
+  dashboard?: WeekDashboard | undefined;
+  statistics?: PlayerSeasonStatisticsView | undefined;
   authoritativeRoster?: ProgramRosterView;
   onSaveRotation?: (assignments: RotationAssignmentInput[]) => Promise<void>;
 }): React.JSX.Element {
@@ -2276,7 +2281,42 @@ export function MyTeamView({
             </footer>
           </section>
         )}
-        {drawerOpen && (
+        {drawerOpen &&
+          phone &&
+          selectedAuthoritativePlayer &&
+          authoritativeRoster && (
+            <RosterProfile
+              roster={authoritativeRoster}
+              dashboard={dashboard}
+              statistics={statistics}
+              playerId={selectedPlayer.id}
+              onClose={closePlayerDrawer}
+              bio={{
+                number: selectedPlayer.number,
+                year: selectedPlayer.classYear,
+                height: selectedPlayer.height,
+                weight: selectedAuthoritativePlayer.weightPounds,
+                role: stableStarterIds.has(selectedPlayer.id)
+                  ? "Starter"
+                  : selectedPlayer.role,
+                minutes: teamMinutes[selectedPlayer.id] ?? 0,
+                status: rosterAvailabilityValueLabel(
+                  selectedAuthoritativePlayer.availability
+                ),
+                eligibility: rosterEligibilityValueLabel(
+                  selectedAuthoritativePlayer.eligibility
+                ),
+                positions: [
+                  selectedAuthoritativePlayer.primaryPosition,
+                  ...selectedAuthoritativePlayer.secondaryPositions
+                ]
+                  .map(positionLabel)
+                  .join(" / "),
+                overall: selectedPlayer.overall
+              }}
+            />
+          )}
+        {drawerOpen && (!phone || !selectedAuthoritativePlayer) && (
           <PlayerDossierOverlay
             dialogId="player-detail-drawer"
             identity={{
@@ -4633,7 +4673,17 @@ export function App({
           route: "live-game"
         }
   );
-  usePhoneBack(state.route, (route) => dispatch({ type: "navigate", route }));
+  usePhoneBack(state.route, (route) => {
+    if (
+      state.route === "live-game" &&
+      liveGameRuntime.analytics &&
+      (!liveGameRuntime.session || liveGameRuntime.session.persisted)
+    ) {
+      void closeAuthoritativeLiveGame();
+      return;
+    }
+    dispatch({ type: "navigate", route });
+  });
   const [dynastyRuntime, setDynastyRuntime] = useState<DynastyRuntimeState>(
     () => ({
       status: desktopApi() === undefined ? "demo" : "loading",
@@ -5451,12 +5501,8 @@ export function App({
   async function advanceAuthoritativeCalendar(
     offseasonAction?: "commit"
   ): Promise<void> {
-    const api = desktopApi();
-    const programId = dynastyRuntime.dashboard?.program.id;
-    if (api === undefined || programId === undefined) {
-      return;
-    }
     const continueToFixture = async (first: AdvanceCalendarResult) => {
+      if (!api || !programId) return first;
       let latest = first;
       // New schools cross preseason markers before their first fixture.
       // Only continue across a strictly advancing phase with the same game ahead.
@@ -5482,6 +5528,11 @@ export function App({
       }
       return latest;
     };
+    const api = desktopApi();
+    const programId = dynastyRuntime.dashboard?.program.id;
+    if (api === undefined || programId === undefined) {
+      return;
+    }
     setCalendarAction((current) => ({
       status: "busy",
       message:
@@ -5504,6 +5555,23 @@ export function App({
           )
         )
         .then(continueToFixture);
+      // A completed recap may still be open when the coach used the menu
+      // to return home. It must never take precedence over the next tipoff.
+      if (
+        isPhone &&
+        liveGameRuntime.analytics &&
+        (!liveGameRuntime.session || liveGameRuntime.session.persisted) &&
+        result.dashboard.advanceBlockedByGameId
+      ) {
+        setLiveGameRuntime((current) => ({
+          status: "idle",
+          mode: current.mode,
+          events: [],
+          message: "Game day"
+        }));
+        clearStoredGameDestination();
+        setStoredGameDestinationWitness(undefined);
+      }
       const [
         leagueRefresh,
         leagueMemoryRefresh,
@@ -7215,6 +7283,8 @@ export function App({
                 <MyTeamView dispatch={dispatch} state={state} />
               ) : runtimeIsReady && dynastyRuntime.roster !== undefined ? (
                 <MyTeamView
+                  dashboard={dynastyRuntime.dashboard}
+                  statistics={dynastyRuntime.playerStatistics}
                   authoritativeRoster={dynastyRuntime.roster}
                   dispatch={dispatch}
                   onSaveRotation={saveAuthoritativeRotation}

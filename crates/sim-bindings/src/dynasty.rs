@@ -5146,7 +5146,7 @@ mod tests {
                 .unwrap();
         }
         {
-            let mut store = SaveStore::open(&path).unwrap();
+            let store = SaveStore::open(&path).unwrap();
             let checkpoint = store.load_orchestration_checkpoint().unwrap().unwrap();
             let boundary: PersistedSeasonBoundary =
                 serde_json::from_str(&checkpoint.payload_json).unwrap();

@@ -135,6 +135,8 @@ type Sort = { title: string; ascending: boolean };
 export function sortedPlayers(players: Player[], sort: Sort) {
   const column = columns.find((c) => c.title === sort.title);
   return players.toSorted((a, b) => {
+    if ((a.minutesSeconds === 0) !== (b.minutesSeconds === 0))
+      return a.minutesSeconds === 0 ? 1 : -1;
     if (!column)
       return (
         (sort.ascending ? 1 : -1) * a.displayName.localeCompare(b.displayName)
@@ -237,7 +239,9 @@ function Box({
           )}
         </th>
         {columns.map((c) => (
-          <td key={c.title}>{c.text?.(p) ?? c.value(p)}</td>
+          <td key={c.title}>
+            {p.minutesSeconds === 0 ? "—" : (c.text?.(p) ?? c.value(p))}
+          </td>
         ))}
       </tr>
     );
@@ -334,7 +338,114 @@ function position(s: PhoneShot) {
     Math.min(462, Math.max(8, s.yTenths))
   ] as const;
 }
+export function StatLine({
+  values,
+  headline = false
+}: {
+  values: [string, string | number][];
+  headline?: boolean;
+}) {
+  return (
+    <dl className={headline ? "player-line is-headline" : "player-line"}>
+      {values.map(([label, value]) => (
+        <div key={label}>
+          <dt>{label}</dt>
+          <dd>{value}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+function GamePerformance({ player }: { player: Player }) {
+  if (!player.minutesSeconds) return <p className="no-minutes">Did not play</p>;
+  return (
+    <div aria-label="Full game performance" className="player-performance">
+      <StatLine
+        headline
+        values={[
+          ["PTS", player.points],
+          ["REB", player.offensiveRebounds + player.defensiveRebounds],
+          ["AST", player.assists],
+          ["+ / −", signed(player.plusMinus)]
+        ]}
+      />
+      <StatLine
+        values={[
+          ["MIN", clock(player.minutesSeconds)],
+          ["FG", player.fieldGoalsMade + "/" + player.fieldGoalsAttempted],
+          [
+            "3PT",
+            player.threePointersMade + "/" + player.threePointersAttempted
+          ],
+          ["FT", player.freeThrowsMade + "/" + player.freeThrowsAttempted],
+          [
+            "TS%",
+            player.fieldGoalsAttempted + player.freeThrowsAttempted
+              ? pct(player.trueShootingPermille / 10)
+              : "—"
+          ]
+        ]}
+      />
+      <StatLine
+        values={[
+          ["OREB", player.offensiveRebounds],
+          ["DREB", player.defensiveRebounds],
+          ["TO", player.turnovers],
+          ["PF", player.personalFouls],
+          [
+            "eFG%",
+            player.fieldGoalsAttempted
+              ? pct(player.effectiveFieldGoalPermille / 10)
+              : "—"
+          ]
+        ]}
+      />
+    </div>
+  );
+}
+
+export function PlayerGameDetail({
+  analytics,
+  playerId,
+  side
+}: {
+  analytics: GameAnalyticsView;
+  playerId: string;
+  side: "home" | "away";
+}) {
+  const [filter, setFilter] = useState({ ...initial, player: playerId });
+  const player = analytics[side].players.find((p) => p.playerId === playerId);
+  if (!player) return null;
+  const points = analytics.shotChart
+    .filter(
+      (s) => s.playerId === playerId && s.teamId === analytics[side].programId
+    )
+    .map((s) => ({
+      ...s,
+      sequence: s.eventSequence,
+      period: s.period,
+      clock: s.gameClockSeconds
+    }));
+  return (
+    <div className="phone-stats">
+      <GamePerformance player={player} />
+      {points.length > 0 && (
+        <Shots
+          filter={filter}
+          change={setFilter}
+          shots={points}
+          names={new Map([[playerId, player.displayName]])}
+          hidden={false}
+          locked
+        />
+      )}
+    </div>
+  );
+}
+
 function Shots({
+  locked = false,
   shots,
   names,
   filter,
@@ -342,6 +453,7 @@ function Shots({
   team,
   hidden
 }: {
+  locked?: boolean;
   shots: PhoneShot[];
   names: Map<string, string>;
   filter: ShotFilter;
@@ -350,6 +462,7 @@ function Shots({
   hidden: boolean;
 }) {
   const [picked, setPicked] = useState<number>();
+  const performer = team?.players.find((p) => p.playerId === filter.player);
   const visible = filterShots(shots, filter);
   const sample = filterShots(shots, { ...filter, outcome: "all", zone: "" });
   const attempts = filterShots(sample, { ...initial, zone: filter.zone });
@@ -377,21 +490,43 @@ function Shots({
   }
   return (
     <section className="phone-shots" aria-label="Shot chart" hidden={hidden}>
-      <div className="shot-options">
-        <label>
-          <select
-            aria-label="Shooter"
-            value={filter.player}
-            onChange={(e) => update({ player: e.target.value })}
-          >
-            <option value="">All players</option>
-            {playerIds.map((id) => (
-              <option value={id} key={id}>
-                {names.get(id)}
-              </option>
-            ))}
-          </select>
-        </label>
+      <div
+        className="shot-options"
+        onChange={(event) => {
+          if (
+            event.target instanceof HTMLSelectElement &&
+            event.target.dataset.touch
+          ) {
+            event.target.blur();
+            delete event.target.dataset.touch;
+          }
+        }}
+        onPointerDown={(event) => {
+          if (
+            event.pointerType === "touch" &&
+            event.target instanceof HTMLSelectElement
+          )
+            event.target.dataset.touch = "true";
+        }}
+      >
+        {locked ? (
+          <strong>Shots</strong>
+        ) : (
+          <label>
+            <select
+              aria-label="Shooter"
+              value={filter.player}
+              onChange={(e) => update({ player: e.target.value })}
+            >
+              <option value="">All players</option>
+              {playerIds.map((id) => (
+                <option value={id} key={id}>
+                  {names.get(id)}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
         {periods.length > 0 && (
           <label>
             <select
@@ -422,6 +557,7 @@ function Shots({
           </select>
         </label>
       </div>
+      {performer && <GamePerformance player={performer} />}
       <div className="shot-summary">
         <strong>
           {makes}/{attempts.length} FG · {pct(percent(makes, attempts.length))}
@@ -565,14 +701,16 @@ function Shots({
           })}
         </div>
       )}
-      {(filter.player ||
+      {((!locked && filter.player) ||
         filter.period !== 0 ||
         filter.zone ||
         filter.outcome !== "all") && (
         <button
           type="button"
           className="shot-reset"
-          onClick={() => update(initial)}
+          onClick={() =>
+            update(locked ? { ...initial, player: filter.player } : initial)
+          }
         >
           Show all shots
         </button>
