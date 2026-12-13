@@ -550,6 +550,14 @@ and the runner cannot satisfy persistence, N-API, AI, UI, packaging, or
 cross-platform gates.
 See [tuning/careers-balance-baseline.md](tuning/careers-balance-baseline.md).
 
+The Careers reader tests use a versioned sample in
+`crates/sim-soak/tests/fixtures/careers-v2.json` so a clean checkout needs
+no prior calibration run. To refresh it, run the command above with
+`-- --output crates/sim-soak/tests/fixtures/careers-v2.json` and review the
+result. Timing and platform metadata can vary. Run
+`cargo test -p sim-soak --test careers_soak` to verify the reader and its
+tamper checks. Keep fresh calibration evidence under `artifacts/verification/`.
+
 ### Addendum gates
 
 | Benchmark                | Acceptance                                                                                                                                                                                                |
