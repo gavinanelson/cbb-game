@@ -1634,9 +1634,7 @@ export function LiveGameSkeletonView({
                           {program.id === session.controlledProgramId
                             ? "Your five"
                             : "Opponent five"}
-                          {program.id === possessionTeamId
-                            ? " · Ball"
-                            : ""}
+                          {program.id === possessionTeamId ? " · Ball" : ""}
                         </small>
                       </span>
                     </header>

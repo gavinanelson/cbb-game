@@ -90,9 +90,9 @@ ledger records execution state and immutable run links; it may not weaken them.
 | PERF-001 | P1 | TODO | — | — | Early performance baseline/instrumentation. |
 | LOOP-001 | P0 | PASS | /root | /root/fnd005_final_independent_review | [Producer](../artifacts/acceptance/LOOP-001/9b04ba9fefd63ca9117e9b737de2975b50c2ea81e36e3218a33d6f241196ea29/producer-20260804t113209000z/manifest.json) (`0c1c6951…`) + [current independent recertification](../artifacts/acceptance/LOOP-001/e72a19b8f3b66987e0d30b91791f4eb80f6ebe521c13a68fef70e17584806b27/independent-review-recert-20260804t121110z/manifest.json) (`5cc493a0…`). Bounded diagnosis PASS only; P0-GAME-START, completion/finalization, LOOP-002–005, and the Instant result-stack overlap remain open. |
 | LOOP-002 | P0 | PASS | /root | /root/loop002_independent_review | Exact selected-game launch is independently certified on one frozen package: Home/Schedule entry, Instant/Watch/Live Coach Start, precise disabled reasons, stale-selection rejection, zero duplicate starts, and clean diagnostics/process teardown. Completion and finalization remain open in LOOP-003 through LOOP-005. |
-| LOOP-003 | P0 | INTERRUPTED | — | pending | Design priority supersedes this session.  Complete downstream observation after the three Instant cases passed individually but failed the combined witness check. |
-| LOOP-004 | P0 | INTERRUPTED | — | pending | Design priority supersedes this session.  Diagnose Watch on the saved dynasty, align its harness to the visible controls, then repeat on the integrated package. |
-| LOOP-005 | P0 | INTERRUPTED | — | pending | Design priority supersedes this session.  Reproduce Live Coach baseline and tactical runs and repair the observed mode-specific failures. |
+| LOOP-003 | P0 | INTERRUPTED | — | pending | Instant passed its individual preflight including rapid repeat. See design handoff. Combined proof remains open. |
+| LOOP-004 | P0 | INTERRUPTED | — | pending | Watch passed its individual preflight including relaunch. See design handoff. Combined proof remains open. |
+| LOOP-005 | P0 | INTERRUPTED | — | pending | Live Coach passed locally but omits the combined completion contract. See design handoff. Combined proof remains open. |
 | LOOP-006 | P0 | TODO | — | — | Exact-once finalization. |
 | LOOP-007 | P0 | TODO | — | — | Resume/reload/idempotency. |
 | LOOP-008 | P0 | TODO | — | — | Canonical game navigation. |
@@ -5198,3 +5198,51 @@ Append one entry per orchestration session. Do not overwrite prior entries.
   required forced cleanup and both Live Coach branches retained possession
   and lost the team indicator on reopening, despite matching scores. Correct
   the final display and repeat all three lanes on one new package.
+
+- Second candidate beafd11, macOS arm64, Node 24.18.0, npm 11.16.0.
+  apps/desktop/release/redesign/mac-arm64/cbb-dynasty.app SHA-256
+  2a62fd3107d31cabf48feb1ad02e031aabea68f83f2602086335bd672195a773.
+  Post-build formatting only collapsed one JSX ternary. The app now uses
+  the next scheduled game for strategy, clarifies the link on later dates,
+  drops possession from finals and keeps program identity on saved recaps.
+  Record Book now wraps its leader heading above the three statistics
+  instead of cutting off the last leader at 1440×900 and 200% zoom.
+- npm run test:ts (473 tests plus four staging checks), typecheck, lint:ts
+  (six warnings), format:ts:check, ci:check, desktop build, builder:dir and
+  pr:screenshots passed. npm run test:verification passed 115 tests after
+  rebasing. Earlier Game Plan fixture passed keyboard, dirty state and
+  focus checks. Dev survey output/redo/screens covered 26 route/state
+  captures at five viewports and four zoom settings. Its final reload wait
+  expired at 6.5 seconds. Focused output/redo/release repeated Home, Records,
+  Game Plan, Schedule, preview, final and relaunch at all 20 combinations,
+  with no measured shell overflow or reported page, console or request
+  failures. The Record Book retest fits at 720 effective pixels. This is
+  sampled visual review of viewport captures, not full-length manual review
+  of every state, dialog, input method, reduced motion or max-data case.
+- UX-001–006, independent recheck by /root/design_review on beafd11,
+  verified digest 2a62fd31… above, no tracked edits. From output/redo,
+  node futurecheck.mjs recheckFuture play 1280 800 1 and node reviewcheck.mjs
+  recheckVerified play 1440 900 1 returned 0. Captures and adjacent logs
+  recheckFuture and recheckVerified. Corrected a scratch assertion that had
+  been checking the scoreboard after leaving it. No remaining failure in
+  the two repeated journeys. Day 165 Cedar Bend → Next game plan now opens
+  Willow Grove at home Day 160. Instant gam_00000001, both processes exited
+  0, reopened 53–47 with “Your team”, no possession, one Schedule final.
+  Ports 60196–60198 released. Broader acceptance remains outstanding.
+
+- LOOP-003/004/005 development checks only. On the second package,
+  tools/verification/loop003-005-packaged-completion-preflight.mjs produced
+  /tmp/cbb-redesign-he71md/loop003-005-preflight-20261213t022644281z/
+  combined-preflight-summary.json. All child runs returned 0. Instant
+  reported PASS_CANDIDATE, Watch candidate.passed was true, and both Live
+  Coach branches reopened matching finals (53–47 baseline and 77–75 with
+  the tempo change). The combined evaluation remains PREFLIGHT_FAIL.
+  Only liveCoach had contractMissing. Its individual summary exports
+  branches and lacks the combinedCompletionContract or completionContract
+  object required by completionContractFromSummary. No acceptance manifests
+  created. The preflight did not exercise Gavin’s personal save. All local
+  sessions for this task have exited. Next game-loop work is LOOP-005
+  reporting with observed rapid activation and the same identity, persistence
+  and downstream requirements, then rerun the combined preflight. Next design
+  work is independent UX-001 and UX-002 review of the remaining route states.
+  Do not promote the UI or game-loop proofs from this development run.
