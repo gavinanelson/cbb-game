@@ -1,0 +1,21 @@
+.ia-shell .game-story {
+  color: var(--dynasty-chalk);
+  font: 400 14px/1.45 var(--dynasty-font-ui);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.ia-shell .game-story > p {
+  margin: 0 0 10px;
+  color: var(--dynasty-chalk-muted);
+}
+.ia-shell .game-story .story-basket {
+  display: grid;
+  grid-template-columns: 5ch minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 12px;
+  padding: 6px 0;
+  border-top: 1px solid var(--dynasty-rule-soft);
+}
+.ia-shell .game-story .story-basket :is(time, span:last-child) {
+  color: var(--dynasty-chalk-muted);
+}

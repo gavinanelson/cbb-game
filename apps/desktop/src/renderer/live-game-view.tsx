@@ -1,3 +1,5 @@
+import { GameStory } from "./game-story.js";
+import { useWatchPlayback } from "./watch-playback.js";
 import { PhoneGameStats } from "./phone-game-stats.js";
 import { usePhone } from "./phone-navigation.js";
 import type {
@@ -90,7 +92,8 @@ interface LiveGameViewProps {
   finishRequestCount?: number | undefined;
   onModeChange?: (mode: GameExperienceMode) => void;
   onStart?: () => Promise<void>;
-  onAdvance?: () => Promise<void>;
+  onSimToGame?: (id: string) => void;
+  onAdvance?: (watchBatches?: 1 | 4) => Promise<void>;
   onSubstitute?: (outId: string, inId: string) => Promise<void>;
   onChangeCoverage?: () => Promise<void>;
   onChangeTempo?: () => Promise<void>;
@@ -305,7 +308,7 @@ const gameModePresentation: Record<
   },
   watch: {
     description: "Follow the shot chart and play-by-play at your pace.",
-    behavior: "Segment-by-segment"
+    behavior: "Continuous or step by step"
   },
   liveCoach: {
     description:
@@ -971,6 +974,7 @@ export function LiveGameSkeletonView({
   finishRequestCount = 0,
   onModeChange,
   onStart,
+  onSimToGame,
   onAdvance,
   onSubstitute,
   onChangeCoverage,
@@ -996,6 +1000,11 @@ export function LiveGameSkeletonView({
   }>();
   const [discardRequested, setDiscardRequested] = useState(false);
   const discardTriggerRef = useRef<HTMLButtonElement | null>(null);
+  const watch = useWatchPlayback(
+    runtime?.analytics || discardRequested ? undefined : runtime?.session,
+    runtime?.status,
+    onAdvance
+  );
 
   if (runtime === undefined || runtime.status === "demo") {
     return (
@@ -1245,27 +1254,38 @@ export function LiveGameSkeletonView({
             />
           )}
           <div className="live-game-launch__actions">
-            <button
-              aria-describedby={
-                !isBusy && startUnavailableReason !== undefined
-                  ? "live-game-launch-block-reason"
-                  : undefined
-              }
-              className="button button--primary"
-              data-game-id={dueGameId}
-              disabled={
-                dueGameId === undefined || onStart === undefined || isBusy
-              }
-              onClick={() => void onStart?.()}
-              type="button"
-            >
-              {isBusy
-                ? "Starting session…"
-                : resumeMode
-                  ? `Resume ${formatMode(resumeMode)}`
-                  : `Start ${formatMode(runtime.mode)}`}
-            </button>
-            {!isBusy && startUnavailableReason !== undefined ? (
+            {!dueGameId && previewGame && onSimToGame && !resumeMode ? (
+              <button
+                type="button"
+                className="button button--primary"
+                disabled={isBusy}
+                onClick={() => onSimToGame(previewGame.gameId)}
+              >
+                Sim to this game
+              </button>
+            ) : (
+              <button
+                aria-describedby={
+                  !isBusy && startUnavailableReason !== undefined
+                    ? "live-game-launch-block-reason"
+                    : undefined
+                }
+                className="button button--primary"
+                data-game-id={dueGameId}
+                disabled={
+                  dueGameId === undefined || onStart === undefined || isBusy
+                }
+                onClick={() => void onStart?.()}
+                type="button"
+              >
+                {isBusy
+                  ? "Starting session…"
+                  : resumeMode
+                    ? `Resume ${formatMode(resumeMode)}`
+                    : `Start ${formatMode(runtime.mode)}`}
+              </button>
+            )}
+            {!isBusy && !onSimToGame && startUnavailableReason !== undefined ? (
               <p
                 className="live-game-launch__reason"
                 id="live-game-launch-block-reason"
@@ -1520,7 +1540,7 @@ export function LiveGameSkeletonView({
           {playByPlay.length === 0 ? (
             <p className="fixture-disclaimer">
               {session?.mode === "watch"
-                ? "Reveal the first segment to see the opening plays."
+                ? "Press Play or reveal a segment to see the opening plays."
                 : "Advance to the first checkpoint to see the opening plays."}
             </p>
           ) : (
@@ -1657,6 +1677,9 @@ export function LiveGameSkeletonView({
                   status={`${analytics.recap.topScorerPoints} points`}
                   variant="card"
                 />
+              )}
+              {!phone && analytics && (
+                <GameStory key={sectionKey} analytics={analytics} />
               )}
               <dl>
                 <div>
@@ -1828,42 +1851,44 @@ export function LiveGameSkeletonView({
                 status={`Game management ${coach.gameManagement}`}
               />
             )}
-          <div className="game-controls-preview__state">
-            <span className="section-kicker">
-              {isPersistedFinal
-                ? "Official result"
-                : isSimulationComplete
-                  ? "Simulation complete"
-                  : canCoach
-                    ? "Coach decision"
-                    : "Playback state"}
-            </span>
-            <strong>
-              {isPersistedFinal
-                ? "Final saved to schedule"
-                : isSimulationComplete
-                  ? isBusy
-                    ? "Saving final to schedule"
-                    : "Final ready to save"
-                  : canCoach
-                    ? "Checkpoint open"
-                    : isBusy
-                      ? "Applying choice"
-                      : session?.mode === "watch"
-                        ? session.period === 0
-                          ? "Ready for tipoff"
-                          : "Segment complete"
-                        : "Ready for tipoff"}
-            </strong>
-            {analytics === undefined && (
-              <small id="live-action-guidance">
-                {currentCheckpoint ??
-                  (session?.mode === "liveCoach" && !isGameFinal
-                    ? "Use Next checkpoint to reach a coaching decision."
-                    : `${formatMode(session?.mode ?? runtime.mode)} game`)}
-              </small>
-            )}
-          </div>
+          {watch.controls || (
+            <div className="game-controls-preview__state">
+              <span className="section-kicker">
+                {isPersistedFinal
+                  ? "Official result"
+                  : isSimulationComplete
+                    ? "Simulation complete"
+                    : canCoach
+                      ? "Coach decision"
+                      : "Playback state"}
+              </span>
+              <strong>
+                {isPersistedFinal
+                  ? "Final saved to schedule"
+                  : isSimulationComplete
+                    ? isBusy
+                      ? "Saving final to schedule"
+                      : "Final ready to save"
+                    : canCoach
+                      ? "Checkpoint open"
+                      : isBusy
+                        ? "Applying choice"
+                        : session?.mode === "watch"
+                          ? session.period === 0
+                            ? "Ready for tipoff"
+                            : "Segment complete"
+                          : "Ready for tipoff"}
+              </strong>
+              {analytics === undefined && (
+                <small id="live-action-guidance">
+                  {currentCheckpoint ??
+                    (session?.mode === "liveCoach" && !isGameFinal
+                      ? "Use Next checkpoint to reach a coaching decision."
+                      : `${formatMode(session?.mode ?? runtime.mode)} game`)}
+                </small>
+              )}
+            </div>
+          )}
           {session?.mode === "liveCoach" &&
             !isGameFinal &&
             (!substitutionIn || !substitutionOut) && (
@@ -1981,15 +2006,26 @@ export function LiveGameSkeletonView({
                 )}
                 {session.mode !== "instant" && !isGameFinal && (
                   <button
-                    className="live-game-control-primary"
+                    className={
+                      watch.controls
+                        ? "watch-step"
+                        : "live-game-control-primary"
+                    }
                     data-expected-snapshot-digest={session.snapshotDigest}
                     data-session-id={session.sessionId}
                     disabled={isBusy || onAdvance === undefined}
-                    onClick={() => void onAdvance?.()}
+                    onClick={() => {
+                      watch.pause();
+                      if (session.mode === "watch" && watch.close)
+                        void onAdvance?.(1);
+                      else void onAdvance?.();
+                    }}
                     type="button"
                   >
                     {session.mode === "watch"
-                      ? "Reveal next segment"
+                      ? watch.close
+                        ? "Next possession"
+                        : "Reveal next segment"
                       : "Next checkpoint"}
                   </button>
                 )}
@@ -1997,7 +2033,10 @@ export function LiveGameSkeletonView({
                   data-expected-snapshot-digest={session.snapshotDigest}
                   data-session-id={session.sessionId}
                   disabled={isBusy || onFinish === undefined}
-                  onClick={() => void onFinish?.()}
+                  onClick={() => {
+                    watch.pause();
+                    void onFinish?.();
+                  }}
                   type="button"
                 >
                   {session.status === "complete"
@@ -2011,6 +2050,7 @@ export function LiveGameSkeletonView({
             <button
               disabled={isBusy}
               onClick={() => {
+                watch.pause();
                 if (session !== undefined && !session.persisted) {
                   setDiscardRequested(true);
                 } else {
@@ -2032,20 +2072,21 @@ export function LiveGameSkeletonView({
                 : "Cancel session"}
             </button>
           </div>
-          {(!isPersistedFinal || runtime.status === "error") && (
-            <CommandStatus
-              className="live-game-command-status"
-              label={
-                runtime.status === "error"
-                  ? "Game action failed"
-                  : isBusy
-                    ? "Game action"
-                    : "Session state"
-              }
-              message={commandStatusMessage}
-              state={liveGameCommandState(runtime)}
-            />
-          )}
+          {!watch.running &&
+            (!isPersistedFinal || runtime.status === "error") && (
+              <CommandStatus
+                className="live-game-command-status"
+                label={
+                  runtime.status === "error"
+                    ? "Game action failed"
+                    : isBusy
+                      ? "Game action"
+                      : "Session state"
+                }
+                message={commandStatusMessage}
+                state={liveGameCommandState(runtime)}
+              />
+            )}
         </footer>
       </div>
       {discardRequested && (

@@ -1,3 +1,4 @@
+import { GameStory } from "./game-story.js";
 import { CharacterAvatar } from "./identity-system.js";
 import type { GameAnalyticsView } from "@cbb/contracts";
 import { useRef, useState, type ReactNode } from "react";
@@ -975,6 +976,9 @@ export function PhoneGameStats({
             </button>
           ))}
         </div>
+      )}
+      {analytics && section === "Box score" && (
+        <GameStory analytics={analytics} />
       )}
       {analytics && team && (
         <Box

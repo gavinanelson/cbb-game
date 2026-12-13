@@ -1,3 +1,4 @@
+import { RecruitingRace } from "./recruiting-race.js";
 import { useLayoutEffect, useRef, useState } from "react";
 import {
   type RecruitingBoardView as Board,
@@ -359,6 +360,7 @@ export function coachFor(t: RecruitingTheme): Coach {
     : "head-coach";
 }
 export function Dossier({
+  findAlternatives,
   b,
   p,
   deadline,
@@ -371,6 +373,7 @@ export function Dossier({
   p: Prospect;
   deadline: number;
   close: () => void;
+  findAlternatives: () => void;
   act: (a: RecruitAction) => void;
   busy: boolean;
   openSpots: number | undefined;
@@ -473,7 +476,10 @@ export function Dossier({
           </span>
         </div>
         {editor !== "offer" && <MarketValue p={p} />}
-        <p>{advice(p, b, deadline)}</p>
+        {editor === undefined && (
+          <RecruitingRace p={p} b={b} busy={busy} find={findAlternatives} />
+        )}
+        {!closed && <p>{advice(p, b, deadline)}</p>}
         <fieldset disabled={busy} className="rc-actions">
           {!closed && !p.onBoard && (
             <button
@@ -670,14 +676,14 @@ export function Dossier({
             </div>
           )}
         </fieldset>
-        <RecruitingRace {...{ p, b, closed }} />
+        <RaceStandings {...{ p, b, closed }} />
         <RecruitingReport {...{ b, p, closed, busy, act }} />
       </div>
     </aside>
   );
 }
 
-export function RecruitingRace({
+export function RaceStandings({
   p,
   b,
   closed
@@ -770,7 +776,7 @@ export function RecruitingReport({
       {!closed && !p.scouted && (
         <small>Scout to reveal the next two priorities.</small>
       )}
-      {phone && <RecruitingRace {...{ p, b, closed }} />}
+      {phone && <RaceStandings {...{ p, b, closed }} />}
       <p>
         Points reflect NIL, role fit, pitches, relationships and visits. Every
         school needs a roster opening and at least 50% of market value to sign.

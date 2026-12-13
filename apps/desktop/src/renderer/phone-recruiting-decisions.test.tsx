@@ -76,6 +76,7 @@ describe("touch recruiting", () => {
       setSearch: () => {},
       filter: () => {},
       switchTab: () => {},
+      findAlternatives: () => {},
       more: () => {},
       offset: 0,
       canAdvance: false,
@@ -234,7 +235,10 @@ describe("touch recruiting", () => {
     expect(markup.match(/aria-expanded="true"/g)).toHaveLength(1);
     expect(markup).toContain('aria-controls="race-new-player"');
     expect(markup).toContain("Recruiting race");
-    expect(markup).toContain("190 behind");
+    expect(markup).toContain("190 behind vs Ohio");
+    expect(expand({ ...row, commitmentStatus: "Finalist" })).toContain(
+      "Finalist"
+    );
     expect(markup).toContain("Akron · You");
     expect(markup).toContain(">12</span>");
     expect(markup).toContain(">410</span>");

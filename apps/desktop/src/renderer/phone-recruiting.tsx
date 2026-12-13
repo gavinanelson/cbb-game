@@ -4,6 +4,7 @@ import {
   priorities,
   shortMoney
 } from "./recruiting-activity.js";
+import { RecruitingRace } from "./recruiting-race.js";
 import { CharacterAvatar } from "./identity-system.js";
 import {
   boardReminder,
@@ -30,7 +31,7 @@ import {
   leadText,
   owner,
   RecruitingReport,
-  RecruitingRace,
+  RaceStandings,
   type RecruitAction,
   poolName as pools
 } from "./recruiting-dossier.js";
@@ -48,6 +49,7 @@ const name = (p: Prospect) => p.firstName + " " + p.lastName;
 const rating = (p: Prospect) =>
   grade(p.overallLow) + "–" + grade(p.overallHigh);
 type Props = {
+  findAlternatives: () => void;
   deadline: number;
   act: (action: RecruitAction) => void;
   query: Query;
@@ -88,6 +90,14 @@ function ProspectSummary({
   closed: boolean;
 }) {
   const reminder = targetReminder(r, b, openSpots);
+  const rival =
+    !closed && r.topSchools.find((s) => s.programId !== b.program.id);
+  const stage =
+    !closed &&
+    !r.committedTo &&
+    ["Top group", "Finalist"].includes(r.commitmentStatus)
+      ? r.commitmentStatus
+      : undefined;
   const result = r.committedTo
     ? r.commitmentStatus + " · " + owner(r, b)
     : closed
@@ -165,7 +175,9 @@ function ProspectSummary({
         <span className="rc-player-line rc-competition">
           <span>
             You <b>#{r.standing}</b> · {leadText(r)}
+            {rival && <> vs {rival.programName}</>}
           </span>
+          {stage && <b>{stage}</b>}
           <span>
             {height(r.heightInches)} · {regionName(r.originRegion)}
           </span>
@@ -373,6 +385,15 @@ export function PhoneRecruiting(props: Props) {
             </div>
           </div>
           <MarketValue p={p} />
+          <RecruitingRace
+            p={p}
+            b={b}
+            busy={busy}
+            find={() => {
+              last.current = undefined;
+              props.findAlternatives();
+            }}
+          />
           {props.query.desk === "recap" && !!p.change?.week && (
             <p>{recap(p, b)}</p>
           )}
@@ -559,7 +580,7 @@ export function PhoneRecruiting(props: Props) {
                         {closed ? "Closed" : "Signs W" + props.deadline}
                       </span>
                     </div>
-                    <RecruitingRace p={r} b={b} closed={closed} />
+                    <RaceStandings p={r} b={b} closed={closed} />
                     {feedback}
                     {!closed && !budgetReady && budget}
                     <PhoneDecisions

@@ -20,6 +20,90 @@ stable scope and acceptance criteria. Only the root orchestrator updates task
 states after reviewing evidence. At session start, any existing `IN_PROGRESS`
 or `INTERRUPTED` task must be audited and resumed before unrelated work begins.
 
+### Dynasty pace and history
+
+IN_REVIEW for LOOP-004, LOOP-009A, PAGE-002, PAGE-004, PAGE-007 and POST-002.
+[Gameplay evaluation](campus-hoops-evaluation.md) and
+[control inventory](page-purpose-ia.md#simulation-and-history-control-inventory).
+Root integrated the shared renderer. Development preflight only, no
+acceptance run IDs or independent runtime proof. No schema changes.
+
+- Android 15 ARM64 emulator dynasty, 390 × 812, local diagnostic APK 0.13.0
+  SHA-256 6f50c5ddec3458f5e76a55dfa25a5d826210a57fecd672e145f2a5179ae3a6cf,
+  renderer 10d0e71. Local evidence in output/dynasty. New Alabama dynasty,
+  day 162 cold restart → Choose how to play → Watch at 8× → Pause →
+  Sim to final. Sam Houston 98–80, ten lead changes. Restarted, 1–0.
+  Before Scores, National → Games loaded 100 of 140 regular-season
+  finals after a slow initial sync. My Program → Within 5 → Clear filters
+  → Sam Houston reopened the correct box. See dueRestart, playing,
+  story, coldFinal, nat3, programFilter and reopened PNGs.
+- Schedule → Seton Hall → Sim to this game → Pause for recruiting stopped
+  at 0 games and opened the board. Adrian Banks → Find other PG prospects
+  showed 325 untargeted guards. Repeated without pauses, saved Arkansas
+  State and Oakland and stopped at Seton Hall day 172. Chose Instant,
+  lost 71–81, restarted at 3–1. See protect, prospect, other, simEnd2,
+  final2 and cold2 PNGs.
+- Advanced through the recruiting warning. Live Coach against Kennesaw
+  State, two checkpoints, change coverage then Sim to final, won 83–74.
+  Cold restart at 4–1. Checked History, season bests, SEC standings and
+  Back to a scrolled result after opening the first game (live5, liveCold,
+  back5, seasonBest, sec and secteam PNGs). App closed, own emulator
+  stopped. Logcat retained, no full network trace. Not Gavin's save.
+- Integrated e51c8a8 rotation work at 9e8801a. Changed Instant's temporary
+  Live Coach heading and the initial low-contrast Watch Play button after
+  this diagnostic. No phone package delivered. For the combined build
+  repeat each start and restart, verify the header and contrast, a tight
+  last two minutes, background pause, recruiting pause and alternatives,
+  sim to a game and postseason, selection result, archived awards and
+  records, and filtered History → box → Back on a physical phone.
+- Focused Vitest 135 passed, renderer typecheck, formatting, lint with
+  pre-existing warnings and diff checks passed before final visual fixes.
+  Next P0 is LOOP-002 on the canonical due-game save, followed by
+  independent three-mode replay, full persistence and visual matrix.
+
+- PAGE-007 static review handoff on be9354f plus edits. No files edited,
+  evidence IDs, running processes or ports. Traced App, dynasty.rs,
+  league_memory_persistence.rs and live_game.rs. First failure predicted
+  on History → National → Games before Scores, then opening CPU scores
+  with no full recap. Sync before reading the first page and restrict
+  recap controls to controlled finals. Recheck both with an isolated save.
+
+- LOOP-009A, PAGE-007 review follow-up on same source, no edits or
+  runtime. Six focused suites passed (78 tests, one worker). Static
+  schedule and index review found new invitational games may appear,
+  national scores cover regular season. Clarify both labels. Android
+  pending recap restart concern withdrawn after checking route cleanup.
+  Guard against a late response after Back. No evidence IDs or ports.
+
+- Final review handoff, LOOP-004/009A, PAGE-002/004/007, POST-002,
+  same base, no files edited. Same focused test results, no new runs.
+  Back to Games clashed with the parent scroll reset on route change.
+  Move restoration after layout and verify on the device with both
+  scores-index fixes. No acceptance IDs, ports or child processes.
+
+- LOOP-004 and PAGE-002 playback handoff, be9354f plus edits. Renderer
+  live-game-view, phone-game-stats, watch-playback, game-story, scoped
+  styles and tests. Focused Vitest (one worker, 31), TS diagnostics, lint
+  and whitespace clean. No failed step, evidence IDs, ports or games.
+  Next check Watch speed, close finish, recap and restart on Android.
+
+- PAGE-007 and POST-002 history handoff, be9354f plus edits. Renderer
+  dynasty-history, postseason-history-view, scoped CSS and tests. Fixed
+  initial JSX syntax error. Three focused Vitest suites (28, one worker),
+  renderer TS, oxlint, Prettier and diff checks passed. No runtime, ports
+  or evidence IDs. National search covers loaded finals. My Program only
+  attributes honors with an explicit team identity. Next verify selection,
+  current and archived results and return from recaps in the Android build.
+
+Earlier storage check on be9354f. No implementation or task
+evidence changed for LOOP-004, LOOP-009A, PAGE-002, PAGE-004, PAGE-007
+or POST-002. npm ci succeeded. mac-queue build -- bash apps/android/native.sh
+stopped before launch with 19.5 GiB free on the internal SSD, below the
+20 GiB reserve. See output/dynasty/android-build.log. No running jobs or
+acceptance manifests. Once storage recovers, check mac-queue status and
+storage, then resume the mobile saved-game start check (LOOP-002) before
+integrating simulation stops, Watch playback, recruiting and history.
+
 ### Phone game recap and box scores
 
 PAGE-002 phone recap slice, IN_REVIEW on 4eaf5f8. Development preflight
@@ -1242,12 +1326,12 @@ ledger records execution state and immutable run links; it may not weaken them.
 | LOOP-001 | P0 | PASS | /root | /root/fnd005_final_independent_review | [Producer](../artifacts/acceptance/LOOP-001/9b04ba9fefd63ca9117e9b737de2975b50c2ea81e36e3218a33d6f241196ea29/producer-20260804t113209000z/manifest.json) (`0c1c6951…`) + [current independent recertification](../artifacts/acceptance/LOOP-001/e72a19b8f3b66987e0d30b91791f4eb80f6ebe521c13a68fef70e17584806b27/independent-review-recert-20260804t121110z/manifest.json) (`5cc493a0…`). Bounded diagnosis PASS only; P0-GAME-START, completion/finalization, LOOP-002–005, and the Instant result-stack overlap remain open. |
 | LOOP-002 | P0 | REVERIFY | /root | pending | Recheck the integrated shell and session lifecycle. Historical launch evidence on one frozen package: Home/Schedule entry, Instant/Watch/Live Coach Start, precise disabled reasons, stale-selection rejection, zero duplicate starts, and clean diagnostics/process teardown. Completion and finalization remain open in LOOP-003 through LOOP-005. |
 | LOOP-003 | P0 | IN_REVIEW | /root | pending | Android v3 Instant final and reopen checked. Verify repeat input and downstream relaunch independently. |
-| LOOP-004 | P0 | IN_REVIEW | /root | pending | Android v3 Watch checkpoint and final reopened. Independent verification pending. |
+| LOOP-004 | P0 | IN_REVIEW | — | [preflight](#dynasty-pace-and-history) | Android v3 Watch checkpoint and final reopened. Independent verification pending. |
 | LOOP-005 | P0 | IN_REVIEW | /root | pending | Android v3 tempo, substitution and final reopened. Independent three-mode verification pending. |
 | LOOP-006 | P0 | TODO | — | — | Exact-once finalization. |
 | LOOP-007 | P0 | TODO | — | — | Resume/reload/idempotency. |
 | LOOP-008 | P0 | TODO | — | — | Canonical game navigation. |
-| LOOP-009A | P0 | IN_REVIEW | /root | pending | Verify pause, resume and calendar stops across seasons. |
+| LOOP-009A | P0 | IN_REVIEW | — | [preflight](#dynasty-pace-and-history) | Verify pause, resume and calendar stops across seasons. |
 | LOOP-009 | P0 | IN_REVIEW | /root | pending | Verify season review, rollover and archived results after restart. |
 | SYS-ROT | P1 | IN_REVIEW | /root | pending | Auto-set, mobile coaching and possession v3 integrated. Independent verification pending. |
 | SYS-STRAT | P1 | TODO | — | — | v3 consumes strategy. Full saved-plan acceptance still depends on LOOP-003–005. |
@@ -1276,18 +1360,18 @@ ledger records execution state and immutable run links; it may not weaken them.
 | RET-004 | P1 | TODO | — | — | Cross-domain reconciliation. |
 | SYS-POST | P1 | TODO | — | — | Integration epic; child evidence required. |
 | POST-001 | P1 | IN_REVIEW | /root | pending | Verify controlled postseason stops through elimination or the title. |
-| POST-002 | P1 | TODO | — | — | Tournaments/awards/history. |
+| POST-002 | P1 | IN_REVIEW | — | [preflight](#dynasty-pace-and-history) | Tournaments/awards/history. |
 | POST-003 | P1 | TODO | — | — | Durable offseason checkpoint. |
 | POST-004 | P1 | TODO | — | — | Offseason decision integration. |
 | POST-005 | P1 | TODO | — | — | Year rollover continuity. |
 | SYS-SET | P1 | TODO | — | — | — |
 | PAGE-001 | P1 | TODO | Home | [Poll updates](#home-poll-updates) | Weekly updates in review. Remaining Home/Inbox dependencies open. |
-| PAGE-002 | P1 | TODO | — | — | Pregame/Gamecast/recap. |
+| PAGE-002 | P1 | IN_REVIEW | — | [preflight](#dynasty-pace-and-history) | Pregame/Gamecast/recap. |
 | PAGE-003 | P1 | TODO | — | — | Team-page integration epic. |
 | PAGE-003A | P1 | IN_REVIEW | /root | pending | Phone rotation editor and group controls in preflight. See [shared interface](#shared-phone-and-desktop-interface). |
 | PAGE-003B | P1 | TODO | — | — | Strategy/Game Plan/Schemes. |
 | PAGE-003C | P1 | TODO | — | — | Practice/Development. |
-| PAGE-004 | P1 | IN_REVIEW | target activity | [preflight](#recruiting-target-activity) | Recruiting. |
+| PAGE-004 | P1 | IN_REVIEW | target activity | [activity](#recruiting-target-activity), [race](#dynasty-pace-and-history) | Recruiting. |
 | PAGE-005 | P1 | TODO | — | — | Program-page integration epic. |
 | PAGE-005A | P1 | TODO | — | — | Overview/Staff/Career. |
 | PAGE-005B | P1 | TODO | — | — | Facilities/Finance. |
@@ -1298,7 +1382,7 @@ ledger records execution state and immutable run links; it may not weaken them.
 | PAGE-006B | P1 | IN_REVIEW | — | [Preflight](#rankings-and-bracketology) | Standings/Rankings. |
 | PAGE-006C | P1 | TODO | — | — | Statistics/Programs. |
 | PAGE-006D | P1 | IN_REVIEW | — | [Preflight](#rankings-and-bracketology) | Tournament. |
-| PAGE-007 | P1 | TODO | — | — | History. |
+| PAGE-007 | P1 | IN_REVIEW | — | [preflight](#dynasty-pace-and-history) | History. |
 | PAGE-008 | P1 | TODO | — | — | Setup/offseason/recovery integration epic. |
 | PAGE-008A | P1 | TODO | — | — | New Dynasty/Settings. |
 | PAGE-008B | P1 | TODO | — | — | Postseason/offseason decisions. |

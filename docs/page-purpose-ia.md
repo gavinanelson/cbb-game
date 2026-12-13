@@ -33,6 +33,26 @@ names and selected state across phone and desktop.
 | Program | Priority action | Open the relevant staff, facilities, schedule or history destination. |
 | Finance | Review next payment | Focus the payment for the first due obligation when one exists. |
 
+### Simulation and history control inventory
+
+| Surface | Control | Expected result |
+| --- | --- | --- |
+| Home menu or desktop header | Sim season | Review the stopping point and recruiting choice before advancing. |
+| Future game preview | Sim to this game | Preselect this game by ID. Cancel leaves the calendar unchanged. |
+| Simulation | Stopping point | One or five saved games, next loss, next postseason game, selected tipoff or season review. A tipoff is never simulated past the selected game. |
+| Simulation | Pause for recruiting | Read the active board before crossing a reset. Stop for usable points, visits, expiring offers or an unknown board. Unchecked skips reminders. |
+| Simulation | Start simulation, Pause simulation, Back to Home | Save each Instant result and finish any in-flight transaction before returning. |
+| Simulation | Open last box score, Review recruiting, Choose how to play | Open the exact saved result, the board before expiry, or the selected unplayed matchup. |
+| Watch | Play, Pause, speed 1×, 2×, 4×, 8× | Advance one checkpoint per tick. Stop in the background, on error and once at a close finish per period. |
+| Watch | Reveal next segment, Next possession, Sim to final, Save final | Stop playback before stepping or finishing. Save one authoritative result. |
+| Final | Game story disclosure | Show lead changes, leading scorer and any documented field-goal stretch. |
+| Recruiting | Find other prospects | Switch to the same position among open, untargeted players sorted by interest. Clear filters to broaden the list. |
+| Tournament | Selection opponent, View bracket | Open the named program or switch to the saved bracket. |
+| History | My Program, National, Seasons, Games, Awards, Records, year picker | Change scope and page. Switch seasons by touch or keyboard and load only the selected archive. |
+| Games | Find team, Within 5, Clear filters, More finals, Retry | Filter loaded scores, include margins of five, reset, append the next national page or retry the failed page. |
+| Games and Records | Final rows and season highs | Open the exact controlled game and season. Return to the history page. Other national finals show scores only. |
+| Awards and Records | Trophy year, most wins, national honors, archive details | Revisit the season, switch to the national awards list or expand saved data. |
+
 ## Product direction
 
 ### Human, job, and feel
