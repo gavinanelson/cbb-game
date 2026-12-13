@@ -56,8 +56,21 @@
   background: var(--rotation-surface);
 }
 
-.ia-shell:has(.rotation-workspace) .sidebar-link {
-  border-radius: 8px;
+.ia-shell:has(.rotation-workspace) .page-tabs {
+  gap: 20px;
+  border-radius: 0;
+  padding-bottom: 0;
+}
+.ia-shell:has(.rotation-workspace) .page-tabs button[role="tab"] {
+  padding-inline: 0;
+  background: none !important;
+  border: 0;
+  border-radius: 0;
+}
+.ia-shell:has(.rotation-workspace) .page-tabs button[aria-selected="true"] {
+  color: var(--rotation-bench-light);
+  text-decoration: underline;
+  text-underline-offset: 8px;
 }
 
 .ia-shell:has(.rotation-workspace) .advance-button,
@@ -382,10 +395,13 @@
   padding: 4px 8px;
   border-bottom: 1px solid var(--dynasty-rule-soft);
 }
-.rp-ledger li.is-selected {
-  background: var(--dynasty-game-plan-soft);
-  border-radius: var(--dynasty-radius-control);
-  border-color: transparent;
+/* Desktop selection links one player to the comparison column. */
+.ia-shell .rotation-workspace .rp-identity[aria-pressed="true"] {
+  color: var(--rotation-bench-light);
+  font-weight: 700;
+}
+.rp-identity[aria-pressed="true"] ~ .rp-target .rp-track i {
+  background: var(--rotation-bench-light);
 }
 .ia-shell .rotation-workspace .rp-identity {
   display: flex;

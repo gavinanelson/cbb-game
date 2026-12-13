@@ -6107,3 +6107,13 @@ Separate work is bounded to the simulator and Rotation editor.
   processes or ports remain. Root confirmed a drag from 35 to 31 in the
   signed Android preflight build b12322cb558c, with 4 minutes transferred
   to Caleb. Next enlarge the actual hit area and verify keyboard focus.
+- Independent SYS-ROT / PAGE-003A follow-up on renderer 1aa404e.
+  `mac-queue game -- mise exec node@24.18.0 -- node output/rotation-review/slider.cjs`
+  with the height assertion passed. No tracked edits. Reproduction, file
+  hashes and actions in `output/rotation-review/flow-KPOqEJ/report.json`.
+  Measured 289×48 at width 340. Keyboard focus in invalid-199.png clears
+  the tick labels. All 13 targets and three groups persisted. No console,
+  page or network failures, open processes or ports. Root repeated the
+  Instant game through the edited plan and cold start, 60–54 on the same
+  renderer, `output/rotation/run-instant-xdmFxd/verified.json`. Next review
+  desktop selection and sign the final Android renderer.
