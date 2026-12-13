@@ -61,11 +61,11 @@ function PreferenceSelect({
 
 const ACCENTS = [
   ["Basketball orange (default)", DEFAULT_ACCENT],
-  ["Court gold", "#FFD464"],
-  ["Green", "#65D9A3"],
-  ["Blue", "#77B9FF"],
-  ["Purple", "#C5A0FF"],
-  ["Varsity red", "#FF7979"]
+  ["Court gold", "#FFCE00"],
+  ["Green", "#00E586"],
+  ["Blue", "#329EFF"],
+  ["Purple", "#B47AFF"],
+  ["Varsity red", "#FF5360"]
 ] as const;
 
 function AccentPreference({
@@ -152,7 +152,7 @@ function AccentPreference({
         </div>
         <small id="accent-feedback" role="status">
           {showError
-            ? `Enter six hex digits, like #77B9FF. Kept ${value}.`
+            ? `Enter six hex digits, like #329EFF. Kept ${value}.`
             : displayed !== value
               ? `Using ${displayed} for readability.`
               : null}

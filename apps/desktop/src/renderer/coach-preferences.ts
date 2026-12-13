@@ -13,7 +13,7 @@ export interface CoachPreferences {
 }
 
 export const COACH_PREFERENCES_STORAGE_KEY = "cbb.coach-preferences.v1";
-export const DEFAULT_ACCENT = "#FFAD70";
+export const DEFAULT_ACCENT = "#FF7400";
 
 export function parseAccent(value: unknown): string | null {
   if (typeof value !== "string") return null;
