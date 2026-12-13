@@ -119,14 +119,15 @@ async function pollInitialHeading(window: BrowserWindow): Promise<void> {
 
 async function pollText(
   window: BrowserWindow,
-  expected: string
+  expected: string,
+  scope = "body"
 ): Promise<void> {
   const deadline = Date.now() + 15_000;
   let found = false;
   while (!found && Date.now() < deadline) {
     found = await evaluate<boolean>(
       window,
-      `document.body.textContent?.includes(${JSON.stringify(expected)}) ?? false`
+      `document.querySelector(${JSON.stringify(scope)})?.textContent?.includes(${JSON.stringify(expected)}) ?? false`
     );
     if (!found) {
       await wait(60);
@@ -10127,7 +10128,14 @@ async function run(): Promise<void> {
         console.log(`opened retained decision route ${route.route}`);
       }
       if ("readyText" in route) {
-        await pollText(window, route.readyText);
+        // Home also says "Recruiting board" while the lazy workspace loads.
+        await pollText(
+          window,
+          route.readyText,
+          "recruitingFixture" in route
+            ? ".recruiting-workspace:has(.recruiting-prospect-identity:enabled)"
+            : "body"
+        );
         console.log(`resolved ready state for ${route.route}`);
       }
       if ("statisticsSection" in route) {

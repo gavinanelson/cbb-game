@@ -6688,6 +6688,26 @@ PAGE-001 checklist only. Base 215c71b. Phone and desktop development.
   No tracked changes by reviewer. Exited 0, ports 5574–5575 closed.
   Scratch save left at day 195. Reviewed additional desktop fixtures at
   1024×768 and 1680×909. Preflight only, no certification run IDs.
+- Integrated main 52e1674 in 8768e27. Kept Home independent of the lazy
+  recruiting workspace. Signed Android APK SHA-256
+  183ce9a7d198749faabc282ca658b7f3619a19971bf599842bb326411c6937fc.
+  `mac-queue game -- bash output/mobile/merge-emu.sh`, offline Android 15
+  ARM64 390×812. Auburn day 195 Home and Recruiting showed 100 points,
+  Dec 7 reset and one due visit. After Instant vs Eastern Kentucky, Advance
+  warned and Review kept the date. Pitches of 30, 30, 30 and 10 to Trey
+  Warren left only his visit in the warning. Completed his visit and
+  advanced without a prompt to day 202. Force-stop and restart retained
+  Dec 13, 100 new points, Dec 14 reset and no due visit. See output/mobile/
+  merge{Home,Board,Warning,Review,DueOnly,Clear,NewGame,Restart}.png.
+  WebView reported cache initialization errors in mergeDiagnostics.txt.
+  No AndroidRuntime crash. Emulator 5574 closed. Preflight only.
+- Typecheck, 89 focused tests and 119 verification tests passed. First
+  Electron capture matched the Home shortcut before the board loaded.
+  Scoped readiness to the recruiting workspace with an enabled prospect.
+  Repeated `npm run pr:screenshots` with keyboard, paging and week confirmation
+  checks. Reviewed Home at 1280×800 and Recruiting at 1024×768, 1280×800
+  and 1680×909. Logs in output/mobile/merge-{checks,build,verification,
+  desktop,desktop-scoped,desktop-widths}.log. No certification run.
 - Next REC-003/004 check the final offer opportunity and repeat the fully
   spent crossing on the final build on a physical phone. Complete the
   remaining desktop zoom and viewport checks and certify independently.
