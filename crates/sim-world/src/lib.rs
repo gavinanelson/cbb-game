@@ -3,6 +3,7 @@ mod basketball_generator;
 mod basketball_state;
 mod division_one;
 mod generator;
+pub mod rankings;
 pub use division_one::{RULESET as DIVISION_ONE_RULESET, jersey_number};
 mod pack_state;
 mod persistence;

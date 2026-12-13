@@ -203,6 +203,117 @@ The control inventory is under Team · Rotation in page-purpose-ia.md.
   complete the independent packaged acceptance matrix. SYS-ROT and
   PAGE-003A remain IN_REVIEW.
 
+### Rankings and bracketology
+
+PAGE-006B and PAGE-006D · IN_REVIEW · rankings-bracketology.
+Division I ranking and projection slice only. Dependencies and other page
+gates remain open. See [models, sources, controls and simulated cut
+lines](rankings-and-bracketology.md). All evidence here is preflight.
+There is no acceptance manifest or independent runtime sign-off.
+
+- Android 15 ARM64 emulator 390×812, signed 0.13.0 APK
+  babfc989cb25089c766d710a97feeb6fdd78af8f9d4f8b19872aa3e5a02b80fa.
+  Alabama seed 8675309. Sim season through Jan 16, 7–11. Fixed oversized
+  marks, reopened the same save and checked all four Jan 11 boards,
+  expanded evidence, Jan 16 bubble, No. 1 seeds and Arizona 18–1 dossier
+  with Back to Tournament. Local output/rankings/weekly.png, field.png,
+  seeds.png and bubble.png. No console or crash matches in phone2.log.
+- On b7736f5 over 2f6c545, the Home and League dates share weekly_poll_days.
+  mac-queue build ran Rust format, Clippy, opening polls, weekly memory,
+  replay and SQLite Auburn conference stop through selection and archive.
+  All passed, including the attached result before advance. TypeScript
+  formatting, typecheck, npm run test:ts (584 plus four staging checks),
+  npm run ci:check and desktop build passed. See output/rankings/merged.log
+  and types3.log. Earlier sim-postseason suite passed. Detailed pre-integration
+  run in desktop-build.log covered 16,413 finals on three seeds.
+- Integrated Android APK on b7736f5,
+  4f6552960cd2771cf490e174602f8825bef56250bcf781fdb488b59e7269eef7.
+  Reopened day 236. Home Jan 11 → Media Jan 11 → Jan 16 bracketology.
+  Checked 32 automatic and 44 at-large, last in San José State, first
+  out Tennessee, seeds and all teams. Local output/rankings/ mediaPR,
+  watchPR, bubblePR, outPR, seedsPR and allteams PNGs. No matching
+  console errors or panics in phone3.log. Emulator 5576 stopped.
+- Development Electron, integrated native module, separate Alabama save
+  with the same seed. Initial harness failed to load the utility until
+  the development module path was configured. Checked preseason, used
+  Sim season to day 233, opened Home → Media Jan 11, keyboard-switched
+  to Coaches, sorted by schedule and expanded evidence. Jan 13 projection
+  placed Alabama #169 at 7–11. Full quit and restart preserved the record,
+  edition, read state and projection. Opened Arizona 17–1 and returned
+  to Seed lines. All teams showed 365 programs. No console, page or
+  failed-request reports on the successful run. Electron closed.
+  Reviewed the five desktop viewport sizes and sampled 100–200% zoom
+  at 1440×900. Local output/rankings/ rank and board 720/800/900,
+  fullRank and fullBoard 1050/1080, mediaZ, watchZ and seedsDesktopPR.
+  Earlier seedZoom captures cropped so repeated via native window captures.
+  Corrected a preseason model heading after Android. Rebuilt the desktop
+  renderer, reran 14 tests and typecheck and checked both legacy fixture
+  routes via npm run pr:screenshots.
+- PAGE-006B/D preflight by ranking_review, read-only working diff on
+  60d0a89. No tracked reviewer edits, build, profile, port or run ID.
+  Inspection of dynasty.rs, postseason_progress.rs, rankings.rs and
+  bracketology.rs found a second digest check after enriching history,
+  future conference results, an unconsumed controlled final and divergent
+  power ties. First failing step is Tournament at a pending conference
+  game. Next exercise load-postseason-history from the persisted SEC stop,
+  filter by dated finals, and check an immediate controlled win.
+  Final review also flagged placeholder events in league memory. Reviewer
+  ran git diff --check successfully. New Division I weekly event IDs use
+  the publication date and skip preseason model slots. Legacy rows remain.
+- PR #19 Rust regression investigation on e834a87. The 68-team generated
+  season coordinator failed its aggregate checksum locally and on Linux.
+  Replayed the same test on six historical source revisions, rebuilding
+  changed crates and checking the loaded engine version. The old aggregate
+  be10b991 and all 12 checkpoints passed on 46c9d9b. On af583e6, only
+  recruiting changed. AS06 acquired pre_offer_fit for both programs.
+  The new aggregate dfe8c5da held through b53284b. On 2300fd5 the v3
+  possession engine changed Instant and Watch from 66–52 to 69–60.
+  Only World and Editor state references changed. The editor stores the
+  game digest before the first transition. All state references, the game
+  digest, 12 checkpoints and aggregate 6943f36e matched on 2300fd5,
+  2f6c545, e09061a and this branch. Updated the coordinator test to pin
+  the engine, score, offer baselines and verified checksums. Existing
+  [v2 replay behavior](tuning/possession-engine-v3.md#compatibility-and-limits)
+  is unchanged. Use output/rankings/ci-repro.log, verified-*.log and
+  ci-fixed.log. Discard the earlier comparison for analysis because Cargo
+  reused older dependencies. The interrupted archive and logs remain local.
+  The corrected test passed twice, alone with one thread and in the full
+  sim-orchestrator suite. The sim-core previous-engine final and coached
+  game regression, Rust format and strict orchestrator Clippy also passed.
+
+- PR #19 integration on 65c4b1c after e09061a and 96fbc7a. Phone Menu
+  now lists Rankings and Tournament together under League. Signed Android
+  0.13.0 APK 9fd99c664927320e60a8aade014037e325622af43c3dd4f676123bcfb839d11d.
+  Updated the same Android 15 emulator, 390×812. Both League entries
+  opened and marked the correct destination on the day 236 save. Media
+  Jan 11 and Jan 16 field and No. 1 seeds matched the earlier run.
+  See output/rankings/leagueRank, leagueChecked, leagueTourChecked,
+  leagueProjection and leagueSeeds PNGs. No matching errors in phone4.log.
+  Electron reopened Alabama day 233, showed the Jan 13 projection, opened
+  Arizona and returned to Seed lines. Reviewed integratedRank and
+  integratedField captures at five sizes and 100/125/150/200% zoom on
+  1440×900. See desktopSeeds.png and desktop-65c4b1c.log. Both apps closed.
+  No acceptance run. All nine cut lines matched after the roster update.
+  Coordinator, roster and bracketology tests, Auburn archive, contract,
+  navigation and shared design tests passed. See main-331559a.log and
+  menu-test.log. Rotation integration passed 27 focused tests and typecheck.
+- 574ff96 integrates the shared selector from 90383ca. Signed Android
+  APK 457b49ec64c746f21661e671869c590d0901d891929dc900fa4dabc6a8705f70.
+  Reopened the day 236 save on Android 15 at 390×812. Home → Media →
+  Sort by → Schedule strength preserved published ranks, including
+  No. 5 BYU and No. 20 Memphis, and dismissing the wheel kept the order.
+  Development Electron at 1440×900 on day 233 sorted all 25 rows,
+  retained the choice on Escape and opened 76 projected entrants.
+  Both apps closed. Typecheck and 23 focused tests passed. See local
+  output/rankings/selector-build.log, selector-phone.log, selector-desktop.log,
+  selectorWheel.png, selectorDismiss.png and selector-applied.png.
+
+Next for this slice, independently exercise the current package on a
+physical phone and packaged desktop through selection with the full
+visual and persistence matrix, including the revised preseason heading.
+Later seasons still reuse historical preseason orders. The broader
+game-loop P0 and other dependencies remain open.
+
 ### Shared phone and desktop interface
 
 UX-002 through UX-006 and PAGE-003A, shared interface subset IN_REVIEW.
@@ -604,9 +715,9 @@ ledger records execution state and immutable run links; it may not weaken them.
 | PAGE-005D | P1 | TODO | — | — | Personal Schedule. |
 | PAGE-006 | P1 | TODO | — | — | League-page integration epic. |
 | PAGE-006A | P1 | TODO | — | — | Overview/Scores. |
-| PAGE-006B | P1 | TODO | — | — | Standings/Rankings. |
+| PAGE-006B | P1 | IN_REVIEW | — | [Preflight](#rankings-and-bracketology) | Standings/Rankings. |
 | PAGE-006C | P1 | TODO | — | — | Statistics/Programs. |
-| PAGE-006D | P1 | TODO | — | — | Tournament. |
+| PAGE-006D | P1 | IN_REVIEW | — | [Preflight](#rankings-and-bracketology) | Tournament. |
 | PAGE-007 | P1 | TODO | — | — | History. |
 | PAGE-008 | P1 | TODO | — | — | Setup/offseason/recovery integration epic. |
 | PAGE-008A | P1 | TODO | — | — | New Dynasty/Settings. |

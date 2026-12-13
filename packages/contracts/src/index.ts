@@ -1269,10 +1269,29 @@ export const conferenceStandingsViewSchema = z
     }
   });
 
+const winLoss = z.tuple([
+  z.number().int().nonnegative(),
+  z.number().int().nonnegative()
+]);
+const sheetEvidence = z
+  .object({
+    quadrants: z.tuple([winLoss, winLoss, winLoss, winLoss]),
+    awayNeutral: winLoss,
+    powerRank: z.number().int().positive(),
+    scheduleRank: z.number().int().positive(),
+    bubbleTenths: z.number().int()
+  })
+  .strict();
+
 export const leagueRankingEntryViewSchema = z
   .object({
     rank: z.number().int().min(1).max(25),
     programId: boundaryIdSchema.max(64),
+    priorSheet: sheetEvidence.optional(),
+    previousRank: z.number().int().min(1).max(25).optional(),
+    record: winLoss.optional(),
+    week: winLoss.optional(),
+    sheet: sheetEvidence.optional(),
     scoreBasisPoints: z.number().int().min(-2_147_483_648).max(2_147_483_647)
   })
   .strict();
@@ -1303,6 +1322,7 @@ const leagueRankingPollSchema = z
 
 export const leagueSnapshotViewSchema = z
   .object({
+    publishedDay: z.number().int().min(0).max(365).optional(),
     summary: dynastySummarySchema,
     asOfDay: z.number().int().nonnegative().max(365),
     conferences: z.array(conferenceStandingsViewSchema).min(1).max(128),
@@ -1660,6 +1680,38 @@ const historyProgramRecordSchema = z
   })
   .strict();
 
+const projectionStatus = z
+  .object({
+    programId: boundaryIdSchema.max(64),
+    rank: z.number().int().min(1).max(500).optional(),
+    seed: z.number().int().min(1).max(16).optional(),
+    wins: z.number().int().nonnegative(),
+    losses: z.number().int().nonnegative(),
+    bid: z.enum(["clinched", "projected", "atLarge", "out", "ineligible"])
+  })
+  .strict();
+
+const fieldProjection = z
+  .object({
+    day: z.number().int().nonnegative().max(365),
+    previousDay: z.number().int().nonnegative().max(365).optional(),
+    teams: z
+      .array(
+        projectionStatus.extend({
+          previous: projectionStatus
+            .omit({ programId: true })
+            .extend({ sheet: sheetEvidence.optional() })
+            .optional(),
+          opening: z.boolean(),
+          bubble: z.enum(["in", "out"]).optional(),
+          score: z.number().int().min(0).max(1000),
+          sheet: sheetEvidence
+        })
+      )
+      .max(500)
+  })
+  .strict();
+
 export const tournamentHistoryViewSchema = z
   .object({
     currentSeason: z
@@ -1671,6 +1723,7 @@ export const tournamentHistoryViewSchema = z
       })
       .strict(),
     controlledProgramId: boundaryIdSchema.max(64),
+    projection: fieldProjection.optional(),
     selectionSnapshot: z
       .object({
         label: z.string().min(1).max(160),

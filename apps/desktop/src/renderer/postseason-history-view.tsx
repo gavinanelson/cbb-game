@@ -16,6 +16,7 @@ import {
   type KeyboardEvent
 } from "react";
 
+import { SelectionWatch } from "./selection-watch.js";
 import { CommandStatus, RouteState } from "./command-state.js";
 import { NavigationIcon } from "./identity-system.js";
 import { ProgramMark } from "./program-mark.js";
@@ -33,6 +34,7 @@ interface ConnectedSeasonProps {
 }
 
 interface TournamentSeasonProps extends ConnectedSeasonProps {
+  onSelectProgram?: ((id: string) => void) | undefined;
   tournament?: TournamentHistoryView | undefined;
 }
 
@@ -837,6 +839,7 @@ export function TournamentBracketView({
 }
 
 export function NationalTournamentView({
+  onSelectProgram,
   dashboard,
   league,
   onNavigate,
@@ -959,13 +962,26 @@ export function NationalTournamentView({
         role="tabpanel"
       >
         {section === "selection" ? (
-          <TournamentSelectionView
-            activeProgramId={dashboard.program.id}
-            league={league}
-            onOpenRankings={() => onNavigate("rankings")}
-            programs={programs}
-            tournament={tournament}
-          />
+          tournament?.projection && !tournament.selectionSnapshot ? (
+            <SelectionWatch
+              year={tournament.currentSeason.seasonYear}
+              projection={tournament.projection}
+              active={dashboard.program.id}
+              programs={programs}
+              open={onSelectProgram}
+              onRankings={() => onNavigate("rankings")}
+            />
+          ) : !tournament && league.publishedDay !== undefined ? (
+            <p role="status">Loading the tournament field…</p>
+          ) : (
+            <TournamentSelectionView
+              activeProgramId={dashboard.program.id}
+              league={league}
+              onOpenRankings={() => onNavigate("rankings")}
+              programs={programs}
+              tournament={tournament}
+            />
+          )
         ) : section === "path" ? (
           <ProgramPathView
             dashboard={dashboard}

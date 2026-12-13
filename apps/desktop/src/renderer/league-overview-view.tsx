@@ -165,13 +165,15 @@ export function LeagueOverviewView({
       league.polls.coaches.map((entry) => [entry.programId, entry.rank])
     ),
     analytics: new Map(
-      league.polls.analytics.map((entry) => [entry.programId, entry.rank])
-    ),
-    resume: new Map(
-      league.polls.tournamentResume.map((entry) => [
+      (league.publishedDay === 0 ? [] : league.polls.analytics).map((entry) => [
         entry.programId,
         entry.rank
       ])
+    ),
+    resume: new Map(
+      (league.publishedDay === 0 ? [] : league.polls.tournamentResume).map(
+        (entry) => [entry.programId, entry.rank]
+      )
     )
   };
   const conferenceRows = compactRows(
@@ -331,13 +333,15 @@ export function LeagueOverviewView({
               <h2 id="league-overview-national-title">National poll board</h2>
             </div>
             <span className="league-overview__as-of">
-              As of day {league.asOfDay}
+              {league.publishedDay === 0
+                ? "Preseason"
+                : `As of day ${league.publishedDay ?? league.asOfDay}`}
             </span>
           </header>
           <div className="league-overview__table-wrap">
             <table className="league-overview__table league-overview__table--polls">
               <caption className="sr-only">
-                Media top programs compared across all four national polls
+                Media leaders compared across polls and team metrics
               </caption>
               <thead>
                 <tr>

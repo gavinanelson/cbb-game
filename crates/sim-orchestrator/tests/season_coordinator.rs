@@ -799,9 +799,25 @@ fn one_season_coordinates_real_domain_effects_without_duplicating_authority() {
         scheduled.away_program_id.clone(),
     );
     let as17_result = run_as17(&detailed);
+    // A new game uses v3. The editor also references this game's digest
+    // before the first transition, so a new result changes every checkpoint.
+    assert_eq!(as17_result.engine_version, "possession-engine-v3");
+    assert_eq!((as17_result.home.points, as17_result.away.points), (69, 60));
     let as17_digest = detailed_game_effect_digest(&as17_result).expect("AS17 digest");
 
     let mut recruiting = as06_compensation_led_soft_fixture().expect("AS06 fixture");
+    // Both offers preserve the original fit for withdrawal. These baselines
+    // are part of the recruiting state used to initialize the aggregate.
+    let courtships = &recruiting.state.prospects[&recruiting.prospect_id].courtships;
+    for id in [
+        &recruiting.incumbent_program_id,
+        &recruiting.challenger_program_id,
+    ] {
+        assert!(
+            courtships[id].pre_offer_fit.is_some(),
+            "missing baseline for {id}"
+        );
+    }
     let recruiting_before = recruiting_state_reference(&recruiting.state).expect("recruiting");
     let challenge = recruiting
         .state
@@ -1396,23 +1412,23 @@ fn one_season_coordinates_real_domain_effects_without_duplicating_authority() {
     );
     assert_eq!(
         aggregate.authoritative_digest,
-        "be10b991886c8dfaa9b7b4e7d089868f4d6bdc4cfad1d37d6111322fff09f8c4"
+        "6943f36e212b6dd894d77fa6f1691adbc53ae3e85defd517ccb98c0f11eb7658"
     );
     assert_eq!(
         checkpoint_goldens,
         [
-            "4e0d10bbfe33e4c0dc55a719b03e8e34bb2a9726c884fa14ab00a28158f79a72",
-            "23904f87c5190094c785be3e250c0c277c906bb31f8232a3bbfc51d79ad6fdad",
-            "e3656c4c038afee742decab89c8dabbe5f21452714fee0b4480de1984b1adc42",
-            "dc900e5bf187141ef101049aa5c079755447d2f775de53d2af4a4f7c78656f00",
-            "ee3cb2ab997abb3d9cfc67bd7e3b5c499b4c3fff340653c91fdf54448842dce9",
-            "dd15e319b38f8a64cbbe928c60008d0f02ee82fcb5795dbedeec4130e6a4b4f6",
-            "a2c0afe327c1824b8c33895a755789a821c8aa4eac47d65a80a7e3a50e54e087",
-            "8fe016cc77a4b71eeee38758bf16f7be7226cf7ef17d136d19991262fc9914cb",
-            "c0d77c1ea954af9b50e8dce7c4cad8630c95391f91bf5a81bca662d659bdfaa5",
-            "24c4b1b7f79afd27f3ccd3b4ee837288f83da5631d3360dbb6e2da57644a4fe6",
-            "7e5e09e9be75d52798c30847b1234b6921835177377e932873d3c49aa6f0ae80",
-            "8f15737e18080a0420aef5f2d3ecf57c817c54ee2a0cc3a30652ad1f15789189",
+            "68b69d5e2ff94365e270970793f31fce3ae600ea57ded16b73724c445ba21635",
+            "310df9b0033f019c8de048b15b4ba35451729b98c111d31c753ba43acd74b7aa",
+            "1a9ed3f3bf104b604735de49700c006f450fc09b8e137e86a82bd971d16d6faa",
+            "4009964567b95a29705bfa1d77546dcb01360dd7caa7bfae9d01986754a0d198",
+            "d065149e06d73d8c4d9ae8266ba833a9c5a5280c9c184aa84d030dc9f904ea15",
+            "9670a6c4074a3e81ec3a3e20e5444a72ff0ad8ca01dab035194a603903ccb3ee",
+            "0e74a580252ac3db4b3b1dd53681208bce16d94415dae5cd43ad3ca7b79f11cb",
+            "6bf01c43e05cc282908c6630ddbeebe8134cffd6764996231b85c8cc4cc99300",
+            "3da1d2810b8ff60d9f4e98275e63619acc85acf8249ff9deb36104ba4bc8ebe6",
+            "06dd64e1cfd42c16be058a523efc6be51d17b668865bd24c2cdb73d5107e0e34",
+            "ab69f0711aa18402ab6401a6599df52bb0c1b6c643233eea8d78ba8f56d3aee7",
+            "fcb0408017b8ffeda66d41fa389ba0ca9ee7244e6cabb3ed5a40c14b5dfdf5f4",
         ]
     );
 }

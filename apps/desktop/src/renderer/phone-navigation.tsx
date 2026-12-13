@@ -140,6 +140,8 @@ const menuGroups = {
   League: [
     ["league-overview", "League"],
     ["standings", "Standings"],
+    ["rankings", "Rankings"],
+    ["national-tournament", "Tournament"],
     ["scores", "Scores"],
     ["history", "History"]
   ]

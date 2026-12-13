@@ -5632,7 +5632,6 @@ export function App({
       setDynastyRuntime((current) => ({
         ...current,
         status: "ready",
-        tournament: result.tournament,
         historyIndex: result.historyIndex,
         ...(result.selectedSeason === undefined
           ? {}
@@ -8471,6 +8470,12 @@ export function App({
                   dynastyRuntime.league !== undefined &&
                   dynastyRuntime.programs.length > 0 ? (
                   <LeagueView
+                    onBracketology={() =>
+                      dispatch({
+                        type: "navigate",
+                        route: "national-tournament"
+                      })
+                    }
                     activeProgramId={activeProgram?.id}
                     league={dynastyRuntime.league}
                     onSelectProgram={(programId) =>
@@ -8533,6 +8538,13 @@ export function App({
                 dynastyRuntime.programs.length > 0 ? (
                   state.route === "national-tournament" ? (
                     <NationalTournamentView
+                      onSelectProgram={(programId) =>
+                        dispatch({
+                          type: "open-program-detail",
+                          programId,
+                          returnRoute: "national-tournament"
+                        })
+                      }
                       dashboard={dynastyRuntime.dashboard}
                       league={dynastyRuntime.league}
                       onNavigate={(route) =>
@@ -8675,9 +8687,12 @@ export function App({
                         ? "Program directory"
                         : state.programDetailReturnRoute === "rankings"
                           ? "Rankings"
-                          : state.programDetailReturnRoute === "inbox-news"
-                            ? "Inbox"
-                            : "Standings"
+                          : state.programDetailReturnRoute ===
+                              "national-tournament"
+                            ? "Tournament"
+                            : state.programDetailReturnRoute === "inbox-news"
+                              ? "Inbox"
+                              : "Standings"
                     }
                   />
                 ))}

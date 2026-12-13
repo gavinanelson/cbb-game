@@ -978,6 +978,27 @@ fn simulate_pending_game(
     Ok(())
 }
 
+// Reflect an attached final before the next advance, without mutating
+// the saved checkpoint or simulating another game.
+pub(crate) fn conference_results_view(
+    progress: &PostseasonProgress,
+) -> Result<PostseasonProgress, PostseasonProgressError> {
+    let mut view = progress.clone();
+    if view
+        .pending_game
+        .as_ref()
+        .is_some_and(|game| game.result.is_some())
+    {
+        consume_pending_result(&mut view)?;
+        if let PostseasonPhase::Conference { next_index } = view.phase
+            && view.conference_brackets[next_index].status == TournamentStatus::Complete
+        {
+            finish_conference(&mut view, next_index)?;
+        }
+    }
+    Ok(view)
+}
+
 fn consume_pending_result(
     progress: &mut PostseasonProgress,
 ) -> Result<(), PostseasonProgressError> {
@@ -1134,6 +1155,32 @@ fn finish_conference(
     Ok(())
 }
 
+pub(crate) fn neutral_sites(
+    season: &SeasonSnapshot,
+    progress: &PostseasonProgress,
+) -> BTreeSet<GameId> {
+    let mut neutral = season
+        .schedule
+        .games
+        .iter()
+        .filter(|g| g.venue_type == VenueType::Neutral)
+        .map(|g| g.id.clone())
+        .collect::<BTreeSet<_>>();
+    for bracket in progress
+        .conference_brackets
+        .iter()
+        .filter(|bracket| bracket.format.neutral_site)
+    {
+        neutral.extend(
+            bracket
+                .games
+                .iter()
+                .filter_map(|g| g.result.as_ref().map(|r| r.source_game_id.clone())),
+        );
+    }
+    neutral
+}
+
 fn begin_national_phase(
     progress: &mut PostseasonProgress,
     season: &SeasonSnapshot,
@@ -1147,25 +1194,7 @@ fn begin_national_phase(
     let mut input = progress.selection_input.clone();
     input.automatic_bids = progress.automatic_bids.clone();
     if input.national_field_size == 76 {
-        let mut neutral = season
-            .schedule
-            .games
-            .iter()
-            .filter(|g| g.venue_type == VenueType::Neutral)
-            .map(|g| g.id.clone())
-            .collect::<BTreeSet<_>>();
-        for bracket in progress
-            .conference_brackets
-            .iter()
-            .filter(|bracket| bracket.format.neutral_site)
-        {
-            neutral.extend(
-                bracket
-                    .games
-                    .iter()
-                    .filter_map(|g| g.result.as_ref().map(|r| r.source_game_id.clone())),
-            );
-        }
+        let neutral = neutral_sites(season, progress);
         sim_postseason::update_team_sheets(
             &mut input.resumes,
             &progress.games,
