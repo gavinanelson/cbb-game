@@ -77,6 +77,26 @@ There is no acceptance manifest or independent runtime sign-off.
   Final review also flagged placeholder events in league memory. Reviewer
   ran git diff --check successfully. New Division I weekly event IDs use
   the publication date and skip preseason model slots. Legacy rows remain.
+- PR #19 Rust regression investigation on e834a87. The 68-team generated
+  season coordinator failed its aggregate checksum locally and on Linux.
+  Replayed the same test on six historical source revisions, rebuilding
+  changed crates and checking the loaded engine version. The old aggregate
+  be10b991 and all 12 checkpoints passed on 46c9d9b. On af583e6, only
+  recruiting changed. AS06 acquired pre_offer_fit for both programs.
+  The new aggregate dfe8c5da held through b53284b. On 2300fd5 the v3
+  possession engine changed Instant and Watch from 66–52 to 69–60.
+  Only World and Editor state references changed. The editor stores the
+  game digest before the first transition. All state references, the game
+  digest, 12 checkpoints and aggregate 6943f36e matched on 2300fd5,
+  2f6c545, e09061a and this branch. Updated the coordinator test to pin
+  the engine, score, offer baselines and verified checksums. Existing
+  [v2 replay behavior](tuning/possession-engine-v3.md#compatibility-and-limits)
+  is unchanged. Use output/rankings/ci-repro.log, verified-*.log and
+  ci-fixed.log. Discard the earlier comparison for analysis because Cargo
+  reused older dependencies. The interrupted archive and logs remain local.
+  The corrected test passed twice, alone with one thread and in the full
+  sim-orchestrator suite. The sim-core previous-engine final and coached
+  game regression, Rust format and strict orchestrator Clippy also passed.
 
 Next for this slice, independently exercise the current package on a
 physical phone and packaged desktop through selection with the full
