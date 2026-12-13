@@ -4991,7 +4991,7 @@ async function verifyDevelopmentCoreLoop(
   const identity = await evaluate<{
     exactSignals: boolean;
     focused: boolean;
-    heroName: string | null;
+    profileCount: number;
     profileName: string | null;
     rowName: string | null;
     routeActions: boolean;
@@ -5009,10 +5009,9 @@ async function verifyDevelopmentCoreLoop(
         document.querySelector(
           ".development-profile .player-identity__copy strong"
         )?.textContent?.trim() ?? null;
-      const heroName =
-        document.querySelector(
-          ".development-hero .player-identity__copy strong"
-        )?.textContent?.trim() ?? null;
+      const profileCount = document.querySelectorAll(
+        ".development-workspace .player-identity--profile"
+      ).length;
       const text =
         document.querySelector(".development-workspace")?.textContent ?? "";
       if (rowName !== null) globalThis.__cbbCoreLoopSelectedName = rowName;
@@ -5024,18 +5023,18 @@ async function verifyDevelopmentCoreLoop(
           text.includes("workload") &&
           text.includes("active injury"),
         focused: focused === row,
-        heroName,
+        profileCount,
         profileName,
         rowName,
-        routeActions: [...document.querySelectorAll(".workspace-actions button")].some(
-          (button) => button.textContent?.trim() === "Review rotations"
+        routeActions: [...document.querySelectorAll(".page-tabs [role=tab]")].some(
+          (button) => button.textContent?.trim() === "Rotation" && !button.disabled
         )
       };
     })()`
   );
   if (
     identity.rowName === null ||
-    identity.heroName !== identity.rowName ||
+    identity.profileCount !== 1 ||
     identity.profileName !== identity.rowName ||
     !identity.focused ||
     !identity.exactSignals ||

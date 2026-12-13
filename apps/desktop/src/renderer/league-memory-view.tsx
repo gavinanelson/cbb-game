@@ -1,3 +1,5 @@
+import { PhoneFilters } from "./phone-navigation.js";
+import { SeasonContext } from "./season-context.js";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type {
   LeagueMemoryAuthority,
@@ -739,44 +741,17 @@ export function LeagueScoresView({
       className="dashboard-panel league-memory-scores"
       data-league-memory-scores
     >
-      <header className="league-memory-scores__header">
-        <div className="league-memory-scores__identity">
-          <span className="section-kicker">League · score wire</span>
-          <div>
-            <h2>Scores</h2>
-            <p>
-              League-wide finals only. Choose a week, scan the board, and open
-              any saved box score.
-            </p>
-          </div>
-        </div>
-        <dl className="league-score-summary" aria-label="Score ledger status">
-          <div>
-            <dt>Season</dt>
-            <dd>
-              {authority.seasons.find(
-                (season) => season.seasonId === memory.selectedSeasonId
-              )?.seasonYear ?? authority.currentSeasonYear}
-            </dd>
-          </div>
-          <div>
-            <dt>On board</dt>
-            <dd>{visibleEvents.length}</dd>
-          </div>
-          <div>
-            <dt>Loaded</dt>
-            <dd>{memory.events.length}</dd>
-          </div>
-        </dl>
-      </header>
-
-      {recapProgramId !== undefined && (
-        <div className="league-score-controlled-key">
-          <span aria-hidden="true">YOU</span>
-          Controlled-program matchups use a full-row highlight throughout the
-          league scorebook.
-        </div>
-      )}
+      <SeasonContext label="Score ledger status">
+        <span>League-wide finals only</span>
+        <span>
+          {authority.seasons.find(
+            (season) => season.seasonId === memory.selectedSeasonId
+          )?.seasonYear ?? authority.currentSeasonYear}
+        </span>
+        <span>
+          {visibleEvents.length} of {memory.events.length} loaded finals
+        </span>
+      </SeasonContext>
 
       <div className="league-score-weekrail" aria-label="Score week">
         <button
@@ -835,90 +810,93 @@ export function LeagueScoresView({
         </button>
       </div>
 
-      <div className="league-score-filters" aria-label="Score filters">
-        <SeasonSelect
-          authority={authority}
-          onChange={(seasonId) => {
-            setSelectedWeekStart(undefined);
-            resetScoreFilters();
-            memory.setSelectedSeasonId(seasonId);
-          }}
-          selectedSeasonId={memory.selectedSeasonId}
-        />
-        <label>
-          <span>Conference</span>
-          <select
-            aria-label="Filter scores by conference"
-            onChange={(event) =>
-              setSelectedConferenceId(event.currentTarget.value)
-            }
-            value={selectedConferenceId}
-          >
-            <option value="all">All conferences</option>
-            {conferences.map(([conferenceId, conferenceName]) => (
-              <option key={conferenceId} value={conferenceId}>
-                {conferenceName}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label>
-          <span>Team</span>
-          <select
-            aria-label="Filter scores by team"
-            onChange={(event) =>
-              setSelectedProgramId(event.currentTarget.value)
-            }
-            value={selectedProgramId}
-          >
-            <option value="all">All teams</option>
-            {programs
-              .toSorted((left, right) =>
-                left.displayName.localeCompare(right.displayName)
-              )
-              .map((program) => (
-                <option key={program.id} value={program.id}>
-                  {program.displayName}
+      <PhoneFilters
+        label={filtersActive ? "Score filters · active" : "Season and filters"}
+      >
+        <div className="league-score-filters" aria-label="Score filters">
+          <SeasonSelect
+            authority={authority}
+            onChange={(seasonId) => {
+              setSelectedWeekStart(undefined);
+              resetScoreFilters();
+              memory.setSelectedSeasonId(seasonId);
+            }}
+            selectedSeasonId={memory.selectedSeasonId}
+          />
+          <label>
+            <span>Conference</span>
+            <select
+              aria-label="Filter scores by conference"
+              onChange={(event) =>
+                setSelectedConferenceId(event.currentTarget.value)
+              }
+              value={selectedConferenceId}
+            >
+              <option value="all">All conferences</option>
+              {conferences.map(([conferenceId, conferenceName]) => (
+                <option key={conferenceId} value={conferenceId}>
+                  {conferenceName}
                 </option>
               ))}
-          </select>
-        </label>
-        <label>
-          <span>Matchup</span>
-          <select
-            aria-label="Filter scores by matchup type"
-            onChange={(event) =>
-              setMatchup(event.currentTarget.value as ScoreMatchupScope)
-            }
-            value={matchup}
-          >
-            <option value="all">All matchups</option>
-            <option value="conference">Same conference</option>
-            <option value="nonConference">Non-conference</option>
-          </select>
-        </label>
-        <div className="league-score-filter-actions">
-          {resetPlacement === "toolbar" && (
-            <button
-              className="text-button"
-              onClick={resetScoreFilters}
-              type="button"
+            </select>
+          </label>
+          <label>
+            <span>Team</span>
+            <select
+              aria-label="Filter scores by team"
+              onChange={(event) =>
+                setSelectedProgramId(event.currentTarget.value)
+              }
+              value={selectedProgramId}
             >
-              Reset filters
-            </button>
-          )}
-          {onOpenTournament !== undefined && (
-            <button
-              className="text-button"
-              onClick={onOpenTournament}
-              type="button"
+              <option value="all">All teams</option>
+              {programs
+                .toSorted((left, right) =>
+                  left.displayName.localeCompare(right.displayName)
+                )
+                .map((program) => (
+                  <option key={program.id} value={program.id}>
+                    {program.displayName}
+                  </option>
+                ))}
+            </select>
+          </label>
+          <label>
+            <span>Matchup</span>
+            <select
+              aria-label="Filter scores by matchup type"
+              onChange={(event) =>
+                setMatchup(event.currentTarget.value as ScoreMatchupScope)
+              }
+              value={matchup}
             >
-              Tournament bracket →
-            </button>
-          )}
+              <option value="all">All matchups</option>
+              <option value="conference">Same conference</option>
+              <option value="nonConference">Non-conference</option>
+            </select>
+          </label>
+          <div className="league-score-filter-actions">
+            {resetPlacement === "toolbar" && (
+              <button
+                className="text-button"
+                onClick={resetScoreFilters}
+                type="button"
+              >
+                Reset filters
+              </button>
+            )}
+            {onOpenTournament !== undefined && (
+              <button
+                className="text-button"
+                onClick={onOpenTournament}
+                type="button"
+              >
+                Tournament bracket →
+              </button>
+            )}
+          </div>
         </div>
-      </div>
-
+      </PhoneFilters>
       {memory.status === "loading" && memory.events.length === 0 ? (
         <div className="league-score-empty" role="status">
           <strong>Loading the score wire…</strong>

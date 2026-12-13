@@ -15,8 +15,8 @@ describe("team statistics views", () => {
       />
     );
 
-    expect(markup).toContain("Scorer&#x27;s book · current save");
-    expect(markup).toContain("Scorer&#x27;s tape");
+    expect(markup).toContain("Team statistics data status");
+    expect(markup).toContain("<summary>National team leaders</summary>");
     expect(markup).toContain("Search the national ledger");
     expect(markup).toContain("25</strong><small>of 25 programs");
     expect(markup).toContain("Every possession, aggregated");

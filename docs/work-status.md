@@ -20,6 +20,14 @@ stable scope and acceptance criteria. Only the root orchestrator updates task
 states after reviewing evidence. At session start, any existing `IN_PROGRESS`
 or `INTERRUPTED` task must be audited and resumed before unrelated work begins.
 
+### Coaching information hierarchy
+
+UX-001 through UX-006, previously shipped screens, IN_PROGRESS on
+4b6276d. Root owns the shared renderer. Keep the phone's Home priorities,
+bring actionable and unread information forward, and put secondary
+context behind relevant controls on both platforms. Prior visual evidence
+is historical. Development preflight only.
+
 ### In-place wheel selectors
 
 UX-003 and UX-006 blur refinement IN_REVIEW on b6da50f. Root changed

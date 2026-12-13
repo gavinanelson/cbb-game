@@ -1,8 +1,8 @@
+import { SeasonContext } from "./season-context.js";
 import type { LeagueSnapshotView, ProgramView } from "@cbb/contracts";
 import { useMemo, useState } from "react";
 
 import { RouteState } from "./command-state.js";
-import { NavigationIcon } from "./identity-system.js";
 import { ProgramMark } from "./program-mark.js";
 
 export type TeamStatisticsVariant = "statistics" | "leaderboards";
@@ -185,37 +185,15 @@ export function TeamStatisticsView({
 
   return (
     <div className="team-statistics" data-team-statistics-variant={variant}>
-      <section
-        aria-label="Team statistics data status"
-        className="team-statistics__status"
-      >
-        <span aria-hidden="true" className="team-statistics__status-icon">
-          <NavigationIcon name={variant} />
+      <SeasonContext label="Team statistics data status">
+        <span>
+          {league.summary.seasonYear} · Day {league.asOfDay}
         </span>
-        <div>
-          <span className="section-kicker">Scorer's book · current save</span>
-          <strong>
-            {league.summary.seasonYear} national ledger · Day {league.asOfDay}
-          </strong>
-          <p>
-            Ranks, records, and per-game rates for {aggregates.length} programs
-            through the current day.
-          </p>
-        </div>
-        <div className="team-statistics__revision">
-          <span>Published through</span>
-          <b>Day {league.asOfDay}</b>
-        </div>
-      </section>
+        <span>{aggregates.length} programs</span>
+      </SeasonContext>
 
-      <section
-        aria-label="National team leaders"
-        className="team-statistics__leaders"
-      >
-        <header>
-          <span className="section-kicker">Scorer's tape</span>
-          <strong>National pace setters</strong>
-        </header>
+      <details className="team-statistics__leaders coaching-detail">
+        <summary>National team leaders</summary>
         <ol>
           {[
             {
@@ -261,7 +239,7 @@ export function TeamStatisticsView({
             </li>
           ))}
         </ol>
-      </section>
+      </details>
 
       <section
         aria-labelledby="team-statistics-title"
@@ -279,10 +257,6 @@ export function TeamStatisticsView({
                 ? "Every possession, aggregated"
                 : metricCopy[metric].label}
             </h2>
-            <p>
-              Current-season totals. Choose a metric or search by program or
-              conference.
-            </p>
           </div>
           <div className="team-statistics__table-tools">
             {variant === "leaderboards" && (

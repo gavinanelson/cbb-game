@@ -1,9 +1,9 @@
+import { SeasonContext } from "./season-context.js";
 import type { LeagueSnapshotView, ProgramView } from "@cbb/contracts";
 import { type KeyboardEvent, useId, useMemo, useRef, useState } from "react";
 
 import { WeeklyBoard, slateDate } from "./selection-watch.js";
 import { RouteState } from "./command-state.js";
-import { NavigationIcon } from "./identity-system.js";
 import { ConferenceMark, ProgramMark } from "./program-mark.js";
 
 export type LeagueViewVariant = "standings" | "rankings";
@@ -441,45 +441,18 @@ export function LeagueView({
 
   return (
     <div className="league-view">
-      <header className="league-context-strip" aria-label="League data status">
-        <span className="league-context-strip__icon" aria-hidden="true">
-          <NavigationIcon
-            name={variant === "standings" ? "standings" : "rankings"}
-          />
+      <SeasonContext label="League data status">
+        <span>Current season · {resolvedLeague.summary.seasonYear}</span>
+        <span>Day {resolvedLeague.asOfDay}</span>
+        <span>
+          {variant === "standings"
+            ? `${resolvedLeague.conferences.length} conference${resolvedLeague.conferences.length === 1 ? "" : "s"}`
+            : day === undefined
+              ? "Four current polls"
+              : "National"}
         </span>
-        <div className="league-context-strip__title">
-          <span className="section-kicker">Current season ledger</span>
-          <strong>
-            {resolvedLeague.summary.seasonYear} · Day {resolvedLeague.asOfDay}
-          </strong>
-        </div>
-        <dl className="league-context-strip__facts">
-          <div>
-            <dt>Scope</dt>
-            <dd>
-              {variant === "standings"
-                ? `${resolvedLeague.conferences.length} conference${resolvedLeague.conferences.length === 1 ? "" : "s"}`
-                : day === undefined
-                  ? "Four current polls"
-                  : "National"}
-            </dd>
-          </div>
-          <div>
-            <dt>Programs</dt>
-            <dd>{resolvedPrograms.length}</dd>
-          </div>
-          <div>
-            <dt>Snapshot</dt>
-            <dd>
-              {variant === "rankings" && day !== undefined
-                ? day === 0
-                  ? "Preseason"
-                  : slateDate(day, resolvedLeague.summary.seasonYear)
-                : "Official"}
-            </dd>
-          </div>
-        </dl>
-      </header>
+        <span>{resolvedPrograms.length} programs</span>
+      </SeasonContext>
 
       {variant === "standings" ? (
         <>

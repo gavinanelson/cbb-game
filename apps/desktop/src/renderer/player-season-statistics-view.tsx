@@ -1,3 +1,4 @@
+import { SeasonContext } from "./season-context.js";
 import { useMemo, useRef, useState, type KeyboardEvent } from "react";
 
 import { usePhone } from "./phone-navigation.js";
@@ -561,37 +562,19 @@ function PlayerSeasonStatisticsReady({
         className="player-statistics"
         data-statistics-scope={view.scope}
       >
-        <header className="player-statistics__hero">
-          <div>
-            <span className="section-kicker">Season record book</span>
-            <h2 id="player-statistics-title">
-              {view.season} player statistics
-            </h2>
-            <p>
-              Search and rank saved season totals. Per-game rates and shooting
-              percentages are calculated from published makes, attempts, games,
-              and totals.
-            </p>
-          </div>
-          <dl>
-            <div>
-              <dt>Scope</dt>
-              <dd>{view.scope === "current" ? "Current season" : "Archive"}</dd>
-            </div>
-            <div>
-              <dt>Published players</dt>
-              <dd>{view.players.length}</dd>
-            </div>
-            <div>
-              <dt>Qualified</dt>
-              <dd>{qualifiedCount}</dd>
-            </div>
-            <div>
-              <dt>Minimum games</dt>
-              <dd>{view.minimumGames}</dd>
-            </div>
-          </dl>
-        </header>
+        <h2 id="player-statistics-title" className="sr-only">
+          {view.season} player statistics
+        </h2>
+        <SeasonContext label="Player statistics">
+          <span>
+            {view.season} ·{" "}
+            {view.scope === "current" ? "Current season" : "Archive"}
+          </span>
+          <span>
+            {qualifiedCount} of {view.players.length} qualified
+          </span>
+          <span>Minimum games · {view.minimumGames}</span>
+        </SeasonContext>
 
         <p className="player-statistics__provenance sr-only">
           {view.scope === "current" ? "Live save" : "Season archive"}. Season

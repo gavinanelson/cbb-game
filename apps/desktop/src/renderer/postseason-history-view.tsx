@@ -1,3 +1,4 @@
+import { SeasonContext } from "./season-context.js";
 import type {
   DynastySummary,
   HistoryIndexView,
@@ -2159,42 +2160,20 @@ export function HistoryView({
       aria-labelledby="history-workspace-title"
       className="connected-season-workspace history-workspace"
     >
-      <header className="history-context-strip">
-        <div className="history-context-strip__identity">
-          <span aria-hidden="true" className="history-context-strip__icon">
-            <NavigationIcon name="history" />
-          </span>
-          <div>
-            <h2 className="sr-only" id="history-workspace-title">
-              History
-            </h2>
-            <strong>Program archive / national record book</strong>
-            <p>
-              {historyIndex === undefined
-                ? "Read your current program ledger or the national season desk. Archived records appear only when the save can prove them."
-                : "Separate your program’s path from the national record book, then choose the season you want to inspect."}
-            </p>
-          </div>
-        </div>
-        <dl className="history-context-strip__facts">
-          <div>
-            <dt>Current season</dt>
-            <dd>{dashboard.summary.seasonYear}</dd>
-          </div>
-          <div>
-            <dt>Day</dt>
-            <dd>{dashboard.summary.day}</dd>
-          </div>
-          <div>
-            <dt>Phase</dt>
-            <dd>{connectedSeasonPhaseLabel(dashboard.summary.phase)}</dd>
-          </div>
-          <div>
-            <dt>Readable seasons</dt>
-            <dd>{availableSelections.length}</dd>
-          </div>
-        </dl>
-      </header>
+      <h2 className="sr-only" id="history-workspace-title">
+        History
+      </h2>
+      <SeasonContext label="Season archive">
+        <span>Current season · {dashboard.summary.seasonYear}</span>
+        <span>
+          Day {dashboard.summary.day} ·{" "}
+          {connectedSeasonPhaseLabel(dashboard.summary.phase)}
+        </span>
+        <span>
+          {availableSelections.length}{" "}
+          {availableSelections.length === 1 ? "season" : "seasons"}
+        </span>
+      </SeasonContext>
 
       <div
         aria-label="History scope"

@@ -124,6 +124,12 @@ describe("Home updates", () => {
     );
     const desktop = renderToStaticMarkup(<WeekDashboardView {...props} />);
     const inbox = renderToStaticMarkup(<InboxNewsView {...props} />);
+    expect(inbox.indexOf("New Media Top 25")).toBeLessThan(
+      inbox.indexOf("No upcoming game")
+    );
+    expect(inbox.indexOf("Stone Falls")).toBeLessThan(
+      inbox.indexOf("No upcoming game")
+    );
     for (const html of [phone, desktop, inbox]) {
       expect(html).toContain("New Media Top 25 · Nov 9");
       expect(html).toContain("#12 (up 3) · Next poll Nov 16");

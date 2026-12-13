@@ -230,7 +230,12 @@ describe("Development renderer safety and identity", () => {
     expect(markup).toContain("Save training plan");
     expect(markup).toContain("Run weekly checkpoint");
     expect(markup).toContain("Staff potential range");
-    expect(markup).toContain("One player · complete development picture");
+    expect(markup.match(/player-identity--profile/g)).toHaveLength(1);
+    expect(markup.indexOf("Save training plan")).toBeLessThan(
+      markup.indexOf("Staff potential range")
+    );
+    expect(markup).toContain("Ratings, eligibility and workload");
+    expect(markup).not.toContain("development-plan-impact");
     expect(markup).toContain("Game-night status");
     expect(markup).toContain("No active injury");
     expect(markup).toContain("Eligible · 8% risk");

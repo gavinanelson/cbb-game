@@ -1,8 +1,8 @@
+import { SeasonContext } from "./season-context.js";
 import type { LeagueSnapshotView, ProgramView } from "@cbb/contracts";
 import { useMemo, useState } from "react";
 
 import { RouteState } from "./command-state.js";
-import { NavigationIcon } from "./identity-system.js";
 import { ConferenceMark, ProgramMark } from "./program-mark.js";
 import type { RouteId } from "./preview-model.js";
 import "./league-overview-view.css";
@@ -185,35 +185,13 @@ export function LeagueOverviewView({
 
   return (
     <section className="league-overview" data-league-overview>
-      <div className="league-overview__context">
-        <span className="league-overview__context-icon">
-          <NavigationIcon name="programs" />
+      <SeasonContext label="League pulse">
+        <span>
+          {league.summary.seasonYear} · Day {league.asOfDay}
         </span>
-        <span className="league-overview__context-title">
-          <strong>League pulse</strong>
-          <small>
-            Conference races, national polls, and the tournament picture
-          </small>
-        </span>
-        <dl className="league-overview__context-facts">
-          <div>
-            <dt>Season</dt>
-            <dd>{league.summary.seasonYear}</dd>
-          </div>
-          <div>
-            <dt>Day</dt>
-            <dd>{league.asOfDay}</dd>
-          </div>
-          <div>
-            <dt>Phase</dt>
-            <dd>{formatPhase(league.summary.phase)}</dd>
-          </div>
-          <div>
-            <dt>League</dt>
-            <dd>{programs.length} programs</dd>
-          </div>
-        </dl>
-      </div>
+        <span>{formatPhase(league.summary.phase)}</span>
+        <span>{programs.length} programs</span>
+      </SeasonContext>
 
       <div className="league-overview__boards">
         <section

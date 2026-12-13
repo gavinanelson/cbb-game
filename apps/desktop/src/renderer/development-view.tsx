@@ -22,6 +22,7 @@ import {
 } from "./command-state.js";
 import { RatingBar } from "./data-grammar.js";
 import { DEVELOPMENT_PREVIEW_VIEW } from "./development-preview.js";
+import { usePhone } from "./phone-navigation.js";
 import { PlayerIdentity } from "./identity-system.js";
 import { createRendererRequestId } from "./request-id.js";
 
@@ -341,6 +342,16 @@ export function DevelopmentReadyView({
   setSelectedId: (playerId: string) => void;
   view: DevelopmentView;
 }): React.JSX.Element {
+  const phone = usePhone();
+  const rosterPicker = useRef<HTMLDetailsElement>(null);
+  const pickerTrigger = useRef<HTMLElement>(null);
+  function choosePlayer(id: string) {
+    setSelectedId(id);
+    if (rosterPicker.current) {
+      rosterPicker.current.open = false;
+      pickerTrigger.current?.focus();
+    }
+  }
   const selected =
     view.players.find((player) => player.playerId === selectedId) ??
     view.players[0]!;
@@ -462,6 +473,104 @@ export function DevelopmentReadyView({
     }
   }
 
+  const rosterTable = (
+    <section
+      aria-labelledby="development-roster-title"
+      className="development-roster arena-card"
+    >
+      <header className="development-card-heading">
+        <div>
+          <h2 id="development-roster-title">Roster</h2>
+        </div>
+        <span>{view.players.length} players</span>
+      </header>
+      <div className="table-scroll development-table-scroll" tabIndex={0}>
+        <table className="data-table development-table">
+          <caption className="sr-only">
+            Player development, morale, role satisfaction, and availability
+          </caption>
+          <thead>
+            <tr>
+              <th scope="col">Player</th>
+              <th scope="col">Morale</th>
+              <th scope="col">Trust</th>
+              <th scope="col">Portal</th>
+              <th scope="col">Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            {view.players.map((player, index) => {
+              const isSelected = player.playerId === selected.playerId;
+              const rosterPlayer = roster?.players.find(
+                (candidate) => candidate.id === player.playerId
+              );
+              const availability = developmentAvailabilitySummary(player);
+              return (
+                <tr
+                  className={isSelected ? "is-selected" : undefined}
+                  key={player.playerId}
+                >
+                  <th scope="row">
+                    <button
+                      aria-controls="development-player-profile"
+                      aria-pressed={isSelected}
+                      className="development-player-button"
+                      onClick={() => choosePlayer(player.playerId)}
+                      onKeyDown={(event) => handleRosterKeyDown(event, index)}
+                      ref={(element) => {
+                        rowRefs.current[index] = element;
+                      }}
+                      tabIndex={isSelected ? 0 : -1}
+                      type="button"
+                    >
+                      <PlayerIdentity
+                        badge={
+                          rosterPlayer?.jerseyNumber ??
+                          positionLabel(player.primaryPosition)
+                        }
+                        classYear={classLabel(player.classYear)}
+                        identityKey={player.playerId}
+                        name={`${player.firstName} ${player.lastName}`}
+                        overall={player.overall}
+                        position={positionLabel(player.primaryPosition)}
+                        status={friendly(player.archetype)}
+                        variant="row"
+                      />
+                    </button>
+                  </th>
+                  <td className={metricTone(player.morale)}>
+                    {score(player.morale)}
+                  </td>
+                  <td className={metricTone(player.coachTrust)}>
+                    {score(player.coachTrust)}
+                  </td>
+                  <td className={metricTone(player.portalRisk, true)}>
+                    {score(player.portalRisk)}%
+                  </td>
+                  <td>
+                    <span
+                      className={`development-status-badge ${
+                        player.availability.available
+                          ? "development-status-badge--positive"
+                          : "development-status-badge--danger"
+                      }`}
+                    >
+                      {player.availability.available
+                        ? `${availability.gameStatus} · ${score(
+                            player.availability.shortTermFatigue
+                          )}% fatigue`
+                        : availability.gameStatus}
+                    </span>
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  );
+
   return (
     <>
       <div
@@ -474,35 +583,12 @@ export function DevelopmentReadyView({
           aria-label="Development program pulse"
           className="development-hero arena-card arena-card--hero"
         >
-          <div className="development-hero__identity">
-            <div className="development-hero__eyebrow">
-              <span className="section-kicker">Weekly practice plan</span>
-              <small>One player · complete development picture</small>
-            </div>
-            <PlayerIdentity
-              badge={
-                selectedRosterPlayer?.jerseyNumber ??
-                positionLabel(selected.primaryPosition)
-              }
-              classYear={classLabel(selected.classYear)}
-              identityKey={selected.playerId}
-              name={`${selected.firstName} ${selected.lastName}`}
-              overall={selected.overall}
-              position={positionLabel(selected.primaryPosition)}
-              status={`${selectedRotation?.totalMinutes ?? 0}m · ${selectedAvailability.gameStatus}`}
-              variant="profile"
-            />
-            <p>
-              {preview
-                ? "Review this player’s practice plan, availability, and relationship signals before running the week."
-                : "Use the same player selection across the roster, rotation, and practice workspaces."}
-            </p>
-          </div>
+          <h2 className="sr-only">Weekly practice plan</h2>
           <dl className="development-pulse">
             <div>
-              <dt>Current team read</dt>
+              <dt>Team OVR</dt>
               <dd>{view.team.averageOverall}</dd>
-              <small>staff composite</small>
+              <small>team average</small>
             </div>
             <div>
               <dt>Morale</dt>
@@ -579,109 +665,16 @@ export function DevelopmentReadyView({
               : "development-chemistry-tab"
           }
         >
-          <section
-            aria-labelledby="development-roster-title"
-            className="development-roster arena-card"
-          >
-            <header className="development-card-heading">
-              <div>
-                <span className="section-kicker">Active roster</span>
-                <h2 id="development-roster-title">Player development board</h2>
-              </div>
-              <span>
-                {view.players.length} players ·{" "}
-                {preview ? "Practice preview" : "This week's plan"}
-              </span>
-            </header>
-            <div className="table-scroll development-table-scroll" tabIndex={0}>
-              <table className="data-table development-table">
-                <caption className="sr-only">
-                  Player development, morale, role satisfaction, and
-                  availability
-                </caption>
-                <thead>
-                  <tr>
-                    <th scope="col">Player</th>
-                    <th scope="col">Morale</th>
-                    <th scope="col">Trust</th>
-                    <th scope="col">Portal</th>
-                    <th scope="col">Status</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {view.players.map((player, index) => {
-                    const isSelected = player.playerId === selected.playerId;
-                    const rosterPlayer = roster?.players.find(
-                      (candidate) => candidate.id === player.playerId
-                    );
-                    const availability = developmentAvailabilitySummary(player);
-                    return (
-                      <tr
-                        className={isSelected ? "is-selected" : undefined}
-                        key={player.playerId}
-                      >
-                        <th scope="row">
-                          <button
-                            aria-controls="development-player-profile"
-                            aria-pressed={isSelected}
-                            className="development-player-button"
-                            onClick={() => setSelectedId(player.playerId)}
-                            onKeyDown={(event) =>
-                              handleRosterKeyDown(event, index)
-                            }
-                            ref={(element) => {
-                              rowRefs.current[index] = element;
-                            }}
-                            tabIndex={isSelected ? 0 : -1}
-                            type="button"
-                          >
-                            <PlayerIdentity
-                              badge={
-                                rosterPlayer?.jerseyNumber ??
-                                positionLabel(player.primaryPosition)
-                              }
-                              classYear={classLabel(player.classYear)}
-                              identityKey={player.playerId}
-                              name={`${player.firstName} ${player.lastName}`}
-                              overall={player.overall}
-                              position={positionLabel(player.primaryPosition)}
-                              status={friendly(player.archetype)}
-                              variant="row"
-                            />
-                          </button>
-                        </th>
-                        <td className={metricTone(player.morale)}>
-                          {score(player.morale)}
-                        </td>
-                        <td className={metricTone(player.coachTrust)}>
-                          {score(player.coachTrust)}
-                        </td>
-                        <td className={metricTone(player.portalRisk, true)}>
-                          {score(player.portalRisk)}%
-                        </td>
-                        <td>
-                          <span
-                            className={`development-status-badge ${
-                              player.availability.available
-                                ? "development-status-badge--positive"
-                                : "development-status-badge--danger"
-                            }`}
-                          >
-                            {player.availability.available
-                              ? `${availability.gameStatus} · ${score(
-                                  player.availability.shortTermFatigue
-                                )}% fatigue`
-                              : availability.gameStatus}
-                          </span>
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-          </section>
-
+          {phone ? (
+            <details className="practice-picker" ref={rosterPicker}>
+              <summary ref={pickerTrigger}>
+                Change player · {view.players.length} players
+              </summary>
+              {rosterTable}
+            </details>
+          ) : (
+            rosterTable
+          )}
           <aside
             aria-labelledby="development-profile-title"
             className="development-profile arena-card"
@@ -692,7 +685,6 @@ export function DevelopmentReadyView({
                 className="development-profile-identity"
                 style={{ gridColumn: "1 / -1" }}
               >
-                <span className="section-kicker">Selected player</span>
                 <h2 className="sr-only" id="development-profile-title">
                   Selected player: {selected.firstName} {selected.lastName}
                 </h2>
@@ -706,107 +698,67 @@ export function DevelopmentReadyView({
                   name={`${selected.firstName} ${selected.lastName}`}
                   overall={selected.overall}
                   position={positionLabel(selected.primaryPosition)}
-                  status={friendly(selected.archetype)}
+                  status={`${selectedRotation?.totalMinutes ?? 0} min · ${selectedAvailability.gameStatus}`}
                   variant="profile"
                 />
               </div>
             </header>
 
-            <div className="development-evaluation-grid">
-              <div>
-                <span>Staff potential range</span>
-                <strong>
-                  {selected.potentialRange[0]}–{selected.potentialRange[1]}
-                </strong>
-                <small>{score(selected.potentialConfidence)}% confidence</small>
-              </div>
-              <div>
-                <span>Rotation role</span>
-                <strong>{selectedRotation?.totalMinutes ?? 0} minutes</strong>
-                <small>
-                  {selectedRosterPlayer === undefined
-                    ? friendly(selected.personalityArchetype)
-                    : `${friendly(selectedRosterPlayer.availability)} · ${friendly(
-                        selectedRosterPlayer.eligibility
-                      )} · saved roster`}
-                </small>
-              </div>
-              <div>
-                <span>Game-night status</span>
-                <strong>{selectedAvailability.gameStatus}</strong>
-                <small>{selectedAvailability.injury}</small>
-              </div>
-              <div>
-                <span>Eligibility & load</span>
-                <strong>{selectedAvailability.eligibility}</strong>
-                <small>{selectedAvailability.load}</small>
-              </div>
-            </div>
-
             {section === "training" ? (
               <>
-                <section
-                  aria-labelledby="attribute-read-title"
-                  className="development-attribute-read"
-                >
-                  <header>
-                    <h3 id="attribute-read-title">
-                      Current staff attribute read
-                    </h3>
-                    <span>1–100</span>
-                  </header>
-                  {topAttributes.map(([label, value]) => (
-                    <RatingBar key={label} label={label} value={value} />
-                  ))}
-                </section>
-
                 <section
                   aria-labelledby="training-plan-title"
                   className="development-plan"
                 >
                   <header>
                     <div>
-                      <span className="section-kicker">Weekly controls</span>
                       <h3 id="training-plan-title">Individual training plan</h3>
                     </div>
                     <span className="development-plan__saved">
                       {preview
                         ? "Preview plan · not saved"
-                        : "Saved to this dynasty"}
+                        : planChanged
+                          ? "Unsaved changes"
+                          : "Saved"}
                     </span>
                   </header>
-                  <dl className="development-plan-impact">
-                    <div>
-                      <dt>Skill focus</dt>
-                      <dd>
-                        {savedPlan.skillFocus === null
-                          ? "Balanced"
-                          : friendly(savedPlan.skillFocus)}
-                        <span aria-hidden="true">→</span>
-                        <strong>
-                          {draft.skillFocus === null
+                  {planChanged && (
+                    <dl
+                      className="development-plan-impact"
+                      aria-label="Saved and proposed plan"
+                    >
+                      <div>
+                        <dt>Skill focus</dt>
+                        <dd>
+                          {savedPlan.skillFocus === null
                             ? "Balanced"
-                            : friendly(draft.skillFocus)}
-                        </strong>
-                      </dd>
-                    </div>
-                    <div>
-                      <dt>Practice load</dt>
-                      <dd>
-                        {score(savedPlan.intensity)}
-                        <span aria-hidden="true">→</span>
-                        <strong>{score(draft.intensity)}</strong>
-                      </dd>
-                    </div>
-                    <div>
-                      <dt>Recovery</dt>
-                      <dd>
-                        {score(savedPlan.recoveryEmphasis)}
-                        <span aria-hidden="true">→</span>
-                        <strong>{score(draft.recoveryEmphasis)}</strong>
-                      </dd>
-                    </div>
-                  </dl>
+                            : friendly(savedPlan.skillFocus)}
+                          <span aria-hidden="true">→</span>
+                          <strong>
+                            {draft.skillFocus === null
+                              ? "Balanced"
+                              : friendly(draft.skillFocus)}
+                          </strong>
+                        </dd>
+                      </div>
+                      <div>
+                        <dt>Practice load</dt>
+                        <dd>
+                          {score(savedPlan.intensity)}
+                          <span aria-hidden="true">→</span>
+                          <strong>{score(draft.intensity)}</strong>
+                        </dd>
+                      </div>
+                      <div>
+                        <dt>Recovery</dt>
+                        <dd>
+                          {score(savedPlan.recoveryEmphasis)}
+                          <span aria-hidden="true">→</span>
+                          <strong>{score(draft.recoveryEmphasis)}</strong>
+                        </dd>
+                      </div>
+                    </dl>
+                  )}
                   <label>
                     Skill focus
                     <select
@@ -884,7 +836,11 @@ export function DevelopmentReadyView({
                   ))}
                   <div className="development-actions">
                     <button
-                      className="button button--secondary"
+                      className={
+                        planChanged
+                          ? "button button--primary"
+                          : "button button--secondary"
+                      }
                       disabled={busy || !planChanged}
                       onClick={() => onSavePlan(draft)}
                       type="button"
@@ -893,7 +849,11 @@ export function DevelopmentReadyView({
                     </button>
                     <button
                       aria-describedby="development-checkpoint-order"
-                      className="button button--primary"
+                      className={
+                        planChanged
+                          ? "button button--secondary"
+                          : "button button--primary"
+                      }
                       disabled={busy || planChanged}
                       onClick={(event) =>
                         stageDecision(event.currentTarget, {
@@ -1029,6 +989,59 @@ export function DevelopmentReadyView({
               </section>
             )}
 
+            <details
+              className="practice-report coaching-detail"
+              key={selected.playerId}
+            >
+              <summary>Ratings, eligibility and workload</summary>
+              <div className="development-evaluation-grid">
+                <div>
+                  <span>Staff potential range</span>
+                  <strong>
+                    {selected.potentialRange[0]}–{selected.potentialRange[1]}
+                  </strong>
+                  <small>
+                    {score(selected.potentialConfidence)}% confidence
+                  </small>
+                </div>
+                <div>
+                  <span>Rotation role</span>
+                  <strong>{selectedRotation?.totalMinutes ?? 0} minutes</strong>
+                  <small>
+                    {selectedRosterPlayer === undefined
+                      ? friendly(selected.personalityArchetype)
+                      : `${friendly(selectedRosterPlayer.availability)} · ${friendly(
+                          selectedRosterPlayer.eligibility
+                        )} · saved roster`}
+                  </small>
+                </div>
+                <div>
+                  <span>Game-night status</span>
+                  <strong>{selectedAvailability.gameStatus}</strong>
+                  <small>{selectedAvailability.injury}</small>
+                </div>
+                <div>
+                  <span>Eligibility & load</span>
+                  <strong>{selectedAvailability.eligibility}</strong>
+                  <small>{selectedAvailability.load}</small>
+                </div>
+              </div>
+
+              <section
+                aria-labelledby="attribute-read-title"
+                className="development-attribute-read"
+              >
+                <header>
+                  <h3 id="attribute-read-title">
+                    Current staff attribute read
+                  </h3>
+                  <span>1–100</span>
+                </header>
+                {topAttributes.map(([label, value]) => (
+                  <RatingBar key={label} label={label} value={value} />
+                ))}
+              </section>
+            </details>
             {selected.latestDevelopment !== null && (
               <section className="development-latest">
                 <span className="section-kicker">Latest review</span>
