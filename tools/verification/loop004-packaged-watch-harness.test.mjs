@@ -22,6 +22,7 @@ import {
   evaluateShortcutClaims,
   evaluateVisualWitnesses,
   evaluateWatchCandidate,
+  evaluateWatchPreflight,
   evaluateWatchFinal,
   parseWatchPhase,
   watchZoomMetrics,
@@ -123,7 +124,14 @@ function approvedVisuals(scenario, reviewer = "independent-visual-reviewer") {
     for (const viewport of scenario.visualMatrix.viewports) {
       for (const zoomPercent of scenario.visualMatrix.zoomPercents) {
         index += 1;
+        const { width, height, deviceScaleFactor } = watchZoomMetrics(
+          viewport,
+          zoomPercent
+        );
         witnesses.push({
+          imageSize: { ...viewport },
+          cssViewport: { width, height },
+          deviceScaleFactor,
           path: `captures/${state}-${viewport.width}x${viewport.height}-z${zoomPercent}.png`,
           sha256: index.toString(16).padStart(64, "0"),
           state,
@@ -559,6 +567,19 @@ describe("LOOP-004 packaged Watch harness contract", () => {
     });
     const scenario = await scenarioContract();
     const visuals = approvedVisuals(scenario);
+    const clipped = structuredClone(visuals);
+    clipped[1].imageSize.width = 640;
+    assert.equal(
+      evaluateVisualWitnesses(scenario, clipped, "implementation-agent").passed,
+      false
+    );
+    const unscaled = structuredClone(visuals);
+    unscaled[1].deviceScaleFactor = 1;
+    assert.equal(
+      evaluateVisualWitnesses(scenario, unscaled, "implementation-agent")
+        .passed,
+      false
+    );
     visuals[1].sha256 = visuals[0].sha256;
     assert.ok(
       evaluateVisualWitnesses(
@@ -693,26 +714,23 @@ describe("LOOP-004 packaged Watch harness contract", () => {
       fullVisualMatrix: false,
       visuals
     };
-    assert.equal(evaluateWatchCandidate(preflight).passed, true);
+    assert.equal(evaluateWatchPreflight(preflight).passed, true);
+    assert.equal(evaluateWatchCandidate(preflight).passed, false);
     assert.equal(
-      evaluateWatchCandidate({ ...preflight, preflight: false }).passed,
+      evaluateWatchPreflight({ ...preflight, fullVisualMatrix: true }).passed,
       false
     );
     assert.equal(
-      evaluateWatchCandidate({ ...preflight, fullVisualMatrix: true }).passed,
-      false
-    );
-    assert.equal(
-      evaluateWatchCandidate({ ...preflight, visuals: visuals.slice(1) })
+      evaluateWatchPreflight({ ...preflight, visuals: visuals.slice(1) })
         .passed,
       false
     );
     assert.equal(
-      evaluateWatchCandidate({ ...preflight, downstream: undefined }).passed,
+      evaluateWatchPreflight({ ...preflight, downstream: undefined }).passed,
       false
     );
     input.downstream.history.gameId = "wrong-game";
-    assert.equal(evaluateWatchCandidate(preflight).passed, false);
+    assert.equal(evaluateWatchPreflight(preflight).passed, false);
     assert.equal(
       buildWatchCompletionContract(input, SHA_A).branch.identity.historyGameId,
       "wrong-game"
@@ -764,6 +782,7 @@ describe("LOOP-004 packaged Watch harness contract", () => {
       segments: candidateInput.segments,
       rapidActivation: candidateInput.rapidActivation,
       final: candidateInput.final,
+      downstream: candidateInput.downstream,
       persistence: candidateInput.persistence,
       visuals: candidateInput.visuals,
       semanticSnapshots: [],

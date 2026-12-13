@@ -327,6 +327,50 @@ Development-server and unpackaged Electron tests provide feedback but do not
 prove the package gate. Packaged E2E launches the artifact produced on the same
 operating system and architecture.
 
+For the reported saved-game regression, set `APP` to the absolute path of
+the packaged Mac app and `HASH` to its SHA-256 tree digest. Run from the
+repository root.
+
+```sh
+mac-queue game -- node tools/verification/loop002-reported-save-preflight.mjs --mode=preflight \
+  --executable="$APP/Contents/MacOS/cbb-dynasty" \
+  --package-root="$APP" --package-sha256="$HASH"
+```
+
+The script prints its temporary directory. Each mode starts with a separate
+verified copy of the day 160 Silver Harbor save. It checks the disabled
+day 165 Stone Falls preview, returns Home, advances through the calendar
+and starts the same game. Watch and Live Coach also open a previous box
+score and resume with the same plays and scoreboard. After completion the
+script closes Electron, relaunches,
+counts the two Schedule finals and compares the exact box score and record.
+Count Schedule rows by game ID to detect duplicates. This development run
+leaves the immutable launch-only acceptance cases unchanged.
+
+To check the continuous season in a development package, use the same app
+and digest. Finish native builds and packaging before starting a game slot.
+On Gavin’s Mac, wrap builds in `mac-queue build --` with at most two jobs.
+
+```sh
+mac-queue game -- node tools/verification/season-simulation-preflight.mjs --mode=preflight \
+  --executable="$APP/Contents/MacOS/cbb-dynasty" \
+  --package-root="$APP" --package-sha256="$HASH"
+```
+
+By default the temporary profile starts from the reported Silver Harbor save.
+Add `--division-one` to create a fresh Auburn dynasty with seed 8675309 and
+exercise the imported schedule, conditional games and tournament dates. The
+runner pauses after a result, closes the process, continues from Schedule,
+waits for tournament review and reopens it after another restart. It counts
+distinct finals, opens a tournament box, starts 2027, plays the opener in
+Instant and checks the saved box after relaunch. Add `--second-season` to
+simulate the rest of 2027, start 2028 and reopen both years' results after a
+full restart. It compares the 2027 opener and the last 2026 tournament box
+against the original score and player lines. The scratch report contains
+the app hash, fixture identity, screenshots alongside the report and per-process
+diagnostics. This is a development check. Independent acceptance still requires
+the worklist evidence and frozen package.
+
 The Milestone 0 journey:
 
 1. Launch the packaged desktop application with an isolated user-data directory.

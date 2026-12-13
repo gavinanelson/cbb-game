@@ -5,7 +5,7 @@ import { lstat, mkdir, readFile, readdir, writeFile } from "node:fs/promises";
 import { createServer } from "node:net";
 import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import {
-  readProgramRecord,
+  observePregameSeason,
   observeSeasonResult,
   combineSeasonResults
 } from "./game-result-observations.mjs";
@@ -1184,7 +1184,7 @@ async function runCase({
   try {
     session = await launchPackagedApp({ executable, profilePath });
     captures.push(await capture(session.page, captureDirectory, "01-entry"));
-    if (rapid) season.before = await readProgramRecord(session.page);
+    if (rapid) season.before = await observePregameSeason(session.page);
     selected = await openSelectedGame(session.page, contract);
     captures.push(await capture(session.page, captureDirectory, "02-pregame"));
     flow = await activateInstant(session.page, contract, selected);

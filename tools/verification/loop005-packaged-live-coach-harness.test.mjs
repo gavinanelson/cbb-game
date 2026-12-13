@@ -19,6 +19,7 @@ import {
   assertSubsequentEffect,
   assertTacticTransition,
   assertVisualCoverage,
+  combinedLiveCoachContract,
   assertZeroShortcuts,
   evaluateCleanup,
   evaluateDiagnostics,
@@ -29,6 +30,11 @@ import {
   validatePreflightSummary,
   validateScenario
 } from "./loop005-packaged-live-coach-harness.mjs";
+
+import {
+  evaluateLiveCoachLane,
+  SCENARIO_PATH as COMBINED_SCENARIO_PATH
+} from "./loop003-005-packaged-completion-preflight.mjs";
 
 const A = "a".repeat(64);
 const B = "b".repeat(64);
@@ -94,7 +100,7 @@ function ready() {
       Substitute: false
     },
     reasonText:
-      "Playback state Awaiting playback Use Next checkpoint to reach a coaching decision."
+      "Playback state Ready for tipoff Use Next checkpoint to reach a coaching decision."
   };
 }
 
@@ -177,6 +183,10 @@ function visual() {
           state,
           viewport,
           zoomPercent,
+          scrolledControls:
+            state === "checkpoint-enabled" && zoomPercent === 200
+              ? { screenshot: "controls.png", sha256: A, tempoReachable: true }
+              : undefined,
           fullPage: true,
           sha256: A,
           gameId: "gam_00000001",
@@ -306,6 +316,72 @@ function validSummary() {
   };
 }
 
+test("rapid activation is separately witnessed against the matched tactical game", async () => {
+  const summary = validSummary();
+  const scenario = JSON.parse(await readFile(COMBINED_SCENARIO_PATH, "utf8"));
+  summary.package = { sha256: A };
+  for (const item of summary.branches) {
+    item.season = {
+      after: {
+        final: {
+          gameId: item.identity.selectedGameId,
+          state: "complete",
+          official: true,
+          score: item.downstream.recap.score,
+          teamBoxCount: 2,
+          playerLineCount: 20,
+          boxScoreTotalsMatch: true
+        }
+      }
+    };
+  }
+  const rapid = structuredClone(summary.branches[1]);
+  rapid.branchId = "rapid";
+  rapid.profilePath = join(summary.runRoot, "profiles/rapid");
+  rapid.cleanup = cleanup(rapid.profilePath);
+  rapid.relaunchCleanup = cleanup(rapid.profilePath);
+  rapid.identity.startClickCount = 2;
+  const stable = { settled: true, lateErrorOverwrite: false };
+  rapid.rapid = {
+    start: { ...stable, starts: 1 },
+    advance: { ...stable, snapshot: A, checkpoint: "Possession 1 checkpoint" },
+    finish: { ...stable, finishes: 1 }
+  };
+  rapid.tactic.transitions[0].rapid = { ...stable, snapshot: C, commands: 1 };
+  rapid.tactic.transitions[0].clickCount = 2;
+  summary.rapid = rapid;
+  const evaluate = () =>
+    evaluateLiveCoachLane(
+      combinedLiveCoachContract(summary),
+      scenario,
+      summary.runRoot
+    );
+  assert.deepEqual(evaluate().failures, []);
+  for (const mutate of [
+    (copy) => {
+      copy.rapid.start.starts = 2;
+    },
+    (copy) => {
+      copy.rapid.advance.checkpoint = "Possession 2 checkpoint";
+    },
+    (copy) => {
+      copy.tactic.transitions[0].rapid.commands = 2;
+    },
+    (copy) => {
+      copy.rapid.finish.finishes = 2;
+    },
+    (copy) => {
+      copy.rapid.finish.lateErrorOverwrite = true;
+    }
+  ]) {
+    summary.rapid = structuredClone(rapid);
+    mutate(summary.rapid);
+    assert.equal(evaluate().passed, false);
+  }
+  summary.rapid.profilePath = summary.branches[1].profilePath;
+  assert.throws(evaluate);
+});
+
 test("the checked-in LOOP-005 scenario is strict and valid", async () => {
   const scenario = JSON.parse(await readFile(SCENARIO_PATH, "utf8"));
   assert.equal(validateScenario(scenario), scenario);
@@ -427,6 +503,15 @@ test("substitution locator accepts the displayed player pair or generic fallback
   }
 });
 
+test("a top-of-page capture cannot stand in for zoomed coaching controls", () => {
+  const matrix = visual();
+  const zoomedRecord = matrix.records.find((item) => item.scrolledControls);
+  zoomedRecord.scrolledControls.tempoReachable = false;
+  assert.throws(() => assertVisualCoverage(matrix), /obscured/);
+  delete zoomedRecord.scrolledControls;
+  assert.throws(() => assertVisualCoverage(matrix), /obscured/);
+});
+
 test("zoom changes the CSS breakpoint and scales the display together", () => {
   const viewport = { width: 1280, height: 800 };
   assert.deepEqual(liveCoachZoomMetrics(viewport, 200), {
@@ -506,7 +591,7 @@ test("identity, branch isolation, ready-state, and checkpoint mismatches are rej
       copy.branches[0].ready.controls["Change tempo"] = true;
     },
     (copy) => {
-      copy.branches[0].ready.reasonText = "Awaiting playback";
+      copy.branches[0].ready.reasonText = "Ready for tipoff";
     },
     (copy) => {
       copy.branches[1].checkpoint.sessionId = "different-session";

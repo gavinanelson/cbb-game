@@ -83,6 +83,7 @@ interface LiveGameViewProps {
   runtime?: LiveGameRuntimeState;
   dueGameId?: string | undefined;
   launchBlockReason?: string | undefined;
+  resumeMode?: GameExperienceMode | undefined;
   previewGame?: WeekDashboard["upcomingGames"][number] | undefined;
   returnRoute?: RouteId | undefined;
   latestCompletedGameId?: string | undefined;
@@ -472,9 +473,7 @@ function HalfCourtShotMap({
           <path d="M 30 80 A 221.5 221.5 0 0 0 470 80" />
           <path d="M 190 467 A 60 60 0 0 1 310 467" />
         </svg>
-        <span aria-hidden="true" className="half-court-basket-label">
-          Attacking basket
-        </span>
+
         {shots.length === 0 ? (
           <span className="court-empty-state">
             Tip off to reveal shot locations
@@ -966,6 +965,7 @@ export function LiveGameSkeletonView({
   runtime,
   dueGameId,
   launchBlockReason,
+  resumeMode,
   previewGame,
   latestCompletedGameId,
   finishRequestCount = 0,
@@ -1001,8 +1001,10 @@ export function LiveGameSkeletonView({
     );
   }
 
-  const session = runtime.session;
   const analytics = runtime.analytics;
+  // The engine can still hold a session during the postgame dashboard refresh.
+  // Once analytics arrive, the recap owns scores, lineups and possession.
+  const session = analytics === undefined ? runtime.session : undefined;
   const game = session?.game ?? analytics?.game;
   const homeScore = session?.home.points ?? analytics?.home.points ?? 0;
   const awayScore = session?.away.points ?? analytics?.away.points ?? 0;
@@ -1115,7 +1117,8 @@ export function LiveGameSkeletonView({
     session?.home.programId === session?.controlledProgramId
       ? session?.home
       : session?.away;
-  const controlledProgramId = session?.controlledProgramId ?? activeProgramId;
+  const controlledProgramId =
+    runtime.session?.controlledProgramId ?? activeProgramId;
   const possessionTeamId = isGameFinal ? undefined : session?.possessionTeamId;
   const currentFlowStep = liveGameFlowStep(runtime);
   const possessionTeam =
@@ -1206,10 +1209,9 @@ export function LiveGameSkeletonView({
               />
             )}
             <div>
-              <span className="section-kicker">Game day</span>
               <h2>
                 {previewGame === undefined
-                  ? "Advance to your next scheduled game"
+                  ? "Choose a scheduled matchup"
                   : dueGameId === previewGame.gameId
                     ? `${previewGame.opponentName} is ready for tipoff`
                     : `Preview ${previewGame.opponentName}`}
@@ -1223,11 +1225,15 @@ export function LiveGameSkeletonView({
               </p>
             </div>
           </div>
-          <GameModePicker
-            disabled={isBusy || onModeChange === undefined}
-            mode={runtime.mode}
-            onModeChange={onModeChange}
-          />
+          {resumeMode ? (
+            <p>Continue from the last saved possession.</p>
+          ) : (
+            <GameModePicker
+              disabled={isBusy || onModeChange === undefined}
+              mode={runtime.mode}
+              onModeChange={onModeChange}
+            />
+          )}
           <div className="live-game-launch__actions">
             <button
               aria-describedby={
@@ -1245,8 +1251,8 @@ export function LiveGameSkeletonView({
             >
               {isBusy
                 ? "Starting session…"
-                : dueGameId === undefined
-                  ? "Advance calendar to play"
+                : resumeMode
+                  ? `Resume ${formatMode(resumeMode)}`
                   : `Start ${formatMode(runtime.mode)}`}
             </button>
             {!isBusy && startUnavailableReason !== undefined ? (
@@ -1325,8 +1331,10 @@ export function LiveGameSkeletonView({
         data-command-count={session?.commandCount}
         data-finish-request-count={finishRequestCount}
         data-revealed-event-count={session?.revealedEventCount}
-        data-session-game-id={sessionGameIdWitness ?? session?.game.gameId}
-        data-session-id={session?.sessionId}
+        data-session-game-id={
+          sessionGameIdWitness ?? runtime.session?.game.gameId
+        }
+        data-session-id={runtime.session?.sessionId}
         data-snapshot-digest={session?.snapshotDigest}
         data-start-request-count={startRequestCount}
         data-stored-game-destination={storedGameDestinationWitness}
@@ -1832,7 +1840,11 @@ export function LiveGameSkeletonView({
                     ? "Checkpoint open"
                     : isBusy
                       ? "Applying choice"
-                      : "Awaiting playback"}
+                      : session?.mode === "watch"
+                        ? session.period === 0
+                          ? "Ready for tipoff"
+                          : "Segment complete"
+                        : "Ready for tipoff"}
             </strong>
             {analytics === undefined && (
               <small id="live-action-guidance">
@@ -1843,6 +1855,13 @@ export function LiveGameSkeletonView({
               </small>
             )}
           </div>
+          {session?.mode === "liveCoach" &&
+            !isGameFinal &&
+            (!substitutionIn || !substitutionOut) && (
+              <small id="no-substitution">
+                No eligible replacement is available on the bench.
+              </small>
+            )}
           <div className="game-controls-preview__actions">
             {!phone && analytics !== undefined && (
               <a href="#game-box-score">Box score</a>
@@ -1855,9 +1874,18 @@ export function LiveGameSkeletonView({
                       data-expected-snapshot-digest={session.snapshotDigest}
                       data-session-id={session.sessionId}
                       aria-describedby={
-                        !canCoach ? "live-action-guidance" : undefined
+                        !substitutionIn || !substitutionOut
+                          ? "no-substitution"
+                          : !canCoach
+                            ? "live-action-guidance"
+                            : undefined
                       }
-                      disabled={!canCoach || onSubstitute === undefined}
+                      disabled={
+                        !canCoach ||
+                        onSubstitute === undefined ||
+                        !substitutionIn ||
+                        !substitutionOut
+                      }
                       onClick={() => void onSubstitute?.()}
                       type="button"
                     >

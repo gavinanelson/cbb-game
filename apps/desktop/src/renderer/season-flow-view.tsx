@@ -112,7 +112,10 @@ function OffseasonReviewSeal({
     >
       <header>
         <span className="section-kicker">Season review complete</span>
-        <strong>{review.postseasonGamesSimulated} games resolved</strong>
+        <strong>
+          {review.postseasonGamesSimulated} games resolved across all
+          tournaments
+        </strong>
       </header>
       <div className="offseason-review-seal__champions">
         {champions.map(({ label, program }) => (
@@ -399,7 +402,8 @@ export function SeasonProgressionPanel({
 }: SeasonProgressionPanelProps): React.JSX.Element {
   const flow = deriveSeasonFlow(dashboard);
   const gameReady = flow.state === "game-ready";
-  const seasonArchived = dashboard.summary.phase === "seasonArchive";
+  const seasonArchived =
+    dashboard.summary.phase === "seasonArchive" && !gameReady;
   const offseasonReview = action.offseasonReview;
   const reviewingOffseason = offseasonReview !== undefined;
   return (
@@ -425,16 +429,16 @@ export function SeasonProgressionPanel({
           {reviewingOffseason
             ? `${offseasonReview.seasonYear} season review`
             : seasonArchived
-              ? `${dashboard.summary.seasonYear} is complete`
+              ? "Postseason"
               : gameReady
                 ? `${dashboard.nextGame?.opponentName ?? "Your next opponent"} is ready`
                 : "Ready for the next decision"}
         </h2>
         <p>
           {reviewingOffseason
-            ? `Review the champions, departures, career changes, and program results before opening ${offseasonReview.seasonYear + 1}.`
+            ? `Check the champions and your program’s offseason checklist before starting ${offseasonReview.seasonYear + 1}.`
             : seasonArchived
-              ? `Start ${dashboard.summary.seasonYear + 1} to save the finished year and open the offseason.`
+              ? "Advance to the next tournament matchup or season review."
               : gameReady
                 ? "Choose Instant, Watch, or Live Coach to play the matchup."
                 : "Advance to the next decision or game. You will always stop before a playable matchup."}
@@ -473,7 +477,7 @@ export function SeasonProgressionPanel({
               : reviewingOffseason
                 ? `Start ${offseasonReview.seasonYear + 1}`
                 : seasonArchived
-                  ? `Start ${dashboard.summary.seasonYear + 1} season`
+                  ? "Continue postseason"
                   : flow.actionLabel}
           </span>
           <span>
@@ -482,7 +486,7 @@ export function SeasonProgressionPanel({
               : reviewingOffseason
                 ? "Begins the new season"
                 : seasonArchived
-                  ? "Archives results and opens the offseason"
+                  ? "Next game or season review"
                   : flow.actionHint}
           </span>
         </button>
@@ -696,7 +700,11 @@ export function SeasonGamesView({
   const summary =
     dashboard === undefined
       ? "Preview season"
-      : `Day ${dashboard.summary.day} · ${dashboard.summary.phase}`;
+      : dashboard.summary.phase === "seasonArchive"
+        ? dashboard.offseasonReview
+          ? "Season review"
+          : "Postseason"
+        : `Day ${dashboard.summary.day} · ${dashboard.summary.phase.replace(/([A-Z])/g, " $1").toLowerCase()}`;
   const visibleRecentGames = useMemo(() => {
     const normalizedQuery = scoreQuery.trim().toLocaleLowerCase();
     return recentGames.filter((game) => {
@@ -726,7 +734,10 @@ export function SeasonGamesView({
               ? game.status === "final"
               : game.status === "scheduled"
         )
-        .toSorted((left, right) => left.day - right.day),
+        .toSorted(
+          (left, right) =>
+            left.day - right.day || left.gameId.localeCompare(right.gameId)
+        ),
     [recentGames, scheduleFilter, upcomingGames]
   );
 

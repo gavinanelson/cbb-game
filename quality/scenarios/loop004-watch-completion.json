@@ -7,7 +7,7 @@
   "scopeBoundary": "Watch-mode completion and persistence only. Cross-domain exact-once reconciliation remains LOOP-006; interrupted-session resume remains LOOP-007; broad page redesign remains PAGE-002.",
   "executionModes": {
     "preflight": {
-      "purpose": "Disposable development feedback before source/package freeze.",
+      "purpose": "Disposable development feedback before source/package freeze. Validate all four states at 1280x800 and 100%, or all 80 captures with --full-visual-matrix. Independent visual review stays pending and is required for certification.",
       "outputRule": "Write only loop004-preflight-summary.json beneath an explicit disposable scratch root. Never create artifacts/acceptance, manifest.json, or a status-ledger retry entry."
     },
     "certification": {
@@ -95,6 +95,9 @@
       "state",
       "viewport",
       "zoomPercent",
+      "imageSize",
+      "cssViewport",
+      "deviceScaleFactor",
       "fullPage",
       "captureStatus",
       "reviewStatus",

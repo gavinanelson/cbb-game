@@ -2,7 +2,7 @@
 
 CBB Dynasty is a desktop-first college-basketball program and coaching
 simulation. Rust owns the authoritative simulation and SQLite save; Electron,
-React, and TypeScript provide the playable interface.
+React, and TypeScript provide the interface. The project is in progress.
 
 For agent work, see the [T3 and GitHub workflow](docs/AGENT_GIT_WORKFLOW.md)
 for worktrees, checks, inline PR screenshots and merging.
@@ -46,6 +46,24 @@ Electron window lifecycle. Stop it with `Ctrl+C`.
 npm run build:native:dev
 npm run dev
 ```
+
+On Gavin's Mac, use `mac-queue build -- npm run build:native:dev` first.
+After it finishes, run `mac-queue game -- npm run dev`.
+
+## Simulate a season
+
+Open a dynasty and choose **Sim season** on Home or Schedule. Check the
+program and year, then select **Start simulation**. The game uses Instant
+for the remaining regular-season and tournament matchups. Each final saves
+as it happens. **Pause simulation** stops after the current step. Use **Sim
+season** again to continue from the saved schedule.
+
+If **Resume game** appears, finish the Watch or Live Coach game in progress
+first. To play a single upcoming game, use **Advance** until tipoff, open
+the matchup, choose your mode and press its Start button.
+
+At season review, check the results before choosing **Start** for the next
+year. The prior season's games are in **History → Archived season**.
 
 ## Validate the build
 

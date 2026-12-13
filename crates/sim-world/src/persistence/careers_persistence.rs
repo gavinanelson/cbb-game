@@ -7,7 +7,7 @@ use sim_careers::{
     CareersActionResult, CareersAuthorityMode, CareersCompletedSeasonArchive, CareersPlayerShard,
     CareersProductionContext, CareersShardAction, CareersShardContext, CareersShardPlanRequest,
     CareersState, PlayerCareer, TransferRiskEvaluation, completed_season_archive_digest,
-    player_career_digest, rollover_production_careers,
+    player_career_digest, production::rollover_production_careers_at_checkpoint,
 };
 
 use super::*;
@@ -1681,12 +1681,32 @@ pub(super) fn prepare_careers_season_rollover(
     let stored_state_digest = current
         .authoritative_digest()
         .map_err(|error| PersistenceError::InvalidCareersState(error.to_string()))?;
-    let state = rollover_production_careers(
+    // Calendar writes advance the world while keeping the Careers source
+    // immutable. Authenticate both ends before archiving the original state.
+    validate_careers_journal(connection, Some(&index))?;
+    let checkpoint_at = |revision: u64| -> Result<_, PersistenceError> {
+        let sequence: u64 = connection.query_row(
+            "SELECT orchestration_sequence FROM careers_journal WHERE revision = ?1",
+            [sqlite_careers_revision(revision)?],
+            |row| row.get(0),
+        )?;
+        load_orchestration_journal_record(connection, sequence)
+    };
+    let initial = checkpoint_at(0)?;
+    let latest = checkpoint_at(index.revision)?;
+    if initial.world_digest != index.initial_world_digest
+        || latest.world_revision != current_world.revision
+        || latest.world_digest != authoritative_world_digest(current_world)?
+    {
+        return Err(PersistenceError::CareersDigestMismatch);
+    }
+    let state = rollover_production_careers_at_checkpoint(
         &current,
         current_world,
         current_basketball,
         next_world,
         next_basketball,
+        initial.world_revision,
     )
     .map_err(|error| PersistenceError::InvalidCareersState(error.to_string()))?;
     let mut next_index = build_careers_index(&state, next_world, next_basketball, next_season)?;

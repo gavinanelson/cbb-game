@@ -16,6 +16,9 @@ concurrency:
 
 env:
   CARGO_TERM_COLOR: always
+  # Full-season simulations exceed the PR time budget without optimization.
+  # Keep the test profile's debug assertions and overflow checks enabled.
+  CARGO_PROFILE_TEST_OPT_LEVEL: 1
   NODE_VERSION: 24.18.0
   NPM_VERSION: 11.16.0
   RUST_VERSION: 1.97.1

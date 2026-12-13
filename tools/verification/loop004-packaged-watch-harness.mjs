@@ -25,7 +25,7 @@ import {
 } from "../quality/lib/fingerprint.mjs";
 
 import {
-  readProgramRecord,
+  observePregameSeason,
   observeSeasonResult,
   combineSeasonResults
 } from "./game-result-observations.mjs";
@@ -478,6 +478,20 @@ export function evaluateVisualWitnesses(
     if (!SHA256.test(witness.sha256 ?? ""))
       failures.push(`MISSING_VISUAL_DIGEST:${key}`);
     if (witness.fullPage !== true) failures.push(`VISUAL_NOT_FULL_PAGE:${key}`);
+    const metrics = watchZoomMetrics(witness.viewport, witness.zoomPercent);
+    if (
+      witness.cssViewport?.width !== metrics.width ||
+      witness.cssViewport?.height !== metrics.height ||
+      witness.deviceScaleFactor !== metrics.deviceScaleFactor
+    ) {
+      failures.push(`VISUAL_ZOOM_MISMATCH:${key}`);
+    }
+    if (!(
+      witness.imageSize?.width >= witness.viewport.width - 1 &&
+      witness.imageSize?.height >= witness.viewport.height - 1
+    )) {
+      failures.push(`CLIPPED_VISUAL:${key}`);
+    }
     if (witness.captureStatus !== "COMPLETE")
       failures.push(`VISUAL_CAPTURE_INCOMPLETE:${key}`);
     if (captureOnly) {
@@ -597,7 +611,19 @@ export function evaluateWatchFinal(final, sessionGameId) {
   return { passed: failures.length === 0, failures };
 }
 
-export function evaluateWatchCandidate({
+export function evaluateWatchCandidate(input) {
+  return evaluateWatchRun({
+    ...input,
+    preflight: false,
+    fullVisualMatrix: true
+  });
+}
+
+export function evaluateWatchPreflight(input) {
+  return evaluateWatchRun({ ...input, preflight: true });
+}
+
+function evaluateWatchRun({
   scenario,
   identity,
   segments,
@@ -1520,7 +1546,7 @@ async function runVisibleWatchFlow({
     semanticSnapshots.push(
       await captureSemanticSnapshot(page, captureRoot, "home-before-selection")
     );
-    season.before = await readProgramRecord(page);
+    season.before = await observePregameSeason(page);
     const home = await openHomeExactPreview(page);
     await closePreview(page, "Home");
 
@@ -1903,8 +1929,8 @@ export function buildCertificationBundle({
   );
   if (candidate.passed)
     assert.ok(
-      evaluateVisualWitnesses(scenario, result.visuals, implementer).passed,
-      "Certification requires independent approval of the full visual matrix"
+      evaluateWatchCandidate({ scenario, ...result, implementer }).passed,
+      "Certification requires complete runtime witnesses and independent visual approval"
     );
   const verdict = candidate.passed
     ? role === "producer"
@@ -2235,11 +2261,12 @@ async function runHarness(argv) {
     : undefined;
   result.visuals = applyVisualReview(result.visuals, visualReview);
   const implementer = String(args.implementer ?? "development-preflight");
-  const candidate = evaluateWatchCandidate({
+  const evaluateRun =
+    mode === "preflight" ? evaluateWatchPreflight : evaluateWatchCandidate;
+  const candidate = evaluateRun({
     scenario,
     ...result,
     implementer,
-    preflight: mode === "preflight",
     fullVisualMatrix: args["full-visual-matrix"] === true
   });
   if (mode === "preflight") {

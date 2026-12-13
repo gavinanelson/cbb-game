@@ -406,6 +406,7 @@ struct RegistryKey {
 }
 
 struct SessionRecord {
+    venue_type: sim_models::VenueType,
     _lease: DatabaseLease,
     session: LiveGameSession,
     input: DetailedGameInput,
@@ -859,6 +860,7 @@ fn start_session(database_path: &Path, request: StartRequest) -> Result<Value, B
         return Err(BoundaryError::Conflict);
     }
     let mut record = SessionRecord {
+        venue_type: scheduled.venue_type,
         _lease: lease,
         session,
         input: context.input,
@@ -1077,6 +1079,7 @@ fn resume_session(database_path: &Path, request: ResumeRequest) -> Result<Value,
         return Err(BoundaryError::Conflict);
     }
     let record = SessionRecord {
+        venue_type: scheduled.venue_type,
         _lease: lease,
         session,
         input: payload.input,
@@ -1091,12 +1094,25 @@ fn resume_session(database_path: &Path, request: ResumeRequest) -> Result<Value,
     };
     let snapshot = record.session.snapshot()?;
     let session_view = build_session_view(&record, &snapshot)?;
+    // Restoration deterministically reconstructs the entire game. Rebuild
+    // only the already visible window, matching the renderer's event limit.
+    let end =
+        usize::try_from(snapshot.revealed_event_count).map_err(|_| BoundaryError::Validation)?;
+    let events = record
+        .session
+        .result()
+        .events
+        .get(end.saturating_sub(512)..end)
+        .ok_or(BoundaryError::Validation)?
+        .iter()
+        .map(|event| build_event_view(event, &record.players))
+        .collect::<Vec<_>>();
     sessions.insert(key, record);
     Ok(json!({
         "contractVersion": CONTRACT_VERSION,
         "requestId": request.request_id,
         "session": session_view,
-        "events": []
+        "events": events
     }))
 }
 
@@ -1531,16 +1547,49 @@ fn get_analytics(database_path: &Path, request: AnalyticsRequest) -> Result<Valu
                 .ok_or(BoundaryError::NotFound)?,
         )
     };
-    let scheduled = season
+    let scheduled = if let Some(game) = season
         .schedule
         .games
         .iter()
         .find(|game| game.id.as_str() == request.game_id)
-        .cloned()
-        .ok_or(BoundaryError::NotFound)?;
+    {
+        game.clone()
+    } else if store
+        .load_season_snapshot()?
+        .is_some_and(|current| current.season_id != season.season_id)
+    {
+        let history =
+            crate::dynasty::load_history_store(&store).map_err(|_| BoundaryError::Validation)?;
+        let archive = history
+            .archives
+            .iter()
+            .find(|a| a.season_id == season.season_id)
+            .ok_or(BoundaryError::NotFound)?;
+        let result = archive
+            .game_results
+            .iter()
+            .find(|g| {
+                g.game_id == record.input.game_id
+                    && g.home_program_id == record.input.home.program_id
+                    && g.away_program_id == record.input.away.program_id
+            })
+            .ok_or(BoundaryError::NotFound)?;
+        crate::postseason_progress::archived_tournament_final(&save, &season, archive, result)?
+    } else {
+        let progress_record = store
+            .load_postseason_progress()?
+            .ok_or(BoundaryError::NotFound)?;
+        let progress = progress_from_record(&progress_record, &save, &season)?;
+        crate::postseason_progress::controlled_postseason_games(&progress, &save)?
+            .into_iter()
+            .find(|game| {
+                game.id == record.input.game_id && game.status == sim_models::GameStatus::Final
+            })
+            .ok_or(BoundaryError::NotFound)?
+    };
     let context = build_game_context(&save, &season, &scheduled, &record.input.home.program_id)?;
     let analytics_view = build_analytics_view_from_parts(
-        &context.game,
+        &context.game.for_display(scheduled.venue_type),
         &context.players,
         &record,
         request.play_by_play_offset,
@@ -2058,6 +2107,18 @@ struct LiveGameIdentity {
     away: ProgramView,
 }
 
+impl LiveGameIdentity {
+    // The arena in the checkpoint identifies the host. Keep it unchanged
+    // for resume validation, but do not call it the venue on a neutral court.
+    fn for_display(&self, venue: sim_models::VenueType) -> Self {
+        let mut game = self.clone();
+        if venue == sim_models::VenueType::Neutral {
+            game.arena_name = "Neutral court".to_owned();
+        }
+        game
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 struct PlayerMetadata {
@@ -2102,7 +2163,7 @@ fn build_session_view(
         "snapshotDigest": snapshot.snapshot_digest,
         "revealedEventCount": snapshot.revealed_event_count,
         "checkpoint": checkpoint,
-        "game": record.game,
+        "game": record.game.for_display(record.venue_type),
         "controlledProgramId": record.controlled_program_id,
         "period": snapshot.state.period,
         "gameClockSeconds": snapshot.state.game_clock_seconds,
@@ -2327,7 +2388,13 @@ fn build_analytics_view(
     offset: usize,
     limit: usize,
 ) -> Result<Value, BoundaryError> {
-    build_analytics_view_from_parts(&session.game, &session.players, record, offset, limit)
+    build_analytics_view_from_parts(
+        &session.game.for_display(session.venue_type),
+        &session.players,
+        record,
+        offset,
+        limit,
+    )
 }
 
 fn build_analytics_view_from_parts(
@@ -3764,6 +3831,8 @@ mod tests {
         )
         .expect("resume watch");
         assert_eq!(resumed["session"], advanced["session"]);
+        assert!(!advanced["events"].as_array().unwrap().is_empty());
+        assert_eq!(resumed["events"], advanced["events"]);
 
         let mut current = resumed;
         while current["session"]["status"] != "complete" {

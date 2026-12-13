@@ -272,9 +272,9 @@ describe("connected season flow", () => {
       />
     );
 
-    expect(markup).toContain("2026 is complete");
-    expect(markup).toContain("Start 2027 season");
-    expect(markup).toContain("opens the offseason");
+    expect(markup).toContain("Continue postseason");
+    expect(markup).not.toContain("Start 2027 season");
+    expect(markup).toContain("Next game or season review");
     expect(markup).not.toContain("next-season command required");
   });
 

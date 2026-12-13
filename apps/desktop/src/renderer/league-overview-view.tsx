@@ -259,7 +259,7 @@ export function LeagueOverviewView({
                   <th scope="col">Seed</th>
                   <th scope="col">Program</th>
                   <th scope="col">Conf.</th>
-                  <th scope="col">Overall</th>
+                  <th scope="col">Regular season</th>
                   <th scope="col">Diff/G</th>
                 </tr>
               </thead>
