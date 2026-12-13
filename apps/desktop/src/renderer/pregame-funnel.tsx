@@ -1,6 +1,7 @@
 import type { ProgramView, WeekDashboard } from "@cbb/contracts";
 import { useRef, type KeyboardEvent } from "react";
 
+import { Scrimmage } from "./scrimmage/Scrimmage.js";
 import { NavigationIcon } from "./identity-system.js";
 import { ProgramMark } from "./program-mark.js";
 import type { RouteId } from "./preview-model.js";
@@ -255,6 +256,14 @@ export function PregameFunnel({
             </button>
           );
         })}
+        {activeRoute === "live-game" && nextGame.status === "scheduled" && (
+          <Scrimmage
+            key={nextGame.gameId}
+            programId={controlledProgram.id}
+            opponentId={nextGame.opponentProgramId}
+            away={nextGame.venue === "away"}
+          />
+        )}
       </nav>
       <p className="pregame-funnel__boundary">
         <span aria-hidden="true">●</span>
