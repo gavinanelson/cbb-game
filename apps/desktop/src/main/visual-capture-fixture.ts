@@ -10184,7 +10184,7 @@ async function run(): Promise<void> {
             `${route.route} could not select ${route.statisticsSection}`
           );
         }
-        await pollText(window, "Every possession, aggregated");
+        await pollText(window, "Team averages");
       }
       if ("selectArchivedSeasonYear" in route) {
         const openedNationalHistory = await evaluate<boolean>(

@@ -1226,3 +1226,63 @@
 .ia-shell .careers-workspace .careers-pulse dd {
   font: 600 18px/1.25 var(--dynasty-font-ui);
 }
+
+.ia-shell .history-workspace .history-season-picker[hidden] {
+  display: none !important;
+}
+.ia-shell .history-current-grid .history-season-ledger {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.ia-shell .history-workspace .history-note {
+  font: 400 14px/1.45 var(--dynasty-font-ui);
+  color: var(--dynasty-chalk-muted);
+  margin: 8px 0;
+}
+.ia-shell .workboard :is(.league-overview__board, .league-overview__board-header, .league-overview__board footer, .history-current-grid > section, .development-hero, .development-pulse, .development-pulse > div) {
+  background: transparent !important;
+  border: 0 !important;
+  padding-inline: 0;
+}
+.ia-shell .workboard .development-table {
+  min-width: 0;
+}
+.ia-shell .workboard .development-table :is(td, th) {
+  padding-inline: 6px;
+}
+.ia-shell .workboard .development-status-badge {
+  white-space: normal;
+  line-height: 1.35;
+}
+.ia-shell .development-table .development-player-button {
+  min-width: 0;
+  background: transparent;
+}
+.ia-shell .workboard .development-table .player-identity__status {
+  white-space: normal;
+  text-align: right;
+  max-width: 12ch;
+}
+.ia-shell .development-hero .development-pulse dd {
+  color: var(--dynasty-chalk);
+}
+.ia-shell .workboard .league-overview__table thead th {
+  letter-spacing: 0;
+  text-transform: none;
+  font-weight: 600;
+  font-size: 12px;
+  white-space: normal;
+  line-height: 1.3;
+}
+.ia-shell .workboard .league-overview__rank {
+  background: none !important;
+  border: 0;
+  color: var(--dynasty-chalk);
+}
+.ia-shell .workboard .league-overview__board-header {
+  padding-top: 0;
+}
+.ia-shell .workboard .team-statistics__table-card > header {
+  align-items: center;
+  padding: 8px 0;
+  min-height: 0;
+}

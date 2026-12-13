@@ -1303,7 +1303,11 @@ function StandardPageHeader({
               ? "Schedule"
               : route === "live-game"
                 ? "Game day"
-                : routeCopy[route].title;
+                : route === "league-overview"
+                  ? "League"
+                  : route === "program-overview"
+                    ? "Program"
+                    : routeCopy[route].title;
     const showSections =
       tabs.length > 1 &&
       ![
@@ -4875,7 +4879,8 @@ export function App({
   usePhoneBack(state.route, (route) => {
     if (
       state.route === "live-game" &&
-      liveGameRuntime.analytics &&
+      (liveGameRuntime.analytics ||
+        (gameSourceRoute && previewGameId && !liveGameRuntime.session)) &&
       (!liveGameRuntime.session || liveGameRuntime.session.persisted)
     ) {
       void closeAuthoritativeLiveGame();

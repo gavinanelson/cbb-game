@@ -582,7 +582,7 @@
 .ia-shell .connected-overview--inbox {
   gap: 24px;
 }
-.ia-shell .connected-overview--inbox > :is(section, aside) {
+.ia-shell .connected-overview--inbox > :is(.connected-overview__primary, .connected-overview__aside) {
   border: 0;
   background: transparent;
 }
@@ -642,7 +642,8 @@
     grid-column: 1 / -1;
     overflow-wrap: anywhere;
   }
-  .connected-overview--inbox .connected-feed__state {
+  .ia-shell .connected-overview--inbox .connected-feed__state {
+    display: inline;
     grid-area: 1 / 2;
   }
   .ia-shell .connected-overview--inbox .connected-feed__arrow {

@@ -186,6 +186,7 @@ export function TeamStatisticsView({
   return (
     <div className="team-statistics" data-team-statistics-variant={variant}>
       <SeasonContext label="Team statistics data status">
+        {variant === "leaderboards" && <span>Current-season leaderboard</span>}
         <span>
           {league.summary.seasonYear} · Day {league.asOfDay}
         </span>
@@ -247,14 +248,9 @@ export function TeamStatisticsView({
       >
         <header>
           <div>
-            <span className="section-kicker">
-              {variant === "statistics"
-                ? "National team report"
-                : "Current-season leaderboard"}
-            </span>
             <h2 id="team-statistics-title">
               {variant === "statistics"
-                ? "Every possession, aggregated"
+                ? "Team averages"
                 : metricCopy[metric].label}
             </h2>
           </div>
@@ -282,10 +278,10 @@ export function TeamStatisticsView({
             )}
             <div className="team-statistics__search-row">
               <label>
-                <span>Find program or conference</span>
+                <span className="sr-only">Find program or conference</span>
                 <input
                   onChange={(event) => setQuery(event.currentTarget.value)}
-                  placeholder="Search the national ledger"
+                  placeholder="Search teams or conferences"
                   type="search"
                   value={query}
                 />

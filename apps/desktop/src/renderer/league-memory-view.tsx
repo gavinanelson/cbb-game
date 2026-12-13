@@ -419,29 +419,11 @@ export function LeagueScoresUnavailableView({
       className="dashboard-panel league-memory-scores"
       data-league-memory-scores
     >
-      <header className="league-memory-scores__header">
-        <div className="league-memory-scores__identity">
-          <span className="section-kicker">League · score wire</span>
-          <div>
-            <h2>Scores</h2>
-            <p>
-              League-wide finals belong here. Team results remain on Team
-              Schedule.
-            </p>
-          </div>
-        </div>
-      </header>
       <div className="league-score-empty" role={loading ? "status" : "alert"}>
         <strong>
-          {loading
-            ? "Loading the league scorebook…"
-            : "The league scorebook is unavailable in this build."}
+          {loading ? "Loading league scores…" : "League scores unavailable"}
         </strong>
-        <span>
-          {loading
-            ? "Reading saved finals without substituting your team schedule."
-            : "No personal results are shown as league data. Update the desktop game to restore the national score wire."}
-        </span>
+        {!loading && <span>Open Schedule for your team’s results.</span>}
       </div>
     </section>
   );

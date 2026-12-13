@@ -17,9 +17,9 @@ describe("team statistics views", () => {
 
     expect(markup).toContain("Team statistics data status");
     expect(markup).toContain("<summary>National team leaders</summary>");
-    expect(markup).toContain("Search the national ledger");
+    expect(markup).toContain("Search teams or conferences");
     expect(markup).toContain("25</strong><small>of 25 programs");
-    expect(markup).toContain("Every possession, aggregated");
+    expect(markup).toContain("Team averages");
     expect(markup).toContain("Best offense");
     expect(markup).toContain("Best defense");
     expect(markup).toContain("Best margin");

@@ -88,7 +88,10 @@ function ProgramButton({
             {program?.shortName ?? displayName}
           </span>
         </strong>
-        <small>{active ? "Your team" : detail}</small>
+        {(active ||
+          (detail !== program?.shortName && detail !== displayName)) && (
+          <small>{active ? "Your team" : detail}</small>
+        )}
       </span>
     </>
   );
@@ -239,8 +242,16 @@ export function LeagueOverviewView({
                   <th scope="col">Seed</th>
                   <th scope="col">Program</th>
                   <th scope="col">Conf.</th>
-                  <th scope="col">Regular season</th>
-                  <th scope="col">Diff/G</th>
+                  <th aria-label="Regular season" scope="col">
+                    <span className="league-overview__label-wide">
+                      Regular season
+                    </span>
+                    <span className="league-overview__label-compact">W–L</span>
+                  </th>
+                  <th scope="col" aria-label="Point differential per game">
+                    <span className="league-overview__label-wide">Diff/G</span>
+                    <span className="league-overview__label-compact">+/−</span>
+                  </th>
                 </tr>
               </thead>
               <tbody>
@@ -307,7 +318,6 @@ export function LeagueOverviewView({
         >
           <header className="league-overview__board-header league-overview__board-header--national">
             <div>
-              <span className="section-kicker">National picture</span>
               <h2 id="league-overview-national-title">National poll board</h2>
             </div>
             <span className="league-overview__as-of">
@@ -332,7 +342,10 @@ export function LeagueOverviewView({
                     </span>
                   </th>
                   <th scope="col">Model</th>
-                  <th scope="col">Résumé</th>
+                  <th scope="col" aria-label="Résumé">
+                    <span className="league-overview__label-wide">Résumé</span>
+                    <span className="league-overview__label-compact">Rés.</span>
+                  </th>
                 </tr>
               </thead>
               <tbody>

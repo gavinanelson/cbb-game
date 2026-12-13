@@ -558,7 +558,11 @@ export function DevelopmentReadyView({
                         name={`${player.firstName} ${player.lastName}`}
                         overall={player.overall}
                         position={positionLabel(player.primaryPosition)}
-                        status={friendly(player.archetype)}
+                        status={
+                          phone
+                            ? availability.gameStatus
+                            : friendly(player.archetype)
+                        }
                         variant="row"
                       />
                     </button>
