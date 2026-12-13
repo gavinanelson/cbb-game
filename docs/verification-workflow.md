@@ -90,6 +90,14 @@ For each small behavioral slice:
 10. Move to `IN_REVIEW`, release file ownership, and hand the exact written flow
     to the independent reviewer.
 
+For a [phone wave](AGENT_GIT_WORKFLOW.md#phone-updates), run steps 1–4 as
+each change lands and keep a checklist of the touch flows for steps 5–10.
+Run those flows together on the combined Android build. Use an earlier
+local build when a change needs Android-specific diagnosis or verification.
+While runtime checks are pending, name the gap in the handoff and keep
+finished implementation in `IN_REVIEW`. Each task still needs its own
+evidence and independent review on the applicable fingerprint.
+
 If the runtime check fails while unit tests pass, the task fails. Improve the
 harness so the regression is caught before continuing.
 
