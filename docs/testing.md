@@ -696,13 +696,20 @@ drift check, or native rebuild.
 
 ### Pull-request jobs
 
-The current pull-request workflow runs one Linux x64 repository-verification
-job. It performs workflow-policy, environment, format, lint, type, build,
+The pull-request workflow checks secrets and changed paths. Documentation-only
+PRs skip the full Linux verification job. UI paths select Electron fixture
+previews and dependency changes select the relevant audits. Linux repository
+verification covers workflow policy, environment, format, lint, type, build,
 TypeScript, Rust, native-boundary, utility-process, and traceability checks. It
 uploads evidence even when a later gate fails. This fast lane is not
 cross-platform package evidence.
 
-### Main-branch and manual package jobs
+### Native package jobs
+
+The matrix runs on pushes to main, manual dispatch and PRs that change
+checkout attributes, the package workflow, Linux Electron setup or the
+verification command launcher. Git checks out detected text with LF endings
+even when a Windows runner enables automatic CRLF conversion.
 
 The heavier workflow builds independently on Linux x64, Windows x64, and macOS
 arm64. Each native runner runs TypeScript/Rust tests, builds and loads its own

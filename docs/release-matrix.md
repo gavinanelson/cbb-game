@@ -10,9 +10,9 @@ evidence. Cross-built addons do not count.
 
 | Target | GitHub runner | Electron Builder output | Native boundary | Current evidence |
 | --- | --- | --- | --- | --- |
-| Linux x64 | `ubuntu-24.04` | AppImage | `linux-x64` NAPI addon built and loaded on Linux x64 | Local package/native smoke passed; remote runner not run |
-| Windows x64 | `windows-2022` | NSIS and ZIP | `win32-x64` NAPI addon built and loaded on Windows x64 | Planned in workflow; not run |
-| macOS arm64 | `macos-15` | DMG and ZIP | `darwin-arm64` NAPI addon built and loaded on macOS arm64 | Planned in workflow; not run |
+| Linux x64 | `ubuntu-24.04` | AppImage | `linux-x64` NAPI addon built and loaded on Linux x64 | Local native smoke passed. Hosted confirmation pending |
+| Windows x64 | `windows-2022` | NSIS and ZIP | `win32-x64` NAPI addon built and loaded on Windows x64 | Hosted confirmation pending |
+| macOS arm64 | `macos-15` | DMG and ZIP | `darwin-arm64` NAPI addon built and loaded on macOS arm64 | Hosted confirmation pending |
 
 The matrix intentionally does not advertise Linux arm64, Windows arm64, macOS
 Intel, or a macOS universal binary. Adding one requires a native runner entry,
@@ -22,10 +22,13 @@ decision.
 ## Workflow boundaries
 
 [`ci.yml`](../.github/workflows/ci.yml) is the pull-request feedback lane. It
-runs the repository verification on Linux x64 after a clean lockfile install.
+runs Linux x64 repository verification after a clean lockfile install for
+code changes. Documentation-only PRs use the lighter path and secret checks.
 
 [`package.yml`](../.github/workflows/package.yml) is the heavier package lane on
-`main` and manual dispatch. Every matrix entry:
+pushes to `main`, manual dispatch and PRs touching the package workflow,
+checkout attributes, Linux Electron setup or verification command launcher.
+Each matrix entry follows these steps.
 
 1. installs Node `24.18.0`, npm `11.16.0`, and Rust `1.97.1`;
 2. runs `npm ci` and the workflow-policy audit;
@@ -39,8 +42,9 @@ runs the repository verification on Linux x64 after a clean lockfile install.
    unsigned status, and commit; and
 9. uploads commit-addressed artifacts without publishing a release.
 
-Third-party actions use reviewed immutable commits. Workflow permissions are
-`contents: read`, checkout does not persist credentials, superseded runs are
+Third-party actions use reviewed immutable commits. Builds use `contents: read`.
+Only the separate PR labeling job has `pull-requests: write`. It checks out the
+base revision. Checkout does not persist credentials, superseded runs are
 cancelled, and cache identities include OS/architecture, Node/npm/Rust pins,
 and lockfile-derived state. Cargo's cache action additionally derives state
 from the Cargo locks and compiler inputs.
@@ -52,10 +56,10 @@ All current packages are deliberately unsigned:
 - Electron Builder has code signing, Windows executable editing, macOS identity
   discovery, and notarization disabled.
 - CI sets `CSC_IDENTITY_AUTO_DISCOVERY=false`.
-- No workflow reads signing secrets, grants repository write permission,
+- No workflow reads signing secrets, grants contents write permission,
   publishes an Electron artifact, or creates a GitHub release.
 - `npm run ci:check` rejects mutable/unreviewed actions, privileged pull-request
-  triggers, write permissions, shell secret interpolation, and publication.
+  triggers, contents write permissions, shell secret interpolation, and publication.
 
 A future signing lane must be a separate protected workflow with an explicit
 approval environment, least-privilege release permission, platform-scoped
@@ -67,7 +71,7 @@ credentials to the current unsigned workflow is intentionally insufficient.
 
 The matrix does not by itself prove a releasable game. These remain open:
 
-- no Windows or macOS workflow execution has been observed;
+- successful hosted packages on all three platforms remain unconfirmed;
 - no signed Windows binary, Authenticode verification, or SmartScreen
   reputation/distribution evidence exists;
 - no Apple Developer ID signing, Gatekeeper assessment, notarization, stapling,

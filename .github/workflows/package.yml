@@ -3,6 +3,7 @@ name: Native desktop packages
 on:
   pull_request:
     paths:
+      - ".gitattributes"
       - ".github/workflows/package.yml"
       - "scripts/github/setup-linux-electron.sh"
       - "tools/verification/lib/process.mjs"

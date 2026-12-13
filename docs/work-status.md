@@ -175,7 +175,13 @@ ledger records execution state and immutable run links; it may not weaken them.
 - The runner branch prepares the Linux Electron helper, builds shared
   workspaces before desktop tests and launches npm through Node. Actionlint,
   workflow policy, toolchain checks, 112 verification tests, 472 TypeScript
-  tests and both local previews passed. Recheck the hosted jobs before merge.
+  tests and both local previews passed.
+- On e087a95, [hosted screenshot capture](https://github.com/gavinanelson/cbb-game/actions/runs/49054135208/job/150889963625)
+  passed. [Windows](https://github.com/gavinanelson/cbb-game/actions/runs/49054135146/job/150889910456)
+  passed toolchain validation and failed Prettier on both workflow files.
+  A checkout with core.autocrlf=true reproduced both failures. After pinning
+  detected text to LF, both passed and all 1,014 checkout files matched their
+  Git blobs. Recheck all hosted jobs before merging.
 
 ### 2026-12-12 — GitHub and T3 setup
 
