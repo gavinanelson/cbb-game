@@ -309,9 +309,42 @@ No certification run or acceptance manifest.
 - Rebuild of 42726db blocked at queue admission. mac-queue build for
   apps/android/build.sh stopped after automatic cleanup at 19.9 GiB
   free on the SSD, below the 20 GiB reserve (package-queue.log).
-  No game, port or build left running. Resume when storage is available
-  with the APK rebuild, then the checks above and reviewed PR screenshots.
-  Source remains local, with no PR or merge yet.
+  No game, port or build was left running at that stop.
+
+#### Recruiting activity recheck
+
+REC-002, REC-003 and PAGE-004 remain IN_REVIEW. Local diagnostics under
+output/pursuit/final, separate from combined phone delivery and certification.
+
+- Storage passed at 40.4 GiB. Queued apps/android/build.sh rebuilt
+  0.13.0 on a3d4986 using the unchanged native library. SHA-256
+  cf1e9ad3449ce949a71302d19a059174ce9953c6906530e932a8e6f2f7b97504
+  (hashes.log). Queued final/android.sh updated the same API 35 Pursuit
+  emulator in place. Quickstep and Permission Controller ANRs at boot,
+  no game ANR in logcat.log. Emulator closed, port 5598 released.
+- Alabama Day 7 retained Jay Garcia's scout, W0 pitch, completed visit
+  and $994K offer in one line at 340 dp (board340, narrowRace). Opened
+  his full profile and returned. Switching to Micah Bennett closed Jay.
+  Scouted Micah for 5. At 390 dp Alabama appeared at its actual #7
+  below five leaders for Jackson Rodriguez (outsideFive). Force-stop
+  and relaunch retained 95 points left, two Worked on, only Micah in
+  Spent this week (afterReload, worked, weekly). See commands.log.
+- Independent REC-002, REC-003, PAGE-004 recheck under final/review
+  (first, second and relaunch logs, run-xOJpYh, run-K0yk3I). No tracked
+  reviewer changes. a3d4986 main d50b60e2, renderer db2fd3d6, native
+  e743f25b. Initial 30s window timeout, retry allowed 40s for recovery.
+  Queued retry.cjs separately per Electron process with 340 × 812 touch.
+  Akron #79 Gabe King retained a scout, 15 points, pitch and W1 visit.
+  Both filters returned only him. Confirmed a $938K starter offer,
+  $5,588,750 → $4,650,750. After relaunch, four marks on one line, a
+  3,819 lead, Wing stopper, 24–34 minutes and return to the same race.
+  No page, console or request errors on successful runs. Reviewer exited,
+  no ports. Next independently check the combined Android build.
+- Combined phone update checklist: in Targets expand a row, compare rank
+  and score, scout and pitch. Review a visit and NIL offer. Open Full
+  profile and go Back twice. Reopen after quitting and compare both
+  activity filters, then check weekly reset and visit completion.
+  Physical device, combined build and formal acceptance remain open.
 
 ### Swipe right to open the dynasty menu
 

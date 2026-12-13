@@ -56,6 +56,7 @@ test("a right swipe backs out one step before opening the phone menu", async (t)
       resolveDir: renderer
     },
     jsx: "automatic",
+    define: { "import.meta.env.BASE_URL": JSON.stringify("/") },
     loader: { ".css": "empty" },
     bundle: true,
     write: false
