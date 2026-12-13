@@ -705,7 +705,9 @@ fn validate_development_index_source(
     let context = &index.production_context;
     if context.season_id != season.season_id.as_str()
         || context.season_year != season.season_year
-        || context.source_basketball_revision != basketball.revision
+        // Development records their source at initialization. In-season
+        // minute changes advance Basketball without changing the players.
+        || context.source_basketball_revision > basketball.revision
         || context.source_basketball_generator_version != basketball.generator_version
         || index.programs.len() != world.universe.programs.len()
         || !world
