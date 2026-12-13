@@ -12,7 +12,7 @@ const pools = {
   "junior-college": "JUCO",
   international: "International"
 };
-const tabs = ["Targets", "Class", "Visits", "Commits"] as const;
+const tabs = ["Targets", "Class", "Visits", "Offers", "Commits"] as const;
 type Tab = (typeof tabs)[number];
 const priorities = {
   "must-have": "Must have",
@@ -35,7 +35,8 @@ export function phoneProspects(
   position: string,
   pool: string,
   sort: Sort,
-  asc: boolean
+  asc: boolean,
+  programId?: string
 ) {
   const needle = query.trim().toLowerCase();
   const value = (p: Prospect) =>
@@ -47,6 +48,9 @@ export function phoneProspects(
     })[sort];
   return prospects
     .filter((p) => {
+      if (tab === "Offers" && !p.hasOffer) return false;
+      if (tab === "Commits" && programId && p.committedProgramId !== programId)
+        return false;
       if (tab === "Targets" && !p.onBoard) return false;
       if (
         tab === "Visits" &&
@@ -165,7 +169,8 @@ export function PhoneRecruiting(props: Props) {
     position,
     pool,
     order.key,
-    order.asc
+    order.asc,
+    b.program.id
   );
   const feedback = (
     <div role="status" className="board-feedback">
@@ -253,6 +258,7 @@ export function PhoneRecruiting(props: Props) {
             </p>
           )}
           <div className="prospect-receipt">{feedback}</div>
+          {!p.onBoard && p.hasOffer && <p>Offer sent · {p.commitmentStatus}</p>}
           {!p.onBoard ? (
             <>
               <button
@@ -336,8 +342,17 @@ export function PhoneRecruiting(props: Props) {
                 <small key={v.visitId}>Visited in week {v.week}</small>
               ))}
               <div className="list-between">
-                <span>{p.commitmentStatus}</span>
-                {budgetReady ? (
+                <span>
+                  {p.commitmentStatus}
+                  {p.committedProgramId
+                    ? p.committedProgramId === b.program.id
+                      ? " · Your team"
+                      : " · Another school"
+                    : ""}
+                </span>
+                {p.hasOffer ? (
+                  <strong>Offer sent</strong>
+                ) : p.committedProgramId ? null : budgetReady ? (
                   <button
                     type="button"
                     disabled={busy}
@@ -517,7 +532,7 @@ export function PhoneRecruiting(props: Props) {
                       ? r.scheduledVisits.length
                         ? "Week " + r.scheduledVisits[0]?.week
                         : "Visited"
-                      : tab === "Commits"
+                      : tab === "Commits" || tab === "Offers"
                         ? r.commitmentStatus
                         : tab === "Targets"
                           ? priorities[r.priority] + " · " + r.stars + "★"
@@ -547,21 +562,25 @@ export function PhoneRecruiting(props: Props) {
                   ? "No matches for these filters."
                   : tab === "Visits"
                     ? "Invite a target to campus to start your visit list."
-                    : tab === "Commits"
-                      ? "Verbal commitments and signings will appear here."
-                      : "Find players in the class to build your target list."}
+                    : tab === "Offers"
+                      ? "Review a target’s offer to see the cost and playing time before you send it."
+                      : tab === "Commits"
+                        ? "Your verbal commitments and signings will appear here."
+                        : "Find players in the class to build your target list."}
               </p>
               <button
                 type="button"
                 onClick={() => {
                   if (!query && !pool && !position)
-                    setTab(tab === "Visits" ? "Targets" : "Class");
+                    setTab(
+                      tab === "Visits" || tab === "Offers" ? "Targets" : "Class"
+                    );
                   reset();
                 }}
               >
                 {query || pool || position
                   ? "Clear filters"
-                  : tab === "Visits"
+                  : tab === "Visits" || tab === "Offers"
                     ? "View targets"
                     : "Explore class"}
               </button>

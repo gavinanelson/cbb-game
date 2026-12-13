@@ -1,19 +1,38 @@
 @media (max-width: 700px), (pointer: coarse) and (max-width: 1100px) {
+  /* Define the palette on the root so inherited surface and text aliases
+     are resolved in the same scope as the desktop theme. */
+  :root {
+    --phone-ink: #000;
+    --dynasty-navigation: var(--phone-ink);
+    --dynasty-scouting-desk: var(--phone-ink);
+    --dynasty-clipboard: #191919;
+    --dynasty-clipboard-hover: #292929;
+    --dynasty-input: var(--phone-ink);
+    --dynasty-rule: #494949;
+    --dynasty-rule-dotted: #494949;
+    --dynasty-chalk-faint: #b6b6b6;
+    --dynasty-game-plan-soft: #202020;
+    --dynasty-current-week-soft: #202020;
+    --dynasty-info: var(--phone-action);
+    --dynasty-current-week: var(--phone-action);
+    color: var(--dynasty-chalk);
+    --dynasty-film-room: var(--phone-ink);
+    --dynasty-font-ui: system-ui, sans-serif;
+    --dynasty-chalk: #fff;
+    --dynasty-chalk-muted: #cecece;
+    --dynasty-rule-soft: #303030;
+    color-scheme: dark;
+    -webkit-tap-highlight-color: transparent;
+    --phone-action: #ffad70;
+    background: var(--phone-ink) !important;
+  }
   .app-shell.ia-shell {
     grid-template-areas: "season" "workspace";
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: auto minmax(0, 1fr);
     --dynasty-gutter: 20px;
-    --phone-ink: #10141c;
-    --dynasty-film-room: var(--phone-ink);
-    --dynasty-font-ui: system-ui, sans-serif;
-    --dynasty-chalk: #f1f3f6;
-    --dynasty-chalk-muted: #a8b2c1;
-    --dynasty-rule-soft: #ffffff11;
-    color-scheme: dark;
-    -webkit-tap-highlight-color: transparent;
-    --phone-action: #ffac75;
     background: var(--phone-ink) !important;
+    color: var(--dynasty-chalk);
   }
   .phone-header {
     grid-area: season;
@@ -527,8 +546,8 @@
       .dynasty-welcome
     )
     .button--primary {
-    background: #edf1f7 !important;
-    color: #151515 !important;
+    background: #fff !important;
+    color: #000 !important;
     font-size: 16px;
     border: none !important;
     min-height: 50px;
@@ -874,8 +893,8 @@
     .game-controls-preview__actions
     .live-game-control-primary {
     grid-column: 1/-1;
-    background: #edf1f7 !important;
-    color: #151515 !important;
+    background: #fff !important;
+    color: #000 !important;
     border-radius: 12px;
     font-size: 16px;
   }
@@ -1078,11 +1097,11 @@
   .app-shell.ia-shell .workboard .season-flow-cta {
     justify-content: center;
     min-height: 48px;
-    background: #edf1f7 !important;
+    background: #fff !important;
     color: var(--phone-ink) !important;
   }
   .app-shell.ia-shell .workboard .season-flow-cta .season-flow-cta__label {
-    color: #151515 !important;
+    color: #000 !important;
     font-size: 16px;
     justify-content: center;
   }
@@ -1912,7 +1931,7 @@
       overscroll-behavior-x: contain;
       scroll-padding-left: clamp(104px, 33vw, 142px);
       scrollbar-width: thin;
-      scrollbar-color: #424d5e transparent;
+      scrollbar-color: #606060 transparent;
     }
     .ia-shell .stat-strip table {
       table-layout: auto !important;
@@ -2407,7 +2426,7 @@
     border-bottom: 1px solid var(--dynasty-rule-soft);
   }
   .ia-shell .workboard .phone-list .list-columns button {
-    color: inherit;
+    color: var(--dynasty-chalk-muted);
     font-size: 13px;
     font-weight: 400;
     text-align: right;
@@ -2420,6 +2439,7 @@
     text-align: left;
   }
   .ia-shell .workboard .phone-list .lineup-group {
+    color: var(--dynasty-chalk);
     padding: 0 !important;
     border: 0 !important;
     background: transparent !important;
@@ -2437,7 +2457,7 @@
     color: var(--dynasty-chalk-muted);
   }
   .ia-shell .workboard .phone-list .list-person {
-    color: inherit;
+    color: var(--dynasty-chalk);
     font-size: 15px;
     font-weight: 400;
     min-height: 59px;
@@ -2456,9 +2476,10 @@
     font-size: 13px;
   }
   .ia-shell .workboard .phone-list .list-name strong {
+    color: #fff;
     display: block;
     font-weight: 500;
-    font-size: 15px;
+    font-size: 16px;
     overflow-wrap: anywhere;
   }
   .ia-shell .workboard .phone-list .rating-badge {

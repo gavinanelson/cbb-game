@@ -70,7 +70,7 @@ function Shirt({ bio, team }: { bio: Bio | undefined; team: Team }) {
             fontSize="36"
             fontWeight="800"
             fill="white"
-            stroke="#10141c"
+            stroke="#000"
             strokeWidth="3"
             paintOrder="stroke"
           >

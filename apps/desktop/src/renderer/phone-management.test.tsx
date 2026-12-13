@@ -132,6 +132,8 @@ describe("Phone team management", () => {
           position: i % 2 ? "SG" : "C",
           pool: "transfer-portal",
           onBoard: i < 36,
+          hasOffer: i === 90,
+          committedProgramId: i === 25 ? "opponent" : undefined,
           scheduledVisits:
             i === 89
               ? [{ visitId: "visit-89", week: 4, status: "scheduled" }]
@@ -157,6 +159,12 @@ describe("Phone team management", () => {
     expect(phoneProspects(rows, "Visits", "", "", "", "Rank", true)).toEqual([
       rows[89]
     ]);
+    expect(phoneProspects(rows, "Offers", "", "", "", "Rank", true)).toEqual([
+      rows[90]
+    ]);
+    expect(
+      phoneProspects(rows, "Commits", "", "", "", "Rank", true, "our-team")
+    ).toEqual([]);
     expect(phoneProspects(rows, "Commits", "", "", "", "Rank", true)).toEqual([
       rows[25]
     ]);

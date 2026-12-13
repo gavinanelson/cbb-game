@@ -32,7 +32,8 @@ by name, region, rank or playing style. Narrow the list by position or pool.
 The board loads in batches. **You** ranks your school for that prospect and
 **Pts** shows attention spent this week. Tap a name to see the scouting range,
 competing schools and priorities. Add a target to scout, spend attention or
-arrange a visit. Set up a budget before reviewing an offer. During the
+arrange a visit. Set up a budget before reviewing an offer. **Offers** shows sent offers.
+**Commits** lists players who committed to your school. During the
 season, the calendar controls the recruiting week.
 
 The top-right menu opens the other screens.

@@ -53,10 +53,10 @@ public final class MainActivity extends Activity {
         FrameLayout frame = new FrameLayout(this);
         frame.addView(web);
         setContentView(frame);
-        web.setBackgroundColor(0xff10141c);
-        getWindow().setStatusBarColor(0xff10141c);
-        getWindow().setNavigationBarColor(0xff10141c);
-        frame.setBackgroundColor(0xff10141c);
+        web.setBackgroundColor(android.graphics.Color.BLACK);
+        getWindow().setStatusBarColor(android.graphics.Color.BLACK);
+        getWindow().setNavigationBarColor(android.graphics.Color.BLACK);
+        frame.setBackgroundColor(android.graphics.Color.BLACK);
         if (android.os.Build.VERSION.SDK_INT >= 29) {
             getWindow().setStatusBarContrastEnforced(false);
             getWindow().setNavigationBarContrastEnforced(false);

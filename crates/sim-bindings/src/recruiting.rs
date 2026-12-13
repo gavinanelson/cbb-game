@@ -1646,6 +1646,9 @@ struct RecruitingProspectView {
     top_schools: Vec<TopSchoolView>,
     top_priorities: Vec<&'static str>,
     commitment_status: String,
+    has_offer: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    committed_program_id: Option<String>,
     scheduled_visits: Vec<VisitView>,
     completed_visits: Vec<VisitView>,
 }
@@ -1831,6 +1834,11 @@ fn build_board_page(
                 top_schools: schools.into_iter().take(5).collect(),
                 top_priorities: top_priorities(&prospect.priorities),
                 commitment_status: commitment_label(&recruitment.commitment),
+                has_offer: courtship.offer.is_some(),
+                committed_program_id: recruitment
+                    .commitment
+                    .committed_program()
+                    .map(str::to_owned),
                 scheduled_visits: courtship
                     .scheduled_visits
                     .iter()
@@ -2926,6 +2934,17 @@ mod tests {
             json!(loaded_board["revision"].as_u64().expect("revision") + 1)
         );
 
+        let prospect = |result: &Value| {
+            board(result)["prospects"]
+                .as_array()
+                .expect("prospects")
+                .iter()
+                .find(|row| row["playerId"] == active_ids[0])
+                .expect("offered prospect")
+                .clone()
+        };
+        assert_eq!(prospect(&applied)["hasOffer"], json!(true));
+        assert!(prospect(&applied).get("committedProgramId").is_none());
         let replay = run(&path, "request-offer", applied_request.clone());
         assert_eq!(replay["idempotentReplay"], json!(true));
         assert_eq!(board(&replay), board(&applied));
@@ -3038,6 +3057,10 @@ mod tests {
             .expect("commit request")
             .insert("level".to_owned(), json!("firm"));
         let committed = run(&path, "commit-prospect", commit_request);
+        assert_eq!(
+            prospect(&committed)["committedProgramId"],
+            json!(program_id)
+        );
         let signed = run(
             &path,
             "sign-prospect",

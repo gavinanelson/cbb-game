@@ -2140,6 +2140,8 @@ export const recruitingProspectViewSchema = z
     standing: z.number().int().positive().max(512),
     topSchools: z.array(recruitingTopSchoolViewSchema).min(1).max(5),
     topPriorities: z.array(z.string().min(1).max(32)).length(3),
+    hasOffer: z.boolean().optional(),
+    committedProgramId: boundaryIdSchema.max(64).optional(),
     commitmentStatus: z.enum([
       "Open",
       "Interested",

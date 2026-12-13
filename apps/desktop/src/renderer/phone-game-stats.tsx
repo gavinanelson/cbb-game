@@ -608,7 +608,7 @@ function Shots({
               opacity={current && s !== current ? 0.3 : 1}
             >
               {s.made ? (
-                <circle r="7" fill="#ffac75" stroke="#10141c" strokeWidth="2" />
+                <circle r="7" fill="#ffac75" stroke="#000" strokeWidth="2" />
               ) : (
                 <path
                   d="M-5 -5L5 5M-5 5L5 -5"
