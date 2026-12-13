@@ -851,7 +851,7 @@ const routeCopy: Record<
   },
   settings: {
     kicker: "System control",
-    title: "Save & Recovery",
+    title: "Settings",
     description:
       "Manage saves, backups, accessibility, data packs, and game preferences."
   },
@@ -7133,7 +7133,7 @@ export function App({
                       }
                     ]
                   : state.route === "settings"
-                    ? [{ label: "Save & Recovery", active: true }]
+                    ? [{ label: "Settings", active: true }]
                     : [{ label: "Overview", active: true }];
   const activeHeaderTab =
     headerTabs.find((tab) => tab.active) ?? headerTabs[0]!;
