@@ -20,6 +20,22 @@ stable scope and acceptance criteria. Only the root orchestrator updates task
 states after reviewing evidence. At session start, any existing `IN_PROGRESS`
 or `INTERRUPTED` task must be audited and resumed before unrelated work begins.
 
+### Exact minutes by position
+
+SYS-ROT and PAGE-003A follow-up IN_PROGRESS on df83ba9. The rotation
+editor shows an inferred split but only accepts player totals. Assigning a
+second position can also duplicate an existing starter. Root owns the
+editor, projection, tests and phone preflight. No acceptance run.
+
+- Independent SYS-ROT / PAGE-003A source review on df83ba9 + working
+  changes. No reviewer edits, run IDs, processes or ports. 47 focused
+  Vitest rotation tests and git diff --check passed. Review found Save
+  still accepted 20 PG / 10 SG while unapplied 21 / 9 was visible. A
+  secondary-only allocation also showed the primary position. Root updated
+  rotation-positions.tsx, rotation-management-workspace.tsx and the phone
+  navigation test to guard Save, show actual minutes and explain that
+  simulated substitutions use totals. Next verify Android and relaunch.
+
 ### Swipe back before opening the menu
 
 UX-004 follow-up IN_REVIEW on e72169e after integrating 3ec6290.

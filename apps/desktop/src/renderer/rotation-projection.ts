@@ -63,6 +63,11 @@ interface PositionFlowEdges {
   edges: ReadonlyArray<FlowEdge>;
 }
 
+export type PositionSplits = Record<
+  string,
+  RotationAssignmentInput["positionMinutes"]
+>;
+
 interface NormalizedPlayer {
   id: string;
   requestedMinutes: number;
@@ -83,7 +88,8 @@ const EXTRA_MINUTE_COST = 1_000_000;
  */
 export function projectRotationAssignments(
   roster: Pick<ProgramRosterView, "players" | "assignments">,
-  minutesByPlayerId: Readonly<Record<string, number>>
+  minutesByPlayerId: Readonly<Record<string, number>>,
+  splits?: PositionSplits
 ): RotationProjectionResult {
   const rosterPlayers = new Map<string, ProgramRosterView["players"][number]>();
 
@@ -174,7 +180,12 @@ export function projectRotationAssignments(
     });
   }
 
-  return solvePositionFlow(normalizedPlayers);
+  return solvePositionFlow(
+    normalizedPlayers,
+    undefined,
+    ROTATION_POSITION_MINUTES,
+    splits
+  );
 }
 
 function compareStableIds(left: string, right: string): number {
@@ -257,7 +268,8 @@ export function optimizePositionFlow(
   players: ProgramRosterView["players"],
   capacity: (player: ProgramRosterView["players"][number]) => number,
   costs: RotationCosts,
-  positionMinutes: 1 | 40
+  positionMinutes: 1 | 40,
+  splits?: PositionSplits
 ) {
   return solvePositionFlow(
     players.map((p) => ({
@@ -268,14 +280,16 @@ export function optimizePositionFlow(
       currentMinutes: new Map()
     })),
     costs,
-    positionMinutes
+    positionMinutes,
+    splits
   );
 }
 
 function solvePositionFlow(
   players: ReadonlyArray<NormalizedPlayer>,
   costs?: RotationCosts,
-  positionMinutes = ROTATION_POSITION_MINUTES
+  positionMinutes = ROTATION_POSITION_MINUTES,
+  splits?: PositionSplits
 ): RotationProjectionResult {
   const source = 0;
   const firstPlayerNode = 1;
@@ -308,6 +322,19 @@ function solvePositionFlow(
     for (const position of player.compatiblePositions) {
       const positionIndex = ROTATION_POSITION_ORDER.indexOf(position);
       const positionNode = firstPositionNode + positionIndex;
+      // An exact split caps every outgoing edge, including positions set to
+      // zero. The residual graph can still move any unconstrained teammate.
+      const split = splits?.[player.id];
+      if (split) {
+        const cap =
+          split.find((item) => item.position === position)?.minutes ?? 0;
+        if (cap > 0)
+          playerEdges.push({
+            position,
+            edges: [addFlowEdge(graph, playerNode, positionNode, cap, 0)]
+          });
+        continue;
+      }
       const currentMinutes = Math.min(
         player.requestedMinutes,
         player.currentMinutes.get(position) ?? 0
