@@ -1,3 +1,4 @@
+import { usePhone } from "./phone-navigation.js";
 import type { GamePlanStrategy, GamePlanView } from "@cbb/contracts";
 import {
   useEffect,
@@ -475,6 +476,29 @@ function PaceControl({
   pace: GamePlanStrategy["pace"];
 }): React.JSX.Element {
   const descriptionId = useId().replaceAll(":", "");
+  if (usePhone()) {
+    return (
+      <label className="phone-tempo">
+        Tempo
+        <select
+          value={pace}
+          disabled={disabled}
+          onChange={(event) => {
+            const next = paceDefinitions.find(
+              (item) => item.id === event.target.value
+            );
+            if (next) onChange(next.id);
+          }}
+        >
+          {paceDefinitions.map((item) => (
+            <option key={item.id} value={item.id}>
+              {item.label}
+            </option>
+          ))}
+        </select>
+      </label>
+    );
+  }
   return (
     <fieldset
       aria-describedby={`${descriptionId}-description`}

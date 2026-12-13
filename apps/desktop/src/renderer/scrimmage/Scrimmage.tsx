@@ -1,3 +1,4 @@
+import { TouchCourt, resetTouch } from "./TouchCourt.js";
 import { CONTRACT_VERSION } from "@cbb/contracts";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -123,6 +124,7 @@ function Court({
   away: boolean;
   onExit: () => void;
 }) {
+  const touch = useRef(resetTouch());
   const dialog = useRef<HTMLDialogElement>(null),
     canvas = useRef<HTMLCanvasElement>(null);
   const [teams, setTeams] = useState<ProgramView[]>([]);
@@ -188,6 +190,7 @@ function Court({
     function change(next: Screen, why = "") {
       held.clear();
       tapped.clear();
+      touch.current = resetTouch();
       state = next;
       setScreen(next);
       setReason(why);
@@ -327,9 +330,21 @@ function Court({
       lastTime = now;
       const pad = currentPad(),
         input = readControls(
-          tapped.size ? new Set([...held, ...tapped]) : held,
+          tapped.size || touch.current.keys.size || touch.current.taps.size
+            ? new Set([
+                ...held,
+                ...tapped,
+                ...touch.current.keys,
+                ...touch.current.taps
+              ])
+            : held,
           pad
         );
+      if (touch.current.x || touch.current.z) {
+        input.x = touch.current.x;
+        input.z = touch.current.z;
+      }
+      touch.current.taps.clear();
       tapped.clear();
       const name = pad
         ? playstation(pad)
@@ -540,6 +555,7 @@ function Court({
           <div className="court-feedback" role="status">
             {hud.message}
           </div>
+          <TouchCourt input={touch} attacking={hud.attacking} />
           <span className="court-announcer">
             {hud.attacking ? "Offense" : "Defense"} · {hud.name}
           </span>
@@ -606,6 +622,10 @@ function Court({
                 <p>
                   You wear white and attack {baseline ? "up" : "right"}. Aim to
                   pick a receiver. Release in the green to shoot.
+                </p>
+                <p className="touch-hint">
+                  Drag the left stick to move and aim. Hold Shoot, then lift
+                  your thumb to release.
                 </p>
                 <div className="court-bindings">
                   <span>

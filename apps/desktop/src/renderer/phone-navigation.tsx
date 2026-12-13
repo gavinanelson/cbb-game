@@ -1,0 +1,289 @@
+import {
+  useLayoutEffect,
+  useRef,
+  useSyncExternalStore,
+  type ReactNode
+} from "react";
+import type { RouteId } from "./preview-model.js";
+
+const phone =
+  typeof window === "undefined"
+    ? undefined
+    : window.matchMedia?.(
+        "(max-width: 700px), (pointer: coarse) and (max-width: 1100px)"
+      );
+function subscribe(listener: () => void) {
+  phone?.addEventListener("change", listener);
+  return () => phone?.removeEventListener("change", listener);
+}
+
+export function usePhone() {
+  return useSyncExternalStore(
+    subscribe,
+    () => phone?.matches ?? false,
+    () => false
+  );
+}
+
+export function PhoneFilters({
+  children,
+  label = "Filter and sort"
+}: {
+  children: ReactNode;
+  label?: string;
+}) {
+  if (!usePhone()) return <>{children}</>;
+  return (
+    <details className="phone-filters">
+      <summary>{label}</summary>
+      {children}
+    </details>
+  );
+}
+
+// Android dispatches the same back action as the toolbar. Modal dismissal
+// comes first so a swipe never navigates away from the underlying screen.
+export function usePhoneBack(
+  route: RouteId,
+  navigate: (route: RouteId) => void
+) {
+  const previous = useRef(route);
+  const stack = useRef<RouteId[]>([]);
+  const isPhone = usePhone();
+  useLayoutEffect(() => {
+    if (!isPhone) return;
+    const history = stack.current;
+    if (route === "week-dashboard") history.length = 0;
+    else if (route !== previous.current) {
+      const index = history.indexOf(route);
+      if (index >= 0) history.splice(index);
+      else history.push(previous.current);
+    }
+    previous.current = route;
+    function back(event: Event) {
+      const dialog = document.querySelector<HTMLDialogElement>("dialog[open]");
+      if (dialog) {
+        event.preventDefault();
+        if (dialog.dispatchEvent(new Event("cancel", { cancelable: true })))
+          dialog.close();
+        return;
+      }
+      const overlay = document.querySelector(
+        '[role="dialog"],[role="alertdialog"]'
+      );
+      if (overlay) {
+        event.preventDefault();
+        const target = overlay.contains(document.activeElement)
+          ? document.activeElement
+          : overlay;
+        target?.dispatchEvent(
+          new KeyboardEvent("keydown", {
+            key: "Escape",
+            bubbles: true,
+            cancelable: true
+          })
+        );
+        return;
+      }
+      const prospect = document.querySelector<HTMLButtonElement>(
+        "[data-prospect-back]"
+      );
+      if (prospect) {
+        event.preventDefault();
+        prospect.click();
+        return;
+      }
+      const box = document.querySelector<HTMLButtonElement>(
+        '.phone-stats[data-final="true"] [data-section="Box score"][aria-pressed="false"]'
+      );
+      if (box) {
+        event.preventDefault();
+        box.click();
+        box.scrollIntoView({ block: "nearest" });
+        return;
+      }
+      if (route === "week-dashboard") return;
+      event.preventDefault();
+      navigate(history.at(-1) ?? "week-dashboard");
+    }
+    window.addEventListener("dynasty-back", back);
+    return () => window.removeEventListener("dynasty-back", back);
+  }, [isPhone, route, navigate]);
+}
+
+const destinations = [
+  ["week-dashboard", "Home"],
+  ["schedule", "Schedule"],
+  ["my-team", "Roster"],
+  ["rotation", "Minutes"],
+  ["game-plan", "Game plan"],
+  ["recruiting", "Recruiting"],
+  ["inbox-news", "Inbox"]
+] as const;
+const more = [
+  ["practice-development", "Practice"],
+  ["schemes", "Playbook"],
+  ["program-overview", "Program"],
+  ["finances-boosters", "Finances"],
+  ["league-overview", "League"],
+  ["standings", "Standings"],
+  ["scores", "Scores"],
+  ["history", "History"]
+] as const;
+
+export function PhoneNavigation({
+  active,
+  actions = [],
+  onNavigate,
+  mark,
+  program,
+  season
+}: {
+  active: RouteId;
+  actions?: ReadonlyArray<{
+    label: string;
+    disabled?: boolean;
+    onClick?: () => void;
+  }>;
+  onNavigate: (route: RouteId) => void;
+  mark?: ReactNode;
+  program: string;
+  season: string;
+}) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const host = window.CbbAndroid;
+  const home = active === "week-dashboard";
+  function choose(action: () => void) {
+    dialog.current?.close();
+    action();
+  }
+  function link([route, label]: readonly [RouteId, string]) {
+    return (
+      <button
+        type="button"
+        key={route}
+        aria-current={active === route ? "page" : undefined}
+        onClick={() => choose(() => onNavigate(route))}
+      >
+        {label}
+      </button>
+    );
+  }
+  return (
+    <header className="phone-header">
+      {!home && (
+        <button
+          type="button"
+          aria-label="Back"
+          onClick={() =>
+            window.dispatchEvent(
+              new Event("dynasty-back", { cancelable: true })
+            )
+          }
+        >
+          <svg
+            width="24"
+            height="24"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M20 12H4m7-7-7 7 7 7" />
+          </svg>
+        </button>
+      )}
+      {mark}
+      {home ? (
+        <strong>{program}</strong>
+      ) : (
+        <button
+          type="button"
+          aria-label="Home"
+          onClick={() => onNavigate("week-dashboard")}
+        >
+          {program}
+        </button>
+      )}
+      <span>{home ? season : null}</span>
+      <button
+        type="button"
+        aria-label="Menu"
+        aria-haspopup="dialog"
+        onClick={() => {
+          const menu = dialog.current;
+          if (!menu) return;
+          menu.showModal();
+          menu.scrollTop = 0;
+        }}
+      >
+        <svg
+          width="24"
+          height="24"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.8"
+          strokeLinecap="round"
+          aria-hidden="true"
+        >
+          <path d="M3 6h18M3 12h18M3 18h18" />
+        </svg>
+      </button>
+      <dialog ref={dialog} aria-label="Dynasty menu">
+        <div>
+          <strong>{program}</strong>
+          <button type="button" onClick={() => dialog.current?.close()}>
+            Close
+          </button>
+        </div>
+        {home &&
+          actions.map(({ label, disabled, onClick }) =>
+            onClick && !disabled ? (
+              <button type="button" key={label} onClick={() => choose(onClick)}>
+                {label}
+              </button>
+            ) : null
+          )}
+        <nav aria-label="Phone navigation">
+          {destinations.map(link)}
+          <details>
+            <summary>More</summary>
+            {more.map(link)}
+          </details>
+          {link(["settings", "Settings"])}
+        </nav>
+        {host && (
+          <section aria-label="Save transfers">
+            <button
+              type="button"
+              onClick={() => choose(() => host.exportSave())}
+            >
+              Export dynasty
+            </button>
+            <button
+              type="button"
+              onClick={() => choose(() => host.importSave())}
+            >
+              Import dynasty
+            </button>
+            {host.hasCopies() && (
+              <button type="button" onClick={() => choose(() => host.copies())}>
+                Saved copies
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => choose(() => host.newDynasty())}
+            >
+              New Division I dynasty
+            </button>
+          </section>
+        )}
+      </dialog>
+    </header>
+  );
+}
