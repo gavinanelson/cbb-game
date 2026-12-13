@@ -536,6 +536,12 @@ Program and Coach Career authority modes. It exercises the public retention,
 portal, immutable financial-quote, return/enrollment, mock-draft,
 declare/withdraw/finalize, and draft-outcome actions.
 
+The Careers reader test embeds a frozen copy of the documented v2 baseline
+from [the test fixtures](../crates/sim-soak/tests/fixtures/careers-balance-v2.json).
+It runs in a clean checkout without generating a report. For a deliberate
+format change, generate and review a new versioned fixture with the runner's
+`--output` option. Use a fresh calibration run for current measurements.
+
 The runner repeats the authoritative evidence pass and requires byte-exact
 replay, mode-normalized state/history digests, ordered Program/Coach source
 revision pairs, valid terminal eligibility and enrollment state, exact
@@ -750,6 +756,9 @@ Rust changes also run formatting, Clippy and tests for changed crates in
 parallel with the TypeScript checks. Workspace, toolchain or unrecognized
 Rust changes select the whole workspace. A deleted or renamed package that
 cannot be matched against Cargo metadata also selects the workspace.
+The Linux job shows the selected packages, formatting, Clippy, test compilation
+and execution separately. Storage and workspace changes also run the storage
+recovery suite on Windows to exercise native file handles and restore paths.
 
 ### Main and manual jobs
 
@@ -764,6 +773,13 @@ arm64. Each native runner runs TypeScript/Rust tests, builds and loads its own
 NAPI addon, exercises the Electron utility process, creates its configured
 unsigned package, smoke-loads the addon from packaged resources, and uploads an
 artifact/evidence inventory named with target and commit.
+
+CI uses Cargo test optimization level 1 with assertions and overflow checks
+enabled. The package jobs compile the locked workspace tests with `--no-run`
+before executing the same suite. Linux PR checks reuse the main verification
+dependency cache. The Windows storage job uses the Windows package cache.
+A new cache becomes available to other PRs after a successful run on main.
+Changes to workspace sources still require Cargo to build the affected crates.
 
 The local policy gate is:
 
