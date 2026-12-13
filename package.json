@@ -71,15 +71,19 @@
   },
   "allowScripts": {
     "electron-winstaller": false,
-    "electron@43.2.0": true,
+    "electron@43.9.2": true,
     "esbuild@0.28.1": true,
     "fsevents": false
   },
   "devDependencies": {
     "@napi-rs/cli": "3.8.0",
     "ajv": "8.20.0",
+    "electron-builder": "26.15.3",
     "oxlint": "1.76.0",
     "playwright-core": "1.62.1",
     "prettier": "3.9.6"
+  },
+  "overrides": {
+    "tar": "8.1.8"
   }
 }

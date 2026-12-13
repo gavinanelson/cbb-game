@@ -21,7 +21,7 @@ const EXPECTED = {
   cargo: "1.97.1",
   dependencies: {
     "@napi-rs/cli": "3.8.0",
-    electron: "43.2.0",
+    electron: "43.9.2",
     oxlint: "1.76.0",
     prettier: "3.9.6"
   },
@@ -176,7 +176,7 @@ async function main() {
   );
   for (const [dependency, allowed] of Object.entries({
     "electron-winstaller": false,
-    "electron@43.2.0": true,
+    "electron@43.9.2": true,
     "esbuild@0.28.1": true,
     fsevents: false
   })) {

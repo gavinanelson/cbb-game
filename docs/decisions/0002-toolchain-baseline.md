@@ -28,7 +28,7 @@ The accepted baseline is:
 | Node.js | `24.18.0` LTS |
 | npm | `11.16.0` |
 | Workspace model | npm workspaces |
-| Electron | `43.2.0` |
+| Electron | `43.9.2` |
 | NAPI-RS CLI | `@napi-rs/cli@3.8.0` |
 | Rust | `1.97.1` |
 | Rust components | `rustfmt` and `clippy` for Rust `1.97.1` |

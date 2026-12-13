@@ -165,6 +165,78 @@ ledger records execution state and immutable run links; it may not weaken them.
 
 ## Session log
 
+### 2026-12-12 — Direct-control college game timing
+
+IN_PROGRESS on t3/college-regulation-clock from 430c2b2. Scope is the optional
+pregame 5-on-5 exhibition, its renderer, controls and timing. The earlier
+score-target prototype and captures cannot verify this version. The saved
+dynasty game loop remains separate and unverified. Next exercise both half
+lengths, late clock rules and transitions on a disposable due-game profile.
+
+Direct-control preflight review on base 3708a61, da09eaf45aea52ba
+(game.ts). No reviewer edits, process, port or acceptance run. A 120 Hz
+probe at /tmp/cbb-rvw.oy4myF/probe.cjs reproduced the first failure at a
+172 ms shot-clock deadline. The 170 ms gather cleared the deadline but was
+whistled. Next compare against the original clock within the frame and test
+the same boundary at both horns.
+
+Direct-control review follow-up on 3708a61, same probe and game.ts scope.
+No reviewer edits or acceptance run. At 1,200 idle ticks after a controlled
+tip, a backcourt violation gave the opponent a baseline restart and 30 seconds.
+Next correct the frontcourt inbound and 20-second reset under Rule 2-11.6.d.6.
+The 168/170/172 ms release boundaries now pass on both clocks.
+
+Independent simulation handoff for direct control on 3708a61. No checkout
+changes, running processes, ports or acceptance runs. Vitest ran 32 scrimmage
+tests on 02dbad00fa86. The probe confirmed the 172 ms fix on 297a879b42c4.
+The second script, /tmp/cbb-rvw.oy4myF/lastplay.cjs, then found an illegal
+controlled field goal after an inbound with 0.243 seconds left. The frontcourt
+restart correction is in the worktree. Next reject controlled attempts on
+tap-only restarts, cover both cases and repeat the packaged route.
+
+### 2026-12-12 — Direct-control timing preflight handoff
+
+IN_REVIEW on origin/main 3708a61. The 3D exhibition is separate from the
+canonical LOOP-002 through LOOP-005 paths. It cannot close their P0.
+Game logic digest 0d4965610d54, Mac arm64 app.asar 71e59f4f820a5176151f1bc816219c9e6cb529cade7e1ea66b929ac64c18e0db,
+apps/desktop/release/court-regulation. Local diagnostic files live in
+artifacts/verification/court-timing-71e59f4f and /tmp/cbb-regulation.y4MlBU.
+No acceptance manifest. No owned processes or ports remain.
+
+- The regression suite now includes 20-second frontcourt restarts, the
+  tap-only window and shot release timing within a simulation frame.
+  The final focused run passed 56 tests. Two separate scripted game-model
+  runs reached halftime and final at 2,400 and 1,200 game seconds. Earlier
+  workspace, workflow, formatting, lint, types, verification and traceability
+  checks passed in preflight. The 3D dependency required dependency checks.
+  Electron, Vite and Zod pins and the transitive lock were updated. The root
+  builder uses a patched tar override. The high audit gate cleared with 13
+  moderate findings. The builder produced a local ad-hoc signed Mac app.
+- On an isolated mode-instant due-game fixture, Home → Day 160 Willow Grove
+  game preview → 5-on-5 scrimmage opened both lengths. Tipoff, pause,
+  timeout, resume, camera changes, icon pass, shot, exit and full relaunch
+  ran without reported page, console or request errors. The same pending
+  game and 0–0 record returned. Season, results and checkpoint rows matched
+  the seed. League memory and its SQLite sequence were initialized.
+- Reviewed setup, possession and timeout images. Five sizes with four
+  effective CSS sizes each covered setup, with controls scrolling at high
+  magnification. Independent review reproduced model defects before the
+  fixes. Next independently verify a full packaged game through halftime
+  and final with a physical controller, actual zoom and motion settings.
+  The complete official season-mode proofs remain outstanding.
+
+PR #3 integration with 6704dd7, IN_REVIEW. Preserved both session histories
+after the log conflict and checked the merged pregame markup and tests.
+67 focused tests passed. The rebuilt Mac package in release/court-integrated
+(app.asar 4655b0df9e19dba2c51ea002186825305feaefb6eb0742b0aeed494079fa966a)
+opened the redesigned Day 160 Willow Grove game preview from an isolated
+due-game save. Both lengths, pause, timeout, resume, passing, shooting, camera
+and exit worked in preflight. Relaunch returned the pending matchup at 0–0.
+Season, results and checkpoint rows matched the seed. No observed console,
+page or request errors. Local artifacts/verification/court-timing-4655b0df
+contains diagnostics only. Test processes and ports closed. Full-game,
+controller and independent acceptance checks above remain outstanding.
+
 ### 2026-12-12 — Shorter development checks
 
 - [PR #1](https://github.com/gavinanelson/cbb-game/pull/1) moves native

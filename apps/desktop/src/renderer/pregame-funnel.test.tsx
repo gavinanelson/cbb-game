@@ -70,6 +70,23 @@ function renderFunnel(
 }
 
 describe("PregameFunnel", () => {
+  it("offers a separate scrimmage only from a scheduled game preview", () => {
+    expect(renderFunnel({ activeRoute: "live-game" })).toContain(
+      "5-on-5 scrimmage"
+    );
+    expect(renderFunnel()).not.toContain("5-on-5 scrimmage");
+    expect(
+      renderFunnel({
+        activeRoute: "live-game",
+        nextGame: {
+          ...nextGame,
+          status: "final",
+          teamScore: 77,
+          opponentScore: 68
+        }
+      })
+    ).not.toContain("5-on-5 scrimmage");
+  });
   it("presents one authoritative path from matchup through game mode", () => {
     const markup = renderFunnel();
 
