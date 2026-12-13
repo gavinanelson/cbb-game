@@ -33,11 +33,11 @@ test("the wheel distinguishes a tap, a held drag and a page swipe", async (t) =>
   await page.setContent(`
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <main style="padding-top:240px;height:1600px;text-align:right">
-      <select style="width:80px;height:44px" aria-label="Position">
+      <select style="width:80px;height:44px;font:15px system-ui;padding-left:6px" aria-label="Position">
         <option>PG</option><option>SG</option><option>SF</option>
         <option>PF</option><option>Center</option><option disabled>Ineligible players</option>
       </select>
-      <output></output>
+      <output style="display:block"></output>
     </main>`);
   await page.addStyleTag({ path: renderer + "wheel-select.css" });
   await page.addScriptTag({ content: bundle.outputFiles[0].text });
@@ -51,10 +51,10 @@ test("the wheel distinguishes a tap, a held drag and a page swipe", async (t) =>
   const x = rect.x + rect.width / 2;
   const y = rect.y + rect.height / 2;
   const session = await page.context().newCDPSession(page);
-  const touch = (type, offset = 0) =>
+  const touch = (type, offset = 0, atX = x) =>
     session.send("Input.dispatchTouchEvent", {
       type,
-      touchPoints: type === "touchEnd" ? [] : [{ x, y: y + offset }]
+      touchPoints: type === "touchEnd" ? [] : [{ x: atX, y: y + offset }]
     });
   const wheel = page.getByRole("listbox");
   async function preview(label) {
@@ -63,9 +63,46 @@ test("the wheel distinguishes a tap, a held drag and a page swipe", async (t) =>
     assert.equal(box.y + box.height / 2, y);
     assert.ok(box.x + box.width <= 340);
     assert.equal(box.height, 30);
+    if (label.length === 2) {
+      assert.equal(box.x, rect.x);
+      assert.equal(box.width, rect.width);
+      const inset = await active.evaluate(
+        (el) => getComputedStyle(el).paddingLeft
+      );
+      // Native 4px text inset plus 6px padding and the field border.
+      const border = await select.evaluate((el) =>
+        parseFloat(getComputedStyle(el).borderLeftWidth)
+      );
+      assert.equal(parseFloat(inset), 10 + border);
+    }
+    assert.equal(
+      await active.evaluate((el) => getComputedStyle(el).fontSize),
+      "15px"
+    );
   }
   await select.tap();
   await preview("PG");
+  assert.equal(
+    await select.evaluate((el) => getComputedStyle(el).opacity),
+    "1"
+  );
+  const beside = 40;
+  const next = wheel.getByRole("option", { name: "SG" });
+  const before = await next.boundingBox();
+  await touch("touchStart", 0, beside);
+  await touch("touchMove", -12, beside);
+  await preview("PG");
+  assert.ok((await next.boundingBox()).y < before.y);
+  await touch("touchMove", -22, beside);
+  await preview("SG");
+  await touch("touchEnd");
+  await preview("SG");
+  assert.equal(await select.inputValue(), "PG");
+  await page.touchscreen.tap(beside, y);
+  assert.equal(await wheel.count(), 0);
+  assert.equal(await select.inputValue(), "PG");
+
+  await select.tap();
   for (const label of ["SG", "SF"]) {
     await touch("touchStart");
     await touch("touchMove", -30);

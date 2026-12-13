@@ -81,38 +81,71 @@ function openWheel(select: HTMLSelectElement, keyboard = false) {
   });
   list.append(track);
   dialog.append(list);
-  list.style.minWidth = Math.min(rect.width, window.innerWidth - 12) + "px";
+  // Match the field's text even when it sits against a screen edge or
+  // has a different font and alignment from the surrounding page.
+  const style = getComputedStyle(select);
+  const align = style.textAlign;
+  // Chromium's native menu adds an internal 4px text inset that isn't
+  // included in the select's computed padding. Custom arrows omit it.
+  const nativeMenu = style.appearance !== "none";
+  const insetLeft =
+    parseFloat(style.borderLeftWidth) +
+    parseFloat(style.paddingLeft) +
+    (nativeMenu ? 4 : 0);
+  const insetRight =
+    parseFloat(style.borderRightWidth) + parseFloat(style.paddingRight);
+  const arrow = nativeMenu ? 16 : 0;
+  Object.assign(track.style, {
+    fontFamily: style.fontFamily,
+    fontSize: style.fontSize,
+    fontWeight: style.fontWeight,
+    letterSpacing: style.letterSpacing,
+    textTransform: style.textTransform,
+    textAlign: align
+  });
+  const fieldWidth = Math.min(rect.width, window.innerWidth - 12);
+  dialog.style.setProperty("--wheel-field", fieldWidth + "px");
+  dialog.style.setProperty("--wheel-start", insetLeft + "px");
+  dialog.style.setProperty("--wheel-end", insetRight + arrow + "px");
+  dialog.style.setProperty("--wheel-center", center + "px");
   select.focus({ preventScroll: true });
   select.dataset.wheelOpen = "";
   document.body.append(dialog);
-  // Measure the widest label at its selected weight once. The wheel must
-  // not shift sideways as different labels move through the slot.
-  track.style.fontWeight = "800";
   track.classList.add("dragging");
   dialog.showModal();
-  // offsetWidth rounds down fractional advances and can wrap a label,
-  // needlessly making every step two lines high.
-  const width = Math.ceil(list.getBoundingClientRect().width);
-  dialog.style.setProperty("--wheel-width", width + "px");
-  // Long names may wrap on a phone. Keep every step the same height.
-  const row = Math.max(...rows.map((item) => item.offsetHeight));
-  dialog.style.setProperty("--wheel-row", row + "px");
-  track.style.removeProperty("font-weight");
-  dialog.style.setProperty(
-    "--wheel-left",
+
+  // Size each line independently. A long name can use spare room without
+  // pulling every short option away from the field's own text origin.
+  const sizes = rows.map((item) => item.getBoundingClientRect());
+  const row = Math.ceil(Math.max(...sizes.map((size) => size.height)));
+  const width = Math.max(...sizes.map((size) => size.width));
+  const anchor =
+    align === "center" ? 0.5 : align === "right" || align === "end" ? 1 : 0;
+  const leftOf = (w: number) =>
     Math.max(
       6,
-      Math.min(
-        window.innerWidth - width - 6,
-        rect.left + (rect.width - width) / 2
-      )
-    ) + "px"
-  );
+      Math.min(window.innerWidth - w - 6, rect.left + (rect.width - w) * anchor)
+    );
+  const left = leftOf(width);
+  dialog.style.setProperty("--wheel-width", width + "px");
+  dialog.style.setProperty("--wheel-left", left + "px");
+  dialog.style.setProperty("--wheel-row", row + "px");
+  rows.forEach((item, i) => {
+    const w = sizes[i]!.width;
+    item.style.width = w + "px";
+    item.style.left = leftOf(w) - left + "px";
+    item.style.top = i * row + "px";
+  });
 
   let painted = -1;
   function paint(position: number) {
-    track.style.transform = "translateY(" + -position * row + "px)";
+    // Only neighbors follow the fractional part of a drag. Keep enough
+    // space around the center line for both labels at the halfway point.
+    const pull = Math.max(-0.5, Math.min(0.5, index - position));
+    track.style.setProperty("--wheel-pull", pull * row * 0.6 + "px");
     if (painted === index) return;
+    track.style.setProperty("--wheel-shift", -index * row + "px");
+    const previous = painted;
     painted = index;
     const { top, bottom } = wheelBounds(
       center,
@@ -126,12 +159,18 @@ function openWheel(select: HTMLSelectElement, keyboard = false) {
     list.style.setProperty("--wheel-slot", center - top - row / 2 + "px");
     list.setAttribute("aria-activedescendant", rows[index]!.id);
     rows.forEach((item, i) => {
+      // Keyboard jumps and wheel steps must never animate a label
+      // across the fixed selection. Neighbors on either side can slide.
+      item.classList.toggle(
+        "wheel-snap",
+        i >= Math.min(previous, index) && i <= Math.max(previous, index)
+      );
       item.setAttribute("aria-selected", String(i === index));
       item.classList.toggle("wheel-far", Math.abs(i - index) > 1);
     });
   }
   paint(index);
-  // Establish the initial transform before enabling animated steps.
+  // Establish the initial positions before enabling animated steps.
   track.getBoundingClientRect();
   track.classList.remove("dragging");
 
@@ -292,21 +331,21 @@ function openWheel(select: HTMLSelectElement, keyboard = false) {
 
   // Only an actual tap inside the open wheel may choose a row. Android
   // can send the opening tap's synthetic click to the newly visible row.
-  let tappedInside = false;
+  let canTap = false;
   function settle() {
-    tappedInside = false;
+    canTap = false;
     track.classList.remove("dragging");
     paint(index);
   }
-  dialog.addEventListener(
-    "pointerdown",
-    () => {
-      tappedInside = true;
-    },
-    true
-  );
+  // Let a thumb swipe beside the text. A stationary outside tap still
+  // cancels, and dragging across an option cannot turn into a click.
+  dialog.addEventListener("pointerdown", (event) => {
+    if (!event.isPrimary || event.button !== 0) return;
+    canTap = true;
+    follow(event, select, wheel);
+  });
   dialog.addEventListener("click", (event) => {
-    if (!tappedInside && event.detail > 0) return;
+    if (!canTap && event.detail > 0) return;
     const choice = rows.indexOf(event.target as HTMLDivElement);
     if (choice < 0) cancel();
     else if (enabled[choice]) {
@@ -314,15 +353,12 @@ function openWheel(select: HTMLSelectElement, keyboard = false) {
       close(true);
     }
   });
-  list.addEventListener("pointerdown", (e) => {
-    if (e.isPrimary && e.button === 0) follow(e, select, wheel);
-  });
   const wheel = { drag, settle, close, index: () => index };
   return wheel;
 }
 
 // A quick swipe over a closed field belongs to the page. Only claim the
-// touch after a deliberate hold, or immediately inside an already open wheel.
+// touch after a deliberate hold, or anywhere after the wheel opens.
 function follow(
   start: PointerEvent,
   select: HTMLSelectElement,

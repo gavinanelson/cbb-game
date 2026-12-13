@@ -217,16 +217,16 @@ the desktop adaptation.
 ### Single-choice boxes
 
 Use a labeled single-select for each dropdown. The renderer gives every
-such field the same wheel. The selection stays at the field's vertical
-midpoint while neighboring options move past it. Show only closely spaced
-text with a soft shadow to keep it legible over the page. Use weight and
-the interaction color to distinguish the active line. Leave the background
-clear, including behind the selected option. Keep buttons, navigation
+such field the same wheel. Keep the field visible. Its active line keeps
+the field's font, alignment and vertical midpoint even during a partial
+swipe. Only the neighboring labels move. Use the interaction color for
+the active line and tightly spaced text with a soft shadow above and
+below it. Keep the space around the field clear. Keep buttons, navigation
 tabs, checkboxes, text inputs and continuous sliders distinct.
 
 | Gesture | Result |
 | --- | --- |
-| Tap or click the box | Open at its current value. Swipe repeatedly or scroll with the mouse wheel, then tap a choice to apply it. |
+| Tap or click the box | Open at its current value. Swipe anywhere on the screen, including beside the text, or scroll with the mouse wheel, then tap a choice to apply it. |
 | Hold the box, then drag vertically | Preview the value in the fixed row. Release to apply once. A quick phone swipe over the closed box scrolls the page. |
 | Space or Enter, then arrows, Home, End or typing | Open and browse. Enter, Space or Tab accepts. |
 | Tap outside, Escape or Android Back | Close without changing the field. |

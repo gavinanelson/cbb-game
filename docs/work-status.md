@@ -22,6 +22,55 @@ or `INTERRUPTED` task must be audited and resumed before unrelated work begins.
 
 ### In-place wheel selectors
 
+UX-003 and UX-006 follow-up IN_REVIEW. Root updated wheel-select.ts,
+wheel-select.css, the Chromium gesture test and the single-choice inventory
+on b5449db. cfa06a3 extends Android's 4px internal text inset to Electron.
+Development preflight under output/anchor. No acceptance manifests.
+
+- Android 15 ARM64 emulator, signed APK 0.13.0 on b5449db, SHA-256
+  9a8579f1bd33bae0cf9c9d06f821793ec10afd6388ebf3d80b49101577efa8c2.
+  Cold launch restored Alabama A&M day 0. In Recruiting at 390 px, opening
+  Priority preserved its text origin. Two swipes beside it previewed
+  Points spent then Best chance. Outside tap kept Priority. Held the status
+  field and dragged to We lead for four prospects. At 340 px, a swipe on
+  the other side previewed Recommended. Tapping it returned seven prospects.
+  See before390, open390, beside390, second390, canceled390, held390,
+  before340, beside340 and chosen340 PNGs. Emulator 5594 closed. Logcat
+  recorded system service ANRs and WebView seed and cache errors during
+  startup, no game ANR or selector errors. Earlier apk.log build moved
+  text 4px on open. Compare board-check and opened-check to the corrected
+  before390-check and open390-check. See build2.log and final-logcat.log.
+- cfa06a3 passed the Chromium touch regression at 340 px, 33 focused
+  tests, renderer build and typecheck, and lint with unrelated warnings.
+  See gestures3.log and final/tests.log. Rebuilding the workspace contracts
+  resolved stale ranking declarations in the first local typecheck.
+  The Chromium fixture now puts its event output below the field to
+  prevent test logging from moving it after a change.
+- Electron dev runtime with native bindings restored Alabama A&M day 0
+  on cfa06a3. The Recruiting field and preview centers matched within
+  0.01px during an off-field drag. Escape canceled, typing accepted SF,
+  and a held mouse drag applied SG. The first keyboard capture was still
+  loading. Waiting for SG confirmed End previewed C under reduced motion.
+  Reviewed final/updated-*.png at all five desktop sizes and zoom through
+  200%, final/verified-keyboard.png and desktop-{closed,open}-check.png
+  under final. No console, page or request errors in final/desktop.log
+  or final/confirmed.log. Electron closed. The first fixture startup
+  timed out. The Recruiting retry passed, see final/fixture.log.
+
+Independent review by anchor_check on b5449db, source inspection and
+git diff --check clean. No edits, acceptance runs, runtime or ports.
+No blocking gesture defect. Independent Android preflight then used
+mac-queue game with output/anchor/reviewer/phone.sh, exit 0. Verified
+the installed APK matched 9a8579f1 above. At 390 px Any status stayed at
+x49 on open. Swiping opposite previewed We lead, outside tap kept 36,
+repeating and accepting showed four led by Xavier Banks. Dragging
+diagonally out on hold reset to Any status and 36. At 340 px Back
+canceled NIL ask to Priority. One WebView seed warning, no game ANR or
+crash. See reviewer/{open,beside,cancel,apply,hold,narrow-sort,narrow-back}.png,
+logcat.log and emulator.log. Emulator 5594 closed. No tracked edits.
+This covers b5449db only. Physical device and packaged desktop remain
+the next shared gate.
+
 UX-003 and UX-006 selector interaction subset IN_REVIEW. Root integrated
 wheel-select.ts, CSS, main.tsx, tests and the Single-choice boxes inventory
 on 1a9d38b with 96fbc7a. Development preflight only, no acceptance runs.
