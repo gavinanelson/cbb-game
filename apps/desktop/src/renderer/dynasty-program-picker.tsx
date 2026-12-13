@@ -3,6 +3,7 @@ import type { ProgramView } from "@cbb/contracts";
 
 import { CommandConfirmationDialog, CommandStatus } from "./command-state.js";
 import { CoachIdentity } from "./identity-system.js";
+import { usePhone } from "./phone-navigation.js";
 import {
   ConferenceMark,
   divisionOneSchool,
@@ -39,6 +40,7 @@ export function DynastyProgramPicker({
   onConfirm: (programId: string) => Promise<void>;
   programs: ProgramView[];
 }): React.JSX.Element {
+  const phone = usePhone();
   const [query, setQuery] = useState("");
   const [selectedProgramId, setSelectedProgramId] = useState<string>();
   const [submitting, setSubmitting] = useState(false);
@@ -180,7 +182,7 @@ export function DynastyProgramPicker({
             Search all {programs.length} programs
           </label>
           <input
-            autoFocus
+            autoFocus={!phone}
             id="dynasty-program-search"
             onChange={(event) => {
               setQuery(event.currentTarget.value);

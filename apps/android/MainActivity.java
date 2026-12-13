@@ -1,0 +1,217 @@
+package game.cbb.dynasty;
+
+import android.app.Activity;
+import android.app.AlertDialog;
+import android.content.Intent;
+import android.content.SharedPreferences;
+import android.net.Uri;
+import android.os.Bundle;
+import android.webkit.*;
+import android.widget.FrameLayout;
+import android.widget.Toast;
+import java.io.*;
+import java.nio.file.Files;
+import java.util.UUID;
+import java.util.ArrayList;
+import java.text.DateFormat;
+import java.util.Date;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import org.json.JSONObject;
+
+public final class MainActivity extends Activity {
+    static { System.loadLibrary("sim_bindings"); }
+    private static native String execute(String domain, String input, String root);
+    private String origin;
+    private static final int IMPORT = 1, EXPORT = 2;
+    private static final ExecutorService WORKER = Executors.newSingleThreadExecutor(
+        task -> new Thread(null, task, "Dynasty", 16 * 1024 * 1024));
+    private WebView web;
+    private SharedPreferences profiles;
+    private File root;
+
+    @Override public void onCreate(Bundle state) {
+        super.onCreate(state);
+        profiles = getSharedPreferences("dynasties", MODE_PRIVATE);
+        root = new File(getFilesDir(), profiles.getString("active", "first"));
+        if (!root.isDirectory() && !root.mkdir()) {
+            notice("Could not open device storage.");
+            finish();
+            return;
+        }
+        // Keep renderer navigation and preferences scoped to this save.
+        origin = "https://" + root.getName() + ".appassets.androidplatform.net/";
+        web = new WebView(this);
+        FrameLayout frame = new FrameLayout(this);
+        frame.addView(web);
+        setContentView(frame);
+        web.setBackgroundColor(0xff07111c);
+        if (android.os.Build.VERSION.SDK_INT >= 35) {
+            frame.setOnApplyWindowInsetsListener((view, insets) -> {
+                android.graphics.Insets bars = insets.getInsets(
+                    android.view.WindowInsets.Type.systemBars() |
+                    android.view.WindowInsets.Type.displayCutout() |
+                    android.view.WindowInsets.Type.ime());
+                view.setPadding(bars.left, bars.top, bars.right, bars.bottom);
+                return insets;
+            });
+        }
+        WebSettings settings = web.getSettings();
+        settings.setAllowFileAccess(false);
+        settings.setAllowContentAccess(false);
+        settings.setDomStorageEnabled(true);
+        settings.setJavaScriptEnabled(true);
+        settings.setSupportMultipleWindows(false);
+        web.setWebViewClient(new WebViewClient() {
+            @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest req) {
+                return true;
+            }
+
+            @Override public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest req) {
+                Uri uri = req.getUrl();
+                String path = uri.getPath();
+                if (uri.toString().startsWith(origin) && path != null &&
+                        !path.contains("..") && !path.contains("\\") &&
+                        (path.equals("/index.html") || path.startsWith("/assets/") ||
+                         path.startsWith("/brand/") || path.startsWith("/program-marks/"))) {
+                    String type = MimeTypeMap.getSingleton().getMimeTypeFromExtension(
+                        path.substring(path.lastIndexOf('.') + 1));
+                    if (path.endsWith(".js")) type = "application/javascript";
+                    if (path.endsWith(".woff2")) type = "font/woff2";
+                    if (path.endsWith(".svg")) type = "image/svg+xml";
+                    try {
+                        return new WebResourceResponse(type, null, getAssets().open(path.substring(1)));
+                    } catch (IOException ignored) { }
+                }
+                return new WebResourceResponse("text/plain", "UTF-8", 404, "Missing asset", null, null);
+            }
+        });
+        web.addJavascriptInterface(new Bridge(), "CbbAndroid");
+        web.loadUrl(origin + "index.html");
+    }
+
+    private final class Bridge {
+        @JavascriptInterface public void request(int id, String domain, String json) {
+            WORKER.execute(() -> {
+                String result = execute(domain, json, root.getPath());
+                String script = "window.cbbAndroidResult(" + id + ",JSON.parse(" +
+                    JSONObject.quote(result) + "))";
+                runOnUiThread(() -> {
+                    if (!isDestroyed()) web.evaluateJavascript(script, null);
+                });
+            });
+        }
+
+        @JavascriptInterface public void exportSave() {
+            runOnUiThread(() -> startActivityForResult(new Intent(Intent.ACTION_CREATE_DOCUMENT)
+                .addCategory(Intent.CATEGORY_OPENABLE).setType("application/octet-stream")
+                .putExtra(Intent.EXTRA_TITLE, "CBB-Dynasty-" + System.currentTimeMillis() + ".sqlite"), EXPORT));
+        }
+
+        @JavascriptInterface public void importSave() {
+            runOnUiThread(() -> startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT)
+                .addCategory(Intent.CATEGORY_OPENABLE).setType("*/*"), IMPORT));
+        }
+
+        @JavascriptInterface public boolean hasCopies() { return profiles.getAll().size() > 0; }
+
+        @JavascriptInterface public void copies() {
+            runOnUiThread(() -> {
+                ArrayList<String> names = new ArrayList<>();
+                names.add("first");
+                for (String id : profiles.getAll().keySet()) {
+                    if (id.startsWith("copy:")) names.add(id.substring(5));
+                }
+                names.remove(root.getName());
+                CharSequence[] labels = new CharSequence[names.size()];
+                for (int i = 0; i < names.size(); ++i) {
+                    labels[i] = profiles.getString("copy:" + names.get(i), "Original phone profile");
+                }
+                new AlertDialog.Builder(MainActivity.this).setTitle("Other saved copies")
+                    .setItems(labels, (dialog, index) -> confirmSwitch(names.get(index)))
+                    .setNegativeButton("Cancel", null).show();
+            });
+        }
+    }
+
+    private void confirmSwitch(String name) {
+        new AlertDialog.Builder(this).setTitle("Open this dynasty?")
+            .setMessage("Your current copy stays on this phone. You can switch back in Saved copies. Progress from two copies won’t merge.")
+            .setNegativeButton("Cancel", null)
+            .setPositiveButton("Open", (dialog, which) -> {
+                if (profiles.edit().putString("active", name).commit()) {
+                    recreate();
+                } else notice("Could not save the selection.");
+            }).show();
+    }
+
+    private void notice(String text) {
+        runOnUiThread(() -> Toast.makeText(this, text, Toast.LENGTH_LONG).show());
+    }
+
+    @Override protected void onActivityResult(int code, int status, Intent data) {
+        super.onActivityResult(code, status, data);
+        if (status != RESULT_OK || data == null || data.getData() == null) return;
+        Uri uri = data.getData();
+        if (!"content".equals(uri.getScheme())) return;
+        notice(code == IMPORT ? "Checking dynasty…" : "Exporting dynasty…");
+        WORKER.execute(() -> {
+            try {
+                if (code == IMPORT) {
+                    // A new private directory also isolates SQLite sidecars, backups and recovery.
+                    File slot = new File(getFilesDir(), UUID.randomUUID().toString());
+                    if (!slot.mkdir()) throw new IOException();
+                    boolean saved = false;
+                    try {
+                        try (InputStream source = getContentResolver().openInputStream(uri)) {
+                            Files.copy(source, new File(slot, "cbb-dynasty.sqlite").toPath());
+                        }
+                        String request = "{\"kind\":\"load-dynasty-summary\",\"contractVersion\":1," +
+                            "\"request\":{\"contractVersion\":1,\"requestId\":\"phone-import\"}}";
+                        JSONObject result = new JSONObject(execute("import", request, slot.getPath()));
+                        if (!result.getBoolean("ok")) throw new IOException();
+                        JSONObject summary = result.getJSONObject("result").getJSONObject("summary");
+                        String name = summary.getInt("seasonYear") + " · Day " + summary.getInt("day")
+                            + " · Imported " + DateFormat.getDateTimeInstance().format(new Date());
+                        saved = profiles.edit().putString("copy:" + slot.getName(), name).commit();
+                        if (!saved) throw new IOException();
+                        runOnUiThread(() -> { if (!isDestroyed()) confirmSwitch(slot.getName()); });
+                    } finally {
+                        if (!saved) removeStaging(slot);
+                    }
+                } else if (code == EXPORT) {
+                    File copy = new File(root, "transfer.sqlite");
+                    try {
+                        JSONObject result = new JSONObject(execute("export", "{}", root.getPath()));
+                        if ("active-game".equals(result.optString("code"))) {
+                            notice("Finish or cancel your active game before exporting.");
+                            return;
+                        }
+                        if (!result.getBoolean("ok")) throw new IOException();
+                        try (OutputStream out = getContentResolver().openOutputStream(uri, "wt")) {
+                            Files.copy(copy.toPath(), out);
+                        }
+                    } finally { copy.delete(); }
+                    notice("Dynasty exported.");
+                }
+            } catch (Exception error) {
+                notice(code == IMPORT ? "Could not open this save. Choose a complete CBB Dynasty SQLite export."
+                                      : "Export failed. Check free space and try again.");
+            }
+        });
+    }
+
+    private static void removeStaging(File file) {
+        File[] files = file.listFiles();
+        if (files != null) for (File child : files) removeStaging(child);
+        file.delete();
+    }
+
+    @Override protected void onDestroy() {
+        if (web != null) {
+            web.removeJavascriptInterface("CbbAndroid");
+            web.destroy();
+        }
+        super.onDestroy();
+    }
+}

@@ -1,0 +1,638 @@
+@media (max-width: 700px), (pointer: coarse) and (max-width: 1100px) {
+  .app-shell.ia-shell[data-setup="false"] {
+    grid-template-areas: "season" "workspace";
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+    --dynasty-gutter: 20px;
+    --phone-ink: var(--dynasty-film-room);
+    --phone-action: #ff9656;
+    background: var(--phone-ink) !important;
+  }
+  .phone-header {
+    grid-area: season;
+    display: flex;
+    align-items: center;
+    padding: 6px 18px 6px 8px;
+    gap: 4px;
+    border-bottom: 1px solid var(--dynasty-rule-soft);
+  }
+  .ia-shell .phone-header button {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0;
+    background: none;
+    border: none;
+    color: inherit;
+    font: 600 16px/1.25 var(--dynasty-font-ui);
+    text-align: left;
+  }
+  .phone-header > button:first-child {
+    width: 44px;
+    justify-content: center;
+  }
+  .phone-header > button:last-of-type {
+    margin-left: auto;
+    color: var(--dynasty-chalk-muted);
+    font-size: 13px;
+    font-weight: 500;
+  }
+  .phone-header dialog {
+    width: 100%;
+    height: 100dvh;
+    max-height: none;
+    max-width: none;
+    margin: 0;
+    padding: 8px 24px 32px;
+    background: var(--phone-ink);
+    color: var(--dynasty-chalk);
+    border: 0;
+    overflow: auto;
+  }
+  .phone-header dialog > div {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid var(--dynasty-rule-soft);
+    padding-bottom: 8px;
+  }
+  .phone-header dialog nav {
+    padding: 14px 0;
+  }
+  .phone-header dialog button {
+    width: 100%;
+    min-height: 48px;
+    font-size: 21px;
+    font-weight: 500;
+    letter-spacing: -0.025em;
+  }
+  .phone-header dialog button[aria-current],
+  .phone-header dialog > div button {
+    color: var(--phone-action);
+  }
+  .phone-header dialog > div button {
+    font-size: 15px;
+    width: auto;
+  }
+  .phone-header dialog section {
+    border-top: 1px solid var(--dynasty-rule-soft);
+    padding-top: 12px;
+  }
+  .phone-header dialog section button {
+    font-size: 16px;
+  }
+  .ia-shell .phone-filters {
+    padding: 0;
+    min-width: 0;
+    max-width: 100%;
+    background: transparent;
+  }
+  .phone-filters summary {
+    list-style: none;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 48px;
+    gap: 12px;
+    font-weight: 550;
+    font-size: 14px;
+    cursor: pointer;
+  }
+  .phone-filters summary::after {
+    content: "+";
+    font-size: 20px;
+    font-weight: 400;
+  }
+  .phone-filters[open] summary::after {
+    content: "−";
+  }
+  .ia-shell .phone-filters button {
+    background: none !important;
+    min-height: 44px;
+    border: 0 !important;
+  }
+  .ia-shell .phone-filters button[aria-pressed="true"] {
+    text-decoration: underline;
+    text-underline-offset: 5px;
+  }
+  .ia-shell .workspace-heading .route-description,
+  .ia-shell[data-setup="false"][data-route="week-dashboard"] .workspace-heading,
+  .ia-shell[data-route="schedule"] .page-tabs,
+  .ia-shell .roster-ledger-header > div,
+  .ia-shell .recruiting-window-summary small,
+  .ia-shell .recruiting-revision,
+  .ia-shell .first-run-progress,
+  .ia-shell .universe-blueprint,
+  .ia-shell .pregame-funnel__steps .pregame-step,
+  .ia-shell .prep-row small,
+  .ia-shell .prep-row svg,
+  .ia-shell .today .next-game-panel__actions .button--secondary,
+  .ia-shell .live-game-launch__intro .section-kicker,
+  .ia-shell .live-game-launch__coach-identity,
+  .ia-shell .pregame-funnel__boundary,
+  .ia-shell .live-game-mode-picker legend {
+    display: none !important;
+  }
+  .ia-shell .workboard .workspace-title h1 {
+    font-size: 26px;
+    letter-spacing: -0.035em;
+    line-height: 1.2;
+  }
+  .ia-shell .workspace-heading .page-tabs {
+    gap: 20px;
+    border-radius: 0 !important;
+    padding: 0;
+    scrollbar-width: none;
+  }
+  .ia-shell .workspace-heading .page-tabs button {
+    background: none !important;
+    padding-inline: 0;
+    border-radius: 0 !important;
+    font-size: 14px;
+  }
+  .ia-shell .workspace-heading .page-tabs button[aria-selected="true"] {
+    color: var(--dynasty-chalk) !important;
+    box-shadow: inset 0 -2px var(--phone-action) !important;
+  }
+  .app-shell.ia-shell
+    .workboard
+    :is(
+      .next-game-panel,
+      .setup-form,
+      .rules-ledger,
+      .team-command-center,
+      .roster-ledger-toolbar,
+      .roster-ledger-header,
+      .recruiting-ledger,
+      .recruiting-ledger > header,
+      .recruiting-controls,
+      .season-flow-panel,
+      .season-schedule-ledger,
+      .live-game-launch,
+      .pregame-funnel__matchup,
+      .pregame-funnel,
+      .dynasty-program-picker__hero,
+      .dynasty-program-picker__controls,
+      .dynasty-program-card,
+      .game-box-score,
+      .live-game-team-box,
+      .game-scoreboard,
+      .game-panel
+    ) {
+    background: transparent !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    padding-inline: 0 !important;
+  }
+  .app-shell.ia-shell .workboard .today .next-game-panel {
+    padding: 12px 0 6px !important;
+  }
+  .ia-shell .today .next-game-panel header {
+    display: grid;
+    gap: 4px;
+    border: 0;
+    padding: 0;
+  }
+  .ia-shell .today .next-game-panel h2 {
+    font-size: 28px;
+    letter-spacing: -0.04em;
+    line-height: 1.2;
+  }
+  .ia-shell .today .next-game-panel .fixture-pair {
+    margin: 0;
+    padding: 30px 0;
+    border: none;
+  }
+  .ia-shell .today .fixture-pair .team-mark {
+    width: 66px;
+    height: 66px;
+  }
+  .ia-shell .today .fixture-pair > div {
+    gap: 6px;
+  }
+  .ia-shell .today .fixture-pair > div > strong {
+    font-size: 17px;
+    letter-spacing: -0.035em;
+  }
+  .ia-shell .today .next-game-panel__actions {
+    margin: 0;
+    padding: 0;
+  }
+  .ia-shell .today .next-game-panel__actions .button svg {
+    display: none;
+  }
+  .app-shell.ia-shell
+    .workboard
+    :is(
+      .next-game-panel,
+      .live-game-launch__actions,
+      .setup-actions,
+      .dynasty-program-picker__commit,
+      .dynasty-welcome
+    )
+    .button--primary {
+    background: #ff9656 !important;
+    color: #151515 !important;
+    font-size: 16px;
+    border: none !important;
+    min-height: 50px;
+    border-radius: 12px !important;
+  }
+  .ia-shell .today .prep-row {
+    grid-template-columns: 1fr auto;
+    min-height: 52px;
+    padding: 0;
+    border-bottom: 1px solid var(--dynasty-rule-soft);
+  }
+  .ia-shell .today .prep-row strong {
+    font-size: 16px;
+    font-weight: 500;
+  }
+  .ia-shell .today .prep-row > span:last-child {
+    color: var(--dynasty-chalk-faint);
+  }
+  .ia-shell .today #weekly-checklist-title {
+    color: var(--dynasty-chalk-muted);
+    font-size: 13px;
+    font-weight: 500;
+    margin-bottom: 4px;
+  }
+  .ia-shell .today .week-list button {
+    padding-inline: 0;
+  }
+  .ia-shell .roster-ledger-summary {
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .ia-shell .roster-ledger-summary dt {
+    font-size: 11px;
+    text-transform: none;
+    letter-spacing: 0;
+  }
+  .ia-shell .roster-ledger-header {
+    padding-block: 0;
+  }
+  .ia-shell .roster-ledger-table {
+    min-width: 0 !important;
+    table-layout: auto;
+    width: 100%;
+  }
+  .ia-shell
+    .roster-ledger-table
+    :is(th, td):is(:nth-child(3), :nth-child(4), :nth-child(5)),
+  .ia-shell .rotation-minute-read small {
+    display: none;
+  }
+  .ia-shell .roster-ledger-table tr :is(th, td) {
+    width: auto !important;
+    min-width: 0;
+    padding: 8px 3px;
+    font-size: 13px;
+    text-transform: none;
+    letter-spacing: 0;
+  }
+  .ia-shell .roster-ledger-table tr :is(th, td):not(:first-child) {
+    text-align: right;
+  }
+  .app-shell.ia-shell
+    .workboard
+    .live-game-skeleton
+    .live-game-mode-picker
+    > label[data-mode],
+  .ia-shell .mode-fieldset .mode-option {
+    border: 0 !important;
+    border-bottom: 1px solid var(--dynasty-rule-soft) !important;
+    background: none !important;
+    box-shadow: none !important;
+    border-radius: 0 !important;
+  }
+  .app-shell.ia-shell
+    .live-game-skeleton
+    .live-game-mode-picker
+    input[type="radio"],
+  .ia-shell .mode-fieldset input {
+    accent-color: #ff9656 !important;
+  }
+  .ia-shell .dynasty-program-card {
+    border-bottom: 1px solid var(--dynasty-rule-soft) !important;
+  }
+  .ia-shell .dynasty-program-card[aria-pressed="true"] strong {
+    text-decoration: underline;
+  }
+  .ia-shell button {
+    touch-action: manipulation;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .phone-header dialog[open],
+    .ia-shell .workboard > [role="tabpanel"] {
+      animation: phone-enter 145ms ease-out;
+    }
+    .ia-shell button:active {
+      opacity: 0.72;
+    }
+    @keyframes phone-enter {
+      from {
+        opacity: 0;
+        transform: translateY(4px);
+      }
+      to {
+        opacity: 1;
+        transform: none;
+      }
+    }
+  }
+  .ia-shell .page-tabs {
+    max-width: 100%;
+    overflow-x: auto;
+    flex-wrap: nowrap;
+  }
+  .ia-shell .page-tabs button {
+    flex: none;
+    min-height: 44px;
+  }
+  .ia-shell .workboard {
+    padding: 18px 20px 32px;
+  }
+  .ia-shell .workspace-heading {
+    margin-bottom: 16px;
+  }
+  .ia-shell .today .next-game-panel__actions .button {
+    min-height: 48px;
+  }
+  .ia-shell .today .fixture-pair {
+    gap: 8px;
+  }
+  .ia-shell .today .fixture-pair > div > strong {
+    overflow-wrap: anywhere;
+  }
+  .ia-shell .today .week-list button {
+    grid-template-columns: 52px 28px minmax(0, 1fr) auto;
+  }
+
+  .ia-shell .dynasty-welcome .button {
+    width: 100%;
+    min-height: 48px;
+    margin-bottom: 12px;
+  }
+  .ia-shell
+    :is(
+      .setup-layout,
+      .first-run-progress,
+      .mode-fieldset,
+      .dynasty-program-picker__grid,
+      .dynasty-program-picker__hero,
+      .dynasty-program-picker__commit,
+      .dynasty-program-picker__controls,
+      .dynasty-program-picker__hero-context,
+      .season-games-columns,
+      .season-games-hero,
+      .season-latest-result,
+      .live-game-skeleton,
+      .live-game-launch,
+      .live-game-launch__intro,
+      .live-game-mode-picker,
+      .game-box-score__teams,
+      .game-controls-preview
+    ) {
+    grid-template-columns: minmax(0, 1fr) !important;
+    min-width: 0;
+  }
+  .ia-shell
+    :is(
+      .setup-form,
+      .universe-blueprint,
+      .mode-fieldset,
+      .dynasty-program-picker,
+      .season-games-view,
+      .game-panel,
+      .game-box-score,
+      .live-game-team-box
+    ) {
+    min-width: 0;
+    max-width: 100%;
+  }
+  .ia-shell
+    :is(
+      .setup-layout,
+      .dynasty-program-picker,
+      .season-games-view,
+      .live-game-skeleton
+    )
+    :is(section, div, header, footer, ol, fieldset, button, label) {
+    min-width: 0;
+  }
+  .ia-shell
+    :is(
+      .setup-form .panel-heading,
+      .dynasty-program-picker__hero,
+      .dynasty-program-picker__commit,
+      .season-schedule-ledger header,
+      .live-game-launch__actions,
+      .game-controls-preview__actions
+    ) {
+    flex-wrap: wrap;
+  }
+  .ia-shell
+    :is(
+      .setup-form .button,
+      .live-game-launch__actions .button,
+      .dynasty-program-picker__commit .button,
+      .game-controls-preview button
+    ) {
+    min-height: 46px;
+    white-space: normal;
+  }
+  .ia-shell .live-game-launch__actions .button {
+    width: 100%;
+  }
+  .ia-shell .live-game-mode-picker label {
+    min-height: 54px;
+  }
+  .ia-shell .live-game-skeleton {
+    grid-template-areas: none !important;
+    grid-auto-rows: auto;
+    gap: 16px;
+  }
+  .ia-shell .live-game-skeleton > * {
+    grid-area: auto !important;
+    min-width: 0;
+  }
+  .ia-shell .live-game-team-box__table-scroll {
+    overflow: auto;
+  }
+
+  .ia-shell
+    .recruiting-war-room
+    :is(
+      .recruiting-ledger,
+      .recruiting-class-construction,
+      .recruiting-layout
+    ) {
+    grid-template-columns: minmax(0, 1fr) !important;
+    min-width: 0;
+  }
+  .ia-shell .recruiting-war-room .recruiting-ledger > header {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .ia-shell .recruiting-war-room .recruiting-controls {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+  .ia-shell
+    .recruiting-war-room
+    .recruiting-controls
+    :is(input, select, button) {
+    min-width: 0;
+    max-width: 100%;
+    min-height: 44px;
+  }
+  .ia-shell .recruiting-war-room .recruiting-table-wrap {
+    min-width: 0;
+    overflow: auto;
+  }
+  .ia-shell .recruiting-war-room .recruiting-inspector {
+    width: auto;
+    max-height: calc(100dvh - 24px);
+    overflow: auto;
+  }
+  .ia-shell .recruiting-war-room .recruiting-class-construction__positions {
+    grid-template-columns: repeat(5, minmax(58px, 1fr));
+    overflow: auto;
+  }
+  .ia-shell .live-game-launch__coach-identity,
+  .ia-shell .live-game-mode-picker .experience-note {
+    display: none !important;
+  }
+  .ia-shell .live-game-launch,
+  .ia-shell .live-game-mode-picker {
+    gap: 8px !important;
+  }
+  .ia-shell .live-game-mode-picker label {
+    padding: 12px !important;
+  }
+  .ia-shell .pregame-funnel__steps {
+    flex-wrap: nowrap;
+    overflow: auto;
+  }
+  .ia-shell .pregame-step {
+    flex: none;
+  }
+  .ia-shell .season-game-recap {
+    min-height: 44px;
+  }
+  .ia-shell .dynasty-program-picker__search-meta > small {
+    display: none;
+  }
+  .ia-shell .dynasty-program-card__selection {
+    display: none;
+  }
+
+  .ia-shell .roster-ledger-table .rating-badge small,
+  .ia-shell .recruiting-scorebar .recruiting-scorebar__program,
+  .ia-shell
+    .recruiting-scorebar
+    .recruiting-scorebar__action:has(button:disabled),
+  .ia-shell
+    .recruiting-war-room
+    .recruiting-command-status[data-command-state="neutral"],
+  .ia-shell .recruiting-war-room .recruiting-class-construction,
+  .ia-shell .recruiting-ledger > header,
+  .ia-shell .season-schedule-ledger > header p,
+  .ia-shell .season-flow-panel__copy p,
+  .ia-shell .season-flow-cta__label svg,
+  .ia-shell .season-flow-cta__label + span,
+  .ia-shell .recruiting-board-table .rating-badge small,
+  .ia-shell .recruiting-board-table .player-identity__status,
+  .ia-shell .recruiting-board-table :is(td, th):nth-child(4) {
+    display: none !important;
+  }
+  .ia-shell .roster-ledger-table .rotation-minute-read {
+    border: 0 !important;
+    min-width: 0;
+    justify-content: end;
+  }
+  .ia-shell .roster-ledger-summary > div {
+    align-self: start;
+  }
+  .ia-shell .recruiting-war-room .recruiting-desk-tabs button {
+    background: none !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    min-height: 44px;
+  }
+  .ia-shell
+    .recruiting-war-room
+    .recruiting-desk-tabs
+    button[aria-selected="true"] {
+    box-shadow: inset 0 -2px var(--phone-action) !important;
+    color: var(--dynasty-chalk) !important;
+  }
+  .ia-shell .recruiting-war-room .recruiting-scorebar > div {
+    min-height: 0;
+    padding: 0;
+    border: none;
+  }
+  .ia-shell .recruiting-war-room .recruiting-scorebar__action {
+    grid-column: 1/-1;
+  }
+  .ia-shell .recruiting-war-room .recruiting-board-table {
+    min-width: 0;
+    table-layout: auto;
+  }
+  .ia-shell .recruiting-war-room .recruiting-board-table :is(td, th) {
+    padding-inline: 5px;
+    width: auto;
+  }
+  .app-shell.ia-shell
+    .workboard
+    .recruiting-war-room
+    .recruiting-board-table
+    :is(.recruiting-interest, .recruiting-board-status) {
+    padding: 0;
+    background: none !important;
+    border: none;
+    color: var(--dynasty-chalk-muted);
+    white-space: normal;
+    font-weight: 500;
+  }
+  .app-shell.ia-shell
+    .workboard
+    .recruiting-war-room
+    .recruiting-desk-tabs
+    button[aria-selected="true"] {
+    background: none !important;
+  }
+  .ia-shell .season-schedule-ledger > header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .ia-shell .today .prep-row {
+    border-top: none;
+  }
+  .ia-shell .today .prep-row:first-of-type {
+    border-top: 1px solid var(--dynasty-rule-soft);
+  }
+  .app-shell.ia-shell .workboard .season-flow-cta {
+    justify-content: center;
+    min-height: 48px;
+    background: var(--phone-action) !important;
+    color: var(--phone-ink) !important;
+  }
+  .app-shell.ia-shell .workboard .season-flow-cta .season-flow-cta__label {
+    color: #151515 !important;
+    font-size: 16px;
+    justify-content: center;
+  }
+  .ia-shell .pregame-funnel .pregame-funnel__steps .court-entry {
+    width: auto;
+    background: none;
+    border: none;
+    padding: 8px 0;
+    color: var(--phone-action);
+    font-size: 14px;
+  }
+}

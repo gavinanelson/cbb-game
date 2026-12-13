@@ -1,3 +1,4 @@
+import { PhoneFilters } from "./phone-navigation.js";
 import type {
   OffseasonDomainRef,
   OffseasonReview,
@@ -838,22 +839,32 @@ export function SeasonGamesView({
                 preview.
               </p>
             </div>
-            <div aria-label="Schedule status" role="group">
-              {(["all", "completed", "upcoming"] as const).map((filter) => (
-                <button
-                  aria-pressed={scheduleFilter === filter}
-                  key={filter}
-                  onClick={() => setScheduleFilter(filter)}
-                  type="button"
-                >
-                  {filter === "all"
-                    ? "All games"
-                    : filter === "completed"
-                      ? "Finals"
-                      : "Upcoming"}
-                </button>
-              ))}
-            </div>
+            <PhoneFilters
+              label={
+                scheduleFilter === "all"
+                  ? "All games"
+                  : scheduleFilter === "completed"
+                    ? "Finals"
+                    : "Upcoming"
+              }
+            >
+              <div aria-label="Schedule status" role="group">
+                {(["all", "completed", "upcoming"] as const).map((filter) => (
+                  <button
+                    aria-pressed={scheduleFilter === filter}
+                    key={filter}
+                    onClick={() => setScheduleFilter(filter)}
+                    type="button"
+                  >
+                    {filter === "all"
+                      ? "All games"
+                      : filter === "completed"
+                        ? "Finals"
+                        : "Upcoming"}
+                  </button>
+                ))}
+              </div>
+            </PhoneFilters>
           </header>
           <GamesList
             emptyMessage="No games match this schedule filter."

@@ -1,6 +1,9 @@
 use std::path::Path;
 
-use napi::{Env, Result as NapiResult, Task, bindgen_prelude::AsyncTask};
+use crate::Result as BoundaryResult;
+#[cfg(not(target_os = "android"))]
+use napi::{Env, Task, bindgen_prelude::AsyncTask};
+#[cfg(not(target_os = "android"))]
 use napi_derive::napi;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -12,6 +15,7 @@ use crate::{boundary_error, validate_database_path};
 const CONTRACT_VERSION: u16 = 1;
 const MAX_EDITOR_BOUNDARY_BYTES: usize = 12 * 1024 * 1024;
 
+#[cfg(not(target_os = "android"))]
 #[napi(js_name = "executeEditorPackCommand")]
 pub fn execute_editor_pack_command(
     input_json: String,
@@ -23,33 +27,39 @@ pub fn execute_editor_pack_command(
     })
 }
 
+#[cfg(not(target_os = "android"))]
 pub struct ExecuteEditorPackTask {
     input_json: String,
     database_path: String,
 }
 
+#[cfg(not(target_os = "android"))]
 impl Task for ExecuteEditorPackTask {
     type Output = String;
     type JsValue = String;
 
-    fn compute(&mut self) -> NapiResult<Self::Output> {
-        validate_editor_size(&self.input_json)?;
-        validate_database_path(&self.database_path)?;
-        let command = serde_json::from_str::<EditorPackCommand>(&self.input_json)
-            .map_err(|error| boundary_error("Invalid editor pack command", error))?;
-        let response = match execute(command, Path::new(&self.database_path)) {
-            Ok(result) => NativeOutcome::success(result),
-            Err(error) => NativeOutcome::failure(error_code(&error)),
-        };
-        let output = serde_json::to_string(&response)
-            .map_err(|error| boundary_error("Could not encode editor pack result", error))?;
-        validate_editor_size(&output)?;
-        Ok(output)
+    fn compute(&mut self) -> BoundaryResult<Self::Output> {
+        run(&self.input_json, &self.database_path)
     }
 
-    fn resolve(&mut self, _env: Env, output: Self::Output) -> NapiResult<Self::JsValue> {
+    fn resolve(&mut self, _env: Env, output: Self::Output) -> BoundaryResult<Self::JsValue> {
         Ok(output)
     }
+}
+
+pub(crate) fn run(input_json: &str, database_path: &str) -> BoundaryResult<String> {
+    validate_editor_size(input_json)?;
+    validate_database_path(database_path)?;
+    let command = serde_json::from_str::<EditorPackCommand>(input_json)
+        .map_err(|error| boundary_error("Invalid editor pack command", error))?;
+    let response = match execute(command, Path::new(database_path)) {
+        Ok(result) => NativeOutcome::success(result),
+        Err(error) => NativeOutcome::failure(error_code(&error)),
+    };
+    let output = serde_json::to_string(&response)
+        .map_err(|error| boundary_error("Could not encode editor pack result", error))?;
+    validate_editor_size(&output)?;
+    Ok(output)
 }
 
 #[derive(Debug, Deserialize)]
@@ -234,7 +244,7 @@ fn error_code(error: &PersistenceError) -> &'static str {
     }
 }
 
-fn validate_editor_size(value: &str) -> NapiResult<()> {
+fn validate_editor_size(value: &str) -> BoundaryResult<()> {
     if value.len() > MAX_EDITOR_BOUNDARY_BYTES {
         return Err(boundary_error(
             "Editor pack boundary payload exceeded 12 MiB",

@@ -1,3 +1,4 @@
+import { PhoneFilters } from "./phone-navigation.js";
 import {
   CONTRACT_VERSION,
   type ProgramRosterView,
@@ -1165,82 +1166,93 @@ export function RecruitingView({
                 {totalPageCount} pages
               </span>
             </header>
-            <div className="recruiting-controls">
-              <label className="recruiting-search">
-                <span className="sr-only">Search prospects</span>
-                <input
-                  onChange={(event) => setSearch(event.target.value)}
-                  placeholder="Search name, region, archetype…"
-                  type="search"
-                  value={search}
-                />
-              </label>
-              <label>
-                <span className="sr-only">Pool</span>
-                <select
-                  aria-label="Filter by recruiting pool"
-                  onChange={(event) =>
-                    setPool(
-                      event.target.value as
-                        "all" | RecruitingProspectView["pool"]
-                    )
-                  }
-                  value={pool}
-                >
-                  <option value="all">All pools</option>
-                  <option value="high-school">High school</option>
-                  <option value="transfer-portal">Transfer</option>
-                  <option value="junior-college">JUCO</option>
-                  <option value="international">International</option>
-                </select>
-              </label>
-              <label>
-                <span className="sr-only">Position</span>
-                <select
-                  aria-label="Filter by position"
-                  onChange={(event) => setPosition(event.target.value)}
-                  value={position}
-                >
-                  <option value="all">All positions</option>
-                  {["PG", "SG", "SF", "PF", "C"].map((item) => (
-                    <option key={item} value={item}>
-                      {item}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              {desk === "board" && (
+            <PhoneFilters
+              label={
+                search ||
+                pool !== "all" ||
+                position !== "all" ||
+                boardFilter !== "all"
+                  ? "Filter and sort · Active"
+                  : "Search, filter and sort"
+              }
+            >
+              <div className="recruiting-controls">
+                <label className="recruiting-search">
+                  <span className="sr-only">Search prospects</span>
+                  <input
+                    onChange={(event) => setSearch(event.target.value)}
+                    placeholder="Search name, region, archetype…"
+                    type="search"
+                    value={search}
+                  />
+                </label>
                 <label>
-                  <span className="sr-only">Board status</span>
+                  <span className="sr-only">Pool</span>
                   <select
-                    aria-label="Filter by board status"
+                    aria-label="Filter by recruiting pool"
                     onChange={(event) =>
-                      setBoardFilter(
-                        event.target.value as "all" | "active" | "pool"
+                      setPool(
+                        event.target.value as
+                          "all" | RecruitingProspectView["pool"]
                       )
                     }
-                    value={boardFilter}
+                    value={pool}
                   >
-                    <option value="all">All statuses</option>
-                    <option value="active">On board</option>
-                    <option value="pool">Available pool</option>
+                    <option value="all">All pools</option>
+                    <option value="high-school">High school</option>
+                    <option value="transfer-portal">Transfer</option>
+                    <option value="junior-college">JUCO</option>
+                    <option value="international">International</option>
                   </select>
                 </label>
-              )}
-              <label>
-                <span className="sr-only">Sort prospects</span>
-                <select
-                  aria-label="Sort prospects"
-                  onChange={(event) => setSort(event.target.value as SortKey)}
-                  value={sort}
-                >
-                  <option value="rank">National rank</option>
-                  <option value="interest">Interest</option>
-                  <option value="overall">Staff OVR</option>
-                  <option value="name">Name</option>
-                </select>
-              </label>
-            </div>
+                <label>
+                  <span className="sr-only">Position</span>
+                  <select
+                    aria-label="Filter by position"
+                    onChange={(event) => setPosition(event.target.value)}
+                    value={position}
+                  >
+                    <option value="all">All positions</option>
+                    {["PG", "SG", "SF", "PF", "C"].map((item) => (
+                      <option key={item} value={item}>
+                        {item}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                {desk === "board" && (
+                  <label>
+                    <span className="sr-only">Board status</span>
+                    <select
+                      aria-label="Filter by board status"
+                      onChange={(event) =>
+                        setBoardFilter(
+                          event.target.value as "all" | "active" | "pool"
+                        )
+                      }
+                      value={boardFilter}
+                    >
+                      <option value="all">All statuses</option>
+                      <option value="active">On board</option>
+                      <option value="pool">Available pool</option>
+                    </select>
+                  </label>
+                )}
+                <label>
+                  <span className="sr-only">Sort prospects</span>
+                  <select
+                    aria-label="Sort prospects"
+                    onChange={(event) => setSort(event.target.value as SortKey)}
+                    value={sort}
+                  >
+                    <option value="rank">National rank</option>
+                    <option value="interest">Interest</option>
+                    <option value="overall">Staff OVR</option>
+                    <option value="name">Name</option>
+                  </select>
+                </label>
+              </div>
+            </PhoneFilters>
             <div className="recruiting-window-summary">
               <span aria-live="polite">
                 <strong>{filtered.length}</strong> shown from{" "}

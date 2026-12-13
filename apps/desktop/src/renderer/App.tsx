@@ -110,6 +110,7 @@ import { PlayerDossierOverlay } from "./player-dossier-overlay.js";
 import { createPlayerSeasonStatisticsLoader } from "./player-season-statistics-loader.js";
 import { ProgramDirectoryView } from "./program-directory-view.js";
 import { ProgramDossierView } from "./program-dossier-view.js";
+import { PhoneNavigation, PhoneFilters, usePhone } from "./phone-navigation.js";
 import { ConferenceMark, ProgramMark } from "./program-mark.js";
 import "./program-overview-view.css";
 import { PregameFunnel, type PregamePlanState } from "./pregame-funnel.js";
@@ -1184,11 +1185,14 @@ export function WeekDashboardView({
   availablePrograms = [],
   league,
   onChooseGame,
+  phoneAdvance,
   onOpenResult
 }: ViewProps & {
   dashboard?: WeekDashboard;
   league?: LeagueSnapshotView | undefined;
   availablePrograms?: ProgramView[] | undefined;
+  phoneAdvance?:
+    { label: string; busy: boolean; advance: () => void } | undefined;
   onChooseGame?: ((gameId: string) => void) | undefined;
   onOpenResult?: ((gameId: string) => Promise<void> | void) | undefined;
 }): React.JSX.Element {
@@ -1338,16 +1342,27 @@ export function WeekDashboardView({
                 </div>
               </div>
               <div className="next-game-panel__actions">
-                <button
-                  aria-label={`Open Day ${nextGame.day} ${nextGame.opponentName} game preview`}
-                  className="button button--primary"
-                  disabled={!onChooseGame}
-                  onClick={() => onChooseGame?.(nextGame.gameId)}
-                  type="button"
-                >
-                  <NavigationIcon name="live-game" />
-                  Open game preview
-                </button>
+                {phoneAdvance && !due ? (
+                  <button
+                    type="button"
+                    className="button button--primary"
+                    disabled={phoneAdvance.busy}
+                    onClick={phoneAdvance.advance}
+                  >
+                    {phoneAdvance.label}
+                  </button>
+                ) : (
+                  <button
+                    aria-label={`Open Day ${nextGame.day} ${nextGame.opponentName} game preview`}
+                    className="button button--primary"
+                    disabled={!onChooseGame}
+                    onClick={() => onChooseGame?.(nextGame.gameId)}
+                    type="button"
+                  >
+                    <NavigationIcon name="live-game" />
+                    {phoneAdvance ? "Choose how to play" : "Open game preview"}
+                  </button>
+                )}
                 <button
                   className="button button--secondary"
                   onClick={() => go("game-plan")}
@@ -1361,6 +1376,16 @@ export function WeekDashboardView({
             <>
               <h2>No scheduled game</h2>
               <p>Review the season schedule or continue with your team.</p>
+              {phoneAdvance && (
+                <button
+                  type="button"
+                  className="button button--primary"
+                  disabled={phoneAdvance.busy}
+                  onClick={phoneAdvance.advance}
+                >
+                  {phoneAdvance.label}
+                </button>
+              )}
             </>
           )}
         </section>
@@ -1929,49 +1954,58 @@ export function MyTeamView({
             </dl>
           </header>
 
-          <div className="roster-ledger-toolbar">
-            <div
-              aria-label="Filter roster"
-              className="roster-filter"
-              role="group"
-            >
-              {(
-                [
-                  ["all", "All"],
-                  ["guards", "Guards"],
-                  ["wings", "Wings"],
-                  ["bigs", "Bigs"],
-                  ["available", "Available"],
-                  ["review", "Status review"]
-                ] as const
-              ).map(([value, label]) => (
-                <button
-                  aria-pressed={rosterFilter === value}
-                  className={rosterFilter === value ? "is-active" : undefined}
-                  key={value}
-                  onClick={() => setRosterFilter(value)}
-                  type="button"
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
-            <label className="roster-sort">
-              <span>Sort</span>
-              <select
-                onChange={(event) =>
-                  setRosterSort(event.currentTarget.value as typeof rosterSort)
-                }
-                value={rosterSort}
+          <PhoneFilters
+            label={
+              rosterFilter === "all"
+                ? "Filter and sort"
+                : `Filter and sort · ${rosterFilter}`
+            }
+          >
+            <div className="roster-ledger-toolbar">
+              <div
+                aria-label="Filter roster"
+                className="roster-filter"
+                role="group"
               >
-                <option value="depth">Depth order</option>
-                <option value="name">Player name</option>
-                <option value="overall">Overall</option>
-                <option value="minutes">Minutes</option>
-              </select>
-            </label>
-          </div>
-
+                {(
+                  [
+                    ["all", "All"],
+                    ["guards", "Guards"],
+                    ["wings", "Wings"],
+                    ["bigs", "Bigs"],
+                    ["available", "Available"],
+                    ["review", "Status review"]
+                  ] as const
+                ).map(([value, label]) => (
+                  <button
+                    aria-pressed={rosterFilter === value}
+                    className={rosterFilter === value ? "is-active" : undefined}
+                    key={value}
+                    onClick={() => setRosterFilter(value)}
+                    type="button"
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+              <label className="roster-sort">
+                <span>Sort</span>
+                <select
+                  onChange={(event) =>
+                    setRosterSort(
+                      event.currentTarget.value as typeof rosterSort
+                    )
+                  }
+                  value={rosterSort}
+                >
+                  <option value="depth">Depth order</option>
+                  <option value="name">Player name</option>
+                  <option value="overall">Overall</option>
+                  <option value="minutes">Minutes</option>
+                </select>
+              </label>
+            </div>
+          </PhoneFilters>
           <div className="roster-ledger-scroll">
             <table
               aria-labelledby="roster-ledger-title"
@@ -4302,6 +4336,31 @@ function InspectorFooter(): React.JSX.Element {
   );
 }
 
+function PhoneSaves() {
+  const host = typeof window === "undefined" ? undefined : window.CbbAndroid;
+  if (!host) return null;
+  return (
+    <>
+      <button
+        type="button"
+        className="button button--secondary"
+        onClick={() => host.importSave()}
+      >
+        Import dynasty
+      </button>
+      {host.hasCopies() && (
+        <button
+          type="button"
+          className="button button--secondary"
+          onClick={() => host.copies()}
+        >
+          Saved copies
+        </button>
+      )}
+    </>
+  );
+}
+
 function DynastyStateView({
   runtime,
   dispatch,
@@ -4342,6 +4401,7 @@ function DynastyStateView({
           >
             Create a dynasty
           </button>
+          <PhoneSaves />
         </div>
         <dl>
           <div>
@@ -4357,13 +4417,16 @@ function DynastyStateView({
     );
   const actions =
     isError || isSupportingError ? (
-      <button
-        className="button button--secondary"
-        onClick={onRetry}
-        type="button"
-      >
-        Retry load
-      </button>
+      <>
+        <PhoneSaves />
+        <button
+          className="button button--secondary"
+          onClick={onRetry}
+          type="button"
+        >
+          Retry load
+        </button>
+      </>
     ) : undefined;
   return (
     <RouteState
@@ -4387,6 +4450,7 @@ export function App({
 }: {
   initialPreviewState?: PreviewState;
 } = {}): React.JSX.Element {
+  const isPhone = usePhone();
   const [restoredGameDestination] = useState(readStoredGameDestination);
   const [storedGameDestinationWitness, setStoredGameDestinationWitness] =
     useState<string | undefined>(() =>
@@ -5544,7 +5608,7 @@ export function App({
       assertStartedLiveGameIdentity(result.session, targetGameId);
       liveGameIdentityWitness.current.sessionGameId =
         result.session.game.gameId;
-      if (mode === "instant") {
+      if (result.session.mode === "instant") {
         await persistCompletedInstantSession(
           result,
           persistAuthoritativeLiveGame
@@ -5555,6 +5619,7 @@ export function App({
         ...current,
         status: result.session.status === "complete" ? "complete" : "active",
         events: result.events,
+        mode: result.session.mode,
         session: result.session,
         message:
           result.session.status === "complete"
@@ -6486,6 +6551,17 @@ export function App({
             {state.route === "settings" ? "Home" : "Settings"}
           </button>
         </header>
+      ) : isPhone ? (
+        <PhoneNavigation
+          active={state.route}
+          program={activeProgram?.shortName ?? "CBB Dynasty"}
+          season={
+            seasonSummary
+              ? `${seasonSummary.seasonYear} · Day ${seasonSummary.day}`
+              : "Schedule"
+          }
+          onNavigate={(route) => dispatch({ type: "navigate", route })}
+        />
       ) : (
         <>
           <aside
@@ -6877,6 +6953,23 @@ export function App({
                   dispatch={dispatch}
                   availablePrograms={dynastyRuntime.programs}
                   league={dynastyRuntime.league}
+                  phoneAdvance={
+                    isPhone
+                      ? {
+                          label:
+                            calendarAction.status === "busy"
+                              ? "Advancing…"
+                              : offseasonReview || seasonIsArchived
+                                ? `Start ${(seasonSummary?.seasonYear ?? 0) + 1}`
+                                : "Advance to next game",
+                          busy: calendarAction.status === "busy",
+                          advance: () =>
+                            void advanceAuthoritativeCalendar(
+                              offseasonReview ? "commit" : undefined
+                            )
+                        }
+                      : undefined
+                  }
                   onChooseGame={openUpcomingGame}
                   onOpenResult={openGameAnalytics}
                   state={state}

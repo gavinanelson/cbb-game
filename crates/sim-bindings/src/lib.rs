@@ -1,10 +1,15 @@
-use std::path::Path;
-
-use napi::{Env, Error, Result, Status, Task, bindgen_prelude::AsyncTask};
-use napi_derive::napi;
-use sim_models::SimulateGameRequest;
-use sim_storage::DatabaseLease;
-use sim_world::SaveStore;
+#[cfg(target_os = "android")]
+mod android;
+#[cfg(not(target_os = "android"))]
+mod desktop;
+#[cfg(not(target_os = "android"))]
+pub use desktop::*;
+#[cfg(not(target_os = "android"))]
+use napi::{Error, Result, Status};
+#[cfg(target_os = "android")]
+type Error = String;
+#[cfg(target_os = "android")]
+type Result<T> = std::result::Result<T, Error>;
 
 mod backup;
 mod careers;
@@ -20,103 +25,29 @@ mod season_awards;
 mod season_records;
 mod statistics;
 
+#[cfg(not(target_os = "android"))]
 pub use backup::execute_storage_command;
+#[cfg(not(target_os = "android"))]
 pub use careers::execute_careers_command;
+#[cfg(not(target_os = "android"))]
 pub use development::execute_development_command;
+#[cfg(not(target_os = "android"))]
 pub use dynasty::execute_dynasty_command;
+#[cfg(not(target_os = "android"))]
 pub use economy::execute_economy_command;
+#[cfg(not(target_os = "android"))]
 pub use editor_packs::execute_editor_pack_command;
+#[cfg(not(target_os = "android"))]
 pub use live_game::execute_live_game_command;
+#[cfg(not(target_os = "android"))]
 pub use programs::execute_programs_command;
+#[cfg(not(target_os = "android"))]
 pub use recruiting::execute_recruiting_command;
+#[cfg(not(target_os = "android"))]
 pub use statistics::execute_player_statistics_command;
 
 const MAX_NATIVE_JSON_BYTES: usize = 256 * 1024;
 const MAX_DATABASE_PATH_BYTES: usize = 4_096;
-
-#[napi(js_name = "simulateGame")]
-pub fn simulate_game(input_json: String) -> AsyncTask<SimulateGameTask> {
-    AsyncTask::new(SimulateGameTask { input_json })
-}
-
-#[napi(js_name = "simulateGameAndPersist")]
-pub fn simulate_game_and_persist(
-    input_json: String,
-    database_path: String,
-) -> AsyncTask<SimulateAndPersistTask> {
-    AsyncTask::new(SimulateAndPersistTask {
-        input_json,
-        database_path,
-    })
-}
-
-pub struct SimulateGameTask {
-    input_json: String,
-}
-
-impl Task for SimulateGameTask {
-    type Output = String;
-    type JsValue = String;
-
-    fn compute(&mut self) -> Result<Self::Output> {
-        simulate_to_json(&self.input_json)
-    }
-
-    fn resolve(&mut self, _env: Env, output: Self::Output) -> Result<Self::JsValue> {
-        Ok(output)
-    }
-}
-
-pub struct SimulateAndPersistTask {
-    input_json: String,
-    database_path: String,
-}
-
-impl Task for SimulateAndPersistTask {
-    type Output = String;
-    type JsValue = String;
-
-    fn compute(&mut self) -> Result<Self::Output> {
-        let request = decode_request(&self.input_json)?;
-        validate_database_path(&self.database_path)?;
-        let result = sim_core::simulate_game(&request)
-            .map_err(|error| boundary_error("Simulation failed", error))?;
-
-        let _lease = DatabaseLease::acquire_authorized(Path::new(&self.database_path))
-            .map_err(|error| boundary_error("Could not lease save database", error))?;
-        let mut store = SaveStore::open(Path::new(&self.database_path))
-            .map_err(|error| boundary_error("Could not open save database", error))?;
-        store
-            .persist_game_results(std::slice::from_ref(&result))
-            .map_err(|error| boundary_error("Could not persist simulation result", error))?;
-
-        encode_result(&result)
-    }
-
-    fn resolve(&mut self, _env: Env, output: Self::Output) -> Result<Self::JsValue> {
-        Ok(output)
-    }
-}
-
-fn simulate_to_json(input_json: &str) -> Result<String> {
-    let request = decode_request(input_json)?;
-    let result = sim_core::simulate_game(&request)
-        .map_err(|error| boundary_error("Simulation failed", error))?;
-    encode_result(&result)
-}
-
-fn decode_request(input_json: &str) -> Result<SimulateGameRequest> {
-    validate_json_size(input_json)?;
-    serde_json::from_str(input_json)
-        .map_err(|error| boundary_error("Invalid simulation request", error))
-}
-
-fn encode_result(result: &sim_models::SimulateGameResult) -> Result<String> {
-    let output = serde_json::to_string(result)
-        .map_err(|error| boundary_error("Could not encode simulation result", error))?;
-    validate_json_size(&output)?;
-    Ok(output)
-}
 
 pub(crate) fn validate_json_size(json: &str) -> Result<()> {
     if json.len() > MAX_NATIVE_JSON_BYTES {
@@ -140,10 +71,17 @@ pub(crate) fn validate_database_path(database_path: &str) -> Result<()> {
 }
 
 pub(crate) fn boundary_error(context: &str, error: impl std::fmt::Display) -> Error {
-    Error::new(Status::GenericFailure, format!("{context}: {error}"))
+    let message = format!("{context}: {error}");
+    #[cfg(target_os = "android")]
+    return message;
+    #[cfg(not(target_os = "android"))]
+    Error::new(Status::GenericFailure, message)
 }
 
 fn boundary_message(message: &str) -> Error {
+    #[cfg(target_os = "android")]
+    return message.to_owned();
+    #[cfg(not(target_os = "android"))]
     Error::new(Status::InvalidArg, message.to_owned())
 }
 

@@ -45,3 +45,10 @@ Thumbs.db
 artifacts/
 output/
 *.sqlite.backup.pending
+
+# Android install packages and signing material
+*.apk
+*.idsig
+*.jks
+*.keystore
+*.p12

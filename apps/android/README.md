@@ -1,0 +1,55 @@
+# CBB Dynasty for Android
+
+This experimental build targets ARM64 phones with Android 9 or later and a
+current Android System WebView. Install the signed APK, then open CBB Dynasty.
+The game runs on the phone. Its manifest requests no internet or shared
+storage permission. The Android file picker can use Drive when you are online.
+
+## Continue a dynasty
+
+1. Keep a separate copy of your last good save. Pick **Import dynasty** and
+   choose the exported SQLite file. After verification, tap **Open**. You can
+   also start with **Create a dynasty**.
+2. Finish or cancel any live game before transferring. Open **Menu** and
+   **Export dynasty**. Give the file a new name and wait for confirmation
+   before moving it to another device. Keep the app open during transfer.
+3. On the Mac, run the transfer helper on the new file. It starts a separate
+   profile, leaves the source alone, and writes a new SQLite file to Downloads
+   when you quit. Pick that file in **Menu → Import dynasty** on Android.
+   **Saved copies** switches profiles. Uninstalling removes phone profiles.
+
+Use one device at a time. Files are snapshots. There is no automatic sync or
+merge. Keep exports private and use a new export for every handoff. Do not
+move a running database by copying its main file alone.
+
+## Build on the Mac
+
+Install the repository toolchain, run `npm ci`, and add the Rust target with
+`rustup target add aarch64-linux-android --toolchain 1.97.1`. The build uses
+JDK 17, Android SDK platform 36, build tools 36.0.0 and NDK 27.1.12297006.
+Set JAVA_HOME, ANDROID_HOME and ANDROID_NDK_HOME for nondefault locations.
+
+```sh
+mac-queue build -- bash apps/android/native.sh
+```
+
+The result is `output/mobile/CBB-Dynasty.apk`. Keep the local signing key
+and password under `~/.android/cbb-dynasty` private and backed up. Updates
+must use the same key. The package contains the renderer and native library,
+never a dynasty.
+
+## Mac transfer helper
+
+To create an export from a laptop save, run the first command. To play an
+export and write a return copy, use the second with a compatible packaged Mac
+build. The helper uses Python 3 and mac-queue.
+
+```sh
+python3 apps/android/transfer.py path/to/save.sqlite
+python3 apps/android/transfer.py path/to/export.sqlite --play path/to/cbb-dynasty.app/Contents/MacOS/cbb-dynasty
+```
+
+For the Finder shortcut, put transfer.py and a copy of cbb-dynasty.app in
+`~/Library/Application Support/CBB Dynasty Transfers/`. Double-click
+`CBB Dynasty Transfer.command` and select a file. The original desktop profile
+and any other imported profiles stay separate.

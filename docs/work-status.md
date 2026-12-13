@@ -5413,3 +5413,34 @@ Append one entry per orchestration session. Do not overwrite prior entries.
   passed for Dashboard and Schedule. Reviewed both 1680×909 fixture images.
   No renderer or assertion changes. Local capture processes exited. The
   packaged gameplay and visual acceptance gaps above remain open.
+
+### Android offline port — 2026-12-12
+
+- IN_PROGRESS, /root owns the Android host, renderer adaptation and shared
+  command boundary. Independent review pending. User priority is offline
+  continuation of a Mac dynasty. Base 6704dd7. No change to the 87 desktop
+  gates. LOOP-003/004/005 remain interrupted on the combined contract described
+  above. The LOOP-002 historical review fingerprint does not cover Android.
+
+- Independent preflight phone_review (bd70d75 plus Android changes, no
+  processes, ports, files changed or evidence runs). Static inspection of
+  MainActivity, renderer and live_game.rs identified stranded copies after
+  repeated imports and a start conflict after a Watch/Live Coach process kill.
+  Added a profile list, import verification, and checked Android resume.
+  Reproduce in airplane mode with a copied dynasty, force-stop after a Watch
+  segment, reopen the same game and check the checkpoint before finalizing.
+  Desktop LOOP-003/004/005 remain outside this mobile preflight.
+
+- Mobile preflight on bd70d75, disposable output/mobile, no acceptance
+  manifest. Reviewed phone Home, Team, Schedule, Recruiting and mode picker
+  at 390×812 with the local Rust simulation. Day 160 → 165 Instant ended
+  Stone Falls 85–75 Silver Harbor and showed 1–1 after reload. Touch
+  scrimmage reached tipoff and pause. The 1680×909 Electron Dashboard
+  and Schedule fixture previews passed. TypeScript, 44 focused tests and
+  two SQLite transfer tests passed. The Android 15 emulator created a new
+  offline dynasty but rejected both schema 20 and 21 imports on APK
+  439fdcdeea4ae9467aa20e5a6b1658536e017c199ab3521ea88084315b4f2e38.
+  Both files passed desktop storage verification and summary loading.
+  Isolate Android verification before repeating the round trip. The first
+  Mac probe used a mismatched Home selector. A semantic snapshot showed
+  Silver Harbor, Day 165, 1–1 before the locator timed out.
