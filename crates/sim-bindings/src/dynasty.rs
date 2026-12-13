@@ -19,11 +19,11 @@ use sim_models::{GameId, ScheduledGame};
 #[cfg(test)]
 use sim_orchestrator::build_postseason_boundary_input;
 use sim_orchestrator::{
-    DomainKind, PersistedSeasonBoundary, advance_persisted_season_boundary_preserving_supplemental,
+    DomainKind, PersistedSeasonBoundary, advance_persisted_season_boundary_with_programs,
     attach_persisted_careers_boundary, attach_persisted_development_boundary,
     attach_persisted_economy_boundary, create_persisted_season_boundary,
-    refresh_persisted_careers_boundary, refresh_persisted_programs_boundary,
-    refresh_persisted_recruiting_boundary, validate_persisted_season_boundary,
+    refresh_persisted_careers_boundary, refresh_persisted_recruiting_boundary,
+    validate_persisted_season_boundary,
 };
 #[cfg(test)]
 use sim_postseason::{
@@ -2036,10 +2036,11 @@ fn persist_calendar_and_slate(
             let previous_boundary: PersistedSeasonBoundary =
                 serde_json::from_str(&previous.payload_json)
                     .map_err(|error| format!("invalid previous orchestration boundary: {error}"))?;
-            let mut next = advance_persisted_season_boundary_preserving_supplemental(
+            let mut next = advance_persisted_season_boundary_with_programs(
                 &previous_boundary,
                 world,
                 season,
+                programs,
             )
             .map_err(|error| error.to_string())?;
             if let Some(economy) = economy.as_ref() {
@@ -2052,10 +2053,6 @@ fn persist_calendar_and_slate(
             }
             if let Some(recruiting) = recruiting {
                 refresh_persisted_recruiting_boundary(&mut next, recruiting)
-                    .map_err(|error| error.to_string())?;
-            }
-            if let Some(programs) = programs {
-                refresh_persisted_programs_boundary(&mut next, programs)
                     .map_err(|error| error.to_string())?;
             }
             if let Some(careers) = careers {
@@ -5110,6 +5107,61 @@ mod tests {
             .expect("load Programs index")
             .expect("Programs configured");
         assert_eq!(index.control.anchor_program_id, program_id);
+    }
+
+    #[test]
+    fn rotation_after_calendar_advance_keeps_programs_clock_valid_on_reopen() {
+        let dir = tempdir().unwrap();
+        let path = dir.path().join("minutes.sqlite");
+        let world = sim_world::create_generated_world(8404, 2026).unwrap();
+        let id = &world.universe.programs[1].id;
+        execute(command(&format!(r#"{{
+            "kind":"create-dynasty","contractVersion":1,
+            "request":{{"contractVersion":1,"requestId":"minutes-create","mode":"program",
+            "seed":"8404","programId":"{id}","rules":{{"preset":"coastline-v1","startSeason":2026}}}}
+        }}"#)), &path).unwrap();
+        let advance = |request: &str| {
+            execute(
+                command(&format!(
+                    r#"{{
+                "kind":"advance-calendar","contractVersion":1,
+                "request":{{"contractVersion":1,"requestId":"{request}","programId":"{id}"}}
+            }}"#
+                )),
+                &path,
+            )
+            .unwrap()
+        };
+        assert_eq!(advance("before-minutes")["toDay"], 120);
+        {
+            let mut store = SaveStore::open(&path).unwrap();
+            let basketball = store.load_basketball_snapshot().unwrap().unwrap();
+            let plan = basketball
+                .rotations
+                .iter()
+                .find(|plan| plan.program_id == *id)
+                .unwrap();
+            store
+                .update_program_rotation(basketball.revision, plan.clone())
+                .unwrap();
+        }
+        {
+            let mut store = SaveStore::open(&path).unwrap();
+            let checkpoint = store.load_orchestration_checkpoint().unwrap().unwrap();
+            let boundary: PersistedSeasonBoundary =
+                serde_json::from_str(&checkpoint.payload_json).unwrap();
+            let save = store.load_authoritative_save_snapshot().unwrap();
+            let season = store.load_season_snapshot().unwrap().unwrap();
+            let programs = store.load_programs_projection().unwrap().unwrap().index;
+            validate_persisted_season_boundary_with_programs(
+                &boundary,
+                &save.world,
+                &season,
+                &programs,
+            )
+            .unwrap();
+        }
+        assert_eq!(advance("after-minutes")["toDay"], 160);
     }
 
     #[test]

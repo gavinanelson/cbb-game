@@ -1732,6 +1732,32 @@ fn advance_programs_checkpoint(
             "orchestration domain boundaries contain duplicate or malformed domains".to_owned(),
         ));
     }
+    // An in-season mutation changes the Programs reference even though the
+    // clock stays on the same day. Keep its existing observation in sync.
+    let mut clock: BoundaryClock = serde_json::from_value(payload["clock"].clone())?;
+    if let Some(observation) = clock
+        .observations
+        .iter_mut()
+        .find(|item| item.domain == "programs")
+    {
+        observation.source_revision = programs_revision;
+        observation.source_digest = programs_digest.to_owned();
+        let bytes = serde_json::to_vec(&(
+            "cbb-dynasty/orchestrator-boundary/v1",
+            (
+                "season-clock",
+                clock.schema_version,
+                &clock.season_id,
+                clock.season_year,
+                clock.day,
+                &clock.world_phase,
+                &clock.workflow_phase,
+                &clock.observations,
+            ),
+        ))?;
+        clock.authoritative_digest = blake3::hash(&bytes).to_hex().to_string();
+        payload["clock"] = serde_json::to_value(clock)?;
+    }
     let checkpoint_digest = canonical_orchestration_boundary_digest(&payload)?;
     payload
         .as_object_mut()
