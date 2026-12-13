@@ -5565,3 +5565,14 @@ postdate packaging. No acceptance credit transfers between builds.
   All 75 games reconciled. See silver-harbor.json alongside auburn.json.
   Next, freeze a certification build and reverify LOOP-002 before the
   three mode and season acceptance runs. These runs are preflight only.
+- LOOP-009A/009 and POST-001 integration with #6. On 547e150 the Rust
+  PR job exhausted 25 minutes during recruiting after both dynasty
+  rollover tests succeeded. CI now optimizes Cargo's test profile at
+  level 1 with unchanged assertions, test selection and deadlines.
+  Workflow policy, nine scope/branding/policy tests and 85 focused desktop
+  tests succeeded. Reviewed both refreshed fixture views. Mac arm64
+  `70de991f1989e1ece6e3fe65ad5c1340f6da13012cf1c5842746a40722fc3fc5`,
+  run 2RJhyP (--division-one), matched 728b89fc for the 29–9 finish,
+  38 game IDs and digests, Miami neutral recap, opener and restart at 1–0.
+  See `artifacts/verification/season-integration-70de991f/auburn.json`.
+  The source change still needs current-head CI and frozen-build review.
