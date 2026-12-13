@@ -28,6 +28,7 @@ import {
   type ProgramsCommandResult,
   type ProgramsView as ProgramsOperationsProjection,
   type RotationAssignmentInput,
+  type RotationCoaching,
   type StartLiveGameSessionResult,
   type SubmitBoosterRequest,
   type TournamentHistoryView,
@@ -138,6 +139,8 @@ import {
 } from "./season-simulation-dialog.js";
 import { RecruitingView } from "./recruiting-view.js";
 import { createRendererRequestId } from "./request-id.js";
+import { ROTATION_POSITION_ORDER } from "./rotation-projection.js";
+import { available, defaultStarters } from "./rotation-plan.js";
 import { RotationManagementWorkspace } from "./rotation-management-workspace.js";
 import { reallocateRotationMinutes } from "./rotation-minutes.js";
 import {
@@ -687,7 +690,7 @@ const routeCopy: Record<
     kicker: "Team management",
     title: "Rotation",
     description:
-      "Build your starting five, bench order, position depth, and all 200 minutes."
+      "Choose starters, distribute 200 minutes and set group priorities."
   }
 };
 
@@ -1729,14 +1732,6 @@ export interface AuthoritativeRotationDraft {
   minutes: Record<string, number>;
 }
 
-const starterPositionOrder = [
-  "pointGuard",
-  "shootingGuard",
-  "smallForward",
-  "powerForward",
-  "center"
-] as const;
-
 export function myTeamRotationDraftKey(
   programRoster: ProgramRosterView
 ): string {
@@ -1774,78 +1769,22 @@ export function currentMyTeamRotationDraft(
 export function deriveAuthoritativeStarterIds(
   programRoster: ProgramRosterView
 ): ReadonlyArray<string> {
-  return [...starterSlots(programRoster).keys()];
+  if (programRoster.coaching) return programRoster.coaching.starters;
+  const eligible = new Set(
+    programRoster.players.filter(available).map((player) => player.id)
+  );
+  return defaultStarters(
+    programRoster.assignments.filter((a) => eligible.has(a.playerId))
+  );
 }
 
 function starterSlots(programRoster: ProgramRosterView) {
-  const rosterOrder = new Map(
-    programRoster.players.map((player, index) => [player.id, index])
-  );
-  const assignments = new Map(
-    programRoster.assignments.map((assignment) => [
-      assignment.playerId,
-      assignment
+  return new Map(
+    deriveAuthoritativeStarterIds(programRoster).map((id, index) => [
+      id,
+      positionLabel(ROTATION_POSITION_ORDER[index]!)
     ])
   );
-  const canPlay = new Set(
-    programRoster.players
-      .filter(
-        (player) =>
-          player.canCompete &&
-          player.eligibility === "eligible" &&
-          player.availability !== "out"
-      )
-      .map((player) => player.id)
-  );
-  const chosen = new Map<string, string>();
-
-  for (const position of starterPositionOrder) {
-    const candidate = programRoster.assignments
-      .filter(
-        (assignment) =>
-          canPlay.has(assignment.playerId) && !chosen.has(assignment.playerId)
-      )
-      .map((assignment) => ({
-        id: assignment.playerId,
-        minutes:
-          assignment.positionMinutes.find((item) => item.position === position)
-            ?.minutes ?? 0
-      }))
-      .filter(({ minutes }) => minutes > 0)
-      .sort(
-        (left, right) =>
-          right.minutes - left.minutes ||
-          (rosterOrder.get(left.id) ?? Number.MAX_SAFE_INTEGER) -
-            (rosterOrder.get(right.id) ?? Number.MAX_SAFE_INTEGER)
-      )[0];
-    if (candidate !== undefined) {
-      chosen.set(candidate.id, positionLabel(position));
-    }
-  }
-
-  for (const player of programRoster.players) {
-    if (chosen.size >= 5) {
-      break;
-    }
-    if (
-      canPlay.has(player.id) &&
-      !chosen.has(player.id) &&
-      (assignments.get(player.id)?.totalMinutes ?? 0) > 0
-    ) {
-      chosen.set(player.id, positionLabel(player.primaryPosition));
-    }
-  }
-
-  for (const player of programRoster.players) {
-    if (chosen.size >= 5) {
-      break;
-    }
-    if (canPlay.has(player.id) && !chosen.has(player.id)) {
-      chosen.set(player.id, positionLabel(player.primaryPosition));
-    }
-  }
-
-  return chosen;
 }
 
 function moraleLabel(score: number): string {
@@ -5104,7 +5043,8 @@ export function App({
   }
 
   async function saveAuthoritativeRotation(
-    assignments: RotationAssignmentInput[]
+    assignments: RotationAssignmentInput[],
+    coaching?: RotationCoaching
   ): Promise<void> {
     const api = desktopApi();
     const authoritativeRoster = dynastyRuntime.roster;
@@ -5116,6 +5056,7 @@ export function App({
       requestId: nextRequestId("rotation"),
       programId: authoritativeRoster.program.id,
       expectedRevision: authoritativeRoster.basketballRevision,
+      coaching,
       assignments
     });
     setDynastyRuntime((current) => ({
@@ -6229,7 +6170,10 @@ export function App({
     }
   }
 
-  async function substituteAuthoritativePlayers(): Promise<void> {
+  async function substituteAuthoritativePlayers(
+    outId: string,
+    inId: string
+  ): Promise<void> {
     const session = liveGameRuntime.session;
     if (session === undefined) {
       return;
@@ -6237,17 +6181,19 @@ export function App({
     const controlledPlayers = session.players.filter(
       (player) => player.programId === session.controlledProgramId
     );
-    const playerOut = controlledPlayers
-      .filter((player) => player.onFloor)
-      .toSorted((left, right) => right.fatigue - left.fatigue)[0];
-    const playerIn = controlledPlayers
-      .filter((player) => !player.onFloor && player.personalFouls < 5)
-      .toSorted((left, right) => left.fatigue - right.fatigue)[0];
+    const playerOut = controlledPlayers.find(
+      (player) => player.onFloor && player.playerId === outId
+    );
+    const playerIn = controlledPlayers.find(
+      (player) =>
+        !player.onFloor && player.personalFouls < 5 && player.playerId === inId
+    );
     if (playerOut === undefined || playerIn === undefined) {
       setLiveGameRuntime((current) => ({
         ...current,
         status: "error",
-        message: "No legal fatigue-based substitution is available."
+        message:
+          "This substitution is no longer available. Choose a player on the floor and an eligible substitute."
       }));
       return;
     }
@@ -8390,9 +8336,9 @@ export function App({
                 />
               ) : runtimeIsReady && dynastyRuntime.roster !== undefined ? (
                 <RotationManagementWorkspace
-                  starterSlots={starterSlots(dynastyRuntime.roster)}
                   authoritativeRoster={dynastyRuntime.roster}
                   dispatch={dispatch}
+                  gameInProgress={Boolean(resumable)}
                   onSaveRotation={saveAuthoritativeRotation}
                   state={state}
                 />

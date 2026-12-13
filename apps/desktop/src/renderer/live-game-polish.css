@@ -2438,3 +2438,31 @@
   line-height: 1.45;
   color: var(--text-primary);
 }
+
+.ia-shell .live-swap-options {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  margin-block: 6px;
+}
+
+.ia-shell .live-swap-options label {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+  color: var(--dynasty-chalk);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.ia-shell .live-swap-options select {
+  min-width: 0;
+  width: 100%;
+  text-overflow: ellipsis;
+  color: var(--dynasty-chalk);
+  background: var(--dynasty-clipboard);
+  border: 1px solid var(--dynasty-rule);
+  border-radius: var(--dynasty-radius-control);
+  padding: 8px;
+}

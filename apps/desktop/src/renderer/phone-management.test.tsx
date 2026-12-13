@@ -10,7 +10,7 @@ import {
 } from "./phone-roster.js";
 import { recruitingTerms } from "./recruiting-dossier.js";
 import { phoneSort } from "./phone-recruiting.js";
-import { exchangeRotation } from "./rotation-management-workspace.js";
+import { exchangeRotation, type Plan } from "./rotation-plan.js";
 import type { PlayerSeasonStatisticsRow } from "./player-season-statistics-view.js";
 
 describe("Phone team management", () => {
@@ -68,22 +68,26 @@ describe("Phone team management", () => {
     for (const asc of [true, false])
       expect(compareStat(undefined, 0, asc)).toBeGreaterThan(0);
   });
-  it("exchanges stints without changing boundaries or the undo snapshot", () => {
-    const before = [
-      {
-        position: "center" as const,
-        stints: [
-          { id: "a", playerId: "a", start: 0, end: 26 },
-          { id: "b", playerId: "b", start: 26, end: 40 }
+  it("exchanges roles without changing named groups or the undo snapshot", () => {
+    const before: Plan = {
+      minutes: { a: 26, b: 14, c: 40, d: 40, e: 40, f: 40 },
+      coaching: {
+        starters: ["c", "d", "e", "f", "a"],
+        groups: [
+          {
+            name: "Bench",
+            kind: "anchor",
+            playerIds: ["b", "c"],
+            priority: "normal"
+          }
         ]
       }
-    ];
+    };
     const next = exchangeRotation(before, "a", "b");
-    expect(next[0]?.stints.map((s) => [s.playerId, s.end])).toEqual([
-      ["b", 26],
-      ["a", 40]
-    ]);
-    expect(before[0]?.stints[0]?.playerId).toBe("a");
+    expect(next.minutes).toMatchObject({ a: 14, b: 26 });
+    expect(next.coaching.starters).toEqual(["c", "d", "e", "f", "b"]);
+    expect(next.coaching.groups).toEqual(before.coaching.groups);
+    expect(before.minutes.a).toBe(26);
     expect(exchangeRotation(next, "a", "b")).toEqual(before);
   });
   it("quotes the same annual cents and role at the starter threshold as the offer command", () => {

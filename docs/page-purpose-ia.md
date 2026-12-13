@@ -271,7 +271,7 @@ safe. A primary action that cannot work is disabled with a specific reason.
 | `live-game` | `LiveGameSkeletonView` | contextual game route | Remove from persistent rail; open only for due/live/latest games. |
 | `my-team` | `MyTeamView` | Team · Roster | Keep as canonical roster route; remove minutes editing from this tab. |
 | `roster` | `MyTeamView` | Team · Roster | Retire as a navigable page; redirect to canonical Team/Roster. |
-| `rotation` | `RotationManagementWorkspace` | Team · Rotation | Sole owner of starting five, lineups, bench order, and 200 minutes. |
+| `rotation` | `RotationManagementWorkspace` | Team · Rotation | Sole owner of starters, group priorities and 200 target minutes. |
 | `game-plan` | `StrategyView` | Team · Game Plan | Keep as opponent/season tactical editor. |
 | `schemes` | `StrategyView` | Team · Playbook | Keep as a local Team tab; distinguish installed system from matchup overrides. |
 | `practice-development` | `DevelopmentViewRoute` | Team · Practice | Keep; separate weekly team preparation from individual development within page. |
@@ -403,17 +403,32 @@ not values React should derive as simulation truth.
 
 ### Team · Rotation
 
-- **Purpose:** decide who starts, who plays, at which positions, with whom, and
-  for how long.
-- **Primary information:** 200-minute allocation ledger beside a five-position
-  depth/lineup inspector; validity and consequence remain visible.
-- **Primary action:** save an exact valid rotation.
-- **Secondary actions:** adjust minutes, starting five, bench order, position
-  eligibility, situational lineups; preview auto-balance; reset to last save.
-- **Data:** authoritative roster/availability, assignment revision, exactly 200
-  minutes, position/depth constraints, lineup combinations, role promises,
-  fatigue/chemistry projection, save receipt.
-- **Location:** Team / Rotation; sole owner of minutes.
+The coach selects five starters, allocates 200 target minutes and gives
+priority to groups of two to five players. On phones, Minutes splits the same
+draft between Plan and Groups. The editor
+validates availability, position coverage, group membership and the budget
+before the revision-checked save. Projected fives estimates overlap. Season
+results compares combinations using possession data from completed games.
+The staff chooses substitutions during play. Live Coach allows manual changes.
+
+#### Rotation control inventory
+
+| Visible controls | When available and what to verify | Persistence |
+| --- | --- | --- |
+| Plan, Projected fives, Season results | Inspect the draft, estimated overlap or completed regular-season games. Unbalanced plans explain missing projections. | View only |
+| Starting five, Starting PG, SG, SF, PF, C | Select eligible starters with minutes. A duplicate or missing starter blocks saving. | Draft |
+| Phone player name with chevron | Swap roles and minute targets with a compatible teammate. Group membership follows each player. Verify Undo restores both assignments. | Draft |
+| Groups, Fives, Results on phone | Edit groups, preview projected fives or inspect season results while retaining the draft. | View only until edited |
+| Player row, Compare with | Inspect one player and select another active player to compare time together, apart and resting. | View only |
+| Auto-balance, decrease, target field, increase | Step within the displayed limits or enter minutes. Enter accepts and Escape cancels an entry. A failed transfer leaves targets intact. | Draft |
+| Add group, Edit, Remove, Priority | Add up to 12 groups, change or remove a group and reprioritize it. Remove a group to make space. | Draft |
+| Group name, Instruction, Priority, player checkboxes | Choose two to five active players. Check eligibility and position conflicts. | Group editor |
+| Shared minute goal, Maximum on the floor | Set an optional goal for Play together or a cap below group size for Limit overlap. | Group editor |
+| Apply group, Cancel | Apply valid changes to the draft or discard the edit with Cancel or Escape. | Draft |
+| Undo, Reset | Reverse the last change or restore the saved plan after editing. | Draft |
+| Save rotation, Cancel, Commit rotation | Finish the current game and any open group editor. Confirm a changed, valid 200-minute plan. Check the saved revision after relaunch. A failed save keeps the draft. | One atomic save |
+| Compare, Combination, Retry | Choose a saved group, pair or five and inspect possession splits. Retry a failed read. | View only |
+| Live Coach player coming out, player coming in, Sub | At a coaching window choose an active player and eligible reserve. Check the substitution in the game and after resume. | Game history only |
 
 ### Team · Game Plan
 

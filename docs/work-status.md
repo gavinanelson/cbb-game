@@ -108,7 +108,7 @@ ledger records execution state and immutable run links; it may not weaken them.
 | LOOP-008 | P0 | TODO | — | — | Canonical game navigation. |
 | LOOP-009A | P0 | IN_REVIEW | /root | pending | Verify pause, resume and calendar stops across seasons. |
 | LOOP-009 | P0 | IN_REVIEW | /root | pending | Verify season review, rollover and archived results after restart. |
-| SYS-ROT | P1 | TODO | — | — | — |
+| SYS-ROT | P1 | IN_REVIEW | /root | pending | Saved starters, minute targets and group preferences exercised in three modes. Formal evidence pending. |
 | SYS-STRAT | P1 | TODO | — | — | — |
 | SYS-PRACT | P1 | TODO | — | — | — |
 | SYS-DEV | P1 | TODO | — | — | Integration epic; child evidence required. |
@@ -143,7 +143,7 @@ ledger records execution state and immutable run links; it may not weaken them.
 | PAGE-001 | P1 | TODO | — | — | Home/Inbox. |
 | PAGE-002 | P1 | TODO | — | — | Pregame/Gamecast/recap. |
 | PAGE-003 | P1 | TODO | — | — | Team-page integration epic. |
-| PAGE-003A | P1 | TODO | — | — | My Team/Rotation. |
+| PAGE-003A | P1 | IN_REVIEW | /root | pending | Rotation workspace preflight below. My Team and full matrix remain open. |
 | PAGE-003B | P1 | TODO | — | — | Strategy/Game Plan/Schemes. |
 | PAGE-003C | P1 | TODO | — | — | Practice/Development. |
 | PAGE-004 | P1 | IN_REVIEW | recruiting 2c26 | 67dd7c8b Android preflight below | Recruiting. |
@@ -5840,6 +5840,182 @@ postdate packaging. No acceptance credit transfers between builds.
   See `artifacts/verification/season-integration-70de991f/auburn.json`.
   The source change still needs current-head CI and frozen-build review.
 
+### 2026-12-12 · Flexible rotation plan (SYS-ROT, PAGE-003A)
+
+Explicit coaching-system request on a57aeee. LOOP-003/004/005 remain
+interrupted at combined mode completion and relaunch. This work changes
+substitutions and invalidates prior game-output comparisons. No P0 closure.
+Root integrates the optional saved coaching plan, contracts, App and bindings.
+Separate work is bounded to the simulator and Rotation editor.
+
+- Development handoff · SYS-ROT / PAGE-003A, a57aeee + working changes,
+  no frozen fingerprint, package, immutable run, port or open game. sim-core
+  detailed.rs and detailed/rotation.rs implement target, group and eligibility
+  scoring. Early seeded simulation checks separated pairing and coverage.
+  Rotation editor and projection are wired to optional coaching. Native dev
+  build pending, first unproved step is saving via Electron then relaunching.
+  Root owns bindings, models, results, live controls, integration and evidence.
+- SYS-ROT simulator handoff · a57aeee + working diff in
+  crates/sim-core/src/detailed.rs, detailed/rotation.rs and detailed/tests/rotation.rs.
+  31 cargo tests, strict Clippy, rustfmt and whitespace passed (local log
+  output/rotation/core-suite.log). Emergency out-of-position substitution if
+  coverage exhausted, error below five eligible players. No lingering child
+  processes or ports. Root's first Electron preflight reached a closed utility
+  channel before roster load. Diagnose launch path, rebuild after final engine
+  changes, exercise three modes and relaunch. No certification run.
+- PAGE-003A editor handoff · a57aeee + renderer rotation-management-workspace
+  TSX/CSS, rotation-plan and tests, rotation-projection typing and visual-capture-fixture.
+  Renderer and Electron typechecks, 56 focused tests passed (output/rotation/editor-tests.log).
+  Optional capture source tests failed 6/18 on both base and branch starting at a stale
+  My Team assertion (editor-fixture-before.log, editor-fixture.log). No open child
+  processes or ports. Root preflight run-instant-DoJSqa used the canonical Day 160
+  save via Electron, changed SF and minutes, saved a group, reopened it, played
+  Instant to a 52–38 final and reopened Season results with 40:00 accounted for.
+  No acceptance run. Rebuild after final contrast/name and engine changes.
+- SYS-ROT / PAGE-003A read-only review on bcb6774 + working changes.
+  The reviewer inspected the engine, persistence, group results and Live Coach
+  selection. No code, tests, acceptance runs, processes or ports from this
+  review. First risks were losing unaffected preferences during eligibility
+  repair and a generic checkpoint error. Address both, then repeat all three
+  modes independently on the combined season and rotation package.
+- SYS-ROT / PAGE-003A independent packaged preflight on bcb6774 + staged
+  changes before the projection row fix. SHA256 of app.asar
+  baf69883f30fd2500a81f08a935f24eb15844815fce14cd23ba8568cdd9fedf7.
+  The reviewer ran output/rotation/trial.cjs through mac-queue game on three
+  fresh copies of the Day 160 game. Under output/rotation, run-instant-SWunxU
+  and run-watch-PKXjSn matched at 52–38 with 24:36 together. In
+  run-live-coach-37b63C the selected substitute played on the next possession,
+  55–31 final and 28:02 together. One final, 40:00 of lineup data, season
+  record, no console, page or request errors in each. First preflight failures
+  were the Compare locator and looking for manual commands among automatic
+  events. Fixed in the disposable harness and checked the recorded command
+  plus next possession. No reviewer source changes, open processes or ports.
+  The reviewer found a position label error when two players switched slots.
+  Root changed the projected rows to distinguish positions. Repackage and
+  verify the updated renderer. No formal acceptance manifest.
+- Integrated origin/main bcb6774. Kept the season change's Live Coach
+  eligibility check alongside the exact selected player IDs. The selectors
+  now sit above Sub. A paused game explains the save restriction and a
+  departure preserves valid assignments and groups where coverage allows.
+  The current control inventory is in docs/page-purpose-ia.md under Rotation.
+- Root packaged preflight on the combined source. The unsigned Apple Silicon
+  package is at apps/desktop/release/mac-arm64/cbb-dynasty.app. SHA256 for
+  output/rotation/candidate-files.sha256 is
+  300dea426680732d120d30ac2cf74612cd01a46e8acdd4227a374b0d831ecefc.
+  Ran trial.cjs in each game slot on isolated regular-season-due-game saves
+  (2026 Day 160, gam_00000001). Under output/rotation, run-instant-owmAZ5,
+  run-watch-3qdY1w, run-live-coach-dS19Vn contain plan.json, report.json,
+  screenshots and verified.json. Edited SF, targets and a high-priority
+  anchor group, committed, quit and reopened. Played through each mode,
+  opened the box score, quit, reopened and checked the results against the
+  saved game, schedule, standings, exact opening five and group time.
+  Instant and Watch matched 52–38, Live Coach 55–31 with the requested swap
+  in the next possession. All three reconciled 40:00. No console, request
+  or page failures. PG/SG projection verified at 28/12. Exercised unbalanced
+  entry, keyboard, undo/reset, group editing, pairs and five-player splits.
+  Reviewed responsive screenshots at five sizes and equivalent scaled widths.
+  These do not certify actual zoom or all visual, accessibility and error states.
+- Preflight checks passed for 536 Vitest cases, 4 staging tests, 119 verification
+  tests, 9 traceability tests, 31 sim-core tests, the binding round trip and
+  departure repair, formatting, lint and strict Clippy for affected crates.
+  Desktop typecheck caught an extra prop on My Team. Removed it and rechecked
+  renderer and main. Six pre-existing optional fixture source failures remain
+  as above. Both focused Electron fixture captures passed. No formal PASS,
+  acceptance manifests or release claim. Next verify the remaining route
+  states and frozen game-loop evidence before closing SYS-ROT or PAGE-003A.
+- SYS-ROT / PAGE-003A final independent preflight. No source edits, open
+  processes or ports. On app.asar SHA256
+  7b0d04643ac27eccff01b7b53f3655309c16851445415a3212b0b4aa41fc16ab,
+  mac-queue game with the same trial.cjs and new profiles produced
+  run-instant-2CRQ1O, run-watch-2un0Fa and run-live-coach-IZCi6l. Each
+  verified.json matched its producer byte for byte. Confirmed projected
+  positions, saved preferences and the manual change. The closed incoming
+  selector can elide the word “fouls” at 1280×800 while showing the name
+  and count. No blocking failure. Next run the remaining visual states and
+  complete independent frozen-build certification. These local development
+  runs do not replace acceptance manifests.
+- SYS-ROT / PAGE-003A PR #8 CI follow-up on 50a2ae6. Reproduced the
+  Rust failure in careers_soak.rs when the ignored local calibration output
+  was absent. Generated a versioned reader fixture via sim-careers-soak in
+  release mode. The three-season primary/replay digest matches the documented
+  Careers baseline. The test now embeds that sample and always changes the
+  digest in its tamper case. No runtime or package changes. With no report
+  under artifacts/verification, cargo test --locked -p sim-soak passed all
+  eight default tests with four existing extended tests ignored. Strict
+  crate Clippy and workspace formatting passed. The local logs are under
+  output/rotation in careers-before.log, careers-generate.log,
+  careers-after.log, careers-clippy.log and soak-after.log. No processes or
+  ports remain from this correction. Next check the updated PR head.
+- SYS-ROT / PAGE-003A PR #8 base refresh. Merged f8e3ff9 into the rotation
+  branch. No native mobile target exists in this checkout. Used packaged
+  Electron with Chromium touch emulation at 390×812 and 340×812, isolated
+  Day 160 copies and the production save bridge. The initial pass found
+  narrow minute buttons and hidden deltas. Increased the button targets,
+  restored the per-player change and corrected the single-group confirmation.
+  app.asar SHA256 45efcc5dc6569ad41d992ad87ae51738472c5d1f9707d21961439b38d86d7e82.
+  The mac-queue game phone.cjs runs touch-390-ZANJ8U and touch-340-XTe1J5
+  under output/rotation exercised minute edits, groups, projected positions,
+  save confirmation and a complete quit/reopen. Buttons measured 90×44 and
+  74×44 CSS pixels. Both workspaces fit their containers. Selects and name
+  entry used automation. On-screen keyboard occlusion, native pickers, system
+  bars and mobile behavior remain unverified. No mobile acceptance credit.
+  On desktop, typecheck, 447 tests and packaging passed. Repeated the three
+  packaged modes in run-instant-zRX35e, run-watch-QNL5a3 and
+  run-live-coach-AMjaUk with the same verified scores, substitutions and
+  40-minute totals. The new head requires fresh CI.
+- SYS-ROT / PAGE-003A independent phone-width preflight on the same
+  45efcc5d package. No source edits, open processes or ports. Separate
+  mac-queue game phone.cjs runs touch-390-oM6QNE and touch-340-fS6xDM
+  produced identical saved plans, visible changed minutes, confirmed
+  group priorities, clean logs and no horizontal overflow. The 44-pixel
+  height applies to the step buttons. Number fields and selects visually
+  remain more compact. Next verify touch on a mobile runtime when available.
+- SYS-ROT / PAGE-003A PR #8 Android integration, IN_REVIEW. Merged b08d026
+  and f36da8d. App, Rotation, Live Coach and phone controls now share the
+  explicit starters, target minutes and group plan. The Careers reader uses
+  main's baseline and digest test. Preflight APK dd1f8b9b (before the later
+  storage merge) on an isolated Android 15 ARM64 emulator in airplane mode,
+  port 5678, now closed. Imported the Day 160 Instant copy in the system
+  picker, swapped Gavin and Hollis and used Undo, transferred one minute
+  from Gavin to Kellan, then selected Jonah and Kellan for Second unit,
+  High, Keep at least one on. Confirmed the plan after a full stop. Reviewed
+  390 and 340 dp layouts. Instant finished 70–47. After another cold launch
+  Home showed 1–0, one final, and Day 165 next. Both played 15:12 together,
+  one played 24:48 and neither played 0:00. No matching error lines in
+  filtered logcat. Local preflight captures in output/rotation/android.
+  The efficiency table lost the split labels when scrolled. Pin its first
+  column and repeat on the rebuilt package. This is not a release gate.
+- SYS-ROT / PAGE-003A mobile independent verification, IN_REVIEW.
+  No tracked reviewer edits. APK 0d607856 on 0947a1b, Android 15 ARM64
+  emulator 5684 offline. Fresh isolated Day 160 import via file picker.
+  Used mac-queue game with output/rotation/review-native/run.sh and phone.py
+  to edit targets and save Duo at High priority. Force-stop and cold start
+  restored both members, priority, Gavin 27, Kellan 25 and 200 total.
+  No failed step. See local review-native/restored.png, restored-group.png,
+  relaunch.log and applog.txt under output/rotation. Graphics and keyboard
+  warnings only. Reviewer did not run Instant or Results. Wrapper exited 0,
+  emulator closed. Recheck Results after the phone-only CSS change.
+- Same source, packaged macOS Electron app.asar edc44acc. Three separate
+  mac-queue game trial.cjs runs under output/rotation on isolated Day 160
+  copies. run-instant-SL59Qr and run-watch-AOL0JN ended 52–38.
+  run-live-coach-qE0JKt ended 55–31 with the exact requested sub on the
+  next possession. Each verified.json has the saved plan totals and game
+  result after restart. One final per game and 40:00 of combinations.
+  No reported console, page or request failures. All processes closed.
+  Typecheck and 462 renderer tests passed. Careers reader tests 3 passed,
+  1 release-only run ignored. No release certification claimed.
+- SYS-ROT / PAGE-003A follow-up on 7b84a94, IN_REVIEW. The global table
+  theme made sticky labels transparent on 0947a1b. Updated phone Results
+  only. Installed APK c4e3c53a over the existing isolated emulator dynasty.
+  Reopened the saved plan, group and Day 160 score, then swiped between
+  possessions and efficiency at 390 and 340 dp. Labels stayed opaque,
+  with three metrics visible at each end. See output/rotation/android/
+  minutes-{plan,groups,results,efficiency}.png, results340.png and
+  efficiency340.png. No matching logcat errors. Emulator 5678 closed.
+  Next run PR checks on the integrated head. Physical device, independent
+  review of the last table styling, and full packaged acceptance including
+  the reported P0 on a real user save remain open.
+
 ### Recruiting workflow development · base bcb6774 · 2c26
 
 - REC-003 offer handoff. sim-economy engine, production and rollover test,
@@ -6086,3 +6262,14 @@ IN_REVIEW, signed ARM64 SHA-256
   diagnostics.txt and keyboard.txt. Emulator closed, ports 5594–5595 free.
   Next run on a physical phone, review the visual matrix and certify
   signing through roster rollover with independent reproduction.
+
+- Main integration at 46c9d9b, SYS-REC, REC-001–004 and PAGE-004 still
+  IN_REVIEW. Combined the recruiting dossier and sorting imports with
+  the rotation plan tests and retained both development histories.
+  The shared build queue ran 468 desktop tests including the phone and
+  rotation suites, 59 contracts tests, type checking and Cargo check for
+  sim-bindings with tests enabled. All passed, as did formatting and
+  whitespace checks. No new Android build or acceptance run for this
+  conflict resolution. The 67dd7c8b evidence predates the rotation merge.
+  Next check integrated CI and repeat phone verification on the combined
+  build before certification.

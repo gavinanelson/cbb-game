@@ -557,6 +557,8 @@ pub struct RotationPlan {
     pub program_id: ProgramId,
     pub regulation_minutes: u16,
     pub assignments: Vec<RotationAssignment>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub coaching: Option<crate::RotationCoaching>,
 }
 
 impl RotationPlan {
@@ -852,6 +854,8 @@ fn validate_rotation(
         .iter()
         .any(|position| position_totals.get(position) != Some(&regulation_minutes))
         || plan_total != regulation_minutes * 5
+        || !rotation
+            .valid_coaching(|id, p| players.get(id).is_some_and(|player| player.can_play(p)))
     {
         return Err(BasketballModelError::InvalidRotation(
             rotation.program_id.clone(),

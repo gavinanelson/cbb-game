@@ -13,14 +13,13 @@ authoritative for how the game organizes and explains management decisions.
 
 Design for touch on a phone first. For example, a coach should be able to
 tap a player, change minutes, see who gains or loses time, and save the
-rotation. On desktop, use the extra space to show the timeline and those
-consequences together.
+rotation. On desktop, use the extra space to show minute targets, group
+priorities and the projected overlap together.
 
 ### Visual reset directive
 
 The first management-prototype set is superseded as a visual reference. Only
-the application shell's general navigation and the Rotation B timeline
-interaction model carry forward. Its blue surfaces, broadcast-display type,
+the application shell's general navigation carries forward. Its blue surfaces, broadcast-display type,
 metric cards, nested boxes, badge density, and statistic treatment do not.
 
 Football Coach: College Dynasty is the structural and information-presentation
@@ -47,28 +46,11 @@ and not a separate product surface.
 
 ### Current production rotation direction
 
-The rotation workspace uses one shared schedule state across three working
-views: `Game timeline`, `Player minutes`, and `Lineup groups`. They are lenses
-on the same plan, not separate editors.
-
-- Five soft timeline tracks cover the full 40 minutes at PG, SG, SF, PF, and C.
-- A draggable substitution boundary atomically transfers minutes between the
-  two adjacent players, so position coverage and the 200-minute total remain
-  intact. Arrow keys provide exact one-minute movement.
-- Exact numeric entry and plus/minus controls rebuild the real timeline and
-  name the player who gained or lost the affected minute.
-- Selecting a stint or player updates one persistent consequence rail with
-  position use, fatigue, role satisfaction, chemistry reason, shared-floor
-  teammates, and the pending delta from the saved plan.
-- Lineup groups are derived from actual timeline segments. They are never
-  manually maintained copies that can drift away from player minutes.
-- Replacement choices are limited to available positional fits and are
-  disabled when the candidate is already on the floor during the selected
-  interval.
-- The pregame runbook collapses to a thin context rail on this route so the
-  primary management workspace fits the normal desktop viewport.
-- Undo, reset, hard-constraint validation, save state, disabled state, and
-  authoritative save errors remain visible beside the plan they affect.
+Team → Rotation opens on a single coaching plan. Select the five starters,
+divide 200 regulation minutes among the players and choose which groups to
+prioritize. The staff chooses substitutions as the game unfolds. Projected
+fives estimate the effect of edits. Season results show what actually happened
+in completed games with possession data.
 
 ### Product promise
 
@@ -270,90 +252,26 @@ reasons rather than false precision.
 
 ### Rotation and lineup system
 
-The primary question is: **Who is playing, when are they playing, and how does
-the rotation function?**
+**Who should play together, and who covers the bench minutes?**
 
-The system supports three valid authoring models that share one projection
-engine:
-
-1. **Minute allocation:** edit exact player totals and let the system expose the
-   downstream lineup consequences.
-2. **Rotation timeline:** edit substitutions and stints across five court
-   positions; player minutes are derived from time on court.
-3. **Lineup first:** allocate usage to named lineup groups; player minutes are
-   derived from lineup usage, then may be fine-tuned.
-
-All three show total team minutes, player minutes, position distribution,
-starter/bench role, fatigue, role satisfaction, chemistry, and lineup usage.
-Changing authoring mode does not create independent rotation states; it changes
-the lens on the same projected rotation.
-
-#### Minute-editing controls
-
-Exact minutes use a compact stepper: minus, an editable numeric field, and plus.
-Timeline geometry provides the proportional display in timeline mode; no
-decorative allocation bar is repeated in the player ledger. The field accepts
-direct keyboard entry and arrow-key adjustment. The stepper announces the
-player name, current value, minimum, maximum, and validation state.
-
-Timeline and exact-minute edits preserve five-player coverage and 200 total
-minutes by moving real minute cells to or from eligible teammates. The change
-notice names every player whose total moved; the visible timeline shows where
-the transfer occurred. Sliders may support rough exploration in a secondary
-view, but they do not replace exact entry. Every input method produces the same
-pending-change model and undo behavior.
-
-Drag interactions use grab handles, keyboard alternatives, and a visible
-destination preview. Dragging never silently overwrites another assignment.
-
-#### Rotation timelines
-
-The timeline has five positional tracks across a 40-minute game. Blocks show a
-player identity, duration, and selected state; substitution boundaries align
-to one-minute steps. Dragging a boundary resizes the two adjacent stints as one
-reversible action, while replace swaps the assigned player after checking
-positional fit and simultaneous-floor conflicts. A closing-five strip beneath
-the tracks names the final lineup, the Lineup Groups view translates every
-schedule segment, and the contextual rail translates the schedule into exact
-player minutes and consequences.
-
-#### Lineup builders
-
-Lineup-first editing treats named situation groups as the authored objects.
-Each group shows its five players, purpose, expected usage, offense, defense,
-net, chemistry, sample, strength, and weakness. Usage changes immediately
-recalculate player minutes and surface coverage, fatigue, and role conflicts.
-
-#### Relationship visualization priority
-
-The primary relationship visualization depends on the authoring model:
-
-- minute allocation uses **top lineup cards** and affected-lineup highlighting;
-- the timeline uses the **rotation timeline** itself;
-- lineup-first uses **lineup-group cards** and their shared player identities.
-
-The shared-minutes matrix is a secondary `Relationships` view because it is
-powerful for comparison but too dense to compete with editing. A selected
-player highlights his row, column, common teammates, and affected lineup cards.
-A player network is permitted only in a focused relationship drawer with direct
-labels and a data-table alternative; it is not a default dashboard ornament.
-
-The shared-minutes matrix is primary when the question is “who plays with
-whom?” Top-lineup cards are primary when the question is “which five-player
-groups work?” The timeline is primary when timing matters. These views share
-selection state but never compete at equal weight on the main workboard.
-
-#### Rotation constraints
-
-- Regulation team minutes total exactly 200.
-- Position coverage is evaluated by game segment, not only by player labels.
-- Availability and medical limits are hard constraints.
-- Fatigue, role promises, and chemistry are soft consequences unless the game
-  rules explicitly elevate them.
-- Automatic reallocation names the donor before it occurs and keeps the action
-  reversible until save.
-- Closing, foul-trouble, defensive, shooting, and small lineups may overlap in
-  identity, but each names the situation it is intended to solve.
+- Select one eligible starter per position independently of player targets.
+  Use direct entry or the stepper to edit minutes. Auto-balance tries to move
+  minutes to or from eligible teammates. With it off, resolve the remaining
+  budget and coverage before saving. Undo or reset the draft before committing.
+- A plan covers 40 minutes at each position. A player's number is a target.
+  Foul trouble, fatigue, matchups and game context can change the actual split.
+- Name a group of two to five players. Play them together, keep at least one
+  on the court, stagger them, cap how many share the floor or favor them late
+  in a close game. Priorities guide the staff. A high priority cannot put a
+  disqualified player back in the game.
+- Compare two players' projected time together, apart and both resting. Use
+  Projected fives to check likely combinations before saving. Neither preview
+  commits the coach to a substitution time.
+- In Live Coach, select the outgoing and incoming player at a coaching window.
+  The staff gives a manual change time to take effect before rotating again.
+- In Season results, select a saved group, pair or five. Compare shared time,
+  possessions, scoring efficiency and turnover rate against the team. Show
+  sample size and leave rates undefined when there are no possessions.
 
 ### Roster management system
 

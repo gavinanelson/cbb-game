@@ -82,7 +82,7 @@ const EXTRA_MINUTE_COST = 1_000_000;
  * and stable id/order tie-breakers for newly assigned minutes.
  */
 export function projectRotationAssignments(
-  roster: ProgramRosterView,
+  roster: Pick<ProgramRosterView, "players" | "assignments">,
   minutesByPlayerId: Readonly<Record<string, number>>
 ): RotationProjectionResult {
   const rosterPlayers = new Map<string, ProgramRosterView["players"][number]>();
@@ -182,7 +182,7 @@ function compareStableIds(left: string, right: string): number {
 }
 
 function currentAssignmentMinutes(
-  roster: ProgramRosterView,
+  roster: Pick<ProgramRosterView, "players" | "assignments">,
   rosterPlayers: ReadonlyMap<string, ProgramRosterView["players"][number]>
 ):
   | {

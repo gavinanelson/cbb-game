@@ -21,6 +21,7 @@ mod live_game;
 mod postseason_progress;
 mod programs;
 mod recruiting;
+mod rotation_results;
 mod season_awards;
 mod season_records;
 mod statistics;

@@ -39,6 +39,8 @@ pub struct GameTeamInput {
     pub program_id: ProgramId,
     pub players: Vec<GamePlayerInput>,
     pub starters: [PlayerId; 5],
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub rotation: Option<crate::RotationPlan>,
     pub strategy: GameStrategy,
 }
 
@@ -72,8 +74,9 @@ impl DetailedGameInput {
         {
             return Err(DetailedGameModelError::InvalidInput);
         }
-        validate_team(&self.home)?;
-        validate_team(&self.away)?;
+        let seconds = u32::from(self.period_seconds) * u32::from(self.regulation_periods);
+        validate_team(&self.home, seconds)?;
+        validate_team(&self.away, seconds)?;
         let home_players = self
             .home
             .players
@@ -92,7 +95,7 @@ impl DetailedGameInput {
     }
 }
 
-fn validate_team(team: &GameTeamInput) -> Result<(), DetailedGameModelError> {
+fn validate_team(team: &GameTeamInput, seconds: u32) -> Result<(), DetailedGameModelError> {
     if !(7..=25).contains(&team.players.len()) {
         return Err(DetailedGameModelError::InvalidRoster(
             team.program_id.clone(),
@@ -104,6 +107,44 @@ fn validate_team(team: &GameTeamInput) -> Result<(), DetailedGameModelError> {
         .map(|player| &player.id)
         .collect::<BTreeSet<_>>();
     let starters = team.starters.iter().collect::<BTreeSet<_>>();
+    if let Some(plan) = &team.rotation {
+        let can_play = |id: &PlayerId, position| {
+            team.players
+                .iter()
+                .any(|p| p.id == *id && p.positions.can_play(position))
+        };
+        let mut assigned = BTreeSet::new();
+        let mut coverage = [0_u32; 5];
+        let invalid = plan.assignments.iter().any(|a| {
+            let mut positions = BTreeSet::new();
+            let mut total = 0_u32;
+            for m in &a.position_minutes {
+                if m.minutes == 0
+                    || !positions.insert(m.position)
+                    || !can_play(&a.player_id, m.position)
+                {
+                    return true;
+                }
+                coverage[m.position as usize] += u32::from(m.minutes);
+                total += u32::from(m.minutes);
+            }
+            !assigned.insert(&a.player_id)
+                || !(1..=plan.regulation_minutes).contains(&a.total_minutes)
+                || total != u32::from(a.total_minutes)
+        });
+        if invalid
+            || plan.program_id != team.program_id
+            || plan.schema_version != crate::ROTATION_SCHEMA_VERSION
+            || u32::from(plan.regulation_minutes) * 60 != seconds
+            || coverage != [u32::from(plan.regulation_minutes); 5]
+            || !plan.valid_coaching(can_play)
+            || plan.opening_five().as_ref() != Some(&team.starters)
+        {
+            return Err(DetailedGameModelError::InvalidRoster(
+                team.program_id.clone(),
+            ));
+        }
+    }
     if player_ids.len() != team.players.len()
         || starters.len() != 5
         || starters

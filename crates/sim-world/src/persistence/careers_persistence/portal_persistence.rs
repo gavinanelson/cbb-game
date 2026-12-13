@@ -1126,9 +1126,13 @@ fn move_player_between_rosters(
             .validate(&roster, &basketball.players, &world.ruleset)
             .is_err()
         {
-            basketball.rotations[rotation_index] =
-                crate::rotation::solve_rotation(&roster, &basketball.players, &world.ruleset)
-                    .map_err(|_| PersistenceError::BasketballDigestMismatch)?;
+            basketball.rotations[rotation_index] = crate::rotation::repair_rotation(
+                &basketball.rotations[rotation_index],
+                &roster,
+                &basketball.players,
+                &world.ruleset,
+            )
+            .map_err(|_| PersistenceError::BasketballDigestMismatch)?;
         }
     }
     basketball.revision = basketball
