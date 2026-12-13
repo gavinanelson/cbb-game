@@ -1293,6 +1293,18 @@ function StandardPageHeader({
 }): React.JSX.Element {
   const phone = usePhone();
   const selectedTab = tabs.find((tab) => tab.active);
+  if (phone && route === "program-detail") {
+    return (
+      <h1
+        className="sr-only"
+        ref={headingRef}
+        tabIndex={-1}
+        id={tabId(route, selectedTab?.label ?? "Programs")}
+      >
+        Program detail
+      </h1>
+    );
+  }
   if (phone && copyOverride === undefined && route !== "week-dashboard") {
     const title =
       route === "finances-boosters"
@@ -1309,7 +1321,9 @@ function StandardPageHeader({
                   ? "League"
                   : route === "program-overview"
                     ? "Program"
-                    : routeCopy[route].title;
+                    : route === "programs"
+                      ? "Programs"
+                      : routeCopy[route].title;
     const showSections =
       tabs.length > 1 &&
       ![
@@ -7132,7 +7146,7 @@ export function App({
     },
     {
       label: "Programs",
-      active: state.route === "programs",
+      active: state.route === "programs" || state.route === "program-detail",
       route: "programs"
     }
   ];

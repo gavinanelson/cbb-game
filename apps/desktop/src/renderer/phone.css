@@ -2913,7 +2913,7 @@
 }
 
 @media (max-width: 700px), (pointer: coarse) and (max-width: 1100px) {
-  .ia-shell .workboard :is(.program-overview__hero, .program-overview__ratings, .league-overview__boards, .league-overview__board-header, .strategy-scope-selector, .player-statistics__controls, .program-directory__filters, .team-statistics__table-card > header, .team-statistics__table-tools, .team-statistics__search-row) {
+  .ia-shell .workboard :is(.program-overview__hero, .program-overview__ratings, .league-overview__boards, .league-overview__board-header, .strategy-scope-selector, .player-statistics__controls, .team-statistics__table-card > header, .team-statistics__table-tools, .team-statistics__search-row) {
     grid-template-columns: minmax(0, 1fr) !important;
     gap: 8px !important;
   }
