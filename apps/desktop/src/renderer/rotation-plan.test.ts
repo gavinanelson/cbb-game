@@ -7,6 +7,9 @@ import {
 } from "./rotation-projection.js";
 import {
   setPositionMinutes,
+  editPositionShares,
+  projectPlan,
+  splitOptions,
   changeStarter,
   coachingIssue,
   groupIssue,
@@ -176,6 +179,127 @@ describe("position minutes", () => {
     { position: "pointGuard", minutes: 20 },
     { position: "shootingGuard", minutes: 10 }
   ] as const;
+  it("offers whole, weighted and even splits at the player's current total", () => {
+    expect(splitOptions(30, 2)).toEqual([
+      [30, 0],
+      [20, 10],
+      [15, 15],
+      [10, 20],
+      [0, 30]
+    ]);
+    expect(splitOptions(0, 2)).toEqual([]);
+    expect(splitOptions(1, 2)).toEqual([
+      [1, 0],
+      [0, 1]
+    ]);
+    expect(splitOptions(31, 3)).toContainEqual([0, 16, 15]);
+    for (const option of splitOptions(31, 3)) {
+      expect(option.reduce((a, b) => a + b, 0)).toBe(31);
+    }
+  });
+  it("transfers only PG minutes, preserving a guard's SG minutes and an earlier lock", () => {
+    const team = guards();
+    const plan = setPositionMinutes(
+      team,
+      savedPlan(team),
+      team.players[0]!,
+      [...split],
+      () => 40,
+      true
+    )!;
+    const before = projectRotationAssignments(team, plan.minutes, plan.splits);
+    if (!before.ok) throw Error("Expected coverage");
+    const result = editPositionShares(
+      team,
+      plan,
+      before.assignments,
+      "pointGuard",
+      { p0: 15, p5: 15 },
+      () => 40
+    );
+    if (!result.plan) throw Error(result.issue);
+    expect(result.plan.minutes).toEqual({ ...plan.minutes, p0: 25, p5: 15 });
+    expect(result.plan.splits?.p0).toEqual([
+      { position: "pointGuard", minutes: 15 },
+      split[1]
+    ]);
+    expect(plan.splits?.p0).toEqual(split);
+    expect(result.plan.coaching).toBe(plan.coaching);
+    const after = projectRotationAssignments(
+      { ...team, assignments: result.plan.assignments! },
+      result.plan.minutes,
+      result.plan.splits
+    );
+    if (!after.ok) throw Error("Expected coverage");
+    const untouched = (a: typeof before.assignments) =>
+      a.flatMap((row) =>
+        row.positionMinutes
+          .filter((m) => m.position !== "pointGuard")
+          .map((m) => [row.playerId, m])
+      );
+    expect(untouched(after.assignments)).toEqual(untouched(before.assignments));
+  });
+  it("recognizes a position-only change even after both locks are released", () => {
+    const team = guards();
+    const baseline = savedPlan(team);
+    const pg = editPositionShares(
+      team,
+      baseline,
+      team.assignments,
+      "pointGuard",
+      { p0: 25, p1: 5 },
+      () => 40
+    ).plan!;
+    const sg = editPositionShares(
+      team,
+      pg,
+      pg.assignments!,
+      "shootingGuard",
+      { p0: 5, p1: 21 },
+      () => 40
+    ).plan!;
+    const released = { ...sg, splits: {} };
+    expect(released.minutes).toEqual(baseline.minutes);
+    expect(samePlan(released, baseline, team)).toBe(false);
+    const projection = projectPlan(team, released);
+    expect(projection.ok && projection.assignments[0]?.positionMinutes).toEqual(
+      [
+        { position: "pointGuard", minutes: 25 },
+        { position: "shootingGuard", minutes: 5 }
+      ]
+    );
+    expect(
+      samePlan(
+        { ...baseline, assignments: [...team.assignments].reverse() },
+        baseline,
+        team
+      )
+    ).toBe(true);
+  });
+  it("brings a reserve into the rotation and guards against invalid position edits", () => {
+    const team = guards();
+    team.players.push({ ...team.players[5]!, id: "reserve" });
+    const plan = savedPlan(team);
+    const move = (edits: Record<string, number>) =>
+      editPositionShares(
+        team,
+        plan,
+        team.assignments,
+        "pointGuard",
+        edits,
+        (p) => (p.id === "reserve" ? 8 : 40)
+      );
+    expect(move({ p5: 2, reserve: 8 }).plan?.minutes.reserve).toBe(8);
+    expect(move({ p5: 1, reserve: 9 }).issue).toContain("8");
+    expect(move({ p0: 29 }).issue).toContain("1");
+    expect(move({ p0: 0, p5: 40 }).issue).toContain("starter");
+    expect(move({ p5: 9.5, reserve: 0.5 }).plan).toBeUndefined();
+    expect(move({ p5: 5, p4: 5 }).plan).toBeUndefined();
+    plan.coaching.groups = [{ ...pair, playerIds: ["p5", "p4"] }];
+    expect(move({ p5: 0, p0: 40 }).issue).toContain("Inside out");
+    team.players.at(-1)!.availability = "out";
+    expect(move({ p5: 5, reserve: 5 }).plan).toBeUndefined();
+  });
   it("saves a split-only edit even when all ten totals stay the same", () => {
     const team = guards(),
       original = savedPlan(team);
@@ -188,7 +312,7 @@ describe("position minutes", () => {
       true
     )!;
     expect(next.minutes).toEqual(original.minutes);
-    expect(samePlan(next, original)).toBe(false);
+    expect(samePlan(next, original, team)).toBe(false);
     const result = projectRotationAssignments(team, next.minutes, next.splits);
     expect(result.ok && result.assignments[0]?.positionMinutes).toEqual(split);
     expect(result.ok && result.assignments[1]?.positionMinutes).toEqual([
@@ -358,9 +482,13 @@ describe("Auto-set rotation", () => {
         starters: plan!.coaching.starters
       }
     };
-    expect(samePlan(plan!, reordered)).toBe(true);
+    expect(
+      samePlan(plan!, reordered, { ...team, assignments: plan!.assignments! })
+    ).toBe(true);
     reordered.coaching.groups[0]!.priority = "low";
-    expect(samePlan(plan!, reordered)).toBe(false);
+    expect(
+      samePlan(plan!, reordered, { ...team, assignments: plan!.assignments! })
+    ).toBe(false);
   });
   it("uses position fit and moves minutes away from tired players", () => {
     const team = roster();
