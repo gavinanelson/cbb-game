@@ -62,7 +62,17 @@
   border: 1px solid var(--arena-border-strong);
 }
 
-@media (max-width: 620px) {
+@media (max-width: 1100px) {
+  .route-workspace {
+    gap: 12px;
+  }
+  .statistics-season-switcher {
+    flex-wrap: wrap;
+    gap: 8px 16px;
+  }
+}
+
+@media (max-width: 700px) {
   .statistics-season-switcher {
     align-items: stretch;
     flex-direction: column;

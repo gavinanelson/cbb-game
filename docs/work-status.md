@@ -22,37 +22,20 @@ or `INTERRUPTED` task must be audited and resumed before unrelated work begins.
 
 ### Coaching information hierarchy
 
-UX-001 through UX-006, previously shipped screens, IN_PROGRESS on
-4b6276d. Root owns the shared renderer. Keep the phone's Home priorities,
-bring actionable and unread information forward, and put secondary
-context behind relevant controls on both platforms. Prior visual evidence
-is historical. Development preflight only.
+UX-001 through UX-006, IN_PROGRESS. Root owns the shared renderer and
+related verification scripts. Base 24d2209. Prior visual evidence is
+historical. Development preflight only.
 
-- Independent review handoff · UX-001 through UX-006 · 6b0b281.
-  Read-only source inspection, no file changes, runtime, ports, or evidence runs.
-  First discrepancy in development-view.tsx when editing only Conditioning
-  or Tendency. The comparison omits the edit. In recruiting-view.tsx a
-  position shortcut bypasses the saved Targets filters. Next, compare every
-  changed plan field below the controls and share the list transition path.
-
-- UX-004 and UX-006 source review continued at 6b0b281. No changes,
-  runtime, ports or run IDs. The Team statistics header retains two wide
-  columns on phones. Score rows omit controlled-team text. Next, collapse
-  the full header and include the affiliation in visible and accessible names.
-
-- UX-001 through UX-006 harness review at 6b0b281, static inspection only,
-  no runtime or artifacts. Finance fixture and packaged recruiting journey
-  still wait for superseded copy. Update their readiness checks to the
-  payment action and the actual selected Targets list.
-
-- UX-002 and UX-006 review at 6b0b281, read-only. In App.tsx a previous
-  Schedule selection can override the Inbox matchup. Use the exact Home
-  opener and retain the originating route. No process, port or run ID.
-
-- Independent review closed with the above findings on 6b0b281 against
-  24d2209. Git diff and source inspection only. Root addressed the five
-  renderer issues and two stale scripts. Next, verify the exact game after
-  scouting a different matchup, then the other flows on both runtimes.
+- Independent source review of 6b0b281 against 24d2209 (merge base 1b270af).
+  Inspected the Git diff, renderer, styles and verification scripts. No
+  reviewer edits, builds, games, ports or evidence run IDs. First failure
+  by inspection was an incomplete draft comparison in Practice. The review
+  also found lost Targets filters after using position shortcuts, clipped
+  phone team stats, missing affiliation in Scores, a stale opponent after
+  visiting a later game in Schedule, and obsolete Finance and Recruiting
+  readiness checks. Root addressed these in d194a5a. Next, reproduce
+  Schedule → later game → Inbox → next game and check controls on both
+  runtimes. Independent runtime reproduction is outstanding.
 
 ### Swipe right to open the dynasty menu
 
