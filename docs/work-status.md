@@ -22,12 +22,48 @@ or `INTERRUPTED` task must be audited and resumed before unrelated work begins.
 
 ### Exact minutes by position
 
-SYS-ROT and PAGE-003A exact split preflight BLOCKED by the Mac storage
-reserve. Root integrated be9354f in 3a3f285. [PR 32](https://github.com/gavinanelson/cbb-game/pull/32).
-Development preflight only. No acceptance manifests or running processes
-from this checkout. No native, simulation or save format changes.
+SYS-ROT and PAGE-003A exact split preflight IN_REVIEW on 32bddfa,
+[PR 32](https://github.com/gavinanelson/cbb-game/pull/32). Root owns
+the editor, projection, tests and verification. Development preflight
+only, no acceptance manifests. No migration or simulation changes.
 
-- Latest preflight in output/rotation. On 3a3f285, 48 focused rotation
+- Android 15 ARM64 emulator rot, WebView 124, local signed APK 0.13.0
+  SHA-256 627ba6f9f4c16b18c7f0f661298d4cb759ce796b72d71a23aa460efc4fb68bfc.
+  In-place update preserved Alabama A&M day 0 and Sami Pissis at PG 20 /
+  SG 10. Checked two-digit values under all five bars at 390 and 340 px.
+  Some names wrap to two lines. Set SG 30 alone, checked SG on his row,
+  then Undo. Applied 18 / 12. Typing 19 / 11 disabled Save until Cancel
+  edits restored 18 / 12. Committed, waited for Rotation saved, stopped
+  the process, relaunched and saw the same 18 / 12, James Graham III
+  22 / 18 and 200 total. First launch and save were slow under load.
+  Android permission and media services reported ANRs and WebView
+  logged seed and DNS warnings. No game ANR, fatal, console or failed
+  request error observed in logcat.
+- Evidence in output/rotation/final. See build.log, launch.log, android.log,
+  {oldplan,chart390,chart340,chart340lower,secondary,undo,split,applied,
+  blocked,canceled,confirm,committed,cold,reloaded,distribution}.png.
+  Chromium 340 px touch regression passed (touch.log). Reviewed full
+  Rotation workspace fixtures at five sizes and four effective zoom widths
+  (desktop-*.png, sheet0.png, sheet1.png and matrix.log). No overflow
+  in the new chart or fields. Initial Electron captures timed out starting
+  Vite and waiting for an Electron slot (fixtures.log, fixtures-retry.log).
+- Independent SYS-ROT / PAGE-003A Android preflight on 32bddfa and
+  the same APK at 390 px. From Alabama A&M day 0 changed Pissis back
+  to PG 20 / SG 10. Save took about 30 seconds. Force-stop, relaunch,
+  Rotation and chart retained the split with 40 per position and 200
+  overall. No failed interaction or tracked edits. WebView seed warnings,
+  no observed app ANR, fatal, console or request failure. See review{Before,
+  Chart,Typed,Applied,Confirm,Saved2,ColdHome,Reloaded,After}-small.png,
+  reviewCommands.log and reviewRuntime.log under output/rotation/final.
+  No acceptance run. Reviewer stopped app and root shut down emulator
+  5592. Next verify the combined build and assess save latency on a phone.
+- For the combined phone check, update over a disposable dynasty, open Rotation
+  → Minutes by position, tap a two-position guard, shift a few minutes
+  between his slots at the same total, Apply split, Save → Commit rotation.
+  Check 40 at both spots and 200 overall after a full restart. Combined
+  phone, physical device and packaged desktop acceptance remain open.
+
+- Earlier preflight in output/rotation. On 3a3f285, 48 focused rotation
   tests and desktop typecheck passed (combined.log), seven GitHub checks
   passed. On the previous working source, 340 px Chromium touch test
   caught a delayed Save guard (touch2.log). Synchronous update passed
@@ -37,12 +73,8 @@ from this checkout. No native, simulation or save format changes.
   were outside the captures. These predate the final chart CSS and main.
 - First failing step on the integrated source was the queued APK rebuild.
   mac-queue reported 19.6 GiB free on /Users/gavin below its 20 GiB
-  reserve (repack.log). Stopped without retry or cleanup. Next, after
-  storage is restored, check mac-queue storage, rebuild the APK, verify
-  chart digits at 340 and 390 px, secondary-only positions, pending Save,
-  undo and cold relaunch on Android 15 AVD rot. Recheck desktop fixtures,
-  publish reviewed captures and obtain independent runtime verification.
-  Physical phone and packaged desktop acceptance remain open.
+  reserve (repack.log). Stopped without retry or cleanup. Resumed
+  after storage passed at 40.4 GiB free.
 
 - Independent SYS-ROT / PAGE-003A source review on df83ba9 + working
   changes. No reviewer edits, run IDs, processes or ports. 47 focused
@@ -51,7 +83,7 @@ from this checkout. No native, simulation or save format changes.
   secondary-only allocation also showed the primary position. Root updated
   rotation-positions.tsx, rotation-management-workspace.tsx and the phone
   navigation test to guard Save, show actual minutes and explain that
-  simulated substitutions use totals. Next verify Android and relaunch.
+  simulated substitutions use totals. Retested above.
 - Android 15 ARM64 phone preflight on df83ba9 + working changes,
   3931691fc83990117aa3a6a1a19de541eb1e7f7ff44b3c7f1e3be6a937e7b191.
   Created Alabama A&M day 0 at 390 px, opened Rotation and chose Sami
