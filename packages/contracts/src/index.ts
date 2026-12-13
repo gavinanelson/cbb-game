@@ -641,7 +641,16 @@ export const recruitingBoardQuerySchema = z
     search: z.string().max(100).optional(),
     pool: recruitingPoolSchema.optional(),
     minStars: z.number().int().min(1).max(5).optional(),
-    race: z.enum(["recommended", "open", "leading", "untargeted"]).optional(),
+    race: z
+      .enum([
+        "recommended",
+        "open",
+        "leading",
+        "untargeted",
+        "workedOn",
+        "spentThisWeek"
+      ])
+      .optional(),
     affordable: z.enum(["minimum", "market"]).optional(),
     maxMarketCents: z.number().int().positive().optional(),
     position: z.enum(["PG", "SG", "SF", "PF", "C"]).optional(),

@@ -204,6 +204,8 @@ enum RaceFilter {
     Open,
     Leading,
     Untargeted,
+    WorkedOn,
+    SpentThisWeek,
 }
 
 #[derive(Debug, Deserialize)]
@@ -2194,11 +2196,11 @@ fn build_board_page(
             .courtships
             .get(user)
             .ok_or(RecruitingBoundaryError::Validation)?;
-        let active = board
+        let entry = board
             .entries
             .get(&prospect.id)
-            .ok_or(RecruitingBoundaryError::Validation)?
-            .active;
+            .ok_or(RecruitingBoundaryError::Validation)?;
+        let active = entry.active;
         let owner = recruitment.commitment.committed_program();
         let ours = owner == Some(user);
         let signed = matches!(
@@ -2298,6 +2300,16 @@ fn build_board_page(
                 None => true,
                 Some(RaceFilter::Open) => open,
                 Some(RaceFilter::Untargeted) => open && !active,
+                Some(RaceFilter::SpentThisWeek) => entry.attention_this_week > 0,
+                // The opening board includes suggestions without any coach activity.
+                Some(RaceFilter::WorkedOn) => {
+                    entry.total_attention > 0
+                        || recruitment.scouting_reports.contains_key(user)
+                        || courtship.last_pitch.is_some()
+                        || courtship.offer.is_some()
+                        || !courtship.scheduled_visits.is_empty()
+                        || !courtship.visits.is_empty()
+                }
                 Some(RaceFilter::Leading) => open && school_standing(state, recruitment, user) == 1,
                 Some(RaceFilter::Recommended) => {
                     open && (economy.is_none() || prospect.minimum_cents() <= funds)
@@ -3468,6 +3480,23 @@ mod tests {
                     .as_u64()
                     .expect("initial uncertainty")
         );
+        let activity = |race: &str| {
+            run(
+                &path,
+                "load-recruiting-board",
+                json!({
+                    "contractVersion": 1,
+                    "requestId": format!("scout-filter-{}", race.to_ascii_lowercase()),
+                    "query": {"desk": "targets", "race": race},
+                    "limit": 1
+                }),
+            )
+        };
+        for race in ["workedOn", "spentThisWeek"] {
+            let result = activity(race);
+            assert_eq!(board(&result)["matchingCount"], 1);
+            assert_eq!(board(&result)["prospects"][0]["playerId"], active_id);
+        }
         let replay = run(&path, "scout-prospect", scout_request.clone());
         assert_eq!(replay["idempotentReplay"], json!(true));
         assert_eq!(board(&replay), board(&scouted));
@@ -3596,6 +3625,10 @@ mod tests {
         assert_eq!(board(&economy_backed)["weekPlan"]["visitsDue"], 0);
         assert_eq!(board(&advanced)["weekPlan"]["visitsDue"], 1);
         assert_eq!(board(&advanced)["weekPlan"]["resetDay"], 14);
+        assert_eq!(board(&activity("spentThisWeek"))["matchingCount"], 0);
+        let previous = activity("workedOn");
+        assert_eq!(board(&previous)["matchingCount"], 1);
+        assert_eq!(board(&previous)["prospects"][0]["playerId"], active_id);
         let hidden = run(
             &path,
             "load-recruiting-board",
@@ -3869,6 +3902,17 @@ mod tests {
                 .clone()
         };
         assert_eq!(prospect(&applied)["hasOffer"], json!(true));
+        let worked = run(
+            &path,
+            "load-recruiting-board",
+            json!({
+                "contractVersion": 1, "requestId": "offer-activity",
+                "query": {"race": "workedOn"}
+            }),
+        );
+        assert_eq!(board(&worked)["matchingCount"], 1);
+        assert_eq!(board(&worked)["prospects"][0]["playerId"], active_ids[0]);
+        assert_eq!(board(&worked)["prospects"][0]["attentionThisWeek"], 0);
         assert_eq!(prospect(&applied)["offer"]["courtRole"], "corner-shooter");
         assert_eq!(
             prospect(&applied)["marketCents"].as_u64(),
