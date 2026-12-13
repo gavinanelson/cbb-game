@@ -28,8 +28,10 @@ stamina, fatigue, workload and the current limits for restricted players.
 It keeps your groups. A first draft suggests a closing five and, when two
 eligible guards cover 40 minutes, a ball-handler group.
 
-- **Minutes** lets you change starters, tap a player to open the minute slider,
-  type an exact target or swap roles with a compatible teammate.
+- **Minutes** lets you change starters and adjust playing time. Press anywhere
+  on a player’s name and slide right to add minutes or left to take them away.
+  Lift your finger to apply the change. Tap to open the slider, type an exact
+  target or swap roles with a compatible teammate.
   Auto-balance transfers minutes to or from teammates. Turn it off to assign
   them manually.
 - **Groups** lets you choose two to five players, a priority and a preference.

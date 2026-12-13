@@ -827,7 +827,8 @@
     color: var(--rotation-muted);
   }
   .rp-target .rp-track {
-    height: 5px;
+    height: 14px;
+    border-radius: var(--rotation-control-radius);
   }
   .ia-shell .rotation-workspace .rp-target > span small {
     font-weight: 400;
@@ -896,6 +897,38 @@
   }
   .ia-shell .rotation-workspace .rp-meta .rating-badge :is(strong, small) {
     font-size: 12px;
+  }
+  .rp-ledger li:has(.rp-minute-bar) {
+    border-bottom: none;
+    padding-block: 4px;
+  }
+  .ia-shell .rotation-workspace .rp-identity.rp-minute-bar {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    padding: 8px 10px;
+    border-radius: var(--rotation-control-radius);
+    touch-action: pan-y pinch-zoom;
+    user-select: none;
+    -webkit-touch-callout: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .rp-minute-bar::before,
+  .rp-minute-fill {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+  }
+  .rp-minute-bar::before {
+    background: var(--rotation-surface-raised);
+  }
+  .rp-minute-fill {
+    background: color-mix(in srgb, var(--rotation-bench-light) 20%, transparent);
+  }
+  .rp-minute-bar:is(:active, [data-dragging]) .rp-minute-fill {
+    background: color-mix(in srgb, var(--rotation-bench-light) 36%, transparent);
   }
   .rp-readout {
     display: flex;

@@ -21,6 +21,8 @@ describe("rotation minute controls", () => {
     const html = sheet(true);
     expect(html).toContain('aria-current="page">Minutes');
     expect(html).toContain('role="switch"');
+    expect(html).toContain('class="rp-identity rp-minute-bar"');
+    expect(html).toContain("Slide a name to set minutes.");
     expect(html).toMatch(
       /aria-expanded="false" aria-label="Marcus Cole, \d+ minutes, edit target"/
     );
@@ -29,6 +31,7 @@ describe("rotation minute controls", () => {
   });
   it("makes the desktop slider and exact entry available by player name", () => {
     const html = sheet(false);
+    expect(html).not.toContain("rp-minute-bar");
     expect(html).toContain('aria-label="Adjust minutes for Marcus Cole"');
     expect(html).toContain('aria-label="Exact minutes for Marcus Cole"');
     expect(html).not.toContain('aria-label="Decrease ');
