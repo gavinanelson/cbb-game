@@ -20,6 +20,46 @@ stable scope and acceptance criteria. Only the root orchestrator updates task
 states after reviewing evidence. At session start, any existing `IN_PROGRESS`
 or `INTERRUPTED` task must be audited and resumed before unrelated work begins.
 
+### Notched rotation progress bars
+
+SYS-ROT and PAGE-003A phone row revision IN_REVIEW. Preflight only.
+The user requested all player details inside one rounded progress bar.
+The prior visuals are historical. Updated the Rotation control inventory.
+
+- Android 15 ARM64 emulator, signed APK 0.13.0 on d85df54, SHA-256
+  9ec1cb9abd1ccf6a38db721290ae582e050bde999606bbc89d1c9f6b55a75c78.
+  Home → Rotation on Alabama A&M Day 0 showed Sami Pissis at 30.
+  Held the name and slid left to 23. The fill ended between the fourth
+  and fifth notches. Auto-balance gave Bilal Abdur-Rahman seven more
+  minutes for 17. Scrolled over the bars to check bench and reserves.
+  Switched from 390×812 to 340×812, tapped for exact entry and swaps,
+  closed the editor and confirmed Save → Commit rotation. The receipt
+  showed 200 and all positions covered.
+- See output/slide/rounded-{rotation,sliding,draft,bench,narrow,expanded,
+  save,receipt}-sm.png and output/notches/{diagnostics.log,rounded-build.log}.
+  Emulator boot reported three Android service ANRs and a Chromium
+  variations seed error. No app ANR or fatal exception. The first
+  capture at 23cabf6 exposed a legacy 2px radius override. Removed both
+  legacy radius overrides and verified visible 12px corners in d85df54.
+  Typecheck, lint (warnings) and 49 focused tests passed. The minimum
+  rating contrast over the filled section is 4.60:1 (contrast.log).
+- Independent Android 15 check on the same d85df54 APK, 340×812.
+  Reopened Alabama A&M Day 0 with 23/17 and 200 total. Sliding right
+  on Sami’s name set 27 between notches. Undo restored 23/17. Vertical
+  scroll left the plan unchanged. Confirmed rounding and all details
+  together. See output/slide/notchReview{Home,Start,Right,Undo,Bench}-sm.png
+  and notchReview.log. WebView cache, seed, EGL and debugger errors, no
+  game crash or interaction failure. No source edits or acceptance run.
+  Reviewer stopped the app and root closed emulator 5588.
+- Electron fixture preview timed out starting Vite under contention
+  (output/notches/fixture-first.log). Retried pr:screenshots successfully
+  at 1024 and 1680. Reviewed five desktop sizes at four effective CSS
+  zoom widths. At 200% on 1280 the scrolled heading can sit behind the
+  sticky toolbar. Name bar and slider remain visible. See output/notches/
+  {fixture.log,matrix.log,sheet0.png,sheet1.png}. No test ports or
+  processes remain. Next verify on a physical phone and run the
+  independent packaged acceptance matrix. No acceptance manifest.
+
 ### Phone rotation minute bars
 
 SYS-ROT and PAGE-003A phone editing subset IN_REVIEW. Root preflight
