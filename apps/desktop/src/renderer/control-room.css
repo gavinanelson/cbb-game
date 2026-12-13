@@ -89,20 +89,6 @@ h3 {
     #060c12;
 }
 
-.season-strip {
-  grid-area: header;
-  display: grid;
-  grid-template-columns: auto minmax(160px, 1fr) auto auto;
-  align-items: center;
-  height: 48px;
-  padding: 0 12px 0 14px;
-  color: #dce7ec;
-  background: rgba(6, 14, 21, 0.97);
-  border: 0;
-  border-bottom: 1px solid rgba(110, 143, 163, 0.38);
-  box-shadow: 0 5px 18px rgba(0, 0, 0, 0.28);
-}
-
 .program-mark {
   display: grid;
   grid-template-columns: auto auto auto;
@@ -154,33 +140,9 @@ h3 {
   white-space: nowrap;
 }
 
-.strip-label,
-.season-strip__center span {
+.strip-label {
   color: #718a98;
   font-size: 0.58rem;
-}
-
-.season-strip__center {
-  gap: 8px;
-  margin-right: 16px;
-}
-
-.season-strip__center strong {
-  color: #a9bdc8;
-  font-size: 0.76rem;
-}
-
-.advance-button {
-  min-height: 27px;
-  padding: 4px 9px;
-  color: #778d99;
-  background: #0a141d;
-  border: 1px solid rgba(110, 143, 163, 0.25);
-  border-radius: 2px;
-  font-family: var(--font-data);
-  font-size: 0.58rem;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
 }
 
 .workspace {
@@ -188,14 +150,6 @@ h3 {
   min-width: 0;
   min-height: 0;
   background: transparent;
-}
-
-.workboard {
-  height: 100%;
-  overflow: auto;
-  padding: 10px 10px 18px;
-  scrollbar-color: #314957 #09131c;
-  scrollbar-width: thin;
 }
 
 .possession-ribbon {
@@ -1150,31 +1104,6 @@ h3 {
   color: #9bb0ba;
 }
 
-.command-rail {
-  grid-area: nav;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: stretch;
-  min-width: 0;
-  min-height: 62px;
-  padding: 0 12px;
-  color: #cad7dd;
-  background:
-    linear-gradient(180deg, rgba(24, 40, 52, 0.92), rgba(7, 15, 22, 0.98));
-  border: 0;
-  border-top: 1px solid rgba(114, 148, 168, 0.4);
-  box-shadow: 0 -8px 28px rgba(0, 0, 0, 0.26);
-}
-
-.command-rail nav {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(130px, 1fr));
-  gap: 3px;
-  width: min(900px, 100%);
-  margin: 0 auto;
-  padding: 6px 0;
-}
-
 .rail-item {
   position: relative;
   display: block;
@@ -1243,25 +1172,6 @@ h3 {
   white-space: nowrap;
 }
 
-.rail-status {
-  gap: 7px;
-  width: 220px;
-  margin: 0;
-  padding: 8px 0 8px 13px;
-  border: 0;
-  border-left: 1px solid rgba(109, 142, 162, 0.23);
-}
-
-.rail-status strong {
-  color: #aebfc7;
-  font-size: 0.66rem;
-}
-
-.rail-status span:not(.status-light) {
-  color: #607986;
-  font-size: 0.53rem;
-}
-
 .status-light--preview {
   width: 7px;
   height: 7px;
@@ -1326,24 +1236,11 @@ h3 {
     border-right: 1px solid rgba(108, 140, 159, 0.14);
     border-bottom: 0;
   }
-
-  .rail-status {
-    display: none;
-  }
-
-  .command-rail {
-    grid-template-columns: minmax(0, 1fr);
-  }
 }
 
 @media (max-width: 820px) {
   .app-shell {
     grid-template-rows: 44px minmax(0, 1fr) 58px;
-  }
-
-  .season-strip {
-    grid-template-columns: auto minmax(0, 1fr) auto;
-    height: 44px;
   }
 
   .program-mark {
@@ -1352,7 +1249,6 @@ h3 {
   }
 
   .program-mark__year,
-  .season-strip__center,
   .strip-label {
     display: none;
   }
@@ -1377,17 +1273,6 @@ h3 {
     grid-row: auto;
   }
 
-  .command-rail {
-    min-height: 58px;
-    padding: 0 6px;
-  }
-
-  .command-rail nav {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    width: 100%;
-    padding: 5px 0;
-  }
-
   .rail-link {
     grid-template-columns: 24px minmax(0, 1fr);
     min-height: 47px;
@@ -1400,9 +1285,6 @@ h3 {
 }
 
 @media (max-width: 560px) {
-  .season-strip {
-    padding-inline: 8px;
-  }
 
   .program-mark__eyebrow {
     display: none;
@@ -1410,17 +1292,6 @@ h3 {
 
   .program-mark__name {
     font-size: 1rem;
-  }
-
-  .advance-button {
-    max-width: 86px;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  .workboard {
-    padding: 7px 7px 12px;
   }
 
   .possession-ribbon {

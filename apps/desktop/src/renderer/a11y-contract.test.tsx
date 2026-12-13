@@ -90,18 +90,20 @@ describe("renderer accessibility contract", () => {
       markup.match(/<nav aria-label="Primary">[\s\S]*?<\/nav>/)?.[0] ?? "";
 
     expect(primaryNavigation).toContain('aria-label="Home"');
-    expect(primaryNavigation).toContain('aria-label="Inbox"');
+    expect(primaryNavigation).not.toContain('aria-label="Inbox"');
     expect(primaryNavigation).toContain('aria-label="Recruiting"');
     expect(primaryNavigation).toContain('aria-label="Team"');
-    expect(primaryNavigation).toContain('aria-label="Rotation"');
-    expect(primaryNavigation).toContain('aria-label="Game Plan"');
+    expect(primaryNavigation).not.toContain('aria-label="Rotation"');
+    expect(primaryNavigation).not.toContain('aria-label="Game Plan"');
     expect(primaryNavigation).toContain('aria-label="Program"');
     expect(primaryNavigation).toContain('aria-label="League"');
     expect(primaryNavigation).toContain('aria-label="History"');
-    expect(primaryNavigation).toContain('aria-label="Records"');
+    expect(primaryNavigation).not.toContain('aria-label="Records"');
+    expect(primaryNavigation).toContain('aria-label="Settings"');
+    expect(occurrences(primaryNavigation, /<button\b/g)).toBe(7);
     expect(primaryNavigation).not.toContain("notification");
     expect(primaryNavigation).not.toContain('class="notification-badge');
-    expect(primaryNavigation).toContain('data-tooltip="Home"');
+    expect(primaryNavigation).toContain('title="Home"');
   });
 
   it("keeps the roster comparison ledger and read-only assignments accessible without opening a profile", () => {

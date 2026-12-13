@@ -27,6 +27,7 @@ export interface PregameFunnelProps {
   onNavigate: (route: RouteId) => void;
   opponent?: ProgramView | undefined;
   opponentRecord: string;
+  planForNextGame?: boolean;
   plannedPlayers: number;
   rosterCount: number;
 }
@@ -122,6 +123,7 @@ export function PregameFunnel({
   onNavigate,
   opponent,
   opponentRecord,
+  planForNextGame = false,
   plannedPlayers,
   rosterCount
 }: PregameFunnelProps): React.JSX.Element {
@@ -250,7 +252,11 @@ export function PregameFunnel({
               />
               <span className="pregame-step__copy">
                 <small>{step.shortLabel}</small>
-                <strong>{step.label}</strong>
+                <strong>
+                  {step.route === "game-plan" && planForNextGame
+                    ? "Next game plan"
+                    : step.label}
+                </strong>
                 <b>{status.label}</b>
               </span>
             </button>

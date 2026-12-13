@@ -262,7 +262,7 @@
 
 .league-program--link:hover strong,
 .league-program--link:focus-visible strong {
-  color: var(--interactive);
+  color: var(--dynasty-info);
 }
 
 .league-program--link:focus-visible {
@@ -319,7 +319,7 @@
 }
 
 .league-rank--elite {
-  color: var(--interactive);
+  color: var(--dynasty-info);
   background: color-mix(
     in srgb,
     var(--interactive) 8%,

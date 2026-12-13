@@ -142,7 +142,7 @@
 }
 
 .economy-section-heading > strong {
-  color: var(--interactive);
+  color: var(--dynasty-info);
   font: 700 2rem/1 var(--font-display);
 }
 
@@ -160,7 +160,7 @@
 }
 
 .economy-due-summary strong {
-  color: var(--interactive);
+  color: var(--dynasty-info);
   font: 700 1rem/1 var(--font-display);
   text-transform: uppercase;
 }

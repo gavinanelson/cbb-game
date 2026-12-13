@@ -88,7 +88,10 @@ export async function observeSeasonResult(page, gameId) {
     boxScoreTotalsMatch: true
   };
   const surface = { gameId, visible: true, score };
-  await visit(page, "Schedule");
+  await page
+    .getByRole("navigation", { name: "Season tools" })
+    .getByRole("button", { name: "Schedule", exact: true })
+    .click();
   const scheduleRows = page
     .locator("li[data-game-id]")
     .filter({ has: page.getByRole("button", { name: /box score$/i }) });
@@ -116,7 +119,7 @@ export async function observeSeasonResult(page, gameId) {
   assert.deepEqual(standings, record);
   assert.equal(Number(cells[6]), controlled.total);
   assert.equal(Number(cells[7]), opponent.total);
-  await visit(page, "Statistics");
+  await page.getByRole("tab", { name: "Statistics", exact: true }).click();
   const qualifier = page.getByRole("checkbox", {
     name: /Qualified leaders only/i
   });

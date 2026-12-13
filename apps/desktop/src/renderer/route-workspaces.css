@@ -30,7 +30,7 @@
 }
 
 .route-workspace__heading > span {
-  color: var(--interactive);
+  color: var(--dynasty-info);
   font: 700 0.7rem/1 var(--font-data);
   letter-spacing: 0.11em;
   text-transform: uppercase;
@@ -118,7 +118,7 @@
 }
 
 .route-workspace__count i {
-  color: var(--interactive);
+  color: var(--dynasty-info);
   font-style: normal;
 }
 

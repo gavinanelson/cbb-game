@@ -35,12 +35,15 @@ import "./data-grammar.css";
 import "./coach-ui/college-dynasty.css";
 import "./home-inbox.css";
 import "./settings-workspace.css";
-import "./interface-contract.css";
 import "./user-affiliation.css";
 import "./people.css";
 import "./home-team-polish.css";
 import "./program-team-polish.css";
 import "./setup-offseason-recovery-polish.css";
+
+import "./interface-contract.css";
+import "./season-shell.css";
+import "./today.css";
 
 installBrowserPreviewApi();
 installSavedCoachPreferences();

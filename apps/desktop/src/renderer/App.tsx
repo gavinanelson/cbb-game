@@ -112,11 +112,7 @@ import { ProgramDirectoryView } from "./program-directory-view.js";
 import { ProgramDossierView } from "./program-dossier-view.js";
 import { ProgramMark } from "./program-mark.js";
 import "./program-overview-view.css";
-import {
-  PregameFunnel,
-  type PregamePlanState,
-  type PregameRouteId
-} from "./pregame-funnel.js";
+import { PregameFunnel, type PregamePlanState } from "./pregame-funnel.js";
 import {
   ProgramsOperationsView,
   programsCapitalPlanningSummary,
@@ -732,155 +728,54 @@ const conferences = [
 
 interface SidebarItem {
   label: string;
-  code: string;
-  route?: RouteId;
-  activeRoutes?: ReadonlyArray<RouteId>;
-  badge?: string;
-  badgeTone?: "neutral" | "warning" | "danger";
+  route: RouteId;
+  activeRoutes: ReadonlyArray<RouteId>;
 }
 
-const sidebarGroups: ReadonlyArray<{
-  label: string;
-  items: ReadonlyArray<SidebarItem>;
-}> = [
+const navigableSidebarItems: ReadonlyArray<SidebarItem> = [
   {
-    label: "Coach's Office",
-    items: [
-      {
-        label: "Home",
-        code: "HM",
-        route: "week-dashboard",
-        activeRoutes: ["week-dashboard", "live-game"]
-      },
-      {
-        label: "Inbox",
-        code: "IN",
-        route: "inbox-news",
-        activeRoutes: ["inbox-news"]
-      },
-      {
-        label: "Recruiting",
-        code: "RC",
-        route: "recruiting",
-        activeRoutes: ["recruiting"]
-      }
+    label: "Home",
+    route: "week-dashboard",
+    activeRoutes: ["inbox-news", "live-game"]
+  },
+  { label: "Recruiting", route: "recruiting", activeRoutes: [] },
+  {
+    label: "Team",
+    route: "my-team",
+    activeRoutes: [
+      "roster",
+      "rotation",
+      "game-plan",
+      "schemes",
+      "practice-development"
     ]
   },
   {
-    label: "Team Management",
-    items: [
-      {
-        label: "Team",
-        code: "TM",
-        route: "my-team",
-        activeRoutes: ["my-team", "roster"]
-      },
-      {
-        label: "Rotation",
-        code: "RT",
-        route: "rotation",
-        activeRoutes: ["rotation"]
-      },
-      {
-        label: "Game Plan",
-        code: "GP",
-        route: "game-plan",
-        activeRoutes: ["game-plan", "schemes"]
-      },
-      {
-        label: "Practice",
-        code: "PR",
-        route: "practice-development",
-        activeRoutes: ["practice-development"]
-      }
+    label: "Program",
+    route: "program-overview",
+    activeRoutes: [
+      "staff",
+      "nil-retention",
+      "facilities",
+      "finances-boosters",
+      "schedule"
     ]
   },
   {
-    label: "Program Operations",
-    items: [
-      {
-        label: "Program",
-        code: "PG",
-        route: "program-overview",
-        activeRoutes: [
-          "program-overview",
-          "nil-retention",
-          "facilities",
-          "finances-boosters"
-        ]
-      },
-      {
-        label: "Staff",
-        code: "ST",
-        route: "staff",
-        activeRoutes: ["staff"]
-      },
-      {
-        label: "Schedule",
-        code: "SC",
-        route: "schedule",
-        activeRoutes: ["schedule"]
-      }
+    label: "League",
+    route: "league-overview",
+    activeRoutes: [
+      "programs",
+      "program-detail",
+      "scores",
+      "standings",
+      "rankings",
+      "statistics",
+      "national-tournament"
     ]
   },
-  {
-    label: "National League",
-    items: [
-      {
-        label: "League",
-        code: "LG",
-        route: "league-overview",
-        activeRoutes: [
-          "league-overview",
-          "programs",
-          "program-detail",
-          "scores",
-          "standings",
-          "national-tournament"
-        ]
-      },
-      {
-        label: "Rankings",
-        code: "RK",
-        route: "rankings",
-        activeRoutes: ["rankings"]
-      },
-      {
-        label: "Statistics",
-        code: "TS",
-        route: "statistics",
-        activeRoutes: ["statistics"]
-      }
-    ]
-  },
-  {
-    label: "Archives",
-    items: [
-      {
-        label: "History",
-        code: "HI",
-        route: "history",
-        activeRoutes: ["history"]
-      },
-      {
-        label: "Records",
-        code: "RE",
-        route: "leaderboards",
-        activeRoutes: ["leaderboards"]
-      }
-    ]
-  }
-];
-
-const settingsSidebarItem: SidebarItem = {
-  label: "Settings",
-  code: "SE",
-  route: "settings"
-};
-
-const navigableSidebarItems = [
-  ...sidebarGroups.flatMap((group) => group.items),
-  settingsSidebarItem
+  { label: "History", route: "history", activeRoutes: ["leaderboards"] },
+  { label: "Settings", route: "settings", activeRoutes: [] }
 ];
 
 function PreviewFlag(): React.JSX.Element {
@@ -920,11 +815,10 @@ export function PageHeading({
   return (
     <header className="route-heading">
       <div>
-        <span className="section-kicker">{copy.kicker}</span>
         <h1 ref={headingRef} tabIndex={-1}>
           {copy.title}
         </h1>
-        <p>{copy.description}</p>
+        <p className="route-description">{copy.description}</p>
       </div>
       {route !== "nil-retention" && route !== "finances-boosters" && (
         <PreviewFlag />
@@ -1223,15 +1117,14 @@ function StandardPageHeader({
   }
 
   return (
-    <header className="page-header">
-      <div className="page-header__title">
-        <span className="section-kicker">{copy.kicker}</span>
+    <header className="workspace-heading">
+      <div className="workspace-title">
         <h1 ref={headingRef} tabIndex={-1}>
           {copy.title}
         </h1>
-        <p>{copy.description}</p>
+        <p className="route-description">{copy.description}</p>
       </div>
-      <div aria-label="Page actions" className="page-actions" role="group">
+      <div aria-label="Page actions" className="workspace-actions" role="group">
         {actions.map((action) => (
           <button
             aria-label={action.kind === "icon" ? action.label : undefined}
@@ -1284,166 +1177,85 @@ function StandardPageHeader({
   );
 }
 
-const recentResults = [
-  {
-    date: "Jan 22",
-    opponent: "Port Mason",
-    site: "Home",
-    result: "W 78–66",
-    note: "Held PM to 0.91 PPP"
-  },
-  {
-    date: "Jan 19",
-    opponent: "Iron Range",
-    site: "Away",
-    result: "W 71–68",
-    note: "Reyes: 18 off bench"
-  },
-  {
-    date: "Jan 15",
-    opponent: "Fox Valley",
-    site: "Home",
-    result: "L 69–74",
-    note: "14 live-ball turnovers"
-  }
-] as const;
-
-const upcomingGames = [
-  {
-    date: "Tue · Jan 26",
-    opponent: "Lakehurst Tech",
-    site: "Away",
-    detail: "#18 · 15–5 (7–3)"
-  },
-  {
-    date: "Sat · Jan 30",
-    opponent: "Plains Union",
-    site: "Home",
-    detail: "11–9 (5–5)"
-  }
-] as const;
-
 export function WeekDashboardView({
-  dispatch,
   dashboard,
+  dispatch,
+  availablePrograms = [],
+  league,
   onChooseGame,
   onOpenResult
 }: ViewProps & {
   dashboard?: WeekDashboard;
-  calendarAction?: CalendarActionView;
+  league?: LeagueSnapshotView | undefined;
+  availablePrograms?: ProgramView[] | undefined;
   onChooseGame?: ((gameId: string) => void) | undefined;
   onOpenResult?: ((gameId: string) => Promise<void> | void) | undefined;
-  onCommitOffseason?: () => void;
-  availablePrograms?: ProgramView[] | undefined;
 }): React.JSX.Element {
   const [openingRecapId, setOpeningRecapId] = useState<string>();
-  const nextGame = dashboard?.nextGame;
-  const programName = dashboard?.program.displayName ?? "North Harbor Mariners";
-  const programShortName = dashboard?.program.shortName ?? "North Harbor";
-  const programMarkName = dashboard?.program.locationName ?? "North Harbor";
-  const record = dashboard ? `${dashboard.wins}–${dashboard.losses}` : "17–4";
-  const conferenceRecord = dashboard
-    ? `${dashboard.conferenceWins}–${dashboard.conferenceLosses} conference`
-    : "8–2 conference · 2nd AFC";
-  const compactPhase = seasonPhaseLabel(
-    dashboard?.summary.phase ?? "nonConference"
-  )
-    .replace("Non-conference", "Non-conf.")
-    .replace("Conference play", "Conf. play");
-  const recentFinals = dashboard?.recentGames.filter(
-    (game) =>
-      game.status === "final" &&
-      game.teamScore !== undefined &&
-      game.opponentScore !== undefined
+  const go = (route: RouteId) => dispatch({ type: "navigate", route });
+  if (!dashboard) {
+    return (
+      <div className="today-preview">
+        <DemoSeasonProgressionPanel onOpenSchedule={() => go("schedule")} />
+        <h2>At #18 Lakehurst Tech</h2>
+        <h3>Weekly checklist · 2 required</h3>
+        <p>
+          Advance is blocked until you review the minutes restriction and
+          recruiting visits.
+        </p>
+        <button className="button" onClick={() => go("rotation")} type="button">
+          Review rotation
+        </button>
+        <button
+          className="button"
+          onClick={() => go("recruiting")}
+          type="button"
+        >
+          Recruiting updates
+        </button>
+        <h3>Program pulse</h3>
+        <p>
+          Top performers · Andrés Reyes, 18 points off the bench at Iron Range
+        </p>
+        <button className="button" onClick={() => go("schedule")} type="button">
+          Team results &amp; schedule
+        </button>
+        <h3>Around the association</h3>
+        <button className="button" onClick={() => go("rankings")} type="button">
+          National movement
+        </button>
+      </div>
+    );
+  }
+  const { program, nextGame, upcomingGames, recentGames } = dashboard;
+  const due =
+    nextGame !== undefined &&
+    dashboard.advanceBlockedByGameId === nextGame.gameId;
+  const opponent = availablePrograms.find(
+    (item) => item.id === nextGame?.opponentProgramId
   );
-  const recentWins =
-    recentFinals?.filter(
-      (game) => (game.teamScore ?? 0) > (game.opponentScore ?? 0)
-    ).length ?? 0;
-  const recentLosses = (recentFinals?.length ?? 0) - recentWins;
-  const recentSchedule = dashboard
-    ? dashboard.recentGames.map((game) => ({
-        date: `Day ${game.day}`,
-        id: game.gameId,
-        opponent: game.opponentName,
-        site: game.venue,
-        result: formatDashboardResult(game),
-        note: "Final"
-      }))
-    : recentResults.map((game) => ({
-        date: game.date,
-        id: game.note,
-        note: game.note,
-        opponent: game.opponent,
-        result: game.result,
-        site: game.site
-      }));
-  const nextSchedule = dashboard
-    ? dashboard.upcomingGames.map((game) => ({
-        date: `Day ${game.day}`,
-        id: game.gameId,
-        opponent: game.opponentName,
-        site: game.venue,
-        detail: "Scheduled"
-      }))
-    : upcomingGames.map((game) => ({
-        date: game.date,
-        detail: game.detail,
-        id: game.detail,
-        opponent: game.opponent,
-        site: game.site
-      }));
-  const latestFinal = recentFinals?.[0];
-  const authoritativeNews =
-    dashboard === undefined
-      ? []
-      : [
-          {
-            label: "Now",
-            title: `${programShortName} is ready for the week.`,
-            detail: `Day ${dashboard.summary.day} · ${seasonPhaseLabel(dashboard.summary.phase)} · ${record}`
-          },
-          {
-            label: "Calendar",
-            title:
-              nextGame === undefined
-                ? "No scheduled game is blocking the calendar."
-                : `${nextGame.venue === "home" ? "Host" : "Visit"} ${nextGame.opponentName} on day ${nextGame.day}.`,
-            detail:
-              dashboard.advanceBlockedByGameId === nextGame?.gameId
-                ? "Game ready · choose Instant, Watch, or Live Coach to continue."
-                : "Advance whenever your weekly work is complete."
-          },
-          {
-            label: "Latest",
-            title:
-              latestFinal === undefined
-                ? "No completed game has been filed yet."
-                : `${formatDashboardResult(latestFinal)} vs ${latestFinal.opponentName}.`,
-            detail:
-              latestFinal === undefined
-                ? "The score wire will update after the first final."
-                : `Day ${latestFinal.day} · box score and recap available.`
-          }
-        ];
-  const timelineResults = recentSchedule.slice(0, 2).toReversed();
-  const timelineUpcoming = nextSchedule
-    .filter((game) => game.id !== nextGame?.gameId)
-    .slice(0, 2);
-  const nextPhaseMilestone = {
-    offseason: "Preseason",
-    preseason: "Opening day",
-    nonConference: "Conference play",
-    conference: "Conference tournament",
-    conferenceTournament: "National postseason",
-    nationalPostseason: "Season archive",
-    seasonArchive: "Next season"
-  }[dashboard?.summary.phase ?? "nonConference"];
+  const theirRecord = league?.conferences
+    .flatMap((item) => item.entries)
+    .find((item) => item.programId === nextGame?.opponentProgramId);
+  const conference = league?.conferences.find(
+    (item) => item.conferenceId === program.conferenceId
+  );
+  const arena =
+    nextGame?.venue === "home"
+      ? program.arenaName
+      : nextGame?.venue === "away"
+        ? opponent?.arenaName
+        : "Neutral court";
+  const upcoming = nextGame
+    ? [
+        nextGame,
+        ...upcomingGames.filter((item) => item.gameId !== nextGame.gameId)
+      ]
+    : upcomingGames;
+  const finals = recentGames.filter((game) => game.status === "final");
 
-  async function openCompletedGame(gameId: string): Promise<void> {
-    if (onOpenResult === undefined) {
-      return;
-    }
+  async function openResult(gameId: string) {
+    if (!onOpenResult || openingRecapId !== undefined) return;
     setOpeningRecapId(gameId);
     try {
       await onOpenResult(gameId);
@@ -1451,865 +1263,245 @@ export function WeekDashboardView({
       setOpeningRecapId(undefined);
     }
   }
-
+  const resultLabel = (game: WeekDashboard["recentGames"][number]) =>
+    `Open ${formatDashboardResult(game)} ${game.venue === "away" ? "at" : "versus"} ${game.opponentName} box score`;
+  const preparation = [
+    [
+      "my-team",
+      "Roster",
+      `${program.rosterCount} players · Check availability and roles`
+    ],
+    ["rotation", "Rotation", "Allocate 200 minutes across your lineup"],
+    [
+      "game-plan",
+      "Game plan",
+      "Set tempo, shot selection and defensive coverage"
+    ],
+    [
+      "practice-development",
+      "Practice & development",
+      "Review training and recovery"
+    ],
+    ["recruiting", "Recruiting board", "Review prospects, attention and visits"]
+  ] as const;
   return (
-    <div className="week-dashboard week-dashboard--connected">
-      <section aria-label="Season timeline" className="season-week-timeline">
-        {timelineResults.slice(-1).map((game) => (
-          <button
-            aria-busy={openingRecapId === game.id}
-            aria-label={`Open ${game.result} ${game.site === "away" ? "at" : "versus"} ${game.opponent} box score`}
-            className="season-week-timeline__game is-final"
-            disabled={
-              openingRecapId !== undefined || onOpenResult === undefined
-            }
-            key={`${game.date}-${game.opponent}`}
-            onClick={() => void openCompletedGame(game.id)}
-            type="button"
-          >
-            <span>{game.date}</span>
-            <strong
-              className={game.result.startsWith("W ") ? "is-win" : "is-loss"}
+    <div className="today">
+      <div className="today-main">
+        <section aria-label="Next game" className="next-game-panel">
+          {nextGame ? (
+            <>
+              <header>
+                <h2>{due ? "Game day" : "Next game"}</h2>
+                <span>
+                  Day {nextGame.day} ·{" "}
+                  {nextGame.venue === "home"
+                    ? "Home"
+                    : nextGame.venue === "away"
+                      ? "Away"
+                      : "Neutral"}
+                  {arena && nextGame.venue !== "neutral" ? ` · ${arena}` : ""}
+                </span>
+              </header>
+              <div className="fixture-pair">
+                <div>
+                  <ProgramMark
+                    decorative
+                    displayName={program.locationName}
+                    programId={program.id}
+                  />
+                  <strong>
+                    {dashboard.rank ? `#${dashboard.rank} ` : ""}
+                    {program.shortName}
+                  </strong>
+                  <span>
+                    {dashboard.wins}–{dashboard.losses} ·{" "}
+                    {dashboard.conferenceWins}–{dashboard.conferenceLosses}{" "}
+                    conf.
+                  </span>
+                </div>
+                <span>{nextGame.venue === "away" ? "at" : "vs"}</span>
+                <div>
+                  <ProgramMark
+                    decorative
+                    displayName={
+                      opponent?.locationName ?? nextGame.opponentName
+                    }
+                    programId={nextGame.opponentProgramId}
+                  />
+                  <strong>{nextGame.opponentName}</strong>
+                  <span>
+                    {theirRecord
+                      ? `${theirRecord.wins}–${theirRecord.losses} · ${theirRecord.conferenceWins}–${theirRecord.conferenceLosses} conf.`
+                      : opponent?.conferenceName}
+                  </span>
+                </div>
+              </div>
+              <div className="next-game-panel__actions">
+                <button
+                  aria-label={`Open Day ${nextGame.day} ${nextGame.opponentName} game preview`}
+                  className="button button--primary"
+                  disabled={!onChooseGame}
+                  onClick={() => onChooseGame?.(nextGame.gameId)}
+                  type="button"
+                >
+                  <NavigationIcon name="live-game" />
+                  Open game preview
+                </button>
+                <button
+                  className="button button--secondary"
+                  onClick={() => go("game-plan")}
+                  type="button"
+                >
+                  Review game plan
+                </button>
+              </div>
+            </>
+          ) : (
+            <>
+              <h2>No scheduled game</h2>
+              <p>Review the season schedule or continue with your team.</p>
+            </>
+          )}
+        </section>
+        <section aria-labelledby="weekly-checklist-title">
+          <h2 id="weekly-checklist-title">Weekly checklist</h2>
+          {preparation.map(([route, title, detail]) => (
+            <button
+              type="button"
+              className="prep-row"
+              key={route}
+              onClick={() => go(route)}
             >
-              {game.result}
-            </strong>
-            <small>
-              {game.site === "away" ? "at " : "vs "}
-              {game.opponent}
-            </small>
-          </button>
-        ))}
-        <div className="season-week-timeline__game is-today">
-          <span>Day {dashboard?.summary.day ?? 48}</span>
-          <strong>Today</strong>
-          <small>{compactPhase}</small>
-        </div>
-        {nextGame === undefined ? (
-          <div className="season-week-timeline__game is-current">
-            <span>Day {dashboard?.summary.day ?? 24}</span>
-            <strong>
-              {seasonPhaseLabel(dashboard?.summary.phase ?? "nonConference")}
-            </strong>
-            <small>Current decision</small>
-          </div>
-        ) : (
-          <button
-            aria-label={`Open Day ${nextGame.day} ${nextGame.opponentName} game preview`}
-            className="season-week-timeline__game is-next"
-            disabled={onChooseGame === undefined}
-            onClick={() => onChooseGame?.(nextGame.gameId)}
-            type="button"
-          >
-            <span>Day {nextGame.day}</span>
-            <strong>
-              {nextGame.venue === "away" ? "at " : "vs "}
-              {nextGame.opponentName}
-            </strong>
-            <small>Next game</small>
-          </button>
-        )}
-        {timelineUpcoming.map((game) => (
-          <button
-            aria-label={`Open ${game.date} ${game.opponent} game preview`}
-            className="season-week-timeline__game"
-            disabled={onChooseGame === undefined}
-            key={`${game.date}-${game.opponent}`}
-            onClick={() => onChooseGame?.(game.id)}
-            type="button"
-          >
-            <span>{game.date}</span>
-            <strong>
-              {game.site === "away" ? "at " : "vs "}
-              {game.opponent}
-            </strong>
-            <small>Upcoming</small>
-          </button>
-        ))}
-        <div className="season-week-timeline__game is-milestone">
-          <span>Next phase</span>
-          <strong>{nextPhaseMilestone}</strong>
-          <small>Season milestone</small>
-        </div>
-      </section>
-      {dashboard === undefined ? (
-        <DemoSeasonProgressionPanel
-          onOpenSchedule={() =>
-            dispatch({ type: "navigate", route: "schedule" })
-          }
-        />
-      ) : null}
-      <section
-        aria-labelledby="next-game-title"
-        className="dashboard-panel next-game-panel"
-      >
-        <header className="dashboard-panel__heading">
-          <div>
-            <span className="section-kicker">Next game</span>
-            <h2 id="next-game-title">
-              {dashboard === undefined
-                ? "At #18 Lakehurst Tech"
-                : nextGame === undefined
-                  ? "No scheduled game"
-                  : `${nextGame.venue === "away" ? "At " : ""}${nextGame.opponentName}`}
-            </h2>
-          </div>
-          <StatusFlag tone="warning">
-            {dashboard === undefined
-              ? "Away · Tue 8:00 PM"
-              : nextGame === undefined
-                ? "Calendar clear"
-                : `${nextGame.venue} · day ${nextGame.day}`}
-          </StatusFlag>
-        </header>
-        <div className="matchup-board">
-          <div className="matchup-team matchup-team--home">
-            <ProgramMark
-              className="matchup-mark"
-              decorative
-              displayName={programMarkName}
-              programId={dashboard?.program.id}
-            />
-            <div>
-              <strong>{programShortName}</strong>
+              <NavigationIcon name={route} />
               <span>
-                {record} · {conferenceRecord}
+                <strong>{title}</strong>
+                <small>{detail}</small>
               </span>
-            </div>
-          </div>
-          <div className="matchup-time">
-            <span>
-              {dashboard === undefined
-                ? "Tue · 8:00 PM"
-                : nextGame === undefined
-                  ? "No event"
-                  : `Day ${nextGame.day}`}
-            </span>
-            <strong>
-              {dashboard === undefined || nextGame !== undefined ? "NEXT" : "—"}
-            </strong>
-            <small>
-              {dashboard === undefined
-                ? "Jan 26"
-                : nextGame === undefined
-                  ? "Season schedule is clear"
-                  : `${nextGame.venue} matchup`}
-            </small>
-          </div>
-          <div className="matchup-team">
-            <ProgramMark
-              className="matchup-mark"
-              decorative
-              displayName={nextGame?.opponentName ?? "Lakehurst Tech"}
-              monogram={dashboard === undefined ? "LT" : undefined}
-              programId={nextGame?.opponentProgramId}
-            />
-            <div>
-              <strong>
-                {dashboard === undefined
-                  ? "#18 Lakehurst Tech"
-                  : (nextGame?.opponentName ?? "Awaiting opponent")}
-              </strong>
-              <span>
-                {dashboard === undefined
-                  ? "15–5 · 7–3 AFC"
-                  : nextGame === undefined
-                    ? "No game scheduled"
-                    : `Day ${nextGame.day} · ${nextGame.venue}`}
-              </span>
-            </div>
-          </div>
-        </div>
-        <div className="matchup-notes">
-          {dashboard === undefined ? (
-            <>
-              <span>
-                <strong>Scout:</strong> five-out offense · veteran frontcourt
-              </span>
-              <span>
-                <strong>Travel:</strong> depart Monday 2:30 PM
-              </span>
-              <span>
-                <strong>Edge:</strong> NH guard creation vs LT switch coverage
-              </span>
-            </>
-          ) : (
-            <>
-              <span>
-                <strong>Site:</strong> {nextGame?.venue ?? "TBD"}
-              </span>
-              <span>
-                <strong>Tipoff:</strong>{" "}
-                {nextGame === undefined ? "TBD" : `Day ${nextGame.day}`}
-              </span>
-              <span>
-                <strong>Status:</strong>{" "}
-                {nextGame === undefined ? "Calendar clear" : "Scheduled"}
-              </span>
-            </>
-          )}
-        </div>
-        <div className="next-game-panel__actions">
-          <button
-            aria-label={
-              nextGame === undefined
-                ? "No game due"
-                : `Open Day ${nextGame.day} ${nextGame.opponentName} game preview`
-            }
-            className="button button--primary"
-            disabled={nextGame === undefined || onChooseGame === undefined}
-            onClick={() => {
-              if (nextGame !== undefined) onChooseGame?.(nextGame.gameId);
-            }}
-            type="button"
-          >
-            {nextGame === undefined ? "No game due" : "Open game preview"}
-          </button>
-          <button
-            className="text-button"
-            onClick={() => dispatch({ type: "navigate", route: "game-plan" })}
-            type="button"
-          >
-            Review game plan
-          </button>
-        </div>
-      </section>
-
-      <section
-        aria-labelledby="program-record-title"
-        className="dashboard-panel program-brief"
-      >
-        <header className="dashboard-panel__heading">
-          <div className="program-brief__identity">
-            <ProgramMark
-              className="program-brief__mark"
-              decorative
-              displayName={programMarkName}
-              programId={dashboard?.program.id}
-            />
-            <div>
-              <span className="section-kicker">Program / record</span>
-              <h2 id="program-record-title">{programName}</h2>
-            </div>
-          </div>
-          <span className="rank-stamp">
-            {dashboard?.rank === undefined ? "—" : `#${dashboard.rank}`}
-          </span>
-        </header>
-        <div className="record-line">
-          <strong>{record}</strong>
-          <span>{conferenceRecord}</span>
-        </div>
-        <dl className="compact-metrics">
-          <div>
-            <dt>Last 10</dt>
-            <dd>
-              {dashboard === undefined
-                ? "8–2"
-                : recentFinals?.length === 0
-                  ? "No finals"
-                  : `${recentWins}–${recentLosses}`}
-            </dd>
-          </div>
-          <div>
-            <dt>{dashboard === undefined ? "NET preview" : "National rank"}</dt>
-            <dd>
-              {dashboard === undefined
-                ? "18"
-                : dashboard.rank === undefined
-                  ? "Unranked"
-                  : `#${dashboard.rank}`}
-            </dd>
-          </div>
-          <div>
-            <dt>{dashboard === undefined ? "Board goal" : "Season phase"}</dt>
-            <dd>{dashboard === undefined ? "Second weekend" : compactPhase}</dd>
-          </div>
-        </dl>
-      </section>
-
-      <section
-        aria-labelledby="weekly-checklist-title"
-        className="dashboard-panel checklist-panel"
-      >
-        <header className="dashboard-panel__heading">
-          <div>
-            <span className="section-kicker">Attention required</span>
-            <h2 id="weekly-checklist-title">Weekly checklist</h2>
-          </div>
-          <StatusFlag tone={dashboard === undefined ? "danger" : "info"}>
-            {dashboard === undefined ? "2 required" : "Current"}
-          </StatusFlag>
-        </header>
-        {dashboard === undefined ? (
-          <ul className="decision-list">
-            <li className="decision-list__required">
-              <span aria-hidden="true">!</span>
-              <div>
-                <strong>Confirm Tariq Benton’s 28-minute restriction</strong>
-                <small>Medical staff · due before next game</small>
-              </div>
+              <span aria-hidden="true">›</span>
+            </button>
+          ))}
+        </section>
+      </div>
+      <div className="today-side">
+        <section aria-labelledby="results-schedule-title">
+          <header>
+            <h2 id="results-schedule-title">Team results &amp; schedule</h2>
+            <button
+              type="button"
+              aria-label="Full team schedule"
+              onClick={() => go("schedule")}
+            >
+              Full schedule →
+            </button>
+          </header>
+          <div className="week-list" role="region" aria-label="Season timeline">
+            {finals
+              .slice(0, 3)
+              .reverse()
+              .map((game) => (
+                <button
+                  key={game.gameId}
+                  aria-label={resultLabel(game)}
+                  type="button"
+                  onClick={() => void openResult(game.gameId)}
+                  disabled={!onOpenResult || !!openingRecapId}
+                >
+                  <span>Day {game.day}</span>
+                  <ProgramMark
+                    decorative
+                    displayName={game.opponentName}
+                    programId={game.opponentProgramId}
+                  />
+                  <strong>{game.opponentName}</strong>
+                  <span>
+                    {formatDashboardResult(game)}
+                    <small>
+                      {openingRecapId === game.gameId
+                        ? "Opening…"
+                        : "Final · Open box score"}
+                    </small>
+                  </span>
+                </button>
+              ))}
+            {upcoming.slice(0, 6).map((game) => (
               <button
-                onClick={() =>
-                  dispatch({ type: "navigate", route: "rotation" })
+                aria-label={`Open Day ${game.day} ${game.opponentName} game preview`}
+                aria-current={
+                  game.gameId === nextGame?.gameId ? "date" : undefined
                 }
+                key={game.gameId}
                 type="button"
+                onClick={() => onChooseGame?.(game.gameId)}
+                disabled={!onChooseGame}
               >
-                Review
-              </button>
-            </li>
-            <li className="decision-list__required">
-              <span aria-hidden="true">!</span>
-              <div>
-                <strong>Choose the Lakehurst recruiting visit group</strong>
-                <small>3 prospects waiting · recruiting preview only</small>
-              </div>
-              <button
-                onClick={() =>
-                  dispatch({ type: "navigate", route: "recruiting" })
-                }
-                type="button"
-              >
-                Open preview
-              </button>
-            </li>
-            <li>
-              <span aria-hidden="true">·</span>
-              <div>
-                <strong>Review Port Mason film notes</strong>
-                <small>Optional · complete before Thursday</small>
-              </div>
-              <StatusFlag tone="success">Done</StatusFlag>
-            </li>
-            <li>
-              <span aria-hidden="true">·</span>
-              <div>
-                <strong>Set individual development focus</strong>
-                <small>Optional · practice module not connected</small>
-              </div>
-              <StatusFlag>Optional</StatusFlag>
-            </li>
-          </ul>
-        ) : (
-          <ul className="decision-list decision-list--authoritative">
-            <li>
-              <span aria-hidden="true">01</span>
-              <div>
-                <strong>Review the {programShortName} roster</strong>
-                <small>
-                  {dashboard.program.rosterCount} players · check availability
-                  and roles
-                </small>
-              </div>
-              <button
-                onClick={() => dispatch({ type: "navigate", route: "my-team" })}
-                type="button"
-              >
-                Open
-              </button>
-            </li>
-            <li>
-              <span aria-hidden="true">02</span>
-              <div>
-                <strong>Set the game rotation</strong>
-                <small>Assign all 200 team minutes before tipoff</small>
-              </div>
-              <button
-                onClick={() =>
-                  dispatch({ type: "navigate", route: "rotation" })
-                }
-                type="button"
-              >
-                Open
-              </button>
-            </li>
-            <li>
-              <span aria-hidden="true">03</span>
-              <div>
-                <strong>Review the saved game plan</strong>
-                <small>
-                  Pace, shot priorities, and defensive pressure feed the next
-                  game
-                </small>
-              </div>
-              <button
-                onClick={() =>
-                  dispatch({ type: "navigate", route: "game-plan" })
-                }
-                type="button"
-              >
-                Review
-              </button>
-            </li>
-            <li>
-              <span aria-hidden="true">04</span>
-              <div>
-                <strong>
-                  {nextGame === undefined
-                    ? "Advance to the next decision"
-                    : `Choose how to play ${nextGame.opponentName}`}
-                </strong>
-                <small>
-                  {nextGame === undefined
-                    ? "The calendar stops before every playable game"
-                    : `Scheduled for day ${nextGame.day} · ${nextGame.venue}`}
-                </small>
-              </div>
-            </li>
-          </ul>
-        )}
-        <p className="advance-explainer" role="status">
-          {dashboard === undefined ? (
-            <>
-              <strong>Advance is blocked.</strong> Optional work can wait; both
-              required decisions must be resolved.
-            </>
-          ) : (
-            <>
-              <strong>Everything for this week is in one place.</strong> Review
-              what matters, then advance when you are ready.
-            </>
-          )}
-        </p>
-      </section>
-
-      <section
-        aria-labelledby="program-status-title"
-        className="dashboard-panel status-panel"
-      >
-        <header className="dashboard-panel__heading">
-          <div>
-            <span className="section-kicker">Team status</span>
-            <h2 id="program-status-title">Program pulse</h2>
-          </div>
-          <StatusFlag tone="success">Stable</StatusFlag>
-        </header>
-        <div className="pulse-grid">
-          <div>
-            <span>Roster</span>
-            <strong>
-              {dashboard === undefined
-                ? "13 available"
-                : `${dashboard.program.rosterCount} players`}
-            </strong>
-            <small>
-              {dashboard === undefined
-                ? "1 limited · 1 unavailable"
-                : "Active roster"}
-            </small>
-          </div>
-          <div>
-            <span>{dashboard === undefined ? "Morale" : "Season"}</span>
-            <strong>
-              {dashboard === undefined
-                ? "82 / 100"
-                : seasonPhaseLabel(dashboard.summary.phase)}
-            </strong>
-            <small>
-              {dashboard === undefined
-                ? "+3 after two road wins"
-                : `Day ${dashboard.summary.day} of ${dashboard.summary.seasonYear}`}
-            </small>
-          </div>
-          <div>
-            <span>{dashboard === undefined ? "Chemistry" : "Ranking"}</span>
-            <strong>
-              {dashboard === undefined
-                ? "76 / 100"
-                : dashboard.rank === undefined
-                  ? "Unranked"
-                  : `#${dashboard.rank}`}
-            </strong>
-            <small>
-              {dashboard === undefined
-                ? "Starting group trending up"
-                : `${record} overall record`}
-            </small>
-          </div>
-          <div>
-            <span>{dashboard === undefined ? "Recruiting" : "Schedule"}</span>
-            <strong>
-              {dashboard === undefined
-                ? "3 updates"
-                : `${dashboard.upcomingGames.length} upcoming`}
-            </strong>
-            <small>
-              {dashboard === undefined
-                ? "1 required visit choice"
-                : nextGame === undefined
-                  ? "No game is currently due"
-                  : `Next: ${nextGame.opponentName} · day ${nextGame.day}`}
-            </small>
-          </div>
-        </div>
-        <button
-          className="text-button team-status-strip__action"
-          onClick={() => dispatch({ type: "navigate", route: "my-team" })}
-          type="button"
-        >
-          Open My Team
-        </button>
-      </section>
-
-      <section
-        aria-labelledby="results-schedule-title"
-        className="dashboard-panel results-panel"
-      >
-        <header className="dashboard-panel__heading">
-          <div>
-            <span className="section-kicker">My program</span>
-            <h2 id="results-schedule-title">Team results & schedule</h2>
-          </div>
-          <button
-            className="text-button"
-            onClick={() => dispatch({ type: "navigate", route: "schedule" })}
-            type="button"
-          >
-            {dashboard === undefined
-              ? "Team schedule preview"
-              : "Full team schedule"}
-          </button>
-        </header>
-        <div className="schedule-ledger">
-          <div className="schedule-ledger__group">
-            <span>Recent</span>
-            {recentSchedule.slice(0, 3).map((game) => (
-              <button
-                aria-busy={openingRecapId === game.id}
-                aria-label={`Open ${game.result} ${game.site === "away" ? "at" : "versus"} ${game.opponent} box score`}
-                className="schedule-row schedule-row--result"
-                disabled={openingRecapId !== undefined}
-                key={`${game.date}-${game.opponent}`}
-                onClick={() => void openCompletedGame(game.id)}
-                type="button"
-              >
-                <time>{game.date}</time>
-                <strong>{game.opponent}</strong>
-                <span>{game.site}</span>
-                <b>{game.result}</b>
-                <small>
-                  {openingRecapId === game.id
-                    ? "Opening box score…"
-                    : `${game.note} · Open box score`}
-                </small>
-              </button>
-            ))}
-          </div>
-          <div className="schedule-ledger__group">
-            <span>Next</span>
-            {nextSchedule.slice(0, 4).map((game) => (
-              <div
-                className="schedule-row"
-                key={`${game.date}-${game.opponent}`}
-              >
-                <time>{game.date}</time>
-                <strong>{game.opponent}</strong>
-                <span>{game.site}</span>
-                <b>—</b>
-                <small>{game.detail}</small>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      <section
-        aria-labelledby="recruiting-updates-title"
-        className="dashboard-panel recruiting-panel"
-      >
-        <header className="dashboard-panel__heading">
-          <div>
-            <span className="section-kicker">Recruiting updates</span>
-            <h2 id="recruiting-updates-title">Board movement</h2>
-          </div>
-          <span className="notification-badge notification-badge--warning">
-            {dashboard === undefined ? 3 : "LIVE"}
-          </span>
-        </header>
-        <ol className="update-feed">
-          {dashboard === undefined ? (
-            <>
-              <li>
-                <time>10:42 AM</time>
-                <div>
-                  <strong>
-                    Malik Townsend moved North Harbor to his top three.
-                  </strong>
-                  <p>Guard · 4-star preview · visit group decision required.</p>
-                </div>
-              </li>
-              <li>
-                <time>Yesterday</time>
-                <div>
-                  <strong>Jace Holloway’s evaluation range narrowed.</strong>
-                  <p>Rim protection 76–84 · evaluator confidence now medium.</p>
-                </div>
-              </li>
-              <li>
-                <time>Fri</time>
-                <div>
-                  <strong>Port Mason increased attention on Eli Mercer.</strong>
-                  <p>North Harbor remains first; no response is required.</p>
-                </div>
-              </li>
-            </>
-          ) : (
-            <li>
-              <time>Today</time>
-              <div>
-                <strong>{programShortName} recruiting board is ready.</strong>
-                <p>
-                  Open the board for current prospects, staff ranges, attention,
-                  and scheduled visits.
-                </p>
-              </div>
-            </li>
-          )}
-        </ol>
-        <button
-          className={`button ${
-            dashboard === undefined ? "button--disabled" : "button--secondary"
-          }`}
-          disabled={dashboard === undefined}
-          onClick={() =>
-            dispatch({
-              type: "navigate",
-              route: "recruiting"
-            })
-          }
-          type="button"
-        >
-          {dashboard === undefined
-            ? "Open recruiting · preview"
-            : "Open recruiting"}
-        </button>
-      </section>
-
-      <section
-        aria-labelledby="news-feed-title"
-        className="dashboard-panel news-panel"
-      >
-        <header className="dashboard-panel__heading">
-          <div>
-            <span className="section-kicker">
-              {dashboard === undefined ? "Full news feed" : "League wire"}
-            </span>
-            <h2 id="news-feed-title">
-              {dashboard === undefined
-                ? "Around the association"
-                : "Around the association"}
-            </h2>
-          </div>
-          <StatusFlag tone="info">
-            {dashboard === undefined
-              ? "6 unread"
-              : `${authoritativeNews.length} signals`}
-          </StatusFlag>
-        </header>
-        <ol className="news-feed">
-          {dashboard === undefined ? (
-            <>
-              <li>
-                <time>12:05 PM</time>
-                <div>
-                  <strong>Redwood State retakes the national top spot.</strong>
-                  <p>Three road wins moved the Timberline leaders to 19–2.</p>
-                </div>
-              </li>
-              <li>
-                <time>9:18 AM</time>
-                <div>
-                  <strong>Lakehurst leans on its veteran frontcourt.</strong>
-                  <p>
-                    Tuesday’s opponent has won six of seven behind paint
-                    control.
-                  </p>
-                </div>
-              </li>
-              <li>
-                <time>Yesterday</time>
-                <div>
-                  <strong>
-                    Atlantic Foundry race tightens behind North Harbor.
-                  </strong>
-                  <p>Port Mason and Fox Valley are separated by one game.</p>
-                </div>
-              </li>
-              <li>
-                <time>Sat</time>
-                <div>
-                  <strong>Marcus Cole reaches 500 career assists.</strong>
-                  <p>
-                    The senior guard is the fourth Mariner to reach the mark.
-                  </p>
-                </div>
-              </li>
-            </>
-          ) : (
-            authoritativeNews.map((item) => (
-              <li key={item.label}>
-                <time>{item.label}</time>
-                <div>
-                  <strong>{item.title}</strong>
-                  <p>{item.detail}</p>
-                </div>
-              </li>
-            ))
-          )}
-        </ol>
-      </section>
-
-      <section
-        aria-labelledby="rankings-watch-title"
-        className="dashboard-panel rankings-panel"
-      >
-        <header className="dashboard-panel__heading">
-          <div>
-            <span className="section-kicker">Rankings watch</span>
-            <h2 id="rankings-watch-title">National movement</h2>
-          </div>
-          <button
-            className="text-button"
-            onClick={() => dispatch({ type: "navigate", route: "rankings" })}
-            type="button"
-          >
-            {dashboard === undefined ? "Rankings preview" : "Open rankings"}
-          </button>
-        </header>
-        <ol className="ranking-list">
-          {dashboard === undefined ? (
-            <>
-              <li>
-                <b>01</b>
-                <span>Redwood State</span>
-                <strong>19–2</strong>
-                <small>+1</small>
-              </li>
-              <li>
-                <b>02</b>
-                <span>Coastal Commonwealth</span>
-                <strong>18–2</strong>
-                <small>−1</small>
-              </li>
-              <li className="is-team">
-                <b>12</b>
-                <span>North Harbor</span>
-                <strong>17–4</strong>
-                <small>+3</small>
-              </li>
-              <li>
-                <b>18</b>
-                <span>Lakehurst Tech</span>
-                <strong>15–5</strong>
-                <small>+2</small>
-              </li>
-            </>
-          ) : (
-            <li className="is-team is-user-affiliated">
-              <b>{dashboard.rank === undefined ? "—" : dashboard.rank}</b>
-              <span>{programShortName}</span>
-              <strong>{record}</strong>
-              <small>{seasonPhaseLabel(dashboard.summary.phase)}</small>
-            </li>
-          )}
-        </ol>
-      </section>
-
-      <section
-        aria-labelledby="top-performers-title"
-        className="dashboard-panel performers-panel"
-      >
-        <header className="dashboard-panel__heading">
-          <div>
-            <span className="section-kicker">
-              {dashboard === undefined ? "Top performers" : "Season snapshot"}
-            </span>
-            <h2 id="top-performers-title">
-              {dashboard === undefined ? "This week" : programShortName}
-            </h2>
-          </div>
-          <span className="fixture-count">
-            {dashboard === undefined
-              ? "2–0 · +15 point differential"
-              : `${record} · day ${dashboard.summary.day}`}
-          </span>
-        </header>
-        <div className="performer-strip">
-          {dashboard === undefined ? (
-            <>
-              <article>
-                <PlayerIdentity
-                  badge="03"
-                  classYear="Senior"
-                  identityKey="marcus-cole"
-                  name="Marcus Cole"
-                  position="PG"
-                  status="18.5 PTS · 8.0 AST · 54% FG"
-                  variant="card"
-                />
-              </article>
-              <article>
-                <PlayerIdentity
-                  badge="01"
-                  classYear="Junior"
-                  identityKey="andres-reyes"
-                  name="Andrés Reyes"
-                  position="G"
-                  status="15.0 PTS · +19 on/off"
-                  variant="card"
-                />
-              </article>
-              <article>
-                <PlayerIdentity
-                  badge="24"
-                  classYear="Sophomore"
-                  identityKey="jalen-okafor"
-                  name="Jalen Okafor"
-                  position="C"
-                  status="11.5 REB · 4 BLK · 72% rim"
-                  variant="card"
-                />
-              </article>
-            </>
-          ) : (
-            <>
-              <article>
+                <span>Day {game.day}</span>
                 <ProgramMark
-                  className="performer-program-mark"
                   decorative
-                  displayName={programMarkName}
-                  programId={dashboard.program.id}
+                  displayName={game.opponentName}
+                  programId={game.opponentProgramId}
                 />
-                <div>
-                  <strong>{programShortName}</strong>
-                  <small>{dashboard.program.conferenceName}</small>
-                </div>
-                <b>{record}</b>
-                <span>Current record</span>
-              </article>
-              <article>
-                <span className="profile-number">DAY</span>
-                <div>
-                  <strong>{seasonPhaseLabel(dashboard.summary.phase)}</strong>
-                  <small>{dashboard.summary.seasonYear} season</small>
-                </div>
-                <b>{dashboard.summary.day}</b>
-                <span>Calendar position</span>
-              </article>
-              <article>
-                <span className="profile-number">NXT</span>
-                <div>
-                  <strong>
-                    {nextGame?.opponentName ?? "No game scheduled"}
-                  </strong>
-                  <small>{nextGame?.venue ?? "Calendar clear"}</small>
-                </div>
-                <b>{nextGame === undefined ? "—" : `D${nextGame.day}`}</b>
-                <span>Next safe event</span>
-              </article>
-            </>
-          )}
-        </div>
-      </section>
+                <strong>{game.opponentName}</strong>
+                <span>{game.venue}</span>
+              </button>
+            ))}
+            {!finals.length && !upcoming.length && (
+              <p>No games on the schedule yet.</p>
+            )}
+          </div>
+        </section>
+        {conference && (
+          <section
+            className="today-standings"
+            aria-label="Conference standings"
+          >
+            <header>
+              <h2>{conference.conferenceName}</h2>
+              <button type="button" onClick={() => go("standings")}>
+                Standings →
+              </button>
+            </header>
+            <table>
+              <thead>
+                <tr>
+                  <th>Team</th>
+                  <th>Conf</th>
+                  <th>Overall</th>
+                </tr>
+              </thead>
+              <tbody>
+                {conference.entries
+                  .filter(
+                    (item, index) => index < 5 || item.programId === program.id
+                  )
+                  .map((item) => {
+                    const school = availablePrograms.find(
+                      (entry) => entry.id === item.programId
+                    );
+                    const owned = item.programId === program.id;
+                    if (!school && !owned) return null;
+                    return (
+                      <tr
+                        key={item.programId}
+                        className={owned ? "is-user-affiliated" : undefined}
+                      >
+                        <th scope="row">
+                          {school?.shortName ?? program.shortName}{" "}
+                          {owned && <small>Your team</small>}
+                        </th>
+                        <td>
+                          {item.conferenceWins}–{item.conferenceLosses}
+                        </td>
+                        <td>
+                          {item.wins}–{item.losses}
+                        </td>
+                      </tr>
+                    );
+                  })}
+              </tbody>
+            </table>
+          </section>
+        )}
+      </div>
     </div>
   );
 }
@@ -3411,7 +2603,6 @@ export function ProgramOverviewView({
     .find((conference) => conference.conferenceId === program?.conferenceId)
     ?.entries.find((entry) => entry.programId === program?.id);
   const programName = program?.displayName ?? "North Harbor Mariners";
-  const shortName = program?.shortName ?? "North Harbor";
   const jobSecurity =
     operations?.currentJobSecurity ??
     operations?.controlledContract?.baseline_job_security;
@@ -3620,39 +2811,6 @@ export function ProgramOverviewView({
           </button>
         </aside>
       </div>
-
-      <section
-        aria-labelledby="program-actions-title"
-        className="program-overview__routes"
-      >
-        <header>
-          <div>
-            <span className="section-kicker">{shortName} program desk</span>
-            <h2 id="program-actions-title">Continue building</h2>
-          </div>
-        </header>
-        <div>
-          {(
-            [
-              ["Staff & career", "staff", "Ability, contract, expectations"],
-              ["Retention", "nil-retention", "Risk, role, portal, draft"],
-              ["Facilities", "facilities", "Condition and capital projects"],
-              ["Finance", "finances-boosters", "Cash, commitments, boosters"],
-              ["Schedule", "schedule", "Results and next opponents"]
-            ] as const
-          ).map(([label, route, detail]) => (
-            <button
-              key={route}
-              onClick={() => dispatch({ type: "navigate", route })}
-              type="button"
-            >
-              <strong>{label}</strong>
-              <small>{detail}</small>
-              <span aria-hidden="true">→</span>
-            </button>
-          ))}
-        </div>
-      </section>
     </div>
   );
 }
@@ -4018,7 +3176,7 @@ export function NewDynastyView({
             </p>
           )}
         </div>
-        {runtime?.message !== undefined && (
+        {runtime?.message !== undefined && runtime.status !== "empty" && (
           <CommandStatus
             label={
               runtime.status === "error"
@@ -5145,28 +4303,48 @@ function DynastyStateView({
         ? isSupportingError
           ? "This workspace could not be loaded"
           : "Loading this workspace"
-        : isEmpty
-          ? "No dynasty save exists"
-          : runtime.status === "needs-control"
-            ? "Finish choosing your program"
-            : "The dynasty could not be loaded";
-  const actions = isEmpty ? (
-    <button
-      className="button button--primary"
-      onClick={() => dispatch({ type: "navigate", route: "new-dynasty" })}
-      type="button"
-    >
-      Create a dynasty
-    </button>
-  ) : isError || isSupportingError ? (
-    <button
-      className="button button--secondary"
-      onClick={onRetry}
-      type="button"
-    >
-      Retry load
-    </button>
-  ) : undefined;
+        : runtime.status === "needs-control"
+          ? "Finish choosing your program"
+          : "The dynasty could not be loaded";
+  if (isEmpty)
+    return (
+      <section className="dynasty-welcome">
+        <div>
+          <h2>No dynasty save exists</h2>
+          <p>
+            Take a head coaching job or run a program through coaching changes.
+            Choose your role, generate the league, and pick your school.
+          </p>
+          <button
+            type="button"
+            className="button button--primary"
+            onClick={() => dispatch({ type: "navigate", route: "new-dynasty" })}
+          >
+            Create a dynasty
+          </button>
+        </div>
+        <dl>
+          <div>
+            <dt>Programs</dt>
+            <dd>{starterUniversePreview.programCount}</dd>
+          </div>
+          <div>
+            <dt>Conferences</dt>
+            <dd>{starterUniversePreview.conferenceCount}</dd>
+          </div>
+        </dl>
+      </section>
+    );
+  const actions =
+    isError || isSupportingError ? (
+      <button
+        className="button button--secondary"
+        onClick={onRetry}
+        type="button"
+      >
+        Retry load
+      </button>
+    ) : undefined;
   return (
     <RouteState
       actions={actions}
@@ -5175,11 +4353,9 @@ function DynastyStateView({
       state={
         runtime.status === "loading" || (isSupportingLoad && !isSupportingError)
           ? "loading"
-          : isEmpty
-            ? "empty"
-            : runtime.status === "needs-control"
-              ? "action-required"
-              : "error"
+          : runtime.status === "needs-control"
+            ? "action-required"
+            : "error"
       }
       title={title}
     />
@@ -5461,7 +4637,7 @@ export function App({
         message:
           dashboardResult.dashboard.advanceBlockedByGameId === undefined
             ? "Ready to advance without simulating a scheduled game."
-            : `Calendar stopped at game ${dashboardResult.dashboard.advanceBlockedByGameId}. Choose how to play.`
+            : "Your next game is ready."
       });
       setLiveGameRuntime((current) =>
         current.session === undefined
@@ -5471,7 +4647,7 @@ export function App({
               message:
                 dashboardResult.dashboard.advanceBlockedByGameId === undefined
                   ? "Advance to a scheduled game, then choose a session mode."
-                  : `Game ${dashboardResult.dashboard.advanceBlockedByGameId} is stopped at tipoff. Choose Instant, Watch, or Live Coach.`
+                  : "Choose a game mode to start."
             }
           : current
       );
@@ -6169,7 +5345,7 @@ export function App({
       const stopMessage =
         result.stoppedFor === "scheduled-game" ||
         result.stoppedFor === "postseason-game"
-          ? `Stopped safely at game ${result.blockedByGameId ?? result.dashboard.advanceBlockedByGameId ?? "unknown"}. Choose how to play.`
+          ? `Day ${result.toDay} · Your next game is ready.`
           : `Advanced to day ${result.toDay}; stopped for ${result.stoppedFor.replaceAll("-", " ")}.`;
       setCalendarAction({
         status: "idle",
@@ -6362,7 +5538,7 @@ export function App({
         session: result.session,
         message:
           result.session.status === "complete"
-            ? "The deterministic game is complete. Save the final to update the season."
+            ? "The game is over. Save the final to update the season."
             : `${result.session.game.home.shortName} vs ${result.session.game.away.shortName} is ready.`
       }));
     } catch (error) {
@@ -7085,6 +6261,9 @@ export function App({
     previewGameId
   );
   const previewGame = liveGameLaunch.previewGame;
+  // Matchup plans are keyed to the next game, even after scouting a later date.
+  const planGame = dynastyRuntime.dashboard?.nextGame;
+  const displayedMatchup = state.route === "live-game" ? previewGame : planGame;
   const playableLiveGameId = liveGameLaunch.playableGameId;
   const latestCompletedGameId =
     dynastyRuntime.dashboard?.recentGames[0]?.gameId;
@@ -7096,81 +6275,15 @@ export function App({
     liveGameRuntime.session !== undefined &&
     liveGameRuntime.analytics === undefined;
   const headerActions: ReadonlyArray<HeaderAction> =
-    state.route === "week-dashboard"
+    state.route === "game-plan" && planGame !== undefined && !dueLiveGameId
       ? [
           {
-            kind: "text",
-            label:
-              dynastyRuntime.status === "demo"
-                ? "Schedule demo"
-                : "Open schedule",
-            onClick: () => dispatch({ type: "navigate", route: "schedule" })
+            kind: "primary",
+            label: "Preview next game",
+            onClick: () => openUpcomingGame(planGame.gameId)
           }
         ]
-      : state.route === "my-team" || state.route === "roster"
-        ? [
-            {
-              kind: "primary",
-              label: "Open Rotation",
-              onClick: () => dispatch({ type: "navigate", route: "rotation" })
-            }
-          ]
-        : state.route === "rotation"
-          ? [
-              {
-                kind: "text",
-                label: "Back to matchup",
-                onClick: () =>
-                  dispatch({ type: "navigate", route: "week-dashboard" })
-              },
-              {
-                kind: "primary",
-                label: "Continue to game plan",
-                onClick: () =>
-                  dispatch({ type: "navigate", route: "game-plan" })
-              }
-            ]
-          : state.route === "game-plan"
-            ? [
-                {
-                  kind: "text",
-                  label: "Back to matchup",
-                  onClick: () =>
-                    dispatch({ type: "navigate", route: "week-dashboard" })
-                },
-                {
-                  kind: "primary",
-                  label: "Choose game mode",
-                  onClick: () =>
-                    dispatch({ type: "navigate", route: "live-game" })
-                }
-              ]
-            : state.route === "practice-development"
-              ? [
-                  {
-                    kind: "text",
-                    label: "Back to matchup",
-                    onClick: () =>
-                      dispatch({
-                        type: "navigate",
-                        route: "week-dashboard"
-                      })
-                  },
-                  {
-                    kind: "primary",
-                    label: "Review rotations",
-                    onClick: () =>
-                      dispatch({ type: "navigate", route: "rotation" })
-                  }
-                ]
-              : state.route === "recruiting"
-                ? []
-                : state.route === "nil-retention" ||
-                    state.route === "finances-boosters"
-                  ? []
-                  : state.route === "live-game"
-                    ? []
-                    : [];
+      : [];
   const controlledProgramId =
     dynastyRuntime.summary?.control.configured === true
       ? dynastyRuntime.summary.control.programId
@@ -7182,6 +6295,15 @@ export function App({
       (program) => program.id === controlledProgramId
     );
   const seasonSummary = dynastyRuntime.summary;
+  const staff = dynastyRuntime.programOperations;
+  const coach = staff?.controlledCoach;
+  const coachName = coach
+    ? staff?.coachIdentities?.[coach.id]?.displayName
+    : undefined;
+  const rosterReviewCount =
+    dynastyRuntime.roster?.players.filter(
+      (player) => player.availability !== "available"
+    ).length ?? 0;
   const availablePlayerSeasons = [
     ...(seasonSummary === undefined
       ? []
@@ -7209,6 +6331,7 @@ export function App({
   );
   const runtimeIsDemo = dynastyRuntime.status === "demo";
   const runtimeIsReady = dynastyRuntime.status === "ready";
+  const setup = !runtimeIsReady && !runtimeIsDemo;
   const programDetailProgram = (
     runtimeIsDemo ? demoLeaguePrograms : dynastyRuntime.programs
   ).find((program) => program.id === state.programDetailProgramId);
@@ -7221,7 +6344,7 @@ export function App({
     .flatMap((conference) => conference.entries)
     .find((entry) => entry.programId === activeProgram?.id);
   const opponentProgram = dynastyRuntime.programs.find(
-    (program) => program.id === previewGame?.opponentProgramId
+    (program) => program.id === displayedMatchup?.opponentProgramId
   );
   const opponentStanding = dynastyRuntime.league?.conferences
     .flatMap((conference) => conference.entries)
@@ -7241,13 +6364,6 @@ export function App({
     gamePlanRuntime.status === "idle" || gamePlanRuntime.status === "loading"
       ? "clean"
       : gamePlanRuntime.status;
-  const pregameRoute: PregameRouteId | undefined =
-    state.route === "week-dashboard" ||
-    state.route === "rotation" ||
-    state.route === "game-plan" ||
-    state.route === "live-game"
-      ? state.route
-      : undefined;
   const pregamePlanState: PregamePlanState =
     gamePlanRuntime.status === "idle"
       ? "unopened"
@@ -7302,6 +6418,7 @@ export function App({
       className="app-shell ia-shell"
       data-program-theme={activeProgram?.id ?? "north-harbor"}
       data-route={state.route}
+      data-setup={setup || state.route === "new-dynasty"}
       style={
         {
           "--program-accent": activeProgram?.primaryColor ?? "#F06418",
@@ -7317,99 +6434,122 @@ export function App({
       <a className="skip-link" href="#main-workspace">
         Skip to main workspace
       </a>
-      <aside
-        aria-label="Application navigation"
-        className="command-rail"
-        onKeyDown={handleNavigationKeyDown}
-      >
-        <div className="sidebar-brand" aria-label="CBB Coach">
-          <span>
-            <strong>CBB Dynasty</strong>
-            <small>Basketball operations</small>
-          </span>
-          <span className="sidebar-brand__edition">25</span>
-        </div>
-        <div
-          aria-label="Active program"
-          className="sidebar-program"
-          role="group"
-        >
-          <ProgramMark
-            className="sidebar-program__mark"
-            decorative
-            displayName={
-              activeProgram?.locationName ??
-              (runtimeIsDemo ? "Preview program" : "CBB Dynasty")
+      {setup || state.route === "new-dynasty" ? (
+        <header className="setup-bar">
+          <button
+            type="button"
+            onClick={() =>
+              dispatch({ type: "navigate", route: "week-dashboard" })
             }
-            programId={activeProgram?.id}
-          />
-          <div className="sidebar-program__copy">
-            <span className="sidebar-program__eyebrow">Current program</span>
-            <strong>
-              {activeProgram?.shortName ??
-                (runtimeIsDemo ? "Exhibition save" : "Unassigned")}
-            </strong>
-            <div className="sidebar-program__record">
-              {dynastyRuntime.dashboard === undefined &&
-              seasonSummary === undefined ? (
-                <span>No record · No season</span>
-              ) : (
-                <>
-                  <span>
-                    {dynastyRuntime.dashboard === undefined
-                      ? "No record"
-                      : `${dynastyRuntime.dashboard.rank === undefined ? "" : `#${dynastyRuntime.dashboard.rank} · `}${dynastyRuntime.dashboard.wins}-${dynastyRuntime.dashboard.losses}`}
-                  </span>
-                  <span>
-                    {seasonSummary === undefined
-                      ? "No season"
-                      : `${seasonSummary.seasonYear}`}
-                  </span>
-                </>
-              )}
-            </div>
-            <small>
-              {seasonSummary === undefined
-                ? "Choose a program"
-                : `Day ${seasonSummary.day} · ${seasonPhaseLabel(seasonSummary.phase)}`}
-            </small>
-            <div className="sidebar-program__coach">
-              <CoachIdentity
-                badge="HC"
-                className="sidebar-coach-avatar"
-                identityKey={
-                  activeProgram === undefined
-                    ? "unassigned-head-coach"
-                    : `${activeProgram.id}:head-coach`
-                }
-                roleLabel={
-                  activeProgram === undefined ? "Coach vacancy" : "Head coach"
-                }
+          >
+            <img
+              alt=""
+              width={32}
+              height={32}
+              src={`${import.meta.env.BASE_URL}brand/app-mark.svg`}
+            />{" "}
+            CBB Dynasty
+          </button>
+          <button
+            type="button"
+            onClick={() =>
+              dispatch({
+                type: "navigate",
+                route:
+                  state.route === "settings" ? "week-dashboard" : "settings"
+              })
+            }
+          >
+            <NavigationIcon
+              name={state.route === "settings" ? "week-dashboard" : "settings"}
+            />
+            {state.route === "settings" ? "Home" : "Settings"}
+          </button>
+        </header>
+      ) : (
+        <>
+          <aside
+            aria-label="Application navigation"
+            className="command-rail"
+            onKeyDown={handleNavigationKeyDown}
+          >
+            <div className="dynasty-brand">
+              <img
+                src={`${import.meta.env.BASE_URL}brand/app-mark.svg`}
+                alt=""
+                width={32}
+                height={32}
               />
+              <strong>CBB Dynasty</strong>
             </div>
-          </div>
-        </div>
-        <nav aria-label="Primary">
-          {sidebarGroups.map((group) => (
-            <section className="sidebar-group" key={group.label}>
-              <h2>{group.label}</h2>
-              {group.items.map((item) => {
+            <div
+              aria-label="Active program"
+              className="club-summary"
+              title={activeProgram?.displayName}
+              role="group"
+            >
+              <ProgramMark
+                className="club-mark"
+                decorative
+                displayName={
+                  activeProgram?.locationName ??
+                  (runtimeIsDemo ? "Preview program" : "CBB Dynasty")
+                }
+                programId={activeProgram?.id}
+              />
+              <div className="sidebar-program__copy">
+                <strong>
+                  {activeProgram?.shortName ??
+                    (runtimeIsDemo ? "Exhibition save" : "Unassigned")}
+                </strong>
+                <div className="sidebar-program__record">
+                  {dynastyRuntime.dashboard === undefined &&
+                  seasonSummary === undefined ? (
+                    <span>No record · No season</span>
+                  ) : (
+                    <>
+                      <span>
+                        {dynastyRuntime.dashboard === undefined
+                          ? "No record"
+                          : `${dynastyRuntime.dashboard.rank === undefined ? "" : `#${dynastyRuntime.dashboard.rank} · `}${dynastyRuntime.dashboard.wins}-${dynastyRuntime.dashboard.losses}`}
+                      </span>
+                      <span>
+                        {seasonSummary === undefined
+                          ? "No season"
+                          : `${seasonSummary.seasonYear}`}
+                      </span>
+                    </>
+                  )}
+                </div>
+                <small>
+                  {seasonSummary === undefined
+                    ? "Choose a program"
+                    : activeProgram?.conferenceName}
+                </small>
+                <div className="club-coach">
+                  <CoachIdentity
+                    badge="HC"
+                    className="sidebar-coach-avatar"
+                    identityKey={
+                      coach?.id ??
+                      `${activeProgram?.id ?? "unassigned"}:head-coach`
+                    }
+                    roleLabel={coachName ?? "Head coach"}
+                  />
+                </div>
+              </div>
+            </div>
+            <nav aria-label="Primary">
+              {navigableSidebarItems.map((item, navigationIndex) => {
                 const active =
                   item.route === state.route ||
-                  item.activeRoutes?.includes(state.route) === true;
-                const rosterReviewCount =
-                  dynastyRuntime.roster?.players.filter(
-                    (player) => player.availability !== "available"
-                  ).length ?? 0;
+                  item.activeRoutes.includes(state.route);
                 const badge =
                   !runtimeIsDemo &&
                   item.route === "my-team" &&
                   rosterReviewCount > 0
                     ? String(rosterReviewCount)
                     : undefined;
-                const navigationIndex = navigableSidebarItems.findIndex(
-                  (candidate) => candidate.route === item.route
-                );
                 return (
                   <button
                     aria-current={active ? "page" : undefined}
@@ -7421,12 +6561,10 @@ export function App({
                     className={`sidebar-link${
                       active ? " sidebar-link--active" : ""
                     }`}
-                    data-tooltip={item.label}
+                    title={item.label}
                     key={item.label}
                     onClick={() =>
-                      item.route === undefined
-                        ? undefined
-                        : dispatch({ type: "navigate", route: item.route })
+                      dispatch({ type: "navigate", route: item.route })
                     }
                     ref={(element) => {
                       navigationRefs.current[navigationIndex] = element;
@@ -7435,243 +6573,175 @@ export function App({
                   >
                     <NavigationIcon
                       className="sidebar-link__icon"
-                      name={item.route ?? item.code}
+                      name={item.route}
                     />
                     <span className="sidebar-link__label">{item.label}</span>
                     {badge !== undefined && badge !== "0" && (
-                      <span
-                        aria-hidden="true"
-                        className={`notification-badge notification-badge--${
-                          item.badgeTone ?? "neutral"
-                        }`}
-                      >
+                      <span aria-hidden="true" className="notification-badge">
                         {badge}
                       </span>
                     )}
                   </button>
                 );
               })}
-            </section>
-          ))}
-        </nav>
-        <button
-          aria-current={state.route === "settings" ? "page" : undefined}
-          aria-label="Settings"
-          className={`sidebar-link sidebar-settings${
-            state.route === "settings" ? " sidebar-link--active" : ""
-          }`}
-          data-tooltip="Settings"
-          onClick={() => dispatch({ type: "navigate", route: "settings" })}
-          ref={(element) => {
-            navigationRefs.current[navigableSidebarItems.length - 1] = element;
-          }}
-          type="button"
-        >
-          <NavigationIcon className="sidebar-link__icon" name="settings" />
-          <span className="sidebar-link__label">Settings</span>
-        </button>
-        <div
-          aria-atomic="true"
-          aria-live="polite"
-          className="rail-status"
-          role="status"
-        >
-          <span
-            className={`status-light${
-              runtimeIsReady ? "" : " status-light--preview"
-            }`}
-            aria-hidden="true"
-          />
-          <div>
-            <strong>
-              {runtimeIsReady
-                ? "Dynasty saved"
-                : runtimeIsDemo
-                  ? "Exhibition mode"
-                  : dynastyRuntime.status === "empty"
-                    ? "No save loaded"
-                    : dynastyRuntime.status === "needs-control"
-                      ? "Appointment required"
-                      : dynastyRuntime.status === "error"
-                        ? "Save unavailable"
-                        : "Loading save"}
-            </strong>
-            <span>
-              {runtimeIsReady ? "Autosave on" : dynastyRuntime.message}
-            </span>
-          </div>
-        </div>
-      </aside>
+            </nav>
+            <div
+              aria-atomic="true"
+              aria-live="polite"
+              className="rail-status"
+              role="status"
+            >
+              <span
+                className={`status-light${
+                  runtimeIsReady ? "" : " status-light--preview"
+                }`}
+                aria-hidden="true"
+              />
+              <div>
+                <strong>
+                  {runtimeIsReady
+                    ? "Dynasty saved"
+                    : runtimeIsDemo
+                      ? "Exhibition mode"
+                      : dynastyRuntime.status === "empty"
+                        ? "No save loaded"
+                        : dynastyRuntime.status === "needs-control"
+                          ? "Appointment required"
+                          : dynastyRuntime.status === "error"
+                            ? "Save unavailable"
+                            : "Loading save"}
+                </strong>
+                <span>
+                  {runtimeIsReady ? "Autosave on" : dynastyRuntime.message}
+                </span>
+              </div>
+            </div>
+          </aside>
 
-      <header className="season-strip">
-        <div
-          className="season-context"
-          role="group"
-          aria-label="Dynasty shortcuts"
-        >
-          <nav aria-label="Dynasty shortcuts" className="season-shortcuts">
-            <button
-              aria-current={
-                state.route === "week-dashboard" ? "page" : undefined
-              }
-              onClick={() =>
-                dispatch({ type: "navigate", route: "week-dashboard" })
-              }
-              type="button"
+          <header className="season-bar">
+            <div className="season-date">
+              <NavigationIcon name="schedule" />
+              {seasonSummary === undefined ? (
+                "Dynasty setup"
+              ) : (
+                <>
+                  <strong>{seasonSummary.seasonYear} season</strong>
+                  <span>
+                    {state.route === "week-dashboard"
+                      ? activeProgram?.displayName
+                      : `Day ${seasonSummary.day} · ${seasonPhaseLabel(seasonSummary.phase)}`}
+                  </span>
+                </>
+              )}
+            </div>
+            <nav aria-label="Season tools" className="season-links">
+              {(
+                [
+                  ["schedule", "Schedule"],
+                  ["scores", "Scores"],
+                  ["inbox-news", "Inbox"]
+                ] as const
+              ).map(([route, label]) => (
+                <button
+                  aria-label={route === "inbox-news" ? "Open inbox" : label}
+                  aria-current={state.route === route ? "page" : undefined}
+                  key={route}
+                  onClick={() => dispatch({ type: "navigate", route })}
+                  type="button"
+                >
+                  <NavigationIcon name={route} />
+                  <span>{label}</span>
+                </button>
+              ))}
+            </nav>
+            <div
+              aria-atomic="true"
+              aria-live="polite"
+              className="season-decision"
+              role="status"
             >
-              Dashboard
-            </button>
-            <button
-              aria-label="Open inbox"
-              aria-current={state.route === "inbox-news" ? "page" : undefined}
-              onClick={() =>
-                dispatch({ type: "navigate", route: "inbox-news" })
-              }
-              type="button"
-            >
-              Inbox
-            </button>
-          </nav>
-          <button
-            className="season-phase-button"
-            onClick={() =>
-              dispatch({ type: "navigate", route: "week-dashboard" })
-            }
-            type="button"
-          >
-            {seasonSummary === undefined
-              ? runtimeIsDemo
-                ? "Start an exhibition dynasty"
-                : "Create your dynasty"
-              : `Day ${seasonSummary.day}: ${seasonPhaseLabel(seasonSummary.phase)}`}
-          </button>
-        </div>
-        <nav aria-label="Season tools" className="season-tools">
-          <button
-            aria-current={state.route === "scores" ? "page" : undefined}
-            onClick={() => dispatch({ type: "navigate", route: "scores" })}
-            type="button"
-          >
-            Scores
-          </button>
-          <button
-            aria-current={state.route === "rankings" ? "page" : undefined}
-            onClick={() => dispatch({ type: "navigate", route: "rankings" })}
-            type="button"
-          >
-            Rankings
-          </button>
-          <button
-            aria-current={state.route === "statistics" ? "page" : undefined}
-            onClick={() => dispatch({ type: "navigate", route: "statistics" })}
-            type="button"
-          >
-            Statistics
-          </button>
-        </nav>
-        <div
-          aria-atomic="true"
-          aria-live="polite"
-          className="advance-warning"
-          role="status"
-        >
-          <span aria-hidden="true">
-            {runtimeIsReady &&
-            !seasonIsArchived &&
-            offseasonReview === undefined
-              ? "·"
-              : "!"}
-          </span>
-          <div>
-            <strong>
-              {liveGameRecapOpen
-                ? "Reviewing final"
-                : liveGameInProgress
-                  ? "Game in progress"
-                  : liveGameWorkspaceOpen
-                    ? "Game preview"
+              <div>
+                <strong>
+                  {liveGameRecapOpen
+                    ? "Reviewing final"
+                    : liveGameInProgress
+                      ? "Game in progress"
+                      : liveGameWorkspaceOpen
+                        ? "Game preview"
+                        : offseasonReview !== undefined
+                          ? "Offseason decisions"
+                          : seasonIsArchived
+                            ? `${seasonSummary?.seasonYear ?? "Season"} complete`
+                            : runtimeIsReady
+                              ? dueLiveGameId === undefined
+                                ? "Ready to advance"
+                                : "Game ready"
+                              : runtimeIsDemo
+                                ? "Exhibition preview"
+                                : dynastyRuntime.status === "needs-control"
+                                  ? "Appointment required"
+                                  : "Dynasty not ready"}
+                </strong>
+                <small>
+                  {liveGameRecapOpen
+                    ? "Return to the dashboard when you are finished"
+                    : liveGameInProgress
+                      ? "Use the game controls below"
+                      : liveGameWorkspaceOpen
+                        ? "Choose a mode below when the matchup is playable"
+                        : offseasonReview !== undefined
+                          ? `Review the year, then begin ${offseasonReview.seasonYear + 1}`
+                          : seasonIsArchived
+                            ? `Begin the ${(seasonSummary?.seasonYear ?? 0) + 1} season`
+                            : runtimeIsReady
+                              ? dueLiveGameId === undefined
+                                ? "Advance to the next decision"
+                                : "Choose instant, watch, or coach"
+                              : runtimeIsDemo
+                                ? "Create a dynasty to begin"
+                                : dynastyRuntime.status === "needs-control"
+                                  ? "Choose a program to open week one"
+                                  : "Load or create a dynasty first"}
+                </small>
+              </div>
+            </div>
+            {!liveGameRecapOpen &&
+              !liveGameWorkspaceOpen &&
+              state.route !== "schedule" &&
+              !(
+                state.route === "week-dashboard" && dueLiveGameId !== undefined
+              ) && (
+                <button
+                  className="season-advance"
+                  disabled={!runtimeIsReady || calendarAction.status === "busy"}
+                  onClick={() => {
+                    if (offseasonReview !== undefined) {
+                      void advanceAuthoritativeCalendar("commit");
+                    } else if (dueLiveGameId === undefined) {
+                      void advanceAuthoritativeCalendar();
+                    } else {
+                      openUpcomingGame(dueLiveGameId);
+                    }
+                  }}
+                  type="button"
+                >
+                  {calendarAction.status === "busy"
+                    ? offseasonReview === undefined
+                      ? "Advancing calendar…"
+                      : "Committing offseason…"
                     : offseasonReview !== undefined
-                      ? "Offseason decisions"
+                      ? `Start ${offseasonReview.seasonYear + 1}`
                       : seasonIsArchived
-                        ? `${seasonSummary?.seasonYear ?? "Season"} complete`
-                        : runtimeIsReady
-                          ? dueLiveGameId === undefined
-                            ? "Ready to advance"
-                            : "Game ready"
-                          : runtimeIsDemo
-                            ? "Exhibition preview"
-                            : dynastyRuntime.status === "needs-control"
-                              ? "Appointment required"
-                              : "Dynasty not ready"}
-            </strong>
-            <small>
-              {liveGameRecapOpen
-                ? "Return to the dashboard when you are finished"
-                : liveGameInProgress
-                  ? "Use the game controls below"
-                  : liveGameWorkspaceOpen
-                    ? "Choose a mode below when the matchup is playable"
-                    : offseasonReview !== undefined
-                      ? `Review the year, then begin ${offseasonReview.seasonYear + 1}`
-                      : seasonIsArchived
-                        ? `Begin the ${(seasonSummary?.seasonYear ?? 0) + 1} season`
-                        : runtimeIsReady
-                          ? dueLiveGameId === undefined
-                            ? "Advance to the next decision"
-                            : "Choose instant, watch, or coach"
-                          : runtimeIsDemo
-                            ? "Create a dynasty to begin"
-                            : dynastyRuntime.status === "needs-control"
-                              ? "Choose a program to open week one"
-                              : "Load or create a dynasty first"}
-            </small>
-          </div>
-        </div>
-        {!liveGameRecapOpen &&
-          !liveGameWorkspaceOpen &&
-          state.route !== "schedule" &&
-          !(
-            state.route === "week-dashboard" && dueLiveGameId !== undefined
-          ) && (
-            <button
-              className="advance-button"
-              disabled={!runtimeIsReady || calendarAction.status === "busy"}
-              onClick={() => {
-                if (offseasonReview !== undefined) {
-                  void advanceAuthoritativeCalendar("commit");
-                } else if (dueLiveGameId === undefined) {
-                  void advanceAuthoritativeCalendar();
-                } else {
-                  openUpcomingGame(dueLiveGameId);
-                }
-              }}
-              type="button"
-            >
-              {calendarAction.status === "busy"
-                ? offseasonReview === undefined
-                  ? "Advancing calendar…"
-                  : "Committing offseason…"
-                : offseasonReview !== undefined
-                  ? `Start ${offseasonReview.seasonYear + 1}`
-                  : seasonIsArchived
-                    ? `Start ${(seasonSummary?.seasonYear ?? 0) + 1} season`
-                    : dueLiveGameId === undefined
-                      ? "Advance"
-                      : "Choose how to play"}
-              <span>
-                {calendarAction.status === "busy"
-                  ? "Please wait"
-                  : offseasonReview !== undefined
-                    ? "Finish offseason and open the new season"
-                    : seasonIsArchived
-                      ? "Open the new season"
-                      : dueLiveGameId === undefined
-                        ? "Next decision or game"
-                        : "Instant · Watch · Live Coach"}
-              </span>
-            </button>
-          )}
-      </header>
+                        ? `Start ${(seasonSummary?.seasonYear ?? 0) + 1} season`
+                        : dueLiveGameId === undefined
+                          ? "Advance"
+                          : "Choose how to play"}
+                  <span aria-hidden="true">→</span>
+                </button>
+              )}
+          </header>
+        </>
+      )}
 
       <section className="workspace">
         <main
@@ -7704,7 +6774,7 @@ export function App({
                     : dynastyRuntime.status === "empty"
                       ? {
                           kicker: "Dynasty setup",
-                          title: "Season operations start here.",
+                          title: "Start your dynasty",
                           description:
                             "Create a league and choose a program before weekly operations can begin."
                         }
@@ -7726,7 +6796,7 @@ export function App({
             headingRef={headingRef}
             onNavigate={(route) => dispatch({ type: "navigate", route })}
             route={state.route}
-            tabs={headerTabs}
+            tabs={setup ? [activeHeaderTab] : headerTabs}
             weekDashboard={
               runtimeIsReady ? dynastyRuntime.dashboard : undefined
             }
@@ -7738,18 +6808,14 @@ export function App({
             role="tabpanel"
           >
             {runtimeIsReady &&
-              pregameRoute !== undefined &&
-              state.route !== "week-dashboard" &&
-              !(
-                state.route === "live-game" &&
-                (liveGameRuntime.session !== undefined ||
-                  liveGameRuntime.analytics !== undefined)
-              ) &&
+              state.route === "live-game" &&
+              liveGameRuntime.session === undefined &&
+              liveGameRuntime.analytics === undefined &&
               activeProgram !== undefined &&
               dynastyRuntime.dashboard !== undefined &&
               previewGame !== undefined && (
                 <PregameFunnel
-                  activeRoute={pregameRoute}
+                  activeRoute={state.route}
                   allocatedMinutes={allocatedMinutes}
                   availablePlayers={availablePlayers}
                   controlledProgram={activeProgram}
@@ -7762,6 +6828,7 @@ export function App({
                   gamePlanState={pregamePlanState}
                   launchBlockReason={liveGameLaunch.blockReason}
                   nextGame={previewGame}
+                  planForNextGame={previewGame.gameId !== planGame?.gameId}
                   onNavigate={(route) => dispatch({ type: "navigate", route })}
                   opponent={opponentProgram}
                   opponentRecord={
@@ -7780,15 +6847,12 @@ export function App({
                 <WeekDashboardView dispatch={dispatch} state={state} />
               ) : runtimeIsReady && dynastyRuntime.dashboard !== undefined ? (
                 <WeekDashboardView
-                  calendarAction={calendarAction}
                   dashboard={dynastyRuntime.dashboard}
                   dispatch={dispatch}
                   availablePrograms={dynastyRuntime.programs}
+                  league={dynastyRuntime.league}
                   onChooseGame={openUpcomingGame}
                   onOpenResult={openGameAnalytics}
-                  onCommitOffseason={() =>
-                    void advanceAuthoritativeCalendar("commit")
-                  }
                   state={state}
                 />
               ) : (
@@ -7848,9 +6912,6 @@ export function App({
                   onReload={() => void loadAuthoritativeGamePlan()}
                   onReset={resetGamePlanDraft}
                   onSave={() => void saveAuthoritativeGamePlan()}
-                  onSectionChange={(section) =>
-                    dispatch({ type: "navigate", route: section })
-                  }
                   onScopeChange={changeGamePlanScope}
                   saveState={{
                     kind: strategySaveKind,
@@ -8149,6 +7210,7 @@ export function App({
             {state.route === "live-game" &&
               (runtimeIsDemo || runtimeIsReady ? (
                 <LiveGameSkeletonView
+                  activeProgramId={activeProgram?.id}
                   coach={
                     dynastyRuntime.programOperations?.controlledCoach ===
                       null ||

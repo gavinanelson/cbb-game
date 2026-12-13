@@ -194,7 +194,7 @@
 }
 
 .programs-section-heading > strong {
-  color: var(--interactive);
+  color: var(--dynasty-info);
   font: 700 2rem/1 var(--font-display);
 }
 
@@ -204,7 +204,7 @@
 }
 
 .programs-section-count strong {
-  color: var(--interactive);
+  color: var(--dynasty-info);
   font: 700 2.4rem/1 var(--font-display);
 }
 
@@ -452,7 +452,7 @@
 }
 
 .programs-coach-search__dossier > header > span strong {
-  color: var(--interactive);
+  color: var(--dynasty-info);
   font-size: 0.76rem;
 }
 
@@ -852,7 +852,7 @@
 }
 
 .programs-offer-count strong {
-  color: var(--interactive);
+  color: var(--dynasty-info);
   font: 750 1.3rem/1 var(--font-data);
 }
 
@@ -1029,7 +1029,7 @@
 
 .programs-offer-dossier > i {
   align-self: center;
-  color: var(--interactive);
+  color: var(--dynasty-info);
   font-style: normal;
 }
 
@@ -1230,7 +1230,7 @@
   width: 40px;
   height: 40px;
   place-items: center;
-  color: var(--interactive);
+  color: var(--dynasty-info);
   border: 1px solid color-mix(in srgb, var(--interactive) 45%, transparent);
   border-radius: 50%;
 }
@@ -1288,7 +1288,7 @@
 }
 
 .programs-project-grid > li > header span {
-  color: var(--interactive);
+  color: var(--dynasty-info);
   font: 700 0.7rem/1 var(--font-interface);
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -1355,7 +1355,7 @@
 }
 
 .programs-reputation-grid > div:last-child dd {
-  color: var(--interactive);
+  color: var(--dynasty-info);
   font: 700 1.15rem/1 var(--font-data);
 }
 

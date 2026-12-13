@@ -107,14 +107,8 @@ body,
   background: var(--surface-app);
 }
 
-.ia-shell .workspace,
-.ia-shell .workboard {
+.ia-shell .workspace {
   background: var(--surface-app);
-}
-
-.ia-shell .workboard {
-  padding: 14px 18px 26px;
-  scrollbar-color: var(--arena-border-strong) var(--surface-app);
 }
 
 .ia-shell h1,
@@ -148,120 +142,6 @@ body,
 
 /* Shell */
 
-.ia-shell .command-rail {
-  color: var(--text-primary);
-  background: var(--surface-shell);
-  border-right: 1px solid var(--arena-border);
-}
-
-.sidebar-program {
-  background: transparent;
-  border-bottom: 1px solid var(--arena-border);
-}
-
-.sidebar-program__mark {
-  color: var(--text-primary);
-  background: transparent;
-  border: 0;
-  border-radius: 50%;
-}
-
-.sidebar-program__mark.team-mark {
-  overflow: visible;
-}
-
-.sidebar-program__mark img {
-  padding: 0;
-}
-
-.sidebar-program > div strong {
-  color: #fff;
-  font-size: 0.95rem;
-}
-
-.ia-shell .sidebar-program__coach small {
-  overflow: visible;
-  line-height: 1.15;
-  text-overflow: clip;
-  white-space: normal;
-}
-
-.sidebar-program > div span {
-  color: var(--interactive);
-}
-
-.sidebar-program > div small,
-.sidebar-group h2 {
-  color: var(--text-tertiary);
-}
-
-.sidebar-group h2 {
-  margin: 6px 7px 3px;
-  font-size: 0.7rem;
-  letter-spacing: 0.1em;
-}
-
-.sidebar-link {
-  min-height: 34px;
-  padding: 4px 7px;
-  color: #99a8b2;
-  background: transparent;
-  border: 0;
-  border: 1px solid transparent;
-  border-radius: 0;
-}
-
-.ia-shell .sidebar-link__label {
-  min-width: 0;
-  overflow: visible;
-  line-height: 1.15;
-  overflow-wrap: anywhere;
-  text-overflow: clip;
-  white-space: normal;
-}
-
-.sidebar-link__icon {
-  display: grid;
-  width: 26px;
-  height: 26px;
-  place-items: center;
-  color: #81929d;
-  background: transparent;
-  border: 0;
-  border-radius: 0;
-}
-
-.sidebar-link__icon svg,
-.sidebar-link--active .sidebar-link__icon svg {
-  width: 15px;
-  height: 15px;
-  filter: none;
-}
-
-.sidebar-link:hover {
-  color: #fff;
-  background: rgba(255, 255, 255, 0.035);
-  border-color: var(--arena-border-strong);
-}
-
-.sidebar-link:hover .sidebar-link__icon {
-  color: #dbe5ea;
-  background: transparent;
-}
-
-.sidebar-link--active {
-  color: #fff;
-  background: rgba(240, 82, 18, 0.075);
-  border-color: var(--interactive);
-}
-
-.sidebar-link--active .sidebar-link__icon {
-  color: var(--interactive);
-  background: transparent;
-  border: 0;
-}
-
-.sidebar-link__badge,
 .top-link__badge,
 .notification-count {
   min-width: 18px;
@@ -269,34 +149,6 @@ body,
   background: #db3f09;
   border: 0;
   border-radius: 3px;
-}
-
-.sidebar-link__badge--gold {
-  color: #090b0d;
-  background: var(--signal-warning);
-}
-
-.sidebar-settings {
-  color: #9aa8b1;
-  background: transparent;
-  border-color: var(--arena-border);
-}
-
-.sidebar-settings:hover {
-  color: #fff;
-  background: var(--surface-hover);
-}
-
-.ia-shell .rail-status {
-  flex-basis: 44px;
-  padding-block: 7px;
-  color: var(--text-primary);
-  background: #030a11;
-  border-top-color: var(--arena-border);
-}
-
-.ia-shell .rail-status span:not(.status-light) {
-  display: none;
 }
 
 .status-light,
@@ -307,52 +159,23 @@ body,
 
 /* Season command bar */
 
-.ia-shell .season-strip {
-  color: var(--text-primary);
-  background: #020910;
-  border-bottom: 1px solid var(--arena-border);
-}
-
-.ia-shell .history-controls button,
-.ia-shell .season-strip__nav-button {
+.ia-shell .history-controls button {
   color: var(--text-secondary);
   background: transparent;
   border: 1px solid var(--arena-border);
   border-radius: var(--radius-control);
 }
 
-.ia-shell .history-controls button:hover:not(:disabled),
-.ia-shell .season-strip__nav-button:hover:not(:disabled) {
+.ia-shell .history-controls button:hover:not(:disabled) {
   color: #fff;
   background: var(--surface-hover);
   border-color: var(--arena-border-strong);
 }
 
-.ia-shell .season-context span,
-.ia-shell .season-strip__context span,
-.ia-shell .season-strip__center span,
-.strip-label,
-.season-strip__advance small {
+.strip-label {
   color: var(--text-tertiary);
 }
 
-.ia-shell .season-context strong,
-.ia-shell .season-strip__context strong,
-.ia-shell .season-strip__center strong,
-.season-strip__advance strong {
-  color: var(--text-primary);
-}
-
-.ia-shell .season-tools,
-.ia-shell .season-strip__links {
-  height: 34px;
-  padding: 0;
-  background: transparent;
-  border: 0;
-  border-radius: 0;
-}
-
-.ia-shell .season-tools button,
 .ia-shell .top-link {
   color: var(--text-secondary);
   background: transparent;
@@ -360,17 +183,10 @@ body,
   border-radius: 0;
 }
 
-.ia-shell .season-tools button:hover:not(:disabled),
 .ia-shell .top-link:hover,
 .ia-shell .top-link--active {
   color: #fff;
   background: var(--surface-hover);
-}
-
-.ia-shell .season-tools button span {
-  color: #fff;
-  background: #d53d09;
-  border-radius: 3px;
 }
 
 .required-decision {
@@ -385,31 +201,6 @@ body,
   border-radius: 4px;
 }
 
-.ia-shell .advance-button,
-.ia-shell .advance-button:not(:disabled) {
-  color: #fff;
-  background: #db4109;
-  border: 1px solid #ff5e20;
-  border-radius: 4px;
-}
-
-.ia-shell .advance-button span,
-.ia-shell .advance-button:not(:disabled) span {
-  color: rgba(255, 255, 255, 0.78);
-}
-
-.ia-shell .advance-button:hover:not(:disabled) {
-  color: #fff;
-  background: var(--signal-orange-hover);
-  border-color: #ff7a45;
-}
-
-.ia-shell .advance-button:disabled {
-  color: #7d8990;
-  background: #111b22;
-  border-color: var(--arena-border);
-}
-
 .ia-shell button:disabled {
   color: #69777f;
   opacity: 1;
@@ -417,13 +208,6 @@ body,
 
 /* Page framing */
 
-.page-header {
-  min-height: 102px;
-  background: transparent;
-  border: 0;
-}
-
-.page-header__title p,
 .route-heading p {
   color: var(--text-secondary);
 }
@@ -433,35 +217,6 @@ body,
   border: 0;
   border-bottom: 1px solid var(--arena-border);
   border-radius: 0;
-}
-
-.page-actions {
-  gap: 8px;
-}
-
-.page-tabs {
-  gap: 24px;
-  background: transparent;
-  border-bottom: 1px solid var(--arena-border);
-}
-
-.page-tabs button {
-  color: #7e8d97;
-  background: transparent;
-  border: 0;
-  border-bottom: 2px solid transparent;
-  border-radius: 0;
-}
-
-.page-tabs button:hover:not(:disabled) {
-  color: #d9dfe2;
-  background: transparent;
-}
-
-.page-tabs button.is-active {
-  color: #fff;
-  background: transparent;
-  border-bottom-color: var(--interactive);
 }
 
 .ia-shell .possession-ribbon {
@@ -571,7 +326,7 @@ body,
 }
 
 .ia-shell .text-button:hover:not(:disabled) {
-  color: var(--interactive);
+  color: var(--dynasty-info);
   background: transparent;
 }
 
@@ -691,18 +446,6 @@ body,
   border-color: #ff6428 !important;
 }
 
-.program-brief {
-  border-color: rgba(240, 82, 18, 0.52);
-}
-
-.ia-shell .program-brief::after,
-.ia-shell .next-game-panel::before,
-.ia-shell .next-game-panel::after {
-  display: none;
-}
-
-.program-brief__mark,
-.matchup-mark,
 .team-roster-board__mark,
 .game-scoreboard__mark,
 .season-games-hero__mark,
@@ -713,8 +456,6 @@ body,
   border-radius: 50%;
 }
 
-.program-brief__mark img,
-.matchup-mark img,
 .team-roster-board__mark img,
 .game-scoreboard__mark img,
 .season-games-hero__mark img,
@@ -724,32 +465,25 @@ body,
 }
 
 .record-line strong,
-.matchup-time strong,
 .rank-stamp strong {
   color: var(--text-primary);
 }
 
-.compact-metrics,
-.matchup-notes {
+.compact-metrics {
   background: #050e16;
   border: 1px solid var(--arena-border);
   border-radius: 4px;
 }
 
-.compact-metrics > div,
-.matchup-notes > span {
+.compact-metrics > div {
   border-color: var(--arena-border);
 }
 
 .ia-shell .record-line > span,
-.ia-shell .matchup-team div span,
-.ia-shell .matchup-notes span,
 .ia-shell .compact-metrics dt {
   color: var(--text-secondary);
 }
 
-.ia-shell .matchup-team strong,
-.ia-shell .matchup-notes strong,
 .ia-shell .compact-metrics dd {
   color: var(--text-primary);
 }
@@ -766,37 +500,12 @@ body,
   white-space: normal;
 }
 
-.matchup-time {
-  color: var(--text-primary);
-  background: #02070c;
-  border: 1px solid var(--arena-border);
-  border-radius: 4px;
-}
-
-.matchup-time strong {
-  color: #fff;
-}
-
-.ia-shell .decision-list > li,
 .schedule-row,
 .recruiting-update-row {
   background: transparent;
   border: 0;
   border-bottom: 1px solid var(--arena-border);
   border-radius: 0;
-}
-
-.ia-shell .decision-list > li.decision-list__required {
-  background: rgba(240, 82, 18, 0.075);
-  border: 1px solid var(--interactive);
-}
-
-.ia-shell .decision-list strong {
-  color: var(--text-primary);
-}
-
-.ia-shell .decision-list small {
-  color: var(--text-secondary);
 }
 
 .ia-shell .decision-list :is(strong, small),
@@ -807,13 +516,6 @@ body,
   overflow-wrap: anywhere;
   text-overflow: clip;
   white-space: normal;
-}
-
-.ia-shell .decision-list button {
-  color: var(--interactive);
-  background: transparent;
-  border: 1px solid rgba(240, 82, 18, 0.62);
-  border-radius: 3px;
 }
 
 .advance-explainer {
@@ -852,7 +554,7 @@ body,
   height: 46px;
   place-self: center;
   place-items: center;
-  color: var(--interactive);
+  color: var(--dynasty-info);
   border: 1px solid var(--interactive);
   border-radius: 50%;
 }
@@ -1033,7 +735,7 @@ body,
 }
 
 .ia-shell .connected-feed__arrow {
-  color: var(--interactive);
+  color: var(--dynasty-info);
   font-size: 1rem;
 }
 
@@ -1086,15 +788,6 @@ body,
   margin: 0;
   padding: 0;
   list-style: none;
-}
-
-.ia-shell .league-score-ledger li {
-  display: grid;
-  grid-template-columns: 72px repeat(2, minmax(0, 1fr));
-  gap: 14px;
-  align-items: center;
-  padding: 12px 18px;
-  border-bottom: 1px solid var(--arena-border);
 }
 
 .ia-shell .league-score-ledger time {
@@ -1158,10 +851,6 @@ body,
   .ia-shell .league-memory-scores__header {
     align-items: stretch;
     flex-direction: column;
-  }
-
-  .ia-shell .league-score-ledger li {
-    grid-template-columns: 1fr;
   }
 
   .ia-shell .league-memory-feed__item {
@@ -1372,7 +1061,7 @@ body,
 .ia-shell .informational-route__actions button {
   min-height: 36px;
   padding: 7px 11px;
-  color: var(--interactive);
+  color: var(--dynasty-info);
   background: transparent;
   border: 1px solid rgba(240, 82, 18, 0.5);
   border-radius: 3px;
@@ -1385,14 +1074,12 @@ body,
   border-color: var(--interactive);
 }
 
-.pulse-grid,
 .performer-strip,
 .team-metric-strip {
   background: transparent;
   border-color: var(--arena-border);
 }
 
-.pulse-grid > div,
 .performer-strip > div,
 .team-metric-strip > div {
   border-color: var(--arena-border);
@@ -2011,7 +1698,7 @@ body,
 
 .development-program-mark,
 .careers-ball-mark {
-  color: var(--interactive);
+  color: var(--dynasty-info);
   background: #0a1c29;
   border: 1px solid rgba(240, 82, 18, 0.52);
   border-radius: 50%;
@@ -2387,17 +2074,6 @@ body,
   box-shadow: 0 7px 16px rgba(0, 0, 0, 0.2);
 }
 
-.decision-list--authoritative > li > span:first-child {
-  width: 27px;
-  height: 27px;
-  color: var(--text-primary);
-  background: color-mix(in srgb, var(--program-accent) 14%, #081522);
-  border: 1px solid
-    color-mix(in srgb, var(--program-accent) 48%, var(--arena-border));
-  border-radius: 50%;
-  font: 700 11px/1 var(--font-data);
-}
-
 /* My Team final-cascade reflow and inspector contract. */
 
 .ia-shell .development-player-list {
@@ -2730,16 +2406,6 @@ body,
  * disabled. A transient wash is reserved for enabled hover/focus states.
  */
 
-.ia-shell .page-actions button.header-action--text,
-.ia-shell .page-actions button.header-action--icon,
-.ia-shell .page-actions button.header-action--text:disabled,
-.ia-shell .page-actions button.header-action--icon:disabled {
-  color: var(--text-secondary);
-  background: transparent;
-  border: 0;
-  border-radius: 0;
-}
-
 .ia-shell
   .page-actions
   button:is(.header-action--text, .header-action--icon):is(
@@ -2748,13 +2414,6 @@ body,
   ):not(:disabled) {
   color: var(--text-primary);
   background: rgba(255, 255, 255, 0.055);
-}
-
-.ia-shell .page-actions button.header-action--primary {
-  color: #fff;
-  background: var(--interactive);
-  border: 1px solid var(--signal-orange-hover);
-  border-radius: var(--radius-control);
 }
 
 .ia-shell button.button--secondary,
@@ -2871,10 +2530,6 @@ body,
 
 /* Final semantic action hooks */
 
-.ia-shell .page-actions {
-  align-items: center;
-}
-
 .ia-shell .header-action {
   min-width: 34px;
   min-height: 34px;
@@ -2942,27 +2597,6 @@ body,
 
 .ia-shell .lineup-group__allocation.is-incomplete strong {
   color: var(--signal-warning);
-}
-
-.ia-shell svg.sidebar-link__icon {
-  display: block;
-  width: 20px;
-  height: 20px;
-  min-width: 20px;
-  padding: 0;
-  color: var(--text-secondary);
-  background: transparent;
-  border: 0;
-  border-radius: 0;
-  overflow: visible;
-}
-
-.ia-shell .sidebar-link:hover > svg.sidebar-link__icon {
-  color: var(--text-primary);
-}
-
-.ia-shell .sidebar-link--active > svg.sidebar-link__icon {
-  color: var(--interactive);
 }
 
 .ia-shell :is(.player-drawer__profile-action, .team-command-actions__reset) {
@@ -3070,22 +2704,6 @@ body,
 
 /* Final neutral shell and feedback colors: no teal/blue operational chrome. */
 
-.ia-shell .season-strip {
-  color: var(--text-primary);
-  background: var(--surface-shell);
-  border-color: var(--arena-border);
-}
-
-.ia-shell .advance-button:disabled {
-  color: var(--text-tertiary);
-  background: var(--surface-secondary);
-  border-color: var(--arena-border-strong);
-}
-
-.ia-shell .advance-button:disabled span {
-  color: var(--text-tertiary);
-}
-
 .ia-shell .minute-change-notice {
   color: var(--text-secondary);
   background: transparent;
@@ -3122,7 +2740,6 @@ body,
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .sidebar-link__icon svg,
   .character-avatar {
     transition:
       color 120ms ease,
@@ -3130,7 +2747,6 @@ body,
       border-color 120ms ease;
   }
 
-  .sidebar-link:hover .sidebar-link__icon svg,
   .team-player-button:hover .character-avatar,
   .entity-button--player:hover .character-avatar {
     transform: none;
@@ -3147,16 +2763,9 @@ body,
 
 .ia-shell,
 .ia-shell .workspace,
-.ia-shell .workboard,
 .ia-shell .route-tabpanel {
   color: var(--text-primary);
   background: var(--surface-app);
-}
-
-.ia-shell .season-strip,
-.ia-shell .command-rail {
-  background: var(--surface-shell);
-  border-color: var(--arena-border);
 }
 
 .ia-shell :is(.history-controls button, .season-tools button, .top-link) {
@@ -3180,48 +2789,6 @@ body,
   color: var(--text-tertiary);
   background: transparent;
   opacity: 0.55;
-}
-
-.ia-shell .sidebar-link {
-  min-height: 34px;
-  background: transparent;
-  border: 0;
-  border: 1px solid transparent;
-  border-radius: 0;
-}
-
-.ia-shell .sidebar-link__icon {
-  color: var(--text-secondary);
-  background: transparent;
-  border: 0;
-  border-radius: 0;
-}
-
-.ia-shell .sidebar-link:hover {
-  color: var(--text-primary);
-  background: rgba(255, 255, 255, 0.04);
-  border-color: var(--arena-border-strong);
-}
-
-.ia-shell .sidebar-link--active,
-.ia-shell .sidebar-link--active:hover {
-  color: var(--text-primary);
-  background: rgba(240, 82, 18, 0.075);
-  border-color: var(--interactive);
-}
-
-.ia-shell .sidebar-link--active .sidebar-link__icon {
-  color: var(--interactive);
-  background: transparent;
-}
-
-.ia-shell .sidebar-settings {
-  border: 0;
-  border: 1px solid transparent;
-}
-
-.ia-shell .sidebar-settings.sidebar-link--active {
-  border-color: var(--interactive);
 }
 
 .ia-shell :is(.possession-ribbon, .recruiting-notice) {
@@ -3325,16 +2892,6 @@ body,
 
 /* Dashboard: one matchup surface; the surrounding program information is open. */
 
-.ia-shell .week-dashboard {
-  gap: 16px 18px;
-}
-
-.ia-shell .next-game-panel {
-  background: var(--surface-elevated);
-  border: 1px solid var(--arena-border);
-  border-radius: var(--radius-card);
-}
-
 .ia-shell
   :is(
     .program-brief,
@@ -3394,27 +2951,6 @@ body,
   background: transparent;
   border: 0;
   border-radius: 0;
-}
-
-.ia-shell .matchup-time {
-  background: transparent;
-  border: 0;
-  border-inline: 1px solid var(--arena-border);
-  border-radius: 0;
-}
-
-.ia-shell .decision-list button {
-  min-height: 34px;
-  padding-inline: 8px;
-  color: var(--interactive);
-  background: transparent;
-  border: 0;
-  border-radius: 0;
-}
-
-.ia-shell .decision-list button:hover:not(:disabled) {
-  color: var(--signal-orange-hover);
-  background: rgba(240, 82, 18, 0.07);
 }
 
 /* My Team and Rotations: one open lineup canvas plus one context inspector. */
@@ -4253,10 +3789,6 @@ body,
 
 /* Runtime-enforced flat action states; keep this final in the cascade. */
 
-.ia-shell .page-actions button.header-action--text,
-.ia-shell .page-actions button.header-action--icon,
-.ia-shell .page-actions button.header-action--text:disabled,
-.ia-shell .page-actions button.header-action--icon:disabled,
 .ia-shell button.button--secondary,
 .ia-shell button.button--secondary:disabled,
 .ia-shell button.player-drawer__profile-action,
@@ -4305,13 +3837,6 @@ body,
   background: rgba(255, 255, 255, 0.055);
 }
 
-.ia-shell .page-actions button.header-action--primary {
-  color: #fff;
-  background: var(--interactive);
-  border: 1px solid var(--signal-orange-hover);
-  border-radius: var(--radius-control);
-}
-
 .ia-shell
   .recruiting-actions
   button.recruiting-action--remove:is(:hover, :focus-visible):not(:disabled) {
@@ -4333,35 +3858,14 @@ body,
 
 /* Final applied-color sweep: operational chrome is neutral, never navy. */
 
-.ia-shell .rail-status {
-  color: var(--text-secondary);
-  background: var(--surface-shell);
-  border-color: var(--arena-border);
-}
-
 .ia-shell :is(.sidebar-link, .sidebar-settings) {
   color: var(--text-secondary);
-}
-
-.ia-shell .sidebar-link__icon {
-  color: var(--text-tertiary);
-}
-
-.ia-shell .sidebar-link:hover,
-.ia-shell .sidebar-link--active,
-.ia-shell .sidebar-link--active:hover {
-  color: var(--text-primary);
 }
 
 .ia-shell :is(.sidebar-link__badge, .top-link__badge, .notification-count) {
   color: #fff;
   background: var(--interactive);
   border-color: transparent;
-}
-
-.ia-shell .sidebar-link__badge--gold {
-  color: var(--surface-app);
-  background: var(--signal-warning);
 }
 
 .ia-shell

@@ -443,7 +443,7 @@
 }
 
 .recruiting-window-summary strong {
-  color: var(--interactive);
+  color: var(--dynasty-info);
   font-family: var(--font-data);
 }
 
@@ -644,7 +644,7 @@
 .recruiting-empty button {
   border: 0;
   background: transparent;
-  color: var(--interactive);
+  color: var(--dynasty-info);
   text-decoration: underline;
 }
 

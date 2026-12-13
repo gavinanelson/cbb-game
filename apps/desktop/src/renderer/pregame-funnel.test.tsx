@@ -104,6 +104,11 @@ describe("PregameFunnel", () => {
     expect(markup.match(/class="pregame-step"/g)).toHaveLength(5);
   });
 
+  it("distinguishes the next game plan when scouting a later date", () => {
+    expect(renderFunnel({ planForNextGame: true })).toContain("Next game plan");
+    expect(renderFunnel()).toContain(">Game Plan</strong>");
+  });
+
   it("uses one keyboard tab stop and identifies the current step", () => {
     const markup = renderFunnel({ activeRoute: "game-plan" });
 

@@ -672,7 +672,7 @@
   width: 24px;
   height: 24px;
   padding: 4px;
-  color: var(--interactive);
+  color: var(--dynasty-info);
   background: var(--signal-orange-soft);
   border: 1px solid
     color-mix(in srgb, var(--interactive) 38%, var(--arena-border));
@@ -699,7 +699,7 @@
 }
 
 .season-latest-result__recap > span:last-child {
-  color: var(--interactive);
+  color: var(--dynasty-info);
 }
 
 .season-score-index {
@@ -786,7 +786,7 @@
 }
 
 .season-score-index__count strong {
-  color: var(--interactive);
+  color: var(--dynasty-info);
   font: 700 1.45rem/1 var(--font-display);
 }
 
@@ -1013,11 +1013,11 @@
 .season-game-recap svg {
   width: 14px;
   height: 14px;
-  color: var(--interactive);
+  color: var(--dynasty-info);
 }
 
 .season-game-recap > span:last-child {
-  color: var(--interactive);
+  color: var(--dynasty-info);
 }
 
 .season-game-recap:hover,

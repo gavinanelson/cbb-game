@@ -81,18 +81,18 @@ ledger records execution state and immutable run links; it may not weaken them.
 | FND-004 | P0 | PASS | /root/fnd004_real_interaction_harness | /root/fnd004_independent_review | [Final producer](../artifacts/acceptance/FND-004/5feddd0f7a3cd39625be167b049e6982c9d98d8988f930af05197287c2dbd7ef/producer-20260804t083112489z/manifest.json) (`c3515f00…`) + [independent certification](../artifacts/acceptance/FND-004/1ef95fd0d10c1e5c7a9eb7d385519889e779f2b1ffcb89cdd76a4c76c3312af9/independent-review-certification-20260804t084632z/manifest.json) (`d5fd3ae4…`). The packaged visible-control harness independently passes R/P/C/A/F/M and catches the reported Play defect in all three modes; the isolated due-game control starts and finishes Pine Grove 53–47. `productFlowVerdict` remains `FAIL`; P0-GAME-START stays open. |
 | FND-005 | P0 | PASS | /root/fnd005_registry_validator | /root/fnd005_final_independent_review | [Third producer](../artifacts/acceptance/FND-005/dcb204849a9fe320a9d40a80223bba8406e24970ab612c55744c949e8ca83171/producer-20260804t104013091z/manifest.json) (`93d3303a…`) + [independent PASS](../artifacts/acceptance/FND-005/318caf0c0795c07076399fde03ae8a4cb10c945aed9966d578edd7f822b40cd5/independent-review-20260804t105857z/manifest.json) (`6efdf75b…`). The native schema-v2 registry/validator/fingerprint/status prerequisite independently passes. Product P0/gaps and FND-006 remain open. |
 | FND-006 | P0 | TODO | — | pending | Resume the six diagnosed Game Plan and Rotation explanations after the P0 gameplay paths. Prior Settings lifecycle diagnostics remain historical. |
-| UX-001 | P1 | TODO | — | — | — |
-| UX-002 | P1 | TODO | — | — | — |
-| UX-003 | P1 | TODO | — | — | — |
-| UX-004 | P1 | TODO | — | — | — |
-| UX-005 | P1 | TODO | — | — | — |
-| UX-006 | P1 | TODO | — | — | — |
+| UX-001 | P1 | IN_REVIEW | /root | /root/design_review | Development candidate only. See design handoff, full matrix pending. |
+| UX-002 | P1 | IN_REVIEW | /root | /root/design_review | Development candidate only. See design handoff, full matrix pending. |
+| UX-003 | P1 | IN_REVIEW | /root | /root/design_review | Development candidate only. See design handoff, full matrix pending. |
+| UX-004 | P1 | IN_REVIEW | /root | /root/design_review | Development candidate only. See design handoff, full matrix pending. |
+| UX-005 | P1 | IN_REVIEW | /root | /root/design_review | Development candidate only. See design handoff, full matrix pending. |
+| UX-006 | P1 | IN_REVIEW | /root | /root/design_review | Development candidate only. See design handoff, full matrix pending. |
 | PERF-001 | P1 | TODO | — | — | Early performance baseline/instrumentation. |
 | LOOP-001 | P0 | PASS | /root | /root/fnd005_final_independent_review | [Producer](../artifacts/acceptance/LOOP-001/9b04ba9fefd63ca9117e9b737de2975b50c2ea81e36e3218a33d6f241196ea29/producer-20260804t113209000z/manifest.json) (`0c1c6951…`) + [current independent recertification](../artifacts/acceptance/LOOP-001/e72a19b8f3b66987e0d30b91791f4eb80f6ebe521c13a68fef70e17584806b27/independent-review-recert-20260804t121110z/manifest.json) (`5cc493a0…`). Bounded diagnosis PASS only; P0-GAME-START, completion/finalization, LOOP-002–005, and the Instant result-stack overlap remain open. |
 | LOOP-002 | P0 | PASS | /root | /root/loop002_independent_review | Exact selected-game launch is independently certified on one frozen package: Home/Schedule entry, Instant/Watch/Live Coach Start, precise disabled reasons, stale-selection rejection, zero duplicate starts, and clean diagnostics/process teardown. Completion and finalization remain open in LOOP-003 through LOOP-005. |
-| LOOP-003 | P0 | IN_PROGRESS | /root | pending | Complete downstream observation after the three Instant cases passed individually but failed the combined witness check. |
-| LOOP-004 | P0 | IN_PROGRESS | /root/watch | pending | Diagnose Watch on the saved dynasty, align its harness to the visible controls, then repeat on the integrated package. |
-| LOOP-005 | P0 | IN_PROGRESS | /root/coach | pending | Reproduce Live Coach baseline and tactical runs and repair the observed mode-specific failures. |
+| LOOP-003 | P0 | INTERRUPTED | — | pending | Instant passed its individual preflight including rapid repeat. See design handoff. Combined proof remains open. |
+| LOOP-004 | P0 | INTERRUPTED | — | pending | Watch passed its individual preflight including relaunch. See design handoff. Combined proof remains open. |
+| LOOP-005 | P0 | INTERRUPTED | — | pending | Live Coach passed locally but omits the combined completion contract. See design handoff. Combined proof remains open. |
 | LOOP-006 | P0 | TODO | — | — | Exact-once finalization. |
 | LOOP-007 | P0 | TODO | — | — | Resume/reload/idempotency. |
 | LOOP-008 | P0 | TODO | — | — | Canonical game navigation. |
@@ -164,6 +164,78 @@ ledger records execution state and immutable run links; it may not weaken them.
 | REL-007 | P1 | TODO | — | — | Shared T3 handoff. |
 
 ## Session log
+
+### 2026-12-12 — Direct-control college game timing
+
+IN_PROGRESS on t3/college-regulation-clock from 430c2b2. Scope is the optional
+pregame 5-on-5 exhibition, its renderer, controls and timing. The earlier
+score-target prototype and captures cannot verify this version. The saved
+dynasty game loop remains separate and unverified. Next exercise both half
+lengths, late clock rules and transitions on a disposable due-game profile.
+
+Direct-control preflight review on base 3708a61, da09eaf45aea52ba
+(game.ts). No reviewer edits, process, port or acceptance run. A 120 Hz
+probe at /tmp/cbb-rvw.oy4myF/probe.cjs reproduced the first failure at a
+172 ms shot-clock deadline. The 170 ms gather cleared the deadline but was
+whistled. Next compare against the original clock within the frame and test
+the same boundary at both horns.
+
+Direct-control review follow-up on 3708a61, same probe and game.ts scope.
+No reviewer edits or acceptance run. At 1,200 idle ticks after a controlled
+tip, a backcourt violation gave the opponent a baseline restart and 30 seconds.
+Next correct the frontcourt inbound and 20-second reset under Rule 2-11.6.d.6.
+The 168/170/172 ms release boundaries now pass on both clocks.
+
+Independent simulation handoff for direct control on 3708a61. No checkout
+changes, running processes, ports or acceptance runs. Vitest ran 32 scrimmage
+tests on 02dbad00fa86. The probe confirmed the 172 ms fix on 297a879b42c4.
+The second script, /tmp/cbb-rvw.oy4myF/lastplay.cjs, then found an illegal
+controlled field goal after an inbound with 0.243 seconds left. The frontcourt
+restart correction is in the worktree. Next reject controlled attempts on
+tap-only restarts, cover both cases and repeat the packaged route.
+
+### 2026-12-12 — Direct-control timing preflight handoff
+
+IN_REVIEW on origin/main 3708a61. The 3D exhibition is separate from the
+canonical LOOP-002 through LOOP-005 paths. It cannot close their P0.
+Game logic digest 0d4965610d54, Mac arm64 app.asar 71e59f4f820a5176151f1bc816219c9e6cb529cade7e1ea66b929ac64c18e0db,
+apps/desktop/release/court-regulation. Local diagnostic files live in
+artifacts/verification/court-timing-71e59f4f and /tmp/cbb-regulation.y4MlBU.
+No acceptance manifest. No owned processes or ports remain.
+
+- The regression suite now includes 20-second frontcourt restarts, the
+  tap-only window and shot release timing within a simulation frame.
+  The final focused run passed 56 tests. Two separate scripted game-model
+  runs reached halftime and final at 2,400 and 1,200 game seconds. Earlier
+  workspace, workflow, formatting, lint, types, verification and traceability
+  checks passed in preflight. The 3D dependency required dependency checks.
+  Electron, Vite and Zod pins and the transitive lock were updated. The root
+  builder uses a patched tar override. The high audit gate cleared with 13
+  moderate findings. The builder produced a local ad-hoc signed Mac app.
+- On an isolated mode-instant due-game fixture, Home → Day 160 Willow Grove
+  game preview → 5-on-5 scrimmage opened both lengths. Tipoff, pause,
+  timeout, resume, camera changes, icon pass, shot, exit and full relaunch
+  ran without reported page, console or request errors. The same pending
+  game and 0–0 record returned. Season, results and checkpoint rows matched
+  the seed. League memory and its SQLite sequence were initialized.
+- Reviewed setup, possession and timeout images. Five sizes with four
+  effective CSS sizes each covered setup, with controls scrolling at high
+  magnification. Independent review reproduced model defects before the
+  fixes. Next independently verify a full packaged game through halftime
+  and final with a physical controller, actual zoom and motion settings.
+  The complete official season-mode proofs remain outstanding.
+
+PR #3 integration with 6704dd7, IN_REVIEW. Preserved both session histories
+after the log conflict and checked the merged pregame markup and tests.
+67 focused tests passed. The rebuilt Mac package in release/court-integrated
+(app.asar 4655b0df9e19dba2c51ea002186825305feaefb6eb0742b0aeed494079fa966a)
+opened the redesigned Day 160 Willow Grove game preview from an isolated
+due-game save. Both lengths, pause, timeout, resume, passing, shooting, camera
+and exit worked in preflight. Relaunch returned the pending matchup at 0–0.
+Season, results and checkpoint rows matched the seed. No observed console,
+page or request errors. Local artifacts/verification/court-timing-4655b0df
+contains diagnostics only. Test processes and ports closed. Full-game,
+controller and independent acceptance checks above remain outstanding.
 
 ### 2026-12-12 — Shorter development checks
 
@@ -5146,62 +5218,113 @@ Append one entry per orchestration session. Do not overwrite prior entries.
   integration, Instant and shared runtime verification. Watch and Live Coach
   assignments cover their individual scripts, scenarios and tests only.
 
-### 2026-12-12 — Direct-control college game timing
+### 2026-12-12 — Design priority and baseline
 
-IN_PROGRESS on t3/college-regulation-clock from 430c2b2. Scope is the optional
-pregame 5-on-5 exhibition, its renderer, controls and timing. The earlier
-score-target prototype and captures cannot verify this version. The saved
-dynasty game loop remains separate and unverified. Next exercise both half
-lengths, late clock rules and transitions on a disposable due-game profile.
+- Explicit redesign request takes priority over resuming the LOOP-003–005
+  combined witness. Preserve the prior scratch work and harness diagnostics.
+  The last isolated Instant lane in /tmp/cbb-resume.5a9S2l was a candidate.
+  Watch and Live Coach still require integrated downstream checks. No new
+  certification is claimed. Recheck every mode on the redesigned build.
+- UX-001/002, base 430c2b2, Node 24.18.0, npm 11.16.0. Read LOOP-002 review
+  a56d1acf… in the original checkout. npm ci and npm run pr:screenshots passed.
+  Local output/redo/before holds the saved Pine Grove route survey using the
+  prior gamecast-20261213T0205 package and a fresh mode-instant copy. Home,
+  Start Instant, 53–47 final and relaunch reproduced. This is preflight only.
+- Reviewed navigation and initial captures across the seven workspaces.
+  The 16-link rail clips, toolbar duplicates tabs, buttons lose contrast,
+  Home repeats the same record and date, and stacked headers, solid metric
+  boxes and outlines displace rosters, schedule and league data. Recruiting
+  was still loading during the first survey. The baseline imports 30 CSS
+  files directly from main.tsx and sets competing 2/2/4px radius scales.
+  Implement the UX-003–006 design together for development under the user's
+  priority. Dependent acceptance remains queued until prerequisite reviews.
 
-Direct-control preflight review on base 3708a61, da09eaf45aea52ba
-(game.ts). No reviewer edits, process, port or acceptance run. A 120 Hz
-probe at /tmp/cbb-rvw.oy4myF/probe.cjs reproduced the first failure at a
-172 ms shot-clock deadline. The 170 ms gather cleared the deadline but was
-whistled. Next compare against the original clock within the frame and test
-the same boundary at both horns.
+### 2026-12-12 — Design implementation and review handoff
 
-Direct-control review follow-up on 3708a61, same probe and game.ts scope.
-No reviewer edits or acceptance run. At 1,200 idle ticks after a controlled
-tip, a backcourt violation gave the opponent a baseline restart and 30 seconds.
-Next correct the frontcourt inbound and 20-second reset under Rule 2-11.6.d.6.
-The 168/170/172 ms release boundaries now pass on both clocks.
+- UX-001–006, renderer revision ac2a629 atop 3708a61. Shared navigation and
+  calendar, setup, personal dashboard, game preview, schedule and season
+  tables changed together. Retired duplicate navigation and styling.
+  Updated the fixture interactions and downstream Schedule and Statistics
+  locators. Independent scope is a saved-game spot check and design review.
+  None of these rows certify a prerequisite or the entire route catalog.
+- Preflight on macOS arm64. Build, typecheck, lint (six warnings), formatting,
+  ci:check, test:ts, test:verification and pr:screenshots succeeded before
+  integrating the CI-only upstream changes. Disposable captures in
+  output/redo/screens use the real renderer with a copied Pine Grove save.
+  The first pass in output/redo/survey had native window height limits and
+  cropped zoom captures. Use screens for the renderer viewport checks.
+  Verify the packaged path independently and record the first failing step.
 
-Independent simulation handoff for direct control on 3708a61. No checkout
-changes, running processes, ports or acceptance runs. Vitest ran 32 scrimmage
-tests on 02dbad00fa86. The probe confirmed the 172 ms fix on 297a879b42c4.
-The second script, /tmp/cbb-rvw.oy4myF/lastplay.cjs, then found an illegal
-controlled field goal after an inbound with 0.243 seconds left. The frontcourt
-restart correction is in the worktree. Next reject controlled attempts on
-tap-only restarts, cover both cases and repeat the packaged route.
+- Independent preflight /root/design_review, UX-001–006, no tracked edits.
+  Package apps/desktop/release/mac-arm64/cbb-dynasty.app, SHA-256
+  fa717681c77b4d5ac5e12a28690480f384537f74f880cc29868f863e87bf2ce1
+  (historical). node output/redo/review.mjs independent play 1440 900 1
+  and node output/redo/future.mjs independentFuture play 1280 800 1 exited 0.
+  Output and logs under output/redo/{independent,independentFuture} and
+  adjacent .log files. No console, page or request faults. gam_00000001
+  produced Pine Grove 53–47 Willow Grove, 1–0 and one matching final and box
+  after forced shutdown. Clean exit unproved. Processes exited, ports 60196
+  and 60197 released. First defect at Home → Day 165 Cedar Bend away →
+  Game Plan, which mixed Cedar Bend with the Day 160 Willow Grove target.
+  Root to fix identity and repeat. In /tmp/cbb-redesign-SXpBYF, Watch
+  required forced cleanup and both Live Coach branches retained possession
+  and lost the team indicator on reopening, despite matching scores. Correct
+  the final display and repeat all three lanes on one new package.
 
-### 2026-12-12 — Direct-control timing preflight handoff
+- Second candidate beafd11, macOS arm64, Node 24.18.0, npm 11.16.0.
+  apps/desktop/release/redesign/mac-arm64/cbb-dynasty.app SHA-256
+  2a62fd3107d31cabf48feb1ad02e031aabea68f83f2602086335bd672195a773.
+  Post-build formatting only collapsed one JSX ternary. The app now uses
+  the next scheduled game for strategy, clarifies the link on later dates,
+  drops possession from finals and keeps program identity on saved recaps.
+  Record Book now wraps its leader heading above the three statistics
+  instead of cutting off the last leader at 1440×900 and 200% zoom.
+- npm run test:ts (473 tests plus four staging checks), typecheck, lint:ts
+  (six warnings), format:ts:check, ci:check, desktop build, builder:dir and
+  pr:screenshots passed. npm run test:verification passed 115 tests after
+  rebasing. Earlier Game Plan fixture passed keyboard, dirty state and
+  focus checks. Dev survey output/redo/screens covered 26 route/state
+  captures at five viewports and four zoom settings. Its final reload wait
+  expired at 6.5 seconds. Focused output/redo/release repeated Home, Records,
+  Game Plan, Schedule, preview, final and relaunch at all 20 combinations,
+  with no measured shell overflow or reported page, console or request
+  failures. The Record Book retest fits at 720 effective pixels. This is
+  sampled visual review of viewport captures, not full-length manual review
+  of every state, dialog, input method, reduced motion or max-data case.
+- UX-001–006, independent recheck by /root/design_review on beafd11,
+  verified digest 2a62fd31… above, no tracked edits. From output/redo,
+  node futurecheck.mjs recheckFuture play 1280 800 1 and node reviewcheck.mjs
+  recheckVerified play 1440 900 1 returned 0. Captures and adjacent logs
+  recheckFuture and recheckVerified. Corrected a scratch assertion that had
+  been checking the scoreboard after leaving it. No remaining failure in
+  the two repeated journeys. Day 165 Cedar Bend → Next game plan now opens
+  Willow Grove at home Day 160. Instant gam_00000001, both processes exited
+  0, reopened 53–47 with “Your team”, no possession, one Schedule final.
+  Ports 60196–60198 released. Broader acceptance remains outstanding.
 
-IN_REVIEW on origin/main 3708a61. The 3D exhibition is separate from the
-canonical LOOP-002 through LOOP-005 paths. It cannot close their P0.
-Game logic digest 0d4965610d54, Mac arm64 app.asar 71e59f4f820a5176151f1bc816219c9e6cb529cade7e1ea66b929ac64c18e0db,
-apps/desktop/release/court-regulation. Local diagnostic files live in
-artifacts/verification/court-timing-71e59f4f and /tmp/cbb-regulation.y4MlBU.
-No acceptance manifest. No owned processes or ports remain.
+- LOOP-003/004/005 development checks only. On the second package,
+  tools/verification/loop003-005-packaged-completion-preflight.mjs produced
+  /tmp/cbb-redesign-he71md/loop003-005-preflight-20261213t022644281z/
+  combined-preflight-summary.json. All child runs returned 0. Instant
+  reported PASS_CANDIDATE, Watch candidate.passed was true, and both Live
+  Coach branches reopened matching finals (53–47 baseline and 77–75 with
+  the tempo change). The combined evaluation remains PREFLIGHT_FAIL.
+  Only liveCoach had contractMissing. Its individual summary exports
+  branches and lacks the combinedCompletionContract or completionContract
+  object required by completionContractFromSummary. No acceptance manifests
+  created. The preflight did not exercise Gavin’s personal save. All local
+  sessions for this task have exited. Next game-loop work is LOOP-005
+  reporting with observed rapid activation and the same identity, persistence
+  and downstream requirements, then rerun the combined preflight. Next design
+  work is independent UX-001 and UX-002 review of the remaining route states.
+  Do not promote the UI or game-loop proofs from this development run.
 
-- The regression suite now includes 20-second frontcourt restarts, the
-  tap-only window and shot release timing within a simulation frame.
-  The final focused run passed 56 tests. Two separate scripted game-model
-  runs reached halftime and final at 2,400 and 1,200 game seconds. Earlier
-  workspace, workflow, formatting, lint, types, verification and traceability
-  checks passed in preflight. The 3D dependency required dependency checks.
-  Electron, Vite and Zod pins and the transitive lock were updated. The root
-  builder uses a patched tar override. The high audit gate cleared with 13
-  moderate findings. The builder produced a local ad-hoc signed Mac app.
-- On an isolated mode-instant due-game fixture, Home → Day 160 Willow Grove
-  game preview → 5-on-5 scrimmage opened both lengths. Tipoff, pause,
-  timeout, resume, camera changes, icon pass, shot, exit and full relaunch
-  ran without reported page, console or request errors. The same pending
-  game and 0–0 record returned. Season, results and checkpoint rows matched
-  the seed. League memory and its SQLite sequence were initialized.
-- Reviewed setup, possession and timeout images. Five sizes with four
-  effective CSS sizes each covered setup, with controls scrolling at high
-  magnification. Independent review reproduced model defects before the
-  fixes. Next independently verify a full packaged game through halftime
-  and final with a physical controller, actual zoom and motion settings.
-  The complete official season-mode proofs remain outstanding.
+- PR #2 fixture follow-up, UX-002/006. The Linux Electron job on 8aad981
+  measured the hover fill of Review game plan as a permanent background.
+  Moving the fixture pointer onto that control reproduced the same RGB
+  value and assertion locally. Resetting the virtual pointer to the empty
+  corner after viewport emulation passed with the forced hover and again
+  with the temporary probe removed. mac-queue game -- npm run pr:screenshots
+  passed for Dashboard and Schedule. Reviewed both 1680×909 fixture images.
+  No renderer or assertion changes. Local capture processes exited. The
+  packaged gameplay and visual acceptance gaps above remain open.

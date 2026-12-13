@@ -361,32 +361,33 @@ async function navigate(window: BrowserWindow, label: string): Promise<void> {
 }
 
 function navigationWorkspaceLabel(label: string): string {
-  if (label === "League News") {
-    return "Inbox";
-  }
-  if (label === "My Team") return "Team";
-  if (label === "Playbook") return "Game Plan";
+  if (label === "League News") return "Home";
+  if (
+    ["My Team", "Playbook", "Game Plan", "Practice", "Rotation"].includes(label)
+  )
+    return "Team";
   if (
     [
       "Facilities",
       "Finances & Boosters",
       "NIL & Retention",
-      "Program Overview"
+      "Program Overview",
+      "Coach's Office",
+      "Schedule"
     ].includes(label)
-  ) {
+  )
     return "Program";
-  }
-  if (label === "Coach's Office") return "Staff";
-  if (label === "Schedule") return "Schedule";
-  if (["National Tournament", "Scores", "Standings"].includes(label)) {
+  if (
+    [
+      "National Tournament",
+      "Scores",
+      "Standings",
+      "Rankings",
+      "Statistics"
+    ].includes(label)
+  )
     return "League";
-  }
-  if (label === "Rankings") return "Rankings";
-  if (label === "Statistics") return "Statistics";
-  if (label === "Records") {
-    return "Records";
-  }
-  return label;
+  return label === "Records" ? "History" : label;
 }
 
 async function verifyActiveNavigation(
@@ -3029,7 +3030,7 @@ async function verifyLiveGameLaunch(
           ".live-game-mode-picker input:disabled"
         ).length,
         globalAdvanceCount: document.querySelectorAll(
-          ".season-strip .advance-button"
+          ".season-bar .season-advance"
         ).length,
         modeCount: labels.length,
         modes: labels.map((label) => label.getAttribute("data-mode") ?? ""),
@@ -3037,7 +3038,7 @@ async function verifyLiveGameLaunch(
           ".live-game-mode-picker [data-selected='true']"
         ).length,
         statusText:
-          document.querySelector(".season-strip .advance-warning")?.textContent
+          document.querySelector(".season-bar .season-decision")?.textContent
             ?.replace(/\\s+/g, " ")
             .trim() ?? ""
       };
@@ -3207,10 +3208,10 @@ async function verifyLiveGamePresentation(
           ".preview-court > .court-shot-marker"
         ).length,
         pageActionLabels: [
-          ...document.querySelectorAll(".page-actions button")
+          ...document.querySelectorAll(".workspace-actions button")
         ].map((button) => button.textContent?.trim() ?? ""),
         pagePrimaryActionCount: document.querySelectorAll(
-          ".page-actions .header-action--primary"
+          ".workspace-actions .header-action--primary"
         ).length,
         possessionTeams: document.querySelectorAll(
           ".game-scoreboard__team[data-possession='true']"
@@ -3224,10 +3225,10 @@ async function verifyLiveGamePresentation(
         scoreText:
           scoreboard?.textContent?.replace(/\\s+/g, " ").trim() ?? "",
         seasonAdvanceActionCount: document.querySelectorAll(
-          ".season-strip .advance-button"
+          ".season-bar .season-advance"
         ).length,
         seasonStatusText:
-          document.querySelector(".season-strip .advance-warning")?.textContent
+          document.querySelector(".season-bar .season-decision")?.textContent
             ?.replace(/\\s+/g, " ")
             .trim() ?? "",
         strategyCount: document.querySelectorAll(
@@ -3467,7 +3468,7 @@ async function verifyStrategyPresentation(
     window,
     `(() => {
       const activeTab = document.querySelector(
-        '.strategy-tabs [role="tab"][aria-selected="true"]'
+        '.page-tabs [role="tab"][aria-selected="true"]'
       );
       const clearAction = document.querySelector(
         ".strategy-clear-override"
@@ -3479,7 +3480,7 @@ async function verifyStrategyPresentation(
         '.strategy-scope-selector button[aria-pressed="true"]'
       );
       return {
-        activeTab: activeTab?.id ?? null,
+        activeTab: activeTab?.textContent?.trim() ?? null,
         clearActionCount: document.querySelectorAll(
           ".strategy-clear-override"
         ).length,
@@ -3520,10 +3521,10 @@ async function verifyStrategyPresentation(
   );
   const validSection =
     section === "game-plan"
-      ? initial.activeTab === "strategy-game-plan-tab" &&
+      ? initial.activeTab === "Game Plan" &&
         initial.planPanelCount === 1 &&
         initial.schemePanelCount === 0
-      : initial.activeTab === "strategy-schemes-tab" &&
+      : initial.activeTab === "Playbook" &&
         initial.planPanelCount === 0 &&
         initial.schemePanelCount === 1 &&
         initial.schemeCardCount === 20 &&
@@ -3769,7 +3770,7 @@ async function verifyStrategyPresentation(
     window,
     `(async () => {
       const active = document.querySelector(
-        '.strategy-tabs [role="tab"][aria-selected="true"]'
+        '.page-tabs [role="tab"][aria-selected="true"]'
       );
       if (!(active instanceof HTMLButtonElement)) {
         return { movedTo: null, returnedTo: null };
@@ -3781,11 +3782,12 @@ async function verifyStrategyPresentation(
           key: ${JSON.stringify(section === "game-plan" ? "ArrowRight" : "ArrowLeft")}
         })
       );
+      document.activeElement?.dispatchEvent(new KeyboardEvent("keydown", { bubbles: true, key: "Enter" }));
       await new Promise((resolve) => setTimeout(resolve, 80));
       const moved = document.querySelector(
-        '.strategy-tabs [role="tab"][aria-selected="true"]'
+        '.page-tabs [role="tab"][aria-selected="true"]'
       );
-      const movedTo = moved?.id ?? null;
+      const movedTo = moved?.textContent?.trim() ?? null;
       if (moved instanceof HTMLButtonElement) {
         moved.focus();
         moved.dispatchEvent(
@@ -3795,19 +3797,19 @@ async function verifyStrategyPresentation(
           })
         );
       }
+      document.activeElement?.dispatchEvent(new KeyboardEvent("keydown", { bubbles: true, key: "Enter" }));
       await new Promise((resolve) => setTimeout(resolve, 80));
       return {
         movedTo,
         returnedTo:
           document.querySelector(
-            '.strategy-tabs [role="tab"][aria-selected="true"]'
-          )?.id ?? null
+            '.page-tabs [role="tab"][aria-selected="true"]'
+          )?.textContent?.trim() ?? null
       };
     })()`
   );
-  const expectedCurrent = `strategy-${section}-tab`;
-  const expectedOther =
-    section === "game-plan" ? "strategy-schemes-tab" : "strategy-game-plan-tab";
+  const expectedCurrent = section === "game-plan" ? "Game Plan" : "Playbook";
+  const expectedOther = section === "game-plan" ? "Playbook" : "Game Plan";
   if (
     keyboard.movedTo !== expectedOther ||
     keyboard.returnedTo !== expectedCurrent
@@ -5009,7 +5011,7 @@ async function verifyDevelopmentCoreLoop(
         heroName,
         profileName,
         rowName,
-        routeActions: [...document.querySelectorAll(".page-actions button")].some(
+        routeActions: [...document.querySelectorAll(".workspace-actions button")].some(
           (button) => button.textContent?.trim() === "Review rotations"
         )
       };
@@ -9016,6 +9018,13 @@ async function setLogicalViewport(
     screenWidth: width,
     width
   });
+  // Xvfb can leave the pointer over a control after resizing. Measure the
+  // resting styles with the virtual pointer in the window's empty corner.
+  await debuggerApi.sendCommand("Input.dispatchMouseEvent", {
+    type: "mouseMoved",
+    x: 0,
+    y: 0
+  });
   await wait(220);
 }
 
@@ -9217,7 +9226,7 @@ async function run(): Promise<void> {
       file: "premium-empty-dashboard-1680.png",
       fixture: "empty",
       height: 909,
-      heading: "Season operations start here.",
+      heading: "Start your dynasty",
       readyText: "No dynasty save exists",
       route: "empty-dashboard",
       width: 1680
@@ -9697,7 +9706,7 @@ async function run(): Promise<void> {
       file: "premium-empty-dashboard-1024.png",
       fixture: "empty",
       height: 768,
-      heading: "Season operations start here.",
+      heading: "Start your dynasty",
       readyText: "No dynasty save exists",
       route: "empty-dashboard-compact",
       width: 1024

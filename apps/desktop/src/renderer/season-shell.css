@@ -1,0 +1,526 @@
+/* The rail and season clock stay put. Only the workboard scrolls. */
+html,
+body,
+#root {
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+}
+.app-shell.ia-shell {
+  display: grid;
+  grid-template-areas: "sidebar season" "sidebar workspace";
+  grid-template-columns: var(--dynasty-sidebar-width) minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr);
+  width: 100%;
+  height: 100dvh;
+  min-height: 0;
+  min-width: 0;
+  gap: 0;
+  padding: 0;
+  background: var(--dynasty-film-room) !important;
+  color: var(--dynasty-chalk);
+  font: 14px/1.45 var(--dynasty-font-ui);
+  font-variant-numeric: tabular-nums;
+  overflow: hidden;
+}
+.ia-shell .command-rail {
+  grid-area: sidebar;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  background: var(--dynasty-navigation);
+  border-right: 1px solid var(--dynasty-rule-soft);
+  overflow: auto;
+}
+.dynasty-brand,
+.season-bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 64px;
+  padding: 12px var(--dynasty-gutter);
+  border-bottom: 1px solid var(--dynasty-rule-soft);
+}
+.dynasty-brand {
+  font-size: 16px;
+  letter-spacing: -0.03em;
+  padding-inline: 16px;
+}
+.club-summary {
+  display: grid;
+  gap: 12px;
+  justify-items: center;
+  margin: 24px 16px;
+  text-align: center;
+}
+.ia-shell .team-mark.club-mark {
+  width: 64px;
+  height: 64px;
+}
+.sidebar-program__copy {
+  display: grid;
+  justify-items: center;
+  min-width: 0;
+  gap: 4px;
+  overflow-wrap: anywhere;
+}
+.sidebar-program__copy > strong {
+  font-size: 16px;
+  line-height: 1.25;
+}
+.sidebar-program__record,
+.sidebar-program__copy > small {
+  color: var(--dynasty-chalk-muted);
+  font-size: 12px;
+}
+.sidebar-program__record span + span::before {
+  content: " · ";
+}
+.club-coach {
+  margin-top: 8px;
+}
+.club-coach .coach-identity {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.club-coach .character-avatar {
+  width: 28px;
+  height: 28px;
+}
+.club-coach .coach-identity__copy strong {
+  font-size: 13px;
+  color: var(--dynasty-chalk-muted);
+}
+.command-rail nav {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex: 1;
+  padding: 0 12px 16px;
+}
+.ia-shell .command-rail .sidebar-link {
+  display: grid;
+  align-items: center;
+  grid-template-columns: 20px minmax(0, 1fr) auto;
+  position: relative;
+  gap: 12px;
+  min-height: 42px;
+  padding: 8px 12px;
+  text-align: left;
+  color: var(--dynasty-chalk-muted);
+  font-size: 14px;
+  font-weight: 550;
+  background: transparent;
+  letter-spacing: 0;
+  text-transform: none;
+}
+.sidebar-link:last-child {
+  margin-top: auto;
+}
+.ia-shell .sidebar-link__icon,
+.season-bar svg,
+.prep-row svg,
+.next-game-panel__actions svg {
+  width: 20px;
+  height: 20px;
+  color: inherit;
+}
+.ia-shell .command-rail .sidebar-link:hover,
+.season-links button:hover,
+.page-tabs button:hover {
+  color: var(--dynasty-chalk);
+  background: var(--dynasty-clipboard);
+}
+.ia-shell .command-rail .sidebar-link--active,
+.ia-shell .command-rail .sidebar-link--active:hover,
+.season-links button[aria-current="page"] {
+  background: var(--dynasty-game-plan-soft);
+  color: var(--dynasty-info);
+  font-weight: 650;
+}
+.rail-status {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border-top: 1px solid var(--dynasty-rule-soft);
+  padding: 16px 24px;
+  color: var(--dynasty-chalk-muted);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.rail-status div {
+  display: grid;
+  gap: 4px;
+}
+.rail-status span {
+  color: var(--dynasty-chalk-faint);
+}
+.rail-status .status-light {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--dynasty-success);
+  box-shadow: none;
+}
+.rail-status .status-light--preview {
+  background: var(--dynasty-warning);
+}
+.season-bar {
+  grid-area: season;
+  min-width: 0;
+  gap: 16px;
+  background: var(--dynasty-navigation);
+}
+.season-date,
+.season-links,
+.season-bar button,
+.next-game-panel__actions .button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.season-date {
+  flex-wrap: wrap;
+  margin-right: auto;
+  font-size: 13px;
+}
+.season-date > span {
+  color: var(--dynasty-chalk-muted);
+}
+.season-date svg,
+.season-links svg {
+  color: var(--dynasty-chalk-faint);
+  flex: none;
+}
+.season-links {
+  gap: 4px;
+}
+.season-links button,
+.page-tabs button {
+  font-weight: 550;
+  font-size: 13px;
+  color: var(--dynasty-chalk-muted);
+  border: none;
+  background: none;
+  padding: 8px 12px;
+  min-height: 36px;
+}
+.season-decision {
+  display: grid;
+  padding-inline-start: 16px;
+  border-inline-start: 1px solid var(--dynasty-rule);
+  font-size: 13px;
+  line-height: 1.4;
+  max-width: 280px;
+}
+.season-decision small {
+  display: block;
+  font-size: 12px;
+  color: var(--dynasty-chalk-muted);
+}
+.season-bar .season-advance {
+  padding: 8px 16px;
+  min-height: 36px;
+  justify-content: center;
+  white-space: nowrap;
+  font-size: 13px;
+  font-weight: 650;
+  border: none;
+}
+.ia-shell .workspace {
+  grid-area: workspace;
+  display: block;
+  min-width: 0;
+  min-height: 0;
+  background: transparent !important;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+}
+.ia-shell .workboard {
+  height: 100%;
+  min-width: 0;
+  width: 100%;
+  max-width: 1680px;
+  overflow: auto;
+  padding: 24px var(--dynasty-gutter) 32px;
+  margin: 0 auto;
+  scrollbar-color: var(--dynasty-rule) transparent;
+  scrollbar-width: thin;
+}
+.workspace-heading {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px 24px;
+  margin-bottom: 20px;
+}
+.workspace-title {
+  min-width: 0;
+  margin-right: auto;
+}
+.ia-shell .workspace-title h1 {
+  margin: 0;
+  letter-spacing: -0.025em;
+  font-weight: 700;
+  font-size: 24px;
+  overflow-wrap: anywhere;
+}
+.ia-shell .workspace-title h1:focus {
+  outline: none !important;
+  box-shadow: none;
+}
+.ia-shell .route-description {
+  margin: 4px 0 0;
+  font-size: 13px;
+  color: var(--dynasty-chalk-muted);
+}
+.workspace-actions:empty,
+.page-tabs:has(> :only-child) {
+  display: none;
+}
+.page-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  align-items: center;
+}
+.page-tabs button[aria-selected="true"] {
+  color: var(--dynasty-info);
+  background: var(--dynasty-game-plan-soft);
+}
+.ia-shell:not([data-route="week-dashboard"]) .page-tabs {
+  flex-basis: 100%;
+  border-bottom: 1px solid var(--dynasty-rule-soft);
+  padding-bottom: 12px;
+}
+.ia-shell[data-route="week-dashboard"] .route-description {
+  display: none;
+}
+.ia-shell .sidebar-link::after {
+  display: none;
+}
+@media (min-width: 1600px) {
+  .app-shell.ia-shell {
+    --dynasty-gutter: 32px;
+    --dynasty-sidebar-width: 232px;
+  }
+}
+@media (max-width: 1350px) {
+  .app-shell.ia-shell {
+    --dynasty-gutter: 16px;
+    --dynasty-sidebar-width: 192px;
+  }
+  .season-bar {
+    gap: 12px;
+  }
+  .season-links button {
+    padding-inline: 8px;
+  }
+  .season-decision small {
+    display: none;
+  }
+}
+@media (max-width: 1150px) {
+  .season-date svg,
+  .season-links span {
+    display: none;
+  }
+  .season-date {
+    display: grid;
+    gap: 0;
+  }
+  .season-bar {
+    gap: 8px;
+  }
+  .season-decision {
+    font-size: 12px;
+  }
+}
+@media (max-height: 740px) {
+  .club-summary {
+    margin: 16px;
+    gap: 8px;
+  }
+  .ia-shell .team-mark.club-mark {
+    width: 48px;
+    height: 48px;
+  }
+  .club-coach {
+    margin-top: 0;
+  }
+  .ia-shell .command-rail .sidebar-link {
+    min-height: 36px;
+  }
+  .rail-status {
+    padding-block: 12px;
+  }
+}
+@media (max-width: 940px), (max-height: 600px) {
+  .app-shell.ia-shell {
+    --dynasty-sidebar-width: 76px;
+  }
+  .dynasty-brand {
+    justify-content: center;
+    min-height: 56px;
+  }
+  .dynasty-brand strong,
+  .sidebar-program__copy,
+  .rail-status,
+  .sidebar-link__label,
+  .season-decision {
+    display: none;
+  }
+  .club-summary {
+    margin: 12px 4px;
+  }
+  .ia-shell .team-mark.club-mark {
+    width: 40px;
+    height: 40px;
+  }
+  .command-rail nav {
+    padding: 8px;
+    gap: 4px;
+  }
+  .ia-shell .command-rail .sidebar-link {
+    display: flex;
+    justify-content: center;
+    gap: 0;
+    min-height: 36px;
+  }
+  .sidebar-link .notification-badge {
+    position: absolute;
+    right: 0;
+    top: 0;
+  }
+  .season-bar {
+    min-height: 56px;
+    padding-block: 8px;
+  }
+  .ia-shell .workspace-title h1 {
+    font-size: 20px;
+  }
+  .ia-shell .workboard {
+    padding-top: 16px;
+  }
+}
+@media (max-width: 680px) {
+  .app-shell.ia-shell {
+    --dynasty-sidebar-width: 60px;
+  }
+  .season-bar {
+    flex-wrap: wrap;
+    gap: 4px 8px;
+  }
+  .season-links button,
+  .season-bar .season-advance {
+    padding-inline: 8px;
+    font-size: 12px;
+  }
+  .season-date {
+    font-size: 12px;
+  }
+  .workspace-heading {
+    gap: 8px;
+  }
+  .page-tabs button {
+    padding-inline: 8px;
+  }
+}
+@media (forced-colors: active) {
+  .ia-shell .sidebar-link--active,
+  .ia-shell .page-tabs [aria-selected="true"] {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+}
+
+.ia-shell[data-setup="true"] {
+  grid-template-areas: "season" "workspace";
+  grid-template-columns: minmax(0, 1fr);
+}
+.setup-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--dynasty-rule-soft);
+  padding: 12px var(--dynasty-gutter);
+  background: var(--dynasty-navigation);
+}
+.setup-bar button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: none;
+  border: 0;
+  color: var(--dynasty-chalk);
+  font-weight: 650;
+  font-size: 14px;
+  padding: 8px;
+}
+.setup-bar svg {
+  width: 20px;
+  height: 20px;
+}
+.setup-bar button:hover {
+  background: var(--dynasty-clipboard);
+}
+[data-setup="true"] .workboard {
+  max-width: 1280px;
+}
+[data-setup="true"][data-route="week-dashboard"] .workboard {
+  display: flex;
+  flex-direction: column;
+  justify-content: safe center;
+  max-width: 920px;
+}
+[data-setup="true"][data-route="week-dashboard"] .workspace-heading {
+  margin-bottom: 12px;
+}
+.dynasty-welcome {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 32px;
+}
+.dynasty-welcome h2 {
+  font-size: 14px;
+  color: var(--dynasty-chalk-muted);
+  margin: 0;
+}
+.dynasty-welcome p {
+  max-width: 52ch;
+  line-height: 1.6;
+  color: var(--dynasty-chalk-muted);
+  margin: 8px 0 24px;
+}
+.dynasty-welcome dl {
+  display: flex;
+  gap: 32px;
+  margin: 0;
+  border-inline-start: 1px solid var(--dynasty-rule);
+  padding: 0 32px;
+}
+.dynasty-welcome dl div {
+  display: flex;
+  flex-direction: column-reverse;
+  color: var(--dynasty-chalk-muted);
+}
+.ia-shell .dynasty-welcome dd {
+  color: var(--dynasty-chalk);
+  font-size: 24px;
+  font-weight: 650;
+  margin: 0;
+}
+@media (max-width: 760px) {
+  .dynasty-welcome {
+    grid-template-columns: 1fr;
+  }
+  .dynasty-welcome dl {
+    padding: 0;
+    border: 0;
+  }
+}

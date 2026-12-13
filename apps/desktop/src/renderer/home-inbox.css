@@ -381,7 +381,7 @@
 .ia-shell
   .league-memory-feed__open:focus-visible
   .league-memory-feed__open-label {
-  color: var(--interactive);
+  color: var(--dynasty-info);
 }
 
 .ia-shell .league-memory-feed .connected-feed__copy {
@@ -408,7 +408,7 @@
 }
 
 .ia-shell .league-memory-feed__open-label {
-  color: var(--interactive);
+  color: var(--dynasty-info);
   font: 700 0.64rem/1 var(--font-interface);
   white-space: nowrap;
 }
