@@ -55,23 +55,28 @@
   color: var(--dynasty-chalk-muted);
 }
 
-/* Keep the split attached to its numbers when swiping to efficiency. */
+/* Show three metrics beside the split on each end of a phone swipe.
+   The sticky row headers need an opaque override of the shared table theme. */
 .rp-phone .rotation-results table {
+  width: max(175%, 525px);
+  table-layout: fixed;
   border-collapse: separate;
   border-spacing: 0;
 }
-.rp-phone .rotation-results :is(td, th) {
-  padding-inline: 8px;
+.ia-shell .rp-phone .rotation-results :is(td, th) {
+  padding-inline: 5px;
 }
-.rp-phone .rotation-results th:first-child {
+.ia-shell .rp-phone .rotation-results thead th {
+  white-space: normal;
+  letter-spacing: normal;
+  background: var(--dynasty-clipboard) !important;
+}
+.ia-shell .rp-phone .rotation-results th:first-child {
   position: sticky;
   left: 0;
   z-index: 1;
   border-right: 1px solid var(--dynasty-rule-soft);
 }
-.rp-phone .rotation-results thead th {
-  background: var(--dynasty-clipboard);
-}
-.rp-phone .rotation-results tbody th {
-  background: var(--phone-ink);
+.ia-shell .rp-phone .rotation-results tbody th[scope="row"] {
+  background: var(--phone-ink) !important;
 }
