@@ -110,7 +110,7 @@ export function usePhoneBack(
       const overview = document.querySelector<HTMLButtonElement>(
         '.phone-stats[data-final="true"] [data-section="Game"][aria-pressed="false"]'
       );
-      if (overview) {
+      if (route === "live-game" && overview) {
         event.preventDefault();
         overview.click();
         overview.scrollIntoView({ block: "nearest" });

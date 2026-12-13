@@ -20,6 +20,47 @@ stable scope and acceptance criteria. Only the root orchestrator updates task
 states after reviewing evidence. At session start, any existing `IN_PROGRESS`
 or `INTERRUPTED` task must be audited and resumed before unrelated work begins.
 
+### Opponent programs from games
+
+PAGE-002, PAGE-005D and PAGE-006C · IN_REVIEW on t3/opponent-program-view
+from e186077. Phone schedule, pregame, live and final school links open the
+selected program’s current season. Scores and game tabs retain box scores.
+No phone release, persistence change or acceptance manifest.
+
+- Independent preflight, scouting_review on e186077 plus renderer edits.
+  Inspected the App, preview reducer, game, schedule and phone Back changes
+  with git diff -w, rg and sed. git diff --check passed. No edits, run IDs,
+  processes or ports. Found that reopening the source final from a Feed
+  could lose the game’s original return route and that Schedule button
+  labels masked the date, venue and result. Both fixed and checked below.
+- Root development preflight in output/opponent on the isolated 2026 Auburn
+  director save. auburn.log records 390px Electron Schedule → SE Louisiana
+  → Players, pregame → opponent, Live Coach Lineups → opponent → same
+  possession digest, Sim to final, 88–60 in gam_163e401920798. Verified
+  visiting Auburn from the game opened on SE Louisiana’s Schedule and
+  returning through both. Reopening the source final from its Feed
+  preserved the game tab and returned to Schedule. Accessible result names
+  included date, opponent, venue and score. Also tested a scrolled row and
+  West Virginia at 320px. confirm.log records a relaunch, desktop keyboard
+  interaction and reduced-motion recap layouts at 320, 390, 430 and five
+  desktop sizes at four emulated scales. These are viewport checks only.
+- Updated the stale recap heading, persisted state and team ownership
+  assertions, checked distinct program links and removed a rounded partial
+  border found by capture. Retained fixtures.log and fixtures2.log.
+  fixtures3.log passed Schedule and both recap widths. publish.log and
+  publish/ on index-BOMij0SB.js and index-DR_jkv3B.css after relaunch show
+  prg_00002545, 0–1, 16 players, Tyler Rolison’s line, game and shot filter
+  return, and desktop school links. No console errors, page exceptions
+  or failed requests recorded. Sessions closed. Earlier setup and locator
+  retries remain in the same output directory.
+- Desktop build, typecheck, 115 focused tests, formatting and 120
+  verification tests passed. 593 desktop tests passed before the border
+  fix. Game contract passed. Three unrelated fixture source checks still
+  fail for retention, salary and offseason commit counts on both e186077
+  and this branch (base.log, contracts2.log). Next independently reproduce
+  on a frozen package and check touch, Watch playback, system Back and
+  relaunch in the next combined Android build. No PASS claim.
+
 ### Game-wide visual rules
 
 UX-002, UX-003, UX-005, UX-006, PAGE-003A and PAGE-003C follow-up
@@ -2027,7 +2068,7 @@ ledger records execution state and immutable run links; it may not weaken them.
 | PAGE-005A | P1 | TODO | — | — | Overview/Staff/Career. |
 | PAGE-005B | P1 | TODO | — | — | Facilities/Finance. |
 | PAGE-005C | P1 | TODO | — | — | NIL/Retention. |
-| PAGE-005D | P1 | TODO | — | — | Personal Schedule. |
+| PAGE-005D | P1 | IN_REVIEW | /root | [Opponent links](#opponent-programs-from-games) | Personal Schedule. |
 | PAGE-006 | P1 | TODO | — | — | League-page integration epic. |
 | PAGE-006A | P1 | TODO | — | — | Overview/Scores. |
 | PAGE-006B | P1 | IN_REVIEW | — | [Preflight](#rankings-and-bracketology) | Standings/Rankings. |

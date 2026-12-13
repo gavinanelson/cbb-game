@@ -70,6 +70,12 @@ function renderFunnel(
 }
 
 describe("PregameFunnel", () => {
+  it("offers both program pages from the game preview", () => {
+    const html = renderFunnel({ activeRoute: "live-game", onScout: vi.fn() });
+    expect(html).toContain("Open Dawn State program");
+    expect(html).toContain("Open North Harbor program");
+  });
+
   it("offers a separate scrimmage only from a scheduled game preview", () => {
     expect(renderFunnel({ activeRoute: "live-game" })).toContain(
       "5-on-5 scrimmage"

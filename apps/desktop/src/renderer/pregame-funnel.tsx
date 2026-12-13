@@ -1,3 +1,4 @@
+import { GameProgramLink } from "./game-program-link.js";
 import type { ProgramView, WeekDashboard } from "@cbb/contracts";
 import { useRef, type KeyboardEvent } from "react";
 
@@ -14,6 +15,7 @@ export type PregamePlanState =
   "unopened" | "loading" | "saved" | "dirty" | "saving" | "review";
 
 export interface PregameFunnelProps {
+  onScout?: ((programId: string) => void) | undefined;
   activeRoute: PregameRouteId;
   allocatedMinutes: number;
   availablePlayers: number;
@@ -121,6 +123,7 @@ export function PregameFunnel({
   gamePlanState,
   nextGame,
   onNavigate,
+  onScout,
   opponent,
   opponentRecord,
   planForNextGame = false,
@@ -189,7 +192,12 @@ export function PregameFunnel({
       data-active-route={activeRoute}
     >
       <header className="pregame-funnel__matchup">
-        <div className="pregame-funnel__team">
+        <GameProgramLink
+          onScout={onScout}
+          programId={controlledProgram.id}
+          name={controlledProgram.shortName}
+          className="pregame-funnel__team"
+        >
           <ProgramMark
             className="pregame-funnel__mark"
             decorative
@@ -201,13 +209,18 @@ export function PregameFunnel({
             <strong>{controlledProgram.shortName}</strong>
             <b>{controlledRecord}</b>
           </span>
-        </div>
+        </GameProgramLink>
         <div className="pregame-funnel__game">
           <span>{nextGame.dateLabel ?? `Day ${nextGame.day}`}</span>
           <strong id="pregame-funnel-title">Game preview</strong>
           <small>{formatVenue(nextGame.venue)} · scheduled matchup</small>
         </div>
-        <div className="pregame-funnel__team pregame-funnel__team--opponent">
+        <GameProgramLink
+          onScout={onScout}
+          programId={nextGame.opponentProgramId}
+          name={opponentShortName}
+          className="pregame-funnel__team pregame-funnel__team--opponent"
+        >
           <span>
             <small>Next opponent</small>
             <strong>{opponentShortName}</strong>
@@ -219,7 +232,7 @@ export function PregameFunnel({
             displayName={opponentName}
             programId={opponent?.id ?? nextGame.opponentProgramId}
           />
-        </div>
+        </GameProgramLink>
       </header>
 
       <nav

@@ -130,6 +130,76 @@ describe("renderer preview interactions", () => {
     expect(returned.programDetailReturnRoute).toBeUndefined();
   });
 
+  it("returns through an opponent to the game and its original program schedule", () => {
+    const schedule = previewReducer(createInitialPreviewState(), {
+      type: "open-program-detail",
+      programId: "a",
+      returnRoute: "standings",
+      tab: "Schedule"
+    });
+    const game = previewReducer(schedule, {
+      type: "navigate",
+      route: "live-game"
+    });
+    const opponent = previewReducer(game, {
+      type: "open-program-detail",
+      programId: "b",
+      returnRoute: "live-game"
+    });
+    expect(opponent).toMatchObject({
+      programTab: "Feed",
+      programDetailProgramId: "b",
+      route: "program-detail"
+    });
+    const roster = previewReducer(opponent, {
+      type: "program-tab",
+      tab: "Players"
+    });
+    expect(previewReducer(roster, { type: "close-program-detail" })).toEqual(
+      game
+    );
+    const nextGame = previewReducer(opponent, {
+      type: "navigate",
+      route: "live-game"
+    });
+    const back = previewReducer(nextGame, {
+      type: "navigate",
+      route: "program-detail"
+    });
+    expect(back.programDetailProgramId).toBe("b");
+    expect(previewReducer(back, { type: "close-program-detail" }).route).toBe(
+      "standings"
+    );
+  });
+
+  it("can return directly to the original final or follow a different result without a loop", () => {
+    const game = previewReducer(createInitialPreviewState(), {
+      type: "navigate",
+      route: "live-game"
+    });
+    const team = previewReducer(game, {
+      type: "open-program-detail",
+      programId: "a",
+      returnRoute: "live-game"
+    });
+    const rival = previewReducer(team, {
+      type: "scout-opponent",
+      programId: "b"
+    });
+    expect(
+      previewReducer(rival, {
+        type: "close-program-detail",
+        returnToGame: true
+      })
+    ).toEqual(game);
+    const other = previewReducer(team, {
+      type: "navigate",
+      route: "live-game",
+      replacedGameSource: "schedule"
+    });
+    expect(other.programDetailReturnRoute).toBe("schedule");
+  });
+
   it("reports invalid rotation interaction and resets the fixture", () => {
     const initial = createInitialPreviewState();
     const edited = previewReducer(initial, {

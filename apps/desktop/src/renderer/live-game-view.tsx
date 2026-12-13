@@ -1,3 +1,4 @@
+import { GameProgramLink } from "./game-program-link.js";
 import { PlusMinus } from "./data-grammar.js";
 import { GameStory } from "./game-story.js";
 import { scoringSummary } from "./recap-scoring.js";
@@ -81,6 +82,7 @@ interface LiveGameCoachView {
 }
 
 interface LiveGameViewProps {
+  onScout?: ((programId: string) => void) | undefined;
   activeProgramId?: string | undefined;
   analyticsGameIdWitness?: string | undefined;
   coach?: LiveGameCoachView | undefined;
@@ -581,10 +583,12 @@ function HalfCourtShotMap({
 }
 
 function TeamBoxScore({
+  onScout,
   program,
   team,
   winner
 }: {
+  onScout: LiveGameViewProps["onScout"];
   program: GameAnalyticsView["game"]["home"];
   team: GameAnalyticsView["home"];
   winner: boolean;
@@ -641,16 +645,23 @@ function TeamBoxScore({
       }
     >
       <header>
-        <ProgramMark
-          className="live-game-team-box__mark"
-          decorative
-          displayName={program.displayName}
+        <GameProgramLink
+          className="box-school"
+          onScout={onScout}
+          name={program.shortName}
           programId={program.id}
-        />
-        <span>
-          <small>{winner ? "Winner" : "Final"}</small>
-          <strong>{program.shortName}</strong>
-        </span>
+        >
+          <ProgramMark
+            className="live-game-team-box__mark"
+            decorative
+            displayName={program.displayName}
+            programId={program.id}
+          />
+          <span>
+            <small>{winner ? "Winner" : "Final"}</small>
+            <strong>{program.shortName}</strong>
+          </span>
+        </GameProgramLink>
         <b>{team.points}</b>
         <dl aria-label={`${program.shortName} team efficiency`}>
           <div>
@@ -748,8 +759,10 @@ function TeamBoxScore({
 }
 
 function GameBoxScore({
-  analytics
+  analytics,
+  onScout
 }: {
+  onScout: LiveGameViewProps["onScout"];
   analytics: GameAnalyticsView;
 }): React.JSX.Element {
   return (
@@ -771,11 +784,13 @@ function GameBoxScore({
       </header>
       <div className="game-box-score__teams">
         <TeamBoxScore
+          onScout={onScout}
           program={analytics.game.home}
           team={analytics.home}
           winner={analytics.recap.winnerId === analytics.game.home.id}
         />
         <TeamBoxScore
+          onScout={onScout}
           program={analytics.game.away}
           team={analytics.away}
           winner={analytics.recap.winnerId === analytics.game.away.id}
@@ -1026,6 +1041,7 @@ function DemoLiveGameView({
 }
 
 export function LiveGameSkeletonView({
+  onScout,
   activeProgramId,
   analyticsGameIdWitness,
   coach,
@@ -1508,7 +1524,12 @@ export function LiveGameSkeletonView({
               possessionTeamId === game.home.id ? "true" : undefined
             }
           >
-            <span className="game-scoreboard__identity">
+            <GameProgramLink
+              className="game-scoreboard__identity"
+              onScout={onScout}
+              name={game.home.shortName}
+              programId={game.home.id}
+            >
               <ProgramMark
                 className="game-scoreboard__mark"
                 decorative
@@ -1530,7 +1551,7 @@ export function LiveGameSkeletonView({
                   <em className="game-scoreboard__winner">Winner</em>
                 )}
               </span>
-            </span>
+            </GameProgramLink>
             <strong>{homeScore}</strong>
           </div>
           <div className="game-scoreboard__clock">
@@ -1571,7 +1592,12 @@ export function LiveGameSkeletonView({
               possessionTeamId === game.away.id ? "true" : undefined
             }
           >
-            <span className="game-scoreboard__identity">
+            <GameProgramLink
+              className="game-scoreboard__identity"
+              onScout={onScout}
+              name={game.away.shortName}
+              programId={game.away.id}
+            >
               <ProgramMark
                 className="game-scoreboard__mark"
                 decorative
@@ -1593,13 +1619,14 @@ export function LiveGameSkeletonView({
                   <em className="game-scoreboard__winner">Winner</em>
                 )}
               </span>
-            </span>
+            </GameProgramLink>
             <strong>{awayScore}</strong>
           </div>
         </section>
 
         {phone && (
           <PhoneGameStats
+            onScout={onScout}
             key={sectionKey}
             game={game}
             analytics={analytics}
@@ -2007,7 +2034,7 @@ export function LiveGameSkeletonView({
         </aside>
 
         {!phone && analytics !== undefined && (
-          <GameBoxScore analytics={analytics} />
+          <GameBoxScore analytics={analytics} onScout={onScout} />
         )}
 
         <footer

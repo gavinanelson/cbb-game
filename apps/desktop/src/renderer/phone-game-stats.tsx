@@ -8,7 +8,8 @@ import {
   GameOverview,
   Hardwood,
   Mark,
-  ShotSymbol
+  ShotSymbol,
+  teamCode
 } from "./phone-recap.js";
 import { ProgramMark } from "./program-mark.js";
 
@@ -249,7 +250,7 @@ function CompactLine({
       )}
       <span>
         <span className="recap-name">
-          {team ? program.shortName : p.displayName}
+          {team ? "Team totals" : p.displayName}
         </span>
         {p.minutesSeconds ? (
           <span className="recap-line">
@@ -862,6 +863,7 @@ function Shots({
 }
 
 export function PhoneGameStats({
+  onScout,
   analytics,
   game,
   controlled,
@@ -871,6 +873,7 @@ export function PhoneGameStats({
   shots,
   names
 }: {
+  onScout?: ((programId: string) => void) | undefined;
   analytics: GameAnalyticsView | undefined;
   game: Game;
   controlled: string | undefined;
@@ -902,7 +905,7 @@ export function PhoneGameStats({
     return (
       <button
         type="button"
-        aria-label={program.shortName + " statistics"}
+        aria-label={program.shortName + " shots"}
         aria-pressed={section !== "Plays" && key === side}
         onClick={() => selectSide(key)}
       >
@@ -912,7 +915,7 @@ export function PhoneGameStats({
           displayName={program.displayName}
           programId={program.id}
         />
-        <span>{program.shortName}</span>
+        <span>{teamCode(program)}</span>
       </button>
     );
   }
@@ -920,6 +923,7 @@ export function PhoneGameStats({
     <div ref={top} className="phone-stats" data-final={!!analytics}>
       {analytics ? (
         <FinalScore
+          onScout={onScout}
           analytics={analytics}
           choose={(next) => {
             selectSide(next);
@@ -968,10 +972,11 @@ export function PhoneGameStats({
               type="button"
               key={key}
               aria-pressed={key === side}
+              aria-label={game[key].shortName + " shots"}
               onClick={() => selectSide(key)}
             >
               <Mark team={game[key]} />
-              {game[key].shortName}
+              {teamCode(game[key])} shots
             </button>
           ))}
         </div>

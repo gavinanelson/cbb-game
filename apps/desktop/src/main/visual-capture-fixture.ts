@@ -3189,7 +3189,8 @@ async function verifyLiveGamePresentation(
     boxScoreTeams: number;
     cancelCount: number;
     coachIdentityCount: number;
-    completeState: boolean;
+    persistedFinal: boolean;
+    linkedPrograms: number;
     controlledTeams: number;
     courtLineCount: number;
     currentFlowSteps: number;
@@ -3233,8 +3234,13 @@ async function verifyLiveGamePresentation(
         coachIdentityCount: document.querySelectorAll(
           ".game-controls-preview .live-game-coach-identity"
         ).length,
-        completeState:
-          scoreboard?.getAttribute("data-game-state") === "complete",
+        persistedFinal:
+          scoreboard?.getAttribute("data-game-state") === "persisted",
+        linkedPrograms: new Set(
+          [...document.querySelectorAll(
+            ".game-scoreboard button.game-program-link:enabled[data-program-id]"
+          )].map(link => link.getAttribute("data-program-id"))
+        ).size,
         controlledTeams: document.querySelectorAll(
           ".game-scoreboard__team.is-controlled"
         ).length,
@@ -3288,7 +3294,7 @@ async function verifyLiveGamePresentation(
   );
   const validState =
     state === "active"
-      ? !result.completeState &&
+      ? !result.persistedFinal &&
         result.controlledTeams === 1 &&
         result.coachIdentityCount === 1 &&
         result.boxScoreTeams === 0 &&
@@ -3310,7 +3316,7 @@ async function verifyLiveGamePresentation(
         result.seasonAdvanceActionCount === 0 &&
         result.seasonStatusText.includes("Game in progress") &&
         result.seasonStatusText.includes("Use the game controls below")
-      : result.completeState &&
+      : result.persistedFinal &&
         result.analyticsLedger &&
         result.boxScoreTeams === 2 &&
         result.courtLineCount === 12 &&
@@ -3319,7 +3325,7 @@ async function verifyLiveGamePresentation(
         result.possessionTeams === 0 &&
         result.recapSummaryCount === 1 &&
         result.winnerCount === 1 &&
-        result.controlledTeams === 0 &&
+        result.controlledTeams === 1 &&
         result.strategyCount === 0 &&
         result.actionCount === 1 &&
         result.tacticLabels.length === 0 &&
@@ -3333,7 +3339,7 @@ async function verifyLiveGamePresentation(
         result.markerCount === 16 &&
         result.scoreText.includes("69") &&
         result.scoreText.includes("76");
-  if (result.teamCount !== 2 || !validState) {
+  if (result.teamCount !== 2 || result.linkedPrograms !== 2 || !validState) {
     throw new Error(
       `${route} ${state} presentation contract failed: ${JSON.stringify(result)}`
     );
@@ -10187,7 +10193,12 @@ async function run(): Promise<void> {
       }
       if ("buttonText" in route) {
         await clickButtonText(window, route.buttonText);
-        await pollHeading(window, route.heading);
+        await pollHeading(
+          window,
+          route.route.startsWith("live-game-analytics")
+            ? "Game recap"
+            : route.heading
+        );
       }
       if ("financeSection" in route) {
         const selected = await evaluate<boolean>(

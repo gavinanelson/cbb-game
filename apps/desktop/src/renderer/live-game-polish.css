@@ -1278,7 +1278,6 @@
   min-width: 0;
   gap: 12px;
   padding-top: 14px;
-  border-top: 1px solid var(--dynasty-rule);
 }
 
 .ia-shell .live-game-skeleton > .game-box-score {
@@ -1326,29 +1325,37 @@
   border-bottom: 1px solid var(--dynasty-rule-soft);
 }
 
+.live-game-team-box .box-school {
+  grid-column: span 2;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-width: 0;
+}
+
 .live-game-team-box__mark {
   width: 36px;
   height: 36px;
 }
 
-.live-game-team-box > header > span {
+.live-game-team-box .box-school > span:last-child {
   display: grid;
   gap: 2px;
   min-width: 0;
 }
 
-.live-game-team-box > header > span small {
+.live-game-team-box .box-school > span:last-child small {
   color: var(--dynasty-chalk-faint);
   font: 650 0.6875rem/1 var(--font-interface);
   letter-spacing: 0.07em;
   text-transform: uppercase;
 }
 
-.live-game-team-box.is-winner > header > span small {
+.live-game-team-box.is-winner .box-school > span:last-child small {
   color: var(--dynasty-success);
 }
 
-.live-game-team-box > header > span strong {
+.live-game-team-box .box-school > span:last-child strong {
   overflow: hidden;
   color: var(--dynasty-chalk);
   font: 700 0.875rem/1.1 var(--font-interface);
