@@ -1,4 +1,4 @@
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use rand::{RngCore, SeedableRng};
 use rand_chacha::ChaCha8Rng;
@@ -193,6 +193,11 @@ pub fn rollover_basketball_snapshot(
         .iter()
         .map(|player| (player.id.clone(), player))
         .collect::<BTreeMap<_, _>>();
+    let previous_class = current
+        .newcomer_records
+        .iter()
+        .map(|record| &record.player_id)
+        .collect::<BTreeSet<_>>();
     let mut players = Vec::with_capacity(current.players.len());
     let mut rosters = current.rosters.clone();
     let mut global_slot = 0_usize;
@@ -264,6 +269,17 @@ pub fn rollover_basketball_snapshot(
                         },
                     });
                 } else {
+                    if recruiting.is_some() {
+                        // A vacancy does not confer rotation-caliber ability on a walk-on.
+                        let slot = format!("walk-on/{save_seed}/{next_season_year}/{global_slot}");
+                        let variation = blake3::hash(slot.as_bytes()).as_bytes()[0];
+                        let ability = 300 + u16::from(variation) * 3 / 4;
+                        calibrate_attributes(&mut newcomer.attributes, ability)?;
+                        newcomer.archetype = derive_skill_archetype(
+                            newcomer.positions.primary,
+                            &newcomer.attributes,
+                        );
+                    }
                     newcomer.id =
                         PlayerId::new(format!("ply_w{next_season_year:04}{:08}", global_slot + 1))?;
                     newcomer_records.push(BasketballNewcomerRecord {
@@ -274,6 +290,12 @@ pub fn rollover_basketball_snapshot(
                             vacated_by: current_player.id.clone(),
                         },
                     });
+                }
+                if recruiting.is_some() && newcomer.eligibility.class_year == ClassYear::Freshman {
+                    // Creation skill already increases touches in the possession engine.
+                    // Ease first-year players into their role without counting talent twice.
+                    let role = u16::from(newcomer.tendencies.usage.value());
+                    newcomer.tendencies.usage = Scale100::new(((role + 110) / 4) as u8)?;
                 }
                 newcomer
             } else {
@@ -286,6 +308,14 @@ pub fn rollover_basketball_snapshot(
                         unreachable!("terminal eligibility classes are materialized as newcomers")
                     }
                 };
+                // Give returning freshmen more responsibility once they know
+                // the system. Leave the opening roster's measured usage alone.
+                if returning.eligibility.class_year == ClassYear::Sophomore
+                    && previous_class.contains(player_id)
+                {
+                    let usage = returning.tendencies.usage.value();
+                    returning.tendencies.usage = Scale100::new(usage.saturating_add(10).min(100))?;
+                }
                 returning.eligibility.seasons_played =
                     returning.eligibility.seasons_played.saturating_add(1);
                 returning.eligibility.remaining_seasons =
@@ -314,11 +344,13 @@ pub fn rollover_basketball_snapshot(
     players.sort_by(|left, right| left.id.cmp(&right.id));
     let mut rotations = Vec::with_capacity(rosters.len());
     for roster in &rosters {
-        match solve_rotation(roster, &players, ruleset) {
+        match crate::rotation::next_season_rotation(roster, &players, ruleset) {
             Ok(rotation) => rotations.push(rotation),
             Err(RotationSolveError::MissingPositionCoverage { .. }) => {
                 make_roster_position_flexible(roster, &mut players);
-                rotations.push(solve_rotation(roster, &players, ruleset)?);
+                rotations.push(crate::rotation::next_season_rotation(
+                    roster, &players, ruleset,
+                )?);
             }
             Err(error) => return Err(error.into()),
         }
@@ -350,23 +382,28 @@ fn ensure_roster_position_coverage(
             .iter()
             .collect::<std::collections::BTreeSet<_>>();
         for position in Position::ALL {
-            if players
+            // A lone eligible player would be forced to play all 40 minutes.
+            // Find the best available emergency backup in thin position groups.
+            let covered = players
                 .iter()
-                .any(|player| roster_ids.contains(&player.id) && player.can_play(position))
-            {
-                continue;
+                .filter(|player| roster_ids.contains(&player.id) && player.can_play(position))
+                .take(2)
+                .count();
+            for _ in covered..2 {
+                let candidate = players
+                    .iter_mut()
+                    .filter(|player| roster_ids.contains(&player.id) && !player.can_play(position))
+                    .max_by(|left, right| {
+                        position_suitability(left, position)
+                            .cmp(&position_suitability(right, position))
+                            .then_with(|| right.id.cmp(&left.id))
+                    })
+                    .ok_or_else(|| {
+                        BasketballModelError::InvalidRoster(roster.program_id.clone())
+                    })?;
+                candidate.positions.secondary.push(position);
+                candidate.positions.secondary.sort();
             }
-            let candidate = players
-                .iter_mut()
-                .filter(|player| roster_ids.contains(&player.id))
-                .max_by(|left, right| {
-                    position_suitability(left, position)
-                        .cmp(&position_suitability(right, position))
-                        .then_with(|| right.id.cmp(&left.id))
-                })
-                .ok_or_else(|| BasketballModelError::InvalidRoster(roster.program_id.clone()))?;
-            candidate.positions.secondary.push(position);
-            candidate.positions.secondary.sort();
         }
     }
     Ok(())
@@ -514,10 +551,39 @@ fn materialize_recruit(
             .into());
         }
     };
+    let height = player.measurements.height_inches;
+    let plays_up = match primary {
+        Position::ShootingGuard => height >= 77,
+        Position::SmallForward => height >= 80,
+        Position::PowerForward => height >= 82,
+        _ => false,
+    };
     player.positions = PlayerPositions {
         primary,
-        secondary: vec![secondary_position(primary, 0)],
+        secondary: vec![secondary_position(primary, usize::from(plays_up))],
     };
+    // A guard should not inherit the departing center's post touches or
+    // interior skills. Use the prospect's identity, independent of roster slot.
+    let mut random = ChaCha8Rng::from_seed(*blake3::hash(player.id.as_str().as_bytes()).as_bytes());
+    player.attributes = generate_attributes(primary, false, &mut random)?;
+    player.tendencies = generate_tendencies(primary, &mut random)?;
+    if let Some(identity) = &prospect.identity {
+        let a = &mut player.attributes;
+        let strengths = match identity.archetype.as_str() {
+            "Floor General" | "Point Forward" => Some((&mut a.passing, &mut a.ball_handling)),
+            "Shot Creator" => Some((&mut a.ball_handling, &mut a.midrange)),
+            "Movement Shooter" | "Stretch Big" => Some((&mut a.three_point, &mut a.free_throw)),
+            "Two-Way Guard" | "Switch Defender" => Some((&mut a.perimeter_defense, &mut a.speed)),
+            "Slashing Wing" | "Rim Runner" => Some((&mut a.finishing, &mut a.athleticism)),
+            "Interior Anchor" => Some((&mut a.interior_defense, &mut a.defensive_rebounding)),
+            _ => None,
+        };
+        if let Some((first, second)) = strengths {
+            for rating in [first, second] {
+                *rating = Rating::new(rating.value().max(78).saturating_add(6).min(99))?;
+            }
+        }
+    }
     calibrate_attributes(&mut player.attributes, prospect.truth.current_ability)?;
     player.archetype = derive_skill_archetype(primary, &player.attributes);
     player.eligibility = match prospect.pool {
@@ -604,8 +670,7 @@ fn calibrate_attributes(
     attributes: &mut PlayerAttributes,
     current_ability: u16,
 ) -> Result<(), BasketballGenerationError> {
-    let scaled = u32::from(current_ability.min(1_000)).saturating_mul(74) / 1_000;
-    let target = 25_i16 + i16::try_from(scaled).unwrap_or(74);
+    let target = (sim_recruiting::roster_grade(current_ability) / 10) as i16;
     let delta = target - i16::from(attributes.average());
     let shift = |rating: Rating| {
         Rating::new(
@@ -1357,6 +1422,7 @@ mod tests {
             .find(|player| player.id == returning.id)
             .expect("aged returner");
         assert_eq!(aged_returner.eligibility.class_year, ClassYear::Sophomore);
+        assert_eq!(aged_returner.tendencies.usage, returning.tendencies.usage);
         assert_eq!(aged_returner.eligibility.seasons_played, 1);
         assert_eq!(aged_returner.eligibility.remaining_seasons, 3);
         assert!(
@@ -1364,6 +1430,12 @@ mod tests {
             "enrolled recruit must reach the destination roster"
         );
         let shooter = rolled.players.iter().find(|p| p.id == recruit_id).unwrap();
+        let prospect = &recruiting.prospects[recruit_id.as_str()].prospect;
+        let expected = sim_recruiting::roster_grade(prospect.truth.current_ability) / 10;
+        assert!(u16::from(shooter.attributes.average()).abs_diff(expected) <= 3);
+        let mut other = aged_returner.clone();
+        super::materialize_recruit(&mut other, prospect).unwrap();
+        assert_eq!(other.attributes, shooter.attributes);
         assert!(shooter.tendencies.three_point_frequency.value() >= 73);
         assert!(shooter.tendencies.catch_and_shoot.value() >= 73);
         assert!(shooter.tendencies.rim_frequency.value() <= 36);
@@ -1373,6 +1445,14 @@ mod tests {
             .filter(|player| player.id.as_str().starts_with("ply_w2027"))
             .collect::<Vec<_>>();
         assert!(!fallback_newcomers.is_empty());
+        let next = rollover_basketball_snapshot(&rolled, &universe, &rules, 42, 2028, None)
+            .expect("returning class");
+        let rookie = fallback_newcomers[0];
+        let sophomore = next.players.iter().find(|p| p.id == rookie.id).unwrap();
+        assert_eq!(
+            sophomore.tendencies.usage.value(),
+            rookie.tendencies.usage.value() + 10
+        );
         assert!(fallback_newcomers.iter().all(|player| {
             player.eligibility.class_year == ClassYear::Freshman
                 && player.eligibility.seasons_played == 0
