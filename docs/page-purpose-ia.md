@@ -129,7 +129,11 @@ are not equivalent.
 
 ### Phone menu and roster controls
 
-Menu opens one scrolling sheet. Close and Android Back dismiss it. Season
+Tap Menu or swipe right across at least half the screen on any dynasty
+page to open the same scrolling sheet. The swipe can start away from the
+edge. Leave dialogs, form fields, minute bars and court controls alone.
+If a table has columns hidden to the left, a right swipe reveals them.
+Close and Android Back dismiss the menu and keep the current page. Season
 contains Home, Schedule and Inbox. Team contains Roster, Rotation, Game plan,
 Practice, Playbook and Recruiting. Program contains Program and Finances.
 League contains League, Standings, Rankings, Tournament, Scores and History.
