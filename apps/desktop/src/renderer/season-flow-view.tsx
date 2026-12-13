@@ -887,8 +887,8 @@ export function SeasonGamesView({
             <div>
               <h2 id="schedule-ledger-title">Full season</h2>
               <p>
-                Open any final for its box score or any opponent for the game
-                preview.
+                {seasonLedger.length}{" "}
+                {seasonLedger.length === 1 ? "game" : "games"}
               </p>
             </div>
             <PhoneFilters

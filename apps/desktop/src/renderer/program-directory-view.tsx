@@ -200,12 +200,7 @@ export function ProgramDirectoryView({
     >
       <header className="program-directory__header">
         <div>
-          <span className="program-directory__kicker">League programs</span>
           <h2 id="program-directory-title">National program directory</h2>
-          <p>
-            Search the complete saved universe by program, location, conference,
-            or arena.
-          </p>
         </div>
         <div className="program-directory__summary">
           <strong>{programs.length.toLocaleString("en-US")}</strong>

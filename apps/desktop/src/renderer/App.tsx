@@ -1044,7 +1044,6 @@ export function PageHeading({
         <h1 ref={headingRef} tabIndex={-1}>
           {copy.title}
         </h1>
-        <p className="route-description">{copy.description}</p>
       </div>
       {route !== "nil-retention" && route !== "finances-boosters" && (
         <PreviewFlag />
@@ -1304,7 +1303,11 @@ function StandardPageHeader({
               ? "Schedule"
               : route === "live-game"
                 ? "Game day"
-                : routeCopy[route].title;
+                : route === "league-overview"
+                  ? "League"
+                  : route === "program-overview"
+                    ? "Program"
+                    : routeCopy[route].title;
     const showSections =
       tabs.length > 1 &&
       ![
@@ -1416,7 +1419,9 @@ function StandardPageHeader({
         <h1 ref={headingRef} tabIndex={-1}>
           {copy.title}
         </h1>
-        <p className="route-description">{copy.description}</p>
+        {copyOverride && (
+          <p className="route-description">{copy.description}</p>
+        )}
       </div>
       <div aria-label="Page actions" className="workspace-actions" role="group">
         {actions.map((action) => (
@@ -2298,7 +2303,7 @@ export function MyTeamView({
             <header className="roster-ledger-header">
               <div>
                 <h2 id="roster-ledger-title">Personnel ledger</h2>
-                <p>
+                <p className="sr-only">
                   Select a player for their profile. Sort by name, OVR or
                   minutes.
                 </p>
@@ -2851,6 +2856,7 @@ export function InboxNewsView({
   dispatch,
   league,
   onOpenResult,
+  onOpenUpcomingGame,
   roster: programRoster,
   updates
 }: {
@@ -2858,6 +2864,7 @@ export function InboxNewsView({
   dashboard?: WeekDashboard | undefined;
   dispatch: Dispatch<PreviewAction>;
   league?: LeagueSnapshotView | undefined;
+  onOpenUpcomingGame?: ((gameId: string) => void) | undefined;
   onOpenResult?: ((gameId: string) => void) | undefined;
   roster?: ProgramRosterView | undefined;
 }): React.JSX.Element {
@@ -2865,9 +2872,12 @@ export function InboxNewsView({
   const recentGame = dashboard?.recentGames[0];
   const poll = dashboard && pollReminder(dashboard, updates);
   const assignedPlayers = programRoster?.assignments.length ?? 0;
+  const gameDue =
+    nextGame !== undefined &&
+    dashboard?.advanceBlockedByGameId === nextGame.gameId;
   const feed: Array<{
     detail: string;
-    index: string;
+    priority: "due" | "new" | "routine";
     kicker: string;
     onActivate?: (() => void) | undefined;
     route: RouteId;
@@ -2875,25 +2885,26 @@ export function InboxNewsView({
     title: string;
   }> = [
     {
-      index: "01",
+      priority: gameDue ? "due" : "routine",
       kicker: "Calendar",
-      state:
-        dashboard?.advanceBlockedByGameId === nextGame?.gameId
-          ? "Decision due"
-          : "Calendar clear",
+      state: gameDue ? "Decision due" : "Schedule",
       title:
         nextGame === undefined
-          ? "No scheduled game is currently blocking advance."
+          ? "No upcoming game"
           : `${nextGame.venue === "home" ? "Host" : nextGame.venue === "neutral" ? "Meet" : "Visit"} ${nextGame.opponentName} on ${nextGame.dateLabel ?? `day ${nextGame.day}`}.`,
-      detail:
-        dashboard?.advanceBlockedByGameId === nextGame?.gameId
-          ? "Game ready · choose an experience mode before the season can continue."
-          : "Your schedule is clear to advance.",
-      route:
-        nextGame === undefined ? ("schedule" as const) : ("live-game" as const)
+      detail: gameDue
+        ? "Choose how to play before advancing."
+        : nextGame
+          ? "Preview the matchup"
+          : "View schedule",
+      onActivate:
+        nextGame && onOpenUpcomingGame
+          ? () => onOpenUpcomingGame(nextGame.gameId)
+          : undefined,
+      route: "schedule" as const
     },
     {
-      index: "02",
+      priority: programRoster && assignedPlayers === 0 ? "due" : "routine",
       kicker: "Rotation",
       state:
         programRoster === undefined
@@ -2908,11 +2919,13 @@ export function InboxNewsView({
       detail:
         programRoster === undefined
           ? "Open the team workspace to review the local demo allocation."
-          : "Rotation saved · future changes autosave together.",
+          : assignedPlayers === 0
+            ? "Set the starting five and minutes."
+            : "Review the lineup and minutes.",
       route: "rotation" as const
     },
     {
-      index: "03",
+      priority: poll && updates?.newPoll ? "new" : "routine",
       kicker: poll ? "Rankings" : "League",
       state: poll
         ? updates?.newPoll
@@ -2936,7 +2949,7 @@ export function InboxNewsView({
   ];
   if (recentGame && onOpenResult) {
     feed.push({
-      index: "04",
+      priority: updates?.newFinal ? "new" : "routine",
       kicker: "Latest final",
       state: updates?.newFinal ? "New" : "Final",
       title: `${formatDashboardResult(recentGame)} vs ${recentGame.opponentName}.`,
@@ -2946,50 +2959,18 @@ export function InboxNewsView({
     });
   }
 
+  const priority = { due: 0, new: 1, routine: 2 };
+  feed.sort((a, b) => priority[a.priority] - priority[b.priority]);
   return (
     <div className="connected-overview connected-overview--inbox">
-      <header className="league-memory-wire" data-league-memory>
-        <span aria-hidden="true" className="league-memory-wire__icon">
-          <NavigationIcon name="inbox-news" />
-        </span>
-        <div>
-          <span className="section-kicker">Program inbox</span>
-          <h2>Current updates</h2>
-          <p>Each item opens the game or workspace it refers to.</p>
-        </div>
-        <dl>
-          <div>
-            <dt>Season</dt>
-            <dd>{dashboard?.summary.seasonYear ?? "Demo"}</dd>
-          </div>
-          <div>
-            <dt>As of day</dt>
-            <dd>{league?.asOfDay ?? dashboard?.summary.day ?? "—"}</dd>
-          </div>
-          <div>
-            <dt>Updates</dt>
-            <dd>{feed.length}</dd>
-          </div>
-          <div>
-            <dt>Latest result</dt>
-            <dd>
-              {recentGame === undefined
-                ? "No final"
-                : formatDashboardResult(recentGame)}
-            </dd>
-          </div>
-        </dl>
-      </header>
       <section
         aria-labelledby="operations-feed-title"
-        className="dashboard-panel connected-overview__primary"
+        data-league-memory
+        className="connected-overview__primary"
       >
-        <header className="dashboard-panel__heading">
-          <div>
-            <span className="section-kicker">Today</span>
-            <h2 id="operations-feed-title">Inbox</h2>
-          </div>
-          <StatusFlag tone="neutral">{feed.length} current items</StatusFlag>
+        <header className="inbox-heading">
+          <h2 id="operations-feed-title">Current updates</h2>
+          <span>{feed.length} current items</span>
         </header>
         <ol className="connected-feed">
           {feed.map((item) => (
@@ -3005,13 +2986,17 @@ export function InboxNewsView({
                 }}
                 type="button"
               >
-                <span className="connected-feed__index">{item.index}</span>
                 <span className="connected-feed__copy">
                   <span className="section-kicker">{item.kicker}</span>
                   <strong>{item.title}</strong>
                   <small>{item.detail}</small>
                 </span>
-                <span className="connected-feed__state">{item.state}</span>
+                <span
+                  className="connected-feed__state"
+                  data-priority={item.priority}
+                >
+                  {item.state}
+                </span>
                 <span aria-hidden="true" className="connected-feed__arrow">
                   →
                 </span>
@@ -3022,13 +3007,10 @@ export function InboxNewsView({
       </section>
       <aside
         aria-labelledby="inbox-actions-title"
-        className="dashboard-panel connected-overview__aside"
+        className="connected-overview__aside"
       >
-        <header className="dashboard-panel__heading">
-          <div>
-            <span className="section-kicker">League shortcuts</span>
-            <h2 id="inbox-actions-title">Around the league</h2>
-          </div>
+        <header className="inbox-heading">
+          <h2 id="inbox-actions-title">Around the league</h2>
         </header>
         <div className="connected-action-list">
           <button
@@ -3050,10 +3032,6 @@ export function InboxNewsView({
             Open season record book
           </button>
         </div>
-        <p className="connected-overview__note">
-          League news remains separate from program tasks so game and roster
-          decisions stay easy to scan.
-        </p>
       </aside>
     </div>
   );
@@ -3101,39 +3079,35 @@ export function ProgramOverviewView({
     (left, right) => left.condition - right.condition
   )[0];
   const reputation = operations?.controlledProgram.reputation;
+  const next = dashboard?.nextGame ?? dashboard?.upcomingGames[0];
   const primaryDecision =
     jobSecurity !== undefined && jobSecurity < 500
       ? {
-          copy: "Job security needs attention. Review expectations and contract pressure before the next evaluation.",
+          copy: "Check your contract and expectations before the next evaluation.",
           label: "Open staff & career",
           route: "staff" as const,
-          title: "Stabilize the coaching office"
+          title: "Job security needs attention"
         }
       : weakestFacility !== undefined && weakestFacility.condition < 600
         ? {
-            copy: `${weakestFacility.category.replaceAll("-", " ")} is the weakest part of the program infrastructure. Compare the next capital step.`,
+            copy: "Compare renovation costs and available funding.",
             label: "Compare facilities",
             route: "facilities" as const,
-            title: "Protect the program foundation"
+            title: `Lowest condition · ${weakestFacility.category.replaceAll("-", " ")}`
           }
-        : {
-            copy:
-              dashboard?.upcomingGames[0] === undefined
-                ? "Use the record book to judge where the program is heading over multiple seasons."
-                : `Day ${dashboard.upcomingGames[0].day} against ${dashboard.upcomingGames[0].opponentName} is the next game on the schedule.`,
-            label:
-              dashboard?.upcomingGames[0] === undefined
-                ? "Open my program history"
-                : "Review season path",
-            route:
-              dashboard?.upcomingGames[0] === undefined
-                ? ("history" as const)
-                : ("schedule" as const),
-            title:
-              dashboard?.upcomingGames[0] === undefined
-                ? "Judge the long-term build"
-                : "Prepare for what is next"
-          };
+        : next
+          ? {
+              copy: `${next.dateLabel ?? "Day " + next.day} · ${next.venue === "home" ? "Home" : next.venue === "away" ? "Away" : "Neutral"}`,
+              label: "View schedule",
+              route: "schedule" as const,
+              title: `Next game · ${next.opponentName}`
+            }
+          : {
+              copy: "Compare season records and postseason results.",
+              label: "Open my program history",
+              route: "history" as const,
+              title: "Season review"
+            };
   const availableCash =
     economy === undefined
       ? undefined
@@ -3205,6 +3179,24 @@ export function ProgramOverviewView({
         </dl>
       </section>
 
+      <aside
+        aria-labelledby="program-priority-title"
+        className="program-overview__priority"
+      >
+        <div>
+          <h2 id="program-priority-title">{primaryDecision.title}</h2>
+          <p>{primaryDecision.copy}</p>
+        </div>
+        <button
+          className="text-button"
+          onClick={() =>
+            dispatch({ type: "navigate", route: primaryDecision.route })
+          }
+          type="button"
+        >
+          {primaryDecision.label}
+        </button>
+      </aside>
       <div className="program-overview__workbench">
         <section
           aria-labelledby="program-health-title"
@@ -3212,16 +3204,17 @@ export function ProgramOverviewView({
         >
           <header>
             <div>
-              <span className="section-kicker">Current-season baseline</span>
               <h2 id="program-health-title">Program health</h2>
             </div>
-            <button
-              className="text-button"
-              onClick={() => dispatch({ type: "navigate", route: "history" })}
-              type="button"
-            >
-              My program history →
-            </button>
+            {primaryDecision.route !== "history" && (
+              <button
+                className="text-button"
+                onClick={() => dispatch({ type: "navigate", route: "history" })}
+                type="button"
+              >
+                My program history →
+              </button>
+            )}
           </header>
           <div className="program-overview__ratings">
             <RatingBar
@@ -3275,24 +3268,6 @@ export function ProgramOverviewView({
             </div>
           </dl>
         </section>
-
-        <aside
-          aria-labelledby="program-priority-title"
-          className="program-overview__priority"
-        >
-          <span className="section-kicker">Program priority</span>
-          <h2 id="program-priority-title">{primaryDecision.title}</h2>
-          <p>{primaryDecision.copy}</p>
-          <button
-            className="button button--primary"
-            onClick={() =>
-              dispatch({ type: "navigate", route: primaryDecision.route })
-            }
-            type="button"
-          >
-            {primaryDecision.label}
-          </button>
-        </aside>
       </div>
     </div>
   );
@@ -4904,7 +4879,8 @@ export function App({
   usePhoneBack(state.route, (route) => {
     if (
       state.route === "live-game" &&
-      liveGameRuntime.analytics &&
+      (liveGameRuntime.analytics ||
+        (gameSourceRoute && previewGameId && !liveGameRuntime.session)) &&
       (!liveGameRuntime.session || liveGameRuntime.session.persisted)
     ) {
       void closeAuthoritativeLiveGame();
@@ -7190,7 +7166,7 @@ export function App({
   const headerActions: ReadonlyArray<HeaderAction> = showSeasonAction
     ? [
         {
-          kind: "primary",
+          kind: resumable ? "primary" : "text",
           label: resumable ? "Resume game" : "Sim season",
           disabled:
             calendarAction.status === "busy" ||
@@ -7202,7 +7178,7 @@ export function App({
     : state.route === "game-plan" && planGame !== undefined && !dueLiveGameId
       ? [
           {
-            kind: "primary",
+            kind: "text",
             label: "Preview next game",
             onClick: () => openUpcomingGame(planGame.gameId)
           }
@@ -7935,6 +7911,7 @@ export function App({
                 ))}
               {state.route === "inbox-news" && (
                 <InboxNewsView
+                  onOpenUpcomingGame={openUpcomingGame}
                   updates={updates}
                   dashboard={dynastyRuntime.dashboard}
                   dispatch={dispatch}

@@ -1,3 +1,4 @@
+import { SeasonContext } from "./season-context.js";
 import type {
   DynastySummary,
   HistoryIndexView,
@@ -1056,11 +1057,6 @@ function CurrentSeasonHistory({
   const activeStanding = standingFor(league, dashboard.program.id);
   return (
     <div className="current-season-history">
-      <CommandStatus
-        label="Current season"
-        message={`Season ${dashboard.summary.seasonYear} records through day ${dashboard.summary.day}.`}
-        state="neutral"
-      />
       <div className="history-current-grid">
         <section aria-labelledby="history-program-title">
           <header className="history-program-header">
@@ -1099,14 +1095,6 @@ function CurrentSeasonHistory({
                     )}
               </dd>
             </div>
-            <div>
-              <dt>Current day</dt>
-              <dd>{dashboard.summary.day}</dd>
-            </div>
-            <div>
-              <dt>Season phase</dt>
-              <dd>{connectedSeasonPhaseLabel(dashboard.summary.phase)}</dd>
-            </div>
           </dl>
           <footer className="history-program-actions">
             <button
@@ -1131,17 +1119,13 @@ function CurrentSeasonHistory({
         >
           <header className="season-section-heading">
             <div>
-              <span className="section-kicker">Dashboard result window</span>
               <h3 id="history-results-title">Recent team games</h3>
             </div>
           </header>
           {dashboard.recentGames.length === 0 ? (
-            <RouteState
-              kicker="Season results"
-              message="No completed team games appear in the current result window."
-              state="empty"
-              title="No recent results"
-            />
+            <p className="history-note">
+              Your results will appear here after the first game.
+            </p>
           ) : (
             <ol className="history-result-list">
               {dashboard.recentGames.map((game) => {
@@ -1178,19 +1162,10 @@ function CurrentSeasonHistory({
           )}
         </section>
       </div>
-      {hasArchivedHistory ? (
-        <CommandStatus
-          label="Archive available"
-          message="Choose an archived season above to inspect its champions, your program’s record, and game ledger."
-          state="saved"
-        />
-      ) : (
-        <RouteState
-          kicker="Archive coverage"
-          message="Archived seasons are not available for this dynasty yet. Earlier champions, awards, records, coaches, and games will appear here after a season is archived."
-          state="unavailable"
-          title="Earlier seasons are not readable yet"
-        />
+      {!hasArchivedHistory && (
+        <p className="history-note">
+          Finish a season to see its champions, awards and records here.
+        </p>
       )}
     </div>
   );
@@ -2159,42 +2134,20 @@ export function HistoryView({
       aria-labelledby="history-workspace-title"
       className="connected-season-workspace history-workspace"
     >
-      <header className="history-context-strip">
-        <div className="history-context-strip__identity">
-          <span aria-hidden="true" className="history-context-strip__icon">
-            <NavigationIcon name="history" />
-          </span>
-          <div>
-            <h2 className="sr-only" id="history-workspace-title">
-              History
-            </h2>
-            <strong>Program archive / national record book</strong>
-            <p>
-              {historyIndex === undefined
-                ? "Read your current program ledger or the national season desk. Archived records appear only when the save can prove them."
-                : "Separate your program’s path from the national record book, then choose the season you want to inspect."}
-            </p>
-          </div>
-        </div>
-        <dl className="history-context-strip__facts">
-          <div>
-            <dt>Current season</dt>
-            <dd>{dashboard.summary.seasonYear}</dd>
-          </div>
-          <div>
-            <dt>Day</dt>
-            <dd>{dashboard.summary.day}</dd>
-          </div>
-          <div>
-            <dt>Phase</dt>
-            <dd>{connectedSeasonPhaseLabel(dashboard.summary.phase)}</dd>
-          </div>
-          <div>
-            <dt>Readable seasons</dt>
-            <dd>{availableSelections.length}</dd>
-          </div>
-        </dl>
-      </header>
+      <h2 className="sr-only" id="history-workspace-title">
+        History
+      </h2>
+      <SeasonContext label="Season archive">
+        <span>Current season · {dashboard.summary.seasonYear}</span>
+        <span>
+          Day {dashboard.summary.day} ·{" "}
+          {connectedSeasonPhaseLabel(dashboard.summary.phase)}
+        </span>
+        <span>
+          {availableSelections.length}{" "}
+          {availableSelections.length === 1 ? "season" : "seasons"}
+        </span>
+      </SeasonContext>
 
       <div
         aria-label="History scope"
@@ -2235,6 +2188,7 @@ export function HistoryView({
         <div
           aria-label={`${perspective === "program" ? "My Program" : "National"} seasons`}
           className="history-season-picker"
+          hidden={availableSelections.length < 2}
           role="tablist"
         >
           {availableSelections.map((candidate, index) => {
@@ -2266,9 +2220,14 @@ export function HistoryView({
             activeArchiveDetail === undefined &&
             onSelectSeason !== undefined
           }
-          aria-labelledby={`history-season-tab-${availableSelections.indexOf(
-            activeSelection
-          )}`}
+          aria-labelledby={
+            availableSelections.length > 1
+              ? `history-season-tab-${availableSelections.indexOf(activeSelection)}`
+              : undefined
+          }
+          aria-label={
+            availableSelections.length === 1 ? activeSelection.label : undefined
+          }
           className="connected-season-panel"
           id="history-season-panel"
           role="tabpanel"

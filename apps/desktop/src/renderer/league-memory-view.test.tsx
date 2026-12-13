@@ -103,8 +103,8 @@ describe("league memory projections", () => {
         programs={programs}
       />
     );
-    expect(markup).toContain("League · score wire");
-    expect(markup).toContain(">Scores<");
+    expect(markup).toContain('aria-label="Score ledger status"');
+    expect(markup).toContain("League-wide finals only");
     expect(markup).toContain('aria-label="Choose score week"');
     expect(markup).toContain('aria-label="Filter scores by conference"');
     expect(markup).toContain('aria-label="Filter scores by team"');
