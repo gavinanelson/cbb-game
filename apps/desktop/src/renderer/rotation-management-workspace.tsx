@@ -1301,7 +1301,7 @@ function RotationPlanEditor({
           busy={saving}
           cancelLabel="Keep editing"
           confirmLabel="Commit rotation"
-          description={`Save these starters, minute targets and ${groups.length === 1 ? "1 group" : `${groups.length} groups`}. Actual minutes may vary.`}
+          description={`This replaces your saved rotation with these starters, 200 regulation minutes and ${groups.length === 1 ? "1 group" : `${groups.length} groups`}. Actual minutes may vary.`}
           onCancel={() => setConfirm(false)}
           onConfirm={() => void save()}
           returnFocusRef={saveRef}
