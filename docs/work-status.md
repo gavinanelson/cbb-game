@@ -20,6 +20,53 @@ stable scope and acceptance criteria. Only the root orchestrator updates task
 states after reviewing evidence. At session start, any existing `IN_PROGRESS`
 or `INTERRUPTED` task must be audited and resumed before unrelated work begins.
 
+### Home poll updates
+
+PAGE-001 weekly updates subset IN_REVIEW. Home owner, 0a16ae9 on
+60d0a89. Parent dependencies remain open. Preflight only, no acceptance
+manifest. The control inventory is under Home in docs/page-purpose-ia.md.
+
+- Android 15 ARM64 emulator, 390×812 and 340×812, signed 0.13.0 APK
+  SHA-256 813af1870a992a1e4f6e3213cc7f1be7b53ff775e8c21bf6656e4896d6ef8c96.
+  Created Alabama A&M, opened Recruiting, advanced to DePaul on Nov 9.
+  The new poll and 100 points both showed Nov 16. Force-stop and relaunch
+  preserved New. Opening Media, returning and relaunching cleared it.
+  Inbox opened the same poll. Instant at DePaul finished 57–88. Paused
+  Sim season after four more games. Home showed the Nov 30 edition, Dec 7
+  release and North Alabama 91–55. Opening the matching box score cleared
+  only the result marker. Emulator 5586 closed. Local output/home/
+  new-poll.png, reloaded.png, narrow.png, phone-rankings.png, phone-inbox.png,
+  updates.png, north-recap.png and cleared.png. Android diagnostics recorded
+  two Chromium variations seed errors, no AndroidRuntime crash.
+- Independent code review of App.tsx, home-updates, phone.css, sim-world,
+  sim-bindings and contracts on 60d0a89 + working diff. No edits, ports or
+  runtime. Found a pregame Inbox placeholder inconsistent with the control
+  inventory. Removed it and tested the count before the first result.
+  Typecheck, formatting and 77 focused tests passed. Initial NDK lookup
+  failed under the emulator SDK. Retried with the installed build tools.
+- Electron development build, seed 8675309, separate Alabama A&M save.
+  Advanced through days 120, 160 and 168. Enter opened Media. Inbox
+  linked to the same poll. A full restart retained read status. No console,
+  page or request errors. Electron closed. Reviewed output/home/home-*.png
+  at 1280×720, 1280×800, 1440×900, 1680×1050 and 1920×1080. Native
+  window captures native-zoom-*.png at 100/125/150/200% supersede clipped
+  automation shots. Reviewed focus with reduced motion. Both focused Cargo
+  tests and 120 verification tests passed. First fixture capture timed out
+  waiting for a slot. Both widths passed on retry. The fixture lacks the
+  Division I calendar. See [real saves in PR 18](https://github.com/gavinanelson/cbb-game/pull/18).
+
+- Independent PAGE-001 Android preflight on the same APK, no source edits.
+  At 390×812 day 190, tapped the Nov 30 update below 100 points, opened
+  Media with Illinois first, returned and cold-started. Read state and
+  Dec 7 date persisted. Initial WebView launch timed out and first UI dump
+  had a null root. Recovered before interaction. Two Chromium seed signature
+  and four cache errors, no fatal exception or ANR. See output/home/review/
+  {before,media,after,cold-home}.{png,xml} and diagnostics.log. Emulator
+  5586 closed. No outstanding processes or acceptance runs.
+- Next verify a ranked program crossing a release on physical hardware.
+  Packaged desktop, formal independent certification and the remaining
+  PAGE-001 and SYS-INBOX scope stay open.
+
 ### NIL and on-court roles
 
 SYS-REC, REC-001, REC-003, REC-004 and PAGE-004 remain IN_REVIEW.
@@ -198,7 +245,7 @@ ledger records execution state and immutable run links; it may not weaken them.
 | POST-004 | P1 | TODO | — | — | Offseason decision integration. |
 | POST-005 | P1 | TODO | — | — | Year rollover continuity. |
 | SYS-SET | P1 | TODO | — | — | — |
-| PAGE-001 | P1 | TODO | — | — | Home/Inbox. |
+| PAGE-001 | P1 | TODO | Home | [Poll updates](#home-poll-updates) | Weekly updates in review. Remaining Home/Inbox dependencies open. |
 | PAGE-002 | P1 | TODO | — | — | Pregame/Gamecast/recap. |
 | PAGE-003 | P1 | TODO | — | — | Team-page integration epic. |
 | PAGE-003A | P1 | IN_REVIEW | /root | pending | Phone rotation editor and group controls in preflight. Full visual review pending. |

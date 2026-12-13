@@ -2697,7 +2697,18 @@ struct ResumableGame {
 
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
+struct PollSchedule {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    published: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    next: Option<String>,
+}
+
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
 struct WeekDashboard {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    poll_schedule: Option<PollSchedule>,
     // The bracket can display a later game date without advancing the save.
     calendar_day: u16,
     next_advance_day: u16,
@@ -3606,7 +3617,19 @@ fn build_dashboard(
         .iter()
         .find(|game| game.status == GameStatus::Scheduled && game.day <= season.current_day)
         .map(|game| game.id.to_string());
+    let poll_schedule =
+        (save.world.ruleset.id.as_str() == sim_world::DIVISION_ONE_RULESET).then(|| {
+            let (published, next) = sim_world::weekly_poll_days(season.current_day);
+            let label = |day| regular_date_label(day, season.season_year);
+            PollSchedule {
+                published: published.and_then(label),
+                next: (next <= sim_world::postseason_checkpoint(&save.world))
+                    .then_some(next)
+                    .and_then(label),
+            }
+        });
     Ok(WeekDashboard {
+        poll_schedule,
         calendar_day: season.current_day,
         next_advance_day: if advance_blocked_by_game_id.is_some() {
             season.current_day
@@ -4127,6 +4150,9 @@ mod tests {
         .unwrap();
         assert_eq!(dashboard.program.display_name, "Auburn Tigers");
         assert_eq!(dashboard.program.conference_name, "SEC");
+        let polls = dashboard.poll_schedule.as_ref().unwrap();
+        assert_eq!(polls.published, None);
+        assert_eq!(polls.next.as_deref(), Some("Nov 9"));
         assert_eq!(dashboard.upcoming_games.len(), 30);
         let dates = dashboard
             .upcoming_games
@@ -4170,6 +4196,10 @@ mod tests {
         };
         let march = request("advance-calendar", "march");
         assert_eq!(march["toDay"], 287);
+        assert_eq!(
+            march["dashboard"]["pollSchedule"],
+            serde_json::json!({"published": "Mar 8"})
+        );
         let tournament = request("advance-calendar", "sec-tournament");
         assert_eq!(tournament["stoppedFor"], "postseason-game");
         let reopened = request("load-week-dashboard", "sec-reopen");

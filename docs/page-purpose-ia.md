@@ -315,6 +315,20 @@ not values React should derive as simulation truth.
 - **Location:** Home / Today; default landing after load, creation, game finish,
   or calendar advance.
 
+#### Home and Inbox update controls
+
+PAGE-001 development inventory, pending independent verification. Use a
+Division I save before and after a weekly release.
+
+| Action | Visible control and condition | Expected result and relaunch |
+| --- | --- | --- |
+| home.media-poll | Home → Media Top 25, below Recruiting, or Inbox → Rankings. Available when the saved dashboard provides the poll schedule. | Open League → Rankings on Media. Show the next release through the final regular-season edition. Keep New until the rankings data loads. A skipped edition omits movement. |
+| home.latest-final | Home → Schedule → New · Box score, or Inbox → Latest final, after a new controlled game finishes. | Open that game’s recap. Loading or a failed request leaves the cue intact. Only the matching recap clears it. Omit the result row before the first final. |
+
+Read markers belong to the current device, save, season and program. The
+first load establishes a baseline. Missing local storage must leave ranks,
+dates and game links usable. Neither action changes dynasty data.
+
 ### Home · Inbox
 
 - **Purpose:** explain what changed in the saved world and which changes need a

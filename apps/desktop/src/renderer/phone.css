@@ -585,7 +585,7 @@
       sans-serif;
     min-height: 48px;
   }
-  .ia-shell .workboard .today .phone-recruiting-link {
+  .ia-shell .workboard .today .phone-reminders button {
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -601,7 +601,10 @@
     color: var(--phone-action);
     font: 500 16px/1.4 system-ui, sans-serif;
   }
-  .ia-shell .workboard .phone-recruiting-link small {
+  .ia-shell .workboard .today .phone-reminders button + button {
+    border-top: 0;
+  }
+  .ia-shell .workboard .phone-reminders small {
     display: block;
     color: var(--dynasty-chalk);
     font-size: 14px;
@@ -632,7 +635,7 @@
     border: 0 !important;
     background: none !important;
   }
-  .ia-shell .workboard .week-list button small {
+  .ia-shell .workboard .week-list button small:not(.new-final) {
     display: none;
   }
   .ia-shell .workboard .week-list button strong {

@@ -47,6 +47,12 @@ open Recruiting. The points pay for scouting and pitches. Use them before
 the reset or they expire. Visits due and targets in their final offer week
 also appear here. Tap the reminder to open the board.
 
+Below Recruiting, **Media Top 25** shows your rank and the next poll date.
+After advancing, tap a new poll to see the full rankings. If you saw the
+previous edition, Home also shows how your team moved. A new box score in
+Schedule opens that game’s recap. Home and Inbox share these read markers
+on this device.
+
 When **Advance to next game** crosses the reset with points you can spend
 or decisions due, choose **Review recruiting** to stay on the same day or
 **Advance anyway** to continue. Games in the same recruiting week need no

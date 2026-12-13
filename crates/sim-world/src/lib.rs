@@ -54,7 +54,7 @@ pub use season_state::{
     ScheduledGameResult, SeasonAdvanceCheckpoint, SeasonAdvancePlan, SeasonStateError,
     conference_standings, plan_season_advance, plan_season_advance_with_results,
     plan_season_week_advance, record_game_result, record_game_results, season_snapshot_digest,
-    validate_season_state,
+    validate_season_state, weekly_poll_days,
 };
 pub use world_state::{
     WorldStateError, authoritative_world_digest, create_division_one_world, create_generated_world,

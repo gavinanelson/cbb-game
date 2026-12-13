@@ -443,14 +443,26 @@ fn head_to_head_wins(season: &SeasonSnapshot, left: &ProgramId, right: &ProgramI
     wins
 }
 
+/// Latest Division I publication (None for preseason), and the following
+/// scheduled release. The regular-season calendar stops at the bracket.
+pub fn weekly_poll_days(day: u16) -> (Option<u16>, u16) {
+    const FIRST: u16 = 168;
+    match day.checked_sub(FIRST) {
+        None => (None, FIRST),
+        Some(elapsed) => {
+            let latest = day - elapsed % 7;
+            (Some(latest), latest.saturating_add(7))
+        }
+    }
+}
+
 // Use only games completed before the latest Monday. A multi-day advance
 // may persist several days of scores in one transaction, including Monday.
 fn update_weekly_polls(season: &mut SeasonSnapshot) {
     season.rankings.as_of_day = season.current_day;
-    let Some(elapsed) = season.current_day.checked_sub(168) else {
+    let (Some(cutoff), _) = weekly_poll_days(season.current_day) else {
         return;
     };
-    let cutoff = season.current_day - elapsed % 7;
     let mut records = BTreeMap::new();
     for team in crate::division_one::TEAMS.iter() {
         let prior = if season.season_year == 2026 {

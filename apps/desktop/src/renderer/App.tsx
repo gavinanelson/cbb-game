@@ -1,3 +1,4 @@
+import { pollReminder, useHomeUpdates } from "./home-updates.js";
 import { PhoneRoster } from "./phone-roster.js";
 import {
   type AdvanceCalendarRequest,
@@ -1468,12 +1469,14 @@ export function WeekDashboardView({
   league,
   onChooseGame,
   phoneAdvance,
+  updates,
   recruitingStatus,
   onOpenResult
 }: ViewProps & {
   dashboard?: WeekDashboard;
   league?: LeagueSnapshotView | undefined;
   availablePrograms?: ProgramView[] | undefined;
+  updates?: ReturnType<typeof useHomeUpdates>;
   recruitingStatus?: string | undefined;
   phoneAdvance?:
     | {
@@ -1562,12 +1565,21 @@ export function WeekDashboardView({
   }
   const resultLabel = (game: WeekDashboard["recentGames"][number]) =>
     `Open ${formatDashboardResult(game)} ${game.venue === "away" ? "at" : "versus"} ${game.opponentName} box score`;
-  const preparation = [
+  const poll = pollReminder(dashboard, updates);
+  const reminders = [
     [
       "recruiting",
-      "Recruiting board",
-      recruitingStatus ?? "Review prospects, attention and visits"
+      phoneAdvance ? "Recruiting" : "Recruiting board",
+      recruitingStatus ??
+        (phoneAdvance
+          ? "Check weekly points and visits"
+          : "Review prospects, attention and visits")
     ],
+    ...(poll ? [["rankings", poll.title, poll.detail] as const] : [])
+  ] as const;
+  const newFinalId = updates?.newFinal ? updates.finalId : undefined;
+  const preparation = [
+    ...reminders,
     [
       "my-team",
       "Roster",
@@ -1721,19 +1733,17 @@ export function WeekDashboardView({
         </section>
         {phoneAdvance ? (
           <>
-            <button
-              className="phone-recruiting-link"
-              type="button"
-              onClick={() => go("recruiting")}
-            >
-              <span>
-                <strong>Recruiting</strong>
-                <small>
-                  {recruitingStatus ?? "Check weekly points and visits"}
-                </small>
-              </span>
-              <span aria-hidden="true">›</span>
-            </button>
+            <div className="phone-reminders">
+              {reminders.map(([route, title, detail]) => (
+                <button key={route} type="button" onClick={() => go(route)}>
+                  <span>
+                    <strong>{title}</strong>
+                    <small>{detail}</small>
+                  </span>
+                  <span aria-hidden="true">›</span>
+                </button>
+              ))}
+            </div>
             <nav aria-label="Team" className="phone-shortcuts">
               <button type="button" onClick={() => go("my-team")}>
                 Roster
@@ -1788,7 +1798,11 @@ export function WeekDashboardView({
               .map((game) => (
                 <button
                   key={game.gameId}
-                  aria-label={resultLabel(game)}
+                  aria-label={
+                    newFinalId === game.gameId
+                      ? "New final · " + resultLabel(game)
+                      : resultLabel(game)
+                  }
                   type="button"
                   onClick={() => void openResult(game.gameId)}
                   disabled={!onOpenResult || !!openingRecapId}
@@ -1802,10 +1816,16 @@ export function WeekDashboardView({
                   <strong>{game.opponentName}</strong>
                   <span>
                     {formatDashboardResult(game)}
-                    <small>
+                    <small
+                      className={
+                        newFinalId === game.gameId ? "new-final" : undefined
+                      }
+                    >
                       {openingRecapId === game.gameId
                         ? "Opening…"
-                        : "Final · Open box score"}
+                        : newFinalId === game.gameId
+                          ? "New · Box score"
+                          : "Final · Open box score"}
                     </small>
                   </span>
                 </button>
@@ -2797,8 +2817,10 @@ export function InboxNewsView({
   dispatch,
   league,
   onOpenResult,
-  roster: programRoster
+  roster: programRoster,
+  updates
 }: {
+  updates?: ReturnType<typeof useHomeUpdates>;
   dashboard?: WeekDashboard | undefined;
   dispatch: Dispatch<PreviewAction>;
   league?: LeagueSnapshotView | undefined;
@@ -2807,6 +2829,7 @@ export function InboxNewsView({
 }): React.JSX.Element {
   const nextGame = dashboard?.nextGame;
   const recentGame = dashboard?.recentGames[0];
+  const poll = dashboard && pollReminder(dashboard, updates);
   const assignedPlayers = programRoster?.assignments.length ?? 0;
   const feed: Array<{
     detail: string;
@@ -2856,37 +2879,38 @@ export function InboxNewsView({
     },
     {
       index: "03",
-      kicker: "League",
-      state: league === undefined ? "Preview only" : "Updated",
+      kicker: poll ? "Rankings" : "League",
+      state: poll
+        ? updates?.newPoll
+          ? "New"
+          : "Current"
+        : league === undefined
+          ? "Preview only"
+          : "Updated",
       title:
-        league === undefined
+        poll?.title ??
+        (league === undefined
           ? "Rankings preview is available."
-          : `League standings are current through day ${league.asOfDay}.`,
+          : `League standings are current through day ${league.asOfDay}.`),
       detail:
-        dashboard?.rank === undefined
+        poll?.detail ??
+        (dashboard?.rank === undefined
           ? "Open the four-poll comparison and conference table."
-          : `${dashboard.program.shortName} is ranked #${dashboard.rank}.`,
+          : `${dashboard.program.shortName} is ranked #${dashboard.rank}.`),
       route: "rankings" as const
-    },
-    {
-      index: "04",
-      kicker: "Latest final",
-      state: recentGame === undefined ? "Awaiting final" : "Final",
-      title:
-        recentGame === undefined
-          ? "No completed game is available yet."
-          : `${formatDashboardResult(recentGame)} vs ${recentGame.opponentName}.`,
-      detail:
-        recentGame === undefined
-          ? "Scores will populate after the first official final is saved."
-          : `Day ${recentGame.day} · box score and team statistics available.`,
-      ...(recentGame === undefined || onOpenResult === undefined
-        ? {}
-        : { onActivate: () => onOpenResult(recentGame.gameId) }),
-      route:
-        recentGame === undefined ? ("schedule" as const) : ("scores" as const)
     }
   ];
+  if (recentGame && onOpenResult) {
+    feed.push({
+      index: "04",
+      kicker: "Latest final",
+      state: updates?.newFinal ? "New" : "Final",
+      title: `${formatDashboardResult(recentGame)} vs ${recentGame.opponentName}.`,
+      detail: `${recentGame.dateLabel ?? "Day " + recentGame.day} · Open box score`,
+      onActivate: () => onOpenResult(recentGame.gameId),
+      route: "scores"
+    });
+  }
 
   return (
     <div className="connected-overview connected-overview--inbox">
@@ -4894,6 +4918,17 @@ export function App({
           ? "Calendar actions are unavailable in exhibition mode."
           : "Ready to advance without simulating a scheduled game."
     })
+  );
+  const updates = useHomeUpdates(
+    dynastyRuntime.status === "ready" ? dynastyRuntime.dashboard : undefined,
+    state.route === "rankings" &&
+      !!dynastyRuntime.league &&
+      dynastyRuntime.programs.length > 0,
+    state.route === "live-game" &&
+      liveGameRuntime.analytics?.game.seasonId ===
+        dynastyRuntime.dashboard?.summary.seasonId
+      ? liveGameRuntime.analytics?.game.gameId
+      : undefined
   );
   const [recruitingStatus, setRecruitingStatus] = useState<string>();
   const [recruitingWarning, setRecruitingWarning] = useState<string>();
@@ -7831,6 +7866,7 @@ export function App({
                     dispatch={dispatch}
                     availablePrograms={dynastyRuntime.programs}
                     league={dynastyRuntime.league}
+                    updates={updates}
                     recruitingStatus={recruitingStatus}
                     phoneAdvance={
                       isPhone
@@ -7866,6 +7902,7 @@ export function App({
                 ))}
               {state.route === "inbox-news" && (
                 <InboxNewsView
+                  updates={updates}
                   dashboard={dynastyRuntime.dashboard}
                   dispatch={dispatch}
                   league={dynastyRuntime.league}
