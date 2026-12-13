@@ -949,6 +949,10 @@
   .rp-minute-bar[data-dragging] .rp-minute-meter {
     --minute-rail: 10px;
   }
+  .rp-identity .character-avatar + span {
+    flex: 1;
+    overflow-wrap: anywhere;
+  }
   .rp-readout {
     display: flex;
     align-items: center;
