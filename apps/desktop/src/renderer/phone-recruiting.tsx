@@ -1,4 +1,9 @@
-import { RecruitingActivity } from "./recruiting-activity.js";
+import {
+  ActionSlots,
+  hasActivity,
+  priorities,
+  shortMoney
+} from "./recruiting-activity.js";
 import { CharacterAvatar } from "./identity-system.js";
 import {
   boardReminder,
@@ -25,6 +30,7 @@ import {
   leadText,
   owner,
   RecruitingReport,
+  RecruitingRace,
   type RecruitAction,
   poolName as pools
 } from "./recruiting-dossier.js";
@@ -68,6 +74,111 @@ type Props = {
   reload: () => void;
   advance: () => void;
 };
+function ProspectSummary({
+  r,
+  b,
+  desk,
+  openSpots,
+  closed
+}: {
+  r: Prospect;
+  b: RecruitingBoardView;
+  desk: keyof typeof tabs;
+  openSpots: number | undefined;
+  closed: boolean;
+}) {
+  const reminder = targetReminder(r, b, openSpots);
+  const result = r.committedTo
+    ? r.commitmentStatus + " · " + owner(r, b)
+    : closed
+      ? "Closed"
+      : undefined;
+  const status =
+    desk === "recap"
+      ? recap(r, b)
+      : desk === "visits"
+        ? visitStatus(r, b)
+        : desk === "offers" && r.offer
+          ? money(r.offer.annualCents) +
+            (r.offer.guaranteedSeason ? " guaranteed" : " reserved")
+          : result;
+  const priority = r.onBoard
+    ? (desk === "board" ? "Target · " : "") + priorities[r.priority]
+    : "Off board";
+  const discovery = !r.onBoard && desk === "board" && !hasActivity(r);
+  return (
+    <>
+      <span className="rc-portrait">
+        <CharacterAvatar
+          role="prospect"
+          identityKey={r.playerId}
+          size="row"
+          name={name(r)}
+          baseline={false}
+        />
+        <b>{r.position}</b>
+        <span>#{r.nationalRank}</span>
+      </span>
+      <span className="rc-summary-copy">
+        <span className="rc-player-line">
+          <strong>{name(r)}</strong>
+          <span>
+            {discovery ? (
+              <span
+                className="rc-grade"
+                aria-label={
+                  r.stars + " stars, public grade " + r.publicGrade / 10
+                }
+              >
+                {"★".repeat(r.stars)} {(r.publicGrade / 10).toFixed(1)}
+              </span>
+            ) : (
+              <b aria-label={r.attentionThisWeek + " pts this week"}>
+                {r.attentionThisWeek} pts
+              </b>
+            )}
+            <span className="rc-chevron" aria-hidden="true" />
+          </span>
+        </span>
+        <span className="rc-facts">
+          <span>
+            {discovery ? r.position + " #" + r.positionRank : priority}
+          </span>
+          <span>
+            Est. OVR{" "}
+            <RatingBadge
+              label="Estimated overall"
+              value={grade(r.overallEstimate)}
+            />
+          </span>
+          <span title={money(r.marketCents)}>
+            Ask {shortMoney(r.marketCents)}
+          </span>
+        </span>
+        {discovery ? (
+          <span>
+            {r.archetype} · {pools[r.pool]}
+          </span>
+        ) : (
+          <ActionSlots p={r} board={b} />
+        )}
+        <span className="rc-player-line rc-competition">
+          <span>
+            You <b>#{r.standing}</b> · {leadText(r)}
+          </span>
+          <span>
+            {height(r.heightInches)} · {regionName(r.originRegion)}
+          </span>
+        </span>
+        {status && <span>{status}</span>}
+        {reminder && reminder !== status && reminder !== "Visit due" && (
+          <b className="rc-due">{reminder}</b>
+        )}
+      </span>
+    </>
+  );
+}
+
 export function PhoneRecruiting(props: Props) {
   const {
     board: b,
@@ -93,6 +204,8 @@ export function PhoneRecruiting(props: Props) {
   const total = b.matchingCount ?? b.totalProspectCount;
   const { switchTab } = props;
   const [editor, setEditor] = useState<Editor>();
+  const [profile, setProfile] = useState(false);
+  useLayoutEffect(() => setProfile(false), [p?.playerId]);
   const root = useRef<HTMLElement>(null);
   useLayoutEffect(() => setEditor(undefined), [p?.playerId, b.revision]);
 
@@ -122,15 +235,30 @@ export function PhoneRecruiting(props: Props) {
     else props.act(action);
   }
   const selectedId = p?.playerId;
-  const updatingList = !selectedId && busy;
+  const inDetail = !!p && (profile || !!editor);
+  const updatingList = !inDetail && busy;
+  function rememberExpanded() {
+    const row = root.current?.querySelector<HTMLButtonElement>(
+      '[data-prospect][aria-expanded="true"]'
+    );
+    if (p && row) rememberRow(p.playerId, row);
+  }
   useLayoutEffect(() => {
     const scroller = root.current?.closest(".workboard");
     if (!scroller) return;
-    if (selectedId) {
+    if (inDetail) {
       scroller.scrollTop = 0;
       root.current
         ?.querySelector<HTMLButtonElement>("[data-prospect-back]")
         ?.focus({ preventScroll: true });
+    } else if (selectedId && !last.current && !updatingList) {
+      const article = root.current
+        ?.querySelector('[data-prospect][aria-expanded="true"]')
+        ?.closest("article");
+      const box = article?.getBoundingClientRect();
+      const bounds = scroller.getBoundingClientRect();
+      if (box && (box.top < bounds.top || box.bottom > bounds.bottom))
+        scroller.scrollTop += box.top - bounds.top;
     } else if (!updatingList && last.current) {
       scroller.scrollTop = last.current.scroll;
       const row = Array.from(
@@ -145,7 +273,7 @@ export function PhoneRecruiting(props: Props) {
       }
       last.current = undefined;
     }
-  }, [selectedId, editor, updatingList]);
+  }, [selectedId, inDetail, editor, updatingList]);
   const feedback = (
     <div role="status" className="board-feedback">
       {error || !message.startsWith("Recruiting board loaded") ? message : ""}
@@ -179,14 +307,14 @@ export function PhoneRecruiting(props: Props) {
           back={() => setEditor(undefined)}
           feedback={busy || error ? feedback : null}
         />
-      ) : p ? (
+      ) : p && profile ? (
         <article className="phone-prospect">
           <div className="list-between">
             <button
               type="button"
               data-prospect-back
               disabled={busy}
-              onClick={() => select(undefined)}
+              onClick={() => setProfile(false)}
             >
               ‹ {tab}
             </button>
@@ -332,7 +460,7 @@ export function PhoneRecruiting(props: Props) {
               </button>
             ))}
           </nav>
-          {feedback}
+          {!p && feedback}
           <RecruitingFilters
             phone
             query={q}
@@ -378,20 +506,8 @@ export function PhoneRecruiting(props: Props) {
             const closed =
               signed(r) ||
               (r.signingWeek !== undefined && b.week >= r.signingWeek);
-            const showActivity = desk === "targets" || desk === "board";
-            const status =
-              desk === "recap"
-                ? recap(r, b)
-                : desk === "visits"
-                  ? visitStatus(r, b)
-                  : desk === "offers" && r.offer
-                    ? money(r.offer.annualCents) +
-                      (r.offer.guaranteedSeason ? " guaranteed" : " reserved")
-                    : r.committedTo
-                      ? r.commitmentStatus + " · " + owner(r, b)
-                      : closed
-                        ? "Closed"
-                        : "";
+            const expanded = selectedId === r.playerId;
+            const panelId = "race-" + r.playerId;
             return (
               <article key={r.playerId} className="rc-player">
                 <button
@@ -399,91 +515,82 @@ export function PhoneRecruiting(props: Props) {
                   className="rc-player-open"
                   disabled={busy}
                   data-prospect={r.playerId}
-                  onClick={(e) => {
-                    rememberRow(r.playerId, e.currentTarget);
-                    select(r.playerId);
-                  }}
+                  data-prospect-back={expanded ? "" : undefined}
+                  aria-expanded={expanded}
+                  aria-controls={expanded ? panelId : undefined}
+                  onClick={() => select(expanded ? undefined : r.playerId)}
                 >
-                  <CharacterAvatar
-                    role="prospect"
-                    identityKey={r.playerId}
-                    size="row"
-                    name={name(r)}
-                    baseline={false}
+                  <ProspectSummary
+                    {...{ r, b, desk, closed }}
+                    openSpots={props.openSpots}
                   />
-                  <span className="rc-player-line">
-                    <strong>
-                      <span>#{r.nationalRank}</span> {name(r)}
-                    </strong>
-                    <span
-                      className="rc-grade"
-                      aria-label={
-                        r.stars + " stars, public grade " + r.publicGrade / 10
-                      }
-                    >
-                      {"★".repeat(r.stars)} {(r.publicGrade / 10).toFixed(1)}
-                    </span>
-                  </span>
-                  <small>
-                    {r.position} #{r.positionRank} · {height(r.heightInches)} ·{" "}
-                    {pools[r.pool]} · {regionName(r.originRegion)}
-                  </small>
-                  <span className="rc-player-line">
-                    <span>{r.archetype}</span>
-                    <span>
-                      Est. OVR{" "}
-                      <RatingBadge
-                        label="Estimated overall"
-                        value={grade(r.overallEstimate)}
-                      />
-                    </span>
-                  </span>
-                  {showActivity ? (
-                    <RecruitingActivity
-                      p={r}
-                      board={b}
-                      spots={props.openSpots}
-                      classList={desk === "board"}
-                    />
-                  ) : (
-                    (status || r.attentionThisWeek > 0) && (
-                      <small>
-                        {status}
-                        {r.attentionThisWeek
-                          ? (status ? " · " : "") +
-                            r.attentionThisWeek +
-                            " pts spent"
-                          : ""}
-                      </small>
-                    )
-                  )}
                 </button>
-                <div className="rc-player-line rc-player-race">
-                  <div>
-                    <span>
-                      NIL ask <b>{money(r.marketCents)}</b>
-                    </span>
-                    <span>
-                      You <b>#{r.standing}</b> · {leadText(r)}
-                    </span>
-                  </div>
-                  {desk === "board" && !r.onBoard && !closed && (
+                {desk === "board" && !r.onBoard && !closed && !expanded && (
+                  <button
+                    type="button"
+                    className="rc-add"
+                    aria-label={"Add " + name(r) + " to targets"}
+                    disabled={busy}
+                    onClick={(e) => {
+                      const row = e.currentTarget
+                        .closest("article")
+                        ?.querySelector("[data-prospect]");
+                      if (row) rememberRow(r.playerId, row);
+                      target(r);
+                    }}
+                  >
+                    + Target
+                  </button>
+                )}
+                {expanded && (
+                  <div className="rc-expanded" id={panelId}>
+                    <div className="rc-player-line">
+                      <span>
+                        {r.position} #{r.positionRank} · {pools[r.pool]} ·{" "}
+                        {r.archetype}
+                      </span>
+                      <span className="rc-grade">
+                        {"★".repeat(r.stars)} {(r.publicGrade / 10).toFixed(1)}
+                      </span>
+                    </div>
+                    <div className="rc-player-line">
+                      <span>NIL ask {money(r.marketCents)}</span>
+                      <span>
+                        {closed ? "Closed" : "Signs W" + props.deadline}
+                      </span>
+                    </div>
+                    <RecruitingRace p={r} b={b} closed={closed} />
+                    {feedback}
+                    {!closed && !budgetReady && budget}
+                    <PhoneDecisions
+                      compact
+                      p={r}
+                      b={b}
+                      deadline={props.deadline}
+                      busy={busy}
+                      openSpots={props.openSpots}
+                      act={(action) => {
+                        rememberExpanded();
+                        act(action);
+                      }}
+                      edit={(key) => {
+                        rememberExpanded();
+                        setEditor(key);
+                      }}
+                    />
                     <button
+                      className="rc-profile-link"
                       type="button"
-                      aria-label={"Add " + name(r) + " to targets"}
                       disabled={busy}
-                      onClick={(e) => {
-                        const row = e.currentTarget
-                          .closest("article")
-                          ?.querySelector("[data-prospect]");
-                        if (row) rememberRow(r.playerId, row);
-                        target(r);
+                      onClick={() => {
+                        rememberExpanded();
+                        setProfile(true);
                       }}
                     >
-                      + Target
+                      Full profile <span aria-hidden="true">›</span>
                     </button>
-                  )}
-                </div>
+                  </div>
+                )}
               </article>
             );
           })}

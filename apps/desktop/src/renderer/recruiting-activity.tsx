@@ -5,12 +5,135 @@ import type {
 import { money, owner } from "./recruiting-dossier.js";
 import { signed, targetReminder } from "./recruiting-week.js";
 
-const priorities = {
+export const priorities = {
   "must-have": "Must have",
   priority: "Priority",
   backup: "Backup",
   watch: "Watch"
 };
+
+const compact = new Intl.NumberFormat("en-US", {
+  style: "currency",
+  currency: "USD",
+  notation: "compact",
+  maximumFractionDigits: 2
+});
+export const shortMoney = (cents: number) => compact.format(cents / 100);
+
+export function hasActivity(p: Prospect) {
+  return !!(
+    p.totalAttention ||
+    p.scouted ||
+    p.pitch ||
+    p.offer ||
+    p.hasOffer ||
+    p.scheduledVisits.length ||
+    p.completedVisits.length
+  );
+}
+
+function Slot({
+  label,
+  value,
+  detail,
+  due
+}: {
+  label: string;
+  value?: string | undefined;
+  detail?: string | undefined;
+  due?: boolean;
+}) {
+  return (
+    <span
+      className={due ? "is-due" : value ? "is-done" : undefined}
+      title={detail}
+    >
+      <span aria-hidden="true">{due ? "!" : value ? "✓" : "–"}</span>
+      <span aria-label={detail}>{value ?? label}</span>
+    </span>
+  );
+}
+
+export function ActionSlots({ p, board }: { p: Prospect; board: Board }) {
+  const { pitch, offer, completedVisits } = p;
+  const visit =
+    p.onBoard &&
+    !signed(p) &&
+    (p.signingWeek === undefined || board.week < p.signingWeek)
+      ? p.scheduledVisits[0]
+      : undefined;
+  const due = !!visit && visit.week <= board.week;
+  const visited = completedVisits.length > 0;
+  const visitText = due
+    ? "Visit due"
+    : visit
+      ? "Visit W" + visit.week
+      : visited
+        ? "Visited"
+        : undefined;
+  const terms = offer?.guaranteedSeason
+    ? "Guaranteed"
+    : offer?.pending
+      ? "Offered"
+      : p.committedTo?.id === board.program.id
+        ? "Agreed"
+        : "Prior offer";
+  return (
+    <span className="rc-slots">
+      <Slot
+        label="Scout"
+        value={p.scouted ? "Scout" : undefined}
+        detail={p.scouted ? "Scouted" : "Not scouted"}
+      />
+      <Slot
+        label="Pitch"
+        value={
+          pitch &&
+          (pitch.week === board.week ? "Pitched" : "Pitch W" + pitch.week)
+        }
+        detail={
+          pitch
+            ? (pitch.week === board.week
+                ? "Pitched this week"
+                : "Pitched W" + pitch.week) +
+              " · " +
+              pitch.points +
+              " pts"
+            : "No pitch"
+        }
+      />
+      <Slot
+        label="Visit"
+        due={due}
+        value={visitText}
+        detail={
+          [visitText, visit && visited && "Visited previously"]
+            .filter(Boolean)
+            .join(" · ") || "No visit"
+        }
+      />
+      <Slot
+        label="Offer"
+        value={
+          offer
+            ? terms === "Prior offer"
+              ? "Prior"
+              : shortMoney(offer.annualCents)
+            : p.hasOffer
+              ? "Offered"
+              : undefined
+        }
+        detail={
+          offer
+            ? terms + " " + money(offer.annualCents)
+            : p.hasOffer
+              ? "Offered"
+              : "No offer"
+        }
+      />
+    </span>
+  );
+}
 
 export function RecruitingActivity({
   p,
@@ -23,84 +146,39 @@ export function RecruitingActivity({
   board: Board;
   spots: number | undefined;
   classList: boolean;
-  desktopDeadline?: number;
+  desktopDeadline: number;
 }) {
-  const deadline = p.signingWeek ?? desktopDeadline;
-  const closed =
-    signed(p) || (deadline !== undefined && board.week >= deadline);
+  const closed = signed(p) || board.week >= desktopDeadline;
   const reminder = targetReminder(p, board, spots);
-  const result = p.committedTo
-    ? p.commitmentStatus + " · " + owner(p, board)
-    : closed
-      ? "Closed"
-      : undefined;
-  const { offer, pitch, scheduledVisits, completedVisits } = p;
-  const actions: string[] = [];
-  if (p.scouted) actions.push("Scouted");
-  if (pitch)
-    actions.push(
-      pitch.week === board.week ? "Pitched this week" : "Pitched W" + pitch.week
-    );
-  if (offer) {
-    const label = offer.guaranteedSeason
-      ? "Guaranteed"
-      : offer.pending
-        ? "Offered"
-        : p.committedTo?.id === board.program.id
-          ? "Agreed"
-          : "Prior offer";
-    actions.push(label + " " + money(offer.annualCents));
-  } else if (p.hasOffer) actions.push("Offered");
-  if (completedVisits.length)
-    actions.push(
-      completedVisits.length === 1
-        ? "Visited"
-        : completedVisits.length + " visits completed"
-    );
-  if (!closed && p.onBoard)
-    for (const visit of scheduledVisits)
-      if (visit.week > board.week) actions.push("Visit W" + visit.week);
-  if (!actions.length && p.totalAttention > 0)
-    actions.push(p.totalAttention + " pts total");
-
-  const worked =
-    actions.length > 0 || p.attentionThisWeek > 0 || reminder === "Visit due";
-  if (!p.onBoard && !worked) {
-    if (desktopDeadline === undefined)
-      return result ? <small>{result}</small> : null;
+  const status = owner(p, board) ?? (closed ? "Closed" : p.commitmentStatus);
+  if (!p.onBoard && !hasActivity(p))
     return (
       <>
-        {owner(p, board) ?? (closed ? "Closed" : p.commitmentStatus)}
+        {status}
         <small>
-          {p.committedTo ? p.commitmentStatus : "Signs W" + deadline}
+          {p.committedTo ? p.commitmentStatus : "Signs W" + desktopDeadline}
         </small>
       </>
     );
-  }
-  const status = p.onBoard
-    ? (classList ? "Target · " : "") + priorities[p.priority]
-    : "Off board";
-
   return (
     <span className="rc-activity">
       <span className="rc-activity-heading">
-        <span>
-          <b>{status}</b>
-          {!result && deadline !== undefined && " · Signs W" + deadline}
-        </span>
-        <span className={p.attentionThisWeek ? "rc-spent" : undefined}>
-          {worked ? p.attentionThisWeek + " pts this week" : "No actions yet"}
-        </span>
+        <b>
+          {p.onBoard
+            ? (classList ? "Target · " : "") + priorities[p.priority]
+            : "Off board"}
+        </b>
+        <span>{p.attentionThisWeek} pts this week</span>
       </span>
-      {actions.length > 0 && (
-        <span className="rc-actions">
-          {actions.map((action, i) => (
-            <span key={i}>{action}</span>
-          ))}
-        </span>
-      )}
-      {result && <span>{result}</span>}
-      {reminder && <b className="rc-due">{reminder}</b>}
+      <ActionSlots p={p} board={board} />
+      <small>
+        {p.committedTo
+          ? p.commitmentStatus + " · " + status
+          : closed
+            ? status
+            : "Signs W" + desktopDeadline}
+        {reminder && " · " + reminder}
+      </small>
     </span>
   );
 }

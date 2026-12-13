@@ -413,7 +413,7 @@ dates and game links usable. Neither action changes dynasty data.
 - **Purpose:** decide which prospects deserve scarce scouting, attention,
   visits, offers, and contingency slots.
 - **Primary information:** class needs pinned above a sortable prospect ledger;
-  selected prospect in a fixed inspector; weekly budget/attention always
+  inline race on phones and a selected prospect inspector on desktop; weekly budget/attention always
   visible.
 - **Primary action:** commit the selected recruiting action (`Scout`, `Add to
   board`, `Allocate`, `Schedule visit`, `Offer`) and receive a saved receipt.
@@ -425,6 +425,17 @@ dates and game links usable. Neither action changes dynasty data.
   confidence/revision, fit, interests, contenders, offer/visit/commit status,
   economy revision and command receipts.
 - **Location:** standalone Recruiting workspace / Board.
+
+#### Phone recruiting controls
+
+| Control | Result |
+| --- | --- |
+| Prospect row | Expand one race at a time. Show leading schools, offers and interest scores, including the controlled program at its actual rank. Tap again or go Back to collapse. |
+| Add to targets | Save the selected off-board recruit. Open, off board keeps the adjacent player in view. |
+| Scout player | Spend five points once. Show saved scouting and weekly points on the same row. |
+| Pitch, Schedule visit, Make offer | Open the selected recruit’s editor. Keep costs, eligibility, confirmation and cancellation behavior from the full profile. |
+| Complete visit | Resolve the selected visit when due. |
+| Full profile | Open the same prospect’s report, priority controls, offer details and visit management. Back returns to the expanded row. |
 
 #### Class discovery and opening targets
 

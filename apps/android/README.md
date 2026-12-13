@@ -75,9 +75,16 @@ extra confirmation. **Sim season** skips these weekly reminders.
 and available NIL. A new cycle starts with a short, editable list covering
 each position at two price levels and a few national leaders.
 
-Each target shows their priority and signing week. **No actions yet** means
-you haven’t scouted, pitched, offered, scheduled a visit or spent points
-on that player. Check the row for the last pitch, NIL offer and visits.
+Each target shows priority, estimated OVR, NIL ask and points spent this
+week. Read the four marks from left to right for scouting, pitch, visit
+and offer. A check shows a saved action, a dash means none and an
+exclamation mark flags a visit due. **Pitch W6** means your last pitch
+was in week six. **Pitched** means you sent one this week.
+
+Tap a player to see the leading schools, your rank and quick actions.
+**Full profile** opens the scouting report, priorities and offer details.
+Back returns to the same expanded row. Tap again to collapse it.
+
 Under **Any status**, choose **Worked on** for saved activity across weeks
 or **Spent this week** for players who received points since the reset.
 Sort by **Weekly points** to see where the most points went.
@@ -91,7 +98,7 @@ Sort by **Weekly points** to see where the most points went.
    projected readiness. The arrow reverses the order. The grade beside the
    stars reflects recruiting reputation. The OVR estimate uses the roster
    scale and changes with scouting. Tap **+ Target** in the list or open
-   a recruit and tap **Add to targets**. **Next step** suggests a move.
+   a recruit and tap **Add to targets**. **Full profile** suggests a next step.
 2. Spend five attention points on **Scout** to see all three priorities and
    how your program fits them.
 3. Tap **Pitch** to choose a focus, a coach and an amount of attention.

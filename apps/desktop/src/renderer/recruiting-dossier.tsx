@@ -670,9 +670,64 @@ export function Dossier({
             </div>
           )}
         </fieldset>
+        <RecruitingRace {...{ p, b, closed }} />
         <RecruitingReport {...{ b, p, closed, busy, act }} />
       </div>
     </aside>
+  );
+}
+
+export function RecruitingRace({
+  p,
+  b,
+  closed
+}: {
+  p: Prospect;
+  b: Board;
+  closed: boolean;
+}) {
+  // The saved ranking returns only the leaders. Keep our actual rank and
+  // interest score visible even when our program is outside that list.
+  const schools = p.topSchools.map((school, i) => ({ ...school, rank: i + 1 }));
+  if (!schools.some((s) => s.programId === b.program.id)) {
+    schools.push({
+      programId: b.program.id,
+      programName: b.program.shortName,
+      offered: !!p.hasOffer,
+      score: p.interestScore,
+      rank: p.standing
+    });
+  }
+  return (
+    <div className="rc-race">
+      <h3>
+        Recruiting race{" "}
+        <span>
+          #{p.standing} · {leadText(p)}
+        </span>
+      </h3>
+      {schools.map((school) => (
+        <div
+          className={
+            "rc-school" + (school.programId === b.program.id ? " rc-us" : "")
+          }
+          key={school.programId}
+        >
+          <span>{school.rank}</span>
+          <ProgramMark
+            programId={school.programId}
+            displayName={school.programName}
+            decorative
+          />
+          <strong>
+            {school.programName}
+            {school.programId === b.program.id ? " · You" : ""}
+          </strong>
+          <small>{!closed && school.offered ? "Offer" : ""}</small>
+          <span>{school.score.toLocaleString()}</span>
+        </div>
+      ))}
+    </div>
   );
 }
 
@@ -715,33 +770,7 @@ export function RecruitingReport({
       {!closed && !p.scouted && (
         <small>Scout to reveal the next two priorities.</small>
       )}
-      <h3>
-        Top schools{" "}
-        <span>
-          #{p.standing} · {leadText(p)}
-        </span>
-      </h3>
-      {p.topSchools.map((school, i) => (
-        <div
-          className={
-            "rc-school" + (school.programId === b.program.id ? " rc-us" : "")
-          }
-          key={school.programId}
-        >
-          <span>{i + 1}</span>
-          <ProgramMark
-            programId={school.programId}
-            displayName={school.programName}
-            decorative
-          />
-          <strong>
-            {school.programName}
-            {school.programId === b.program.id ? " · You" : ""}
-          </strong>
-          <small>{!closed && school.offered ? "Offer" : ""}</small>
-          <span>{school.score.toLocaleString()}</span>
-        </div>
-      ))}
+      {phone && <RecruitingRace {...{ p, b, closed }} />}
       <p>
         Points reflect NIL, role fit, pitches, relationships and visits. Every
         school needs a roster opening and at least 50% of market value to sign.

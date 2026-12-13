@@ -677,6 +677,7 @@ export function RecruitingView({
       if (!requestCoordinatorRef.current.isCurrent(ticket)) return;
       setQuery(next);
       acceptResult(result, "");
+      if (phone) setSelectedId(undefined);
     } catch (error) {
       if (requestCoordinatorRef.current.isCurrent(ticket)) {
         setStatus("error");
@@ -1095,8 +1096,14 @@ export function RecruitingView({
           board={board}
           prospects={filtered}
           selected={selected}
-          select={setSelectedId}
-          addTarget={(p, focus) => takeAction(p, { kind: "board" }, focus)}
+          select={(id) => {
+            setSelectedId(id);
+            if (status === "ready") setMessage("");
+          }}
+          addTarget={(p, focus) => {
+            if (selectedId !== p.playerId) setSelectedId(undefined);
+            takeAction(p, { kind: "board" }, focus);
+          }}
           query={query}
           search={search}
           setSearch={setSearch}
