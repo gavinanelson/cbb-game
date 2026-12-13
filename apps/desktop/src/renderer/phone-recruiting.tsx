@@ -215,7 +215,7 @@ export function PhoneRecruiting(props: Props) {
             </div>
             <div>
               <strong>{p.commitmentStatus}</strong>
-              <small>{owner(p, b) ?? "Interest"}</small>
+              <small>{owner(p, b) ?? "Status"}</small>
             </div>
             <div>
               <strong>
@@ -295,10 +295,6 @@ export function PhoneRecruiting(props: Props) {
               Advance recruiting week ›
             </button>
           )}
-          {budgetReady && !props.canAdvance && desk === "recap" && (
-            <small>Advance the calendar to resolve the next week.</small>
-          )}
-          {feedback}
           <nav className="list-tabs" aria-label="Recruiting lists">
             {(Object.keys(tabs) as Array<keyof typeof tabs>).map((key) => (
               <button
@@ -312,6 +308,7 @@ export function PhoneRecruiting(props: Props) {
               </button>
             ))}
           </nav>
+          {feedback}
           <div className="class-search">
             <input
               type="search"
@@ -364,7 +361,9 @@ export function PhoneRecruiting(props: Props) {
               ? "Tap a player to plan your next move"
               : desk === "board"
                 ? "Tap a player to scout and recruit"
-                : "You = school rank · Pts = spent"}
+                : desk === "recap" && !props.canAdvance
+                  ? "Advance the calendar for results"
+                  : "You = school rank · Pts = spent"}
           </small>
           {props.offset > 0 && (
             <button disabled={busy} onClick={() => filter(q)}>

@@ -1159,6 +1159,15 @@
       outline: 2px solid var(--phone-action) !important;
       outline-offset: 2px;
     }
+    /* Android keeps focus on the native picker after it closes. */
+    .ia-shell .phone-class select:focus {
+      outline-color: transparent !important;
+    }
+    .ia-shell .phone-class select:focus-visible {
+      background-color: #343434 !important;
+      color: var(--dynasty-chalk) !important;
+      border-radius: 8px !important;
+    }
     .ia-shell
       :is(
         .recruiting-board-table,
@@ -2833,6 +2842,15 @@
     font-weight: 400;
     text-align: right;
   }
+  & .decision-row,
+  & .decision-main,
+  & .list-tabs button {
+    border-radius: 0 !important;
+  }
+  & button:disabled:not(.decision-submit) {
+    background: transparent !important;
+    opacity: 0.65;
+  }
   & .decision-row b {
     font: 400 25px/1 system-ui;
     margin-left: 12px;
@@ -2887,6 +2905,7 @@
     touch-action: pan-y;
   }
   & .nil-left {
+    min-height: 46px;
     font-size: 14px;
     margin-top: -6px;
   }

@@ -3733,9 +3733,23 @@ mod tests {
         // season, before the prospect had accepted. It still belongs in
         // Offers but cannot be withdrawn or charged to the incoming budget.
         let mut legacy = economy.clone();
-        let guarantee = legacy.agreements.get_mut("agreement-atomic-1").unwrap();
-        guarantee.status = sim_economy::AgreementStatus::Active;
+        let mut guarantee = pending.clone();
         guarantee.start_season = 2026;
+        legacy
+            .apply_plan(&sim_economy::EconomyPlan {
+                schema_version: sim_economy::ECONOMY_SCHEMA_VERSION,
+                actions: vec![
+                    sim_economy::EconomyAction::WithdrawRecruitingOffer {
+                        program_id: guarantee.program_id.clone(),
+                        player_id: guarantee.player_id.clone(),
+                    },
+                    sim_economy::EconomyAction::SignAgreement {
+                        agreement: guarantee,
+                        purpose: sim_economy::BudgetPurpose::Acquisition,
+                    },
+                ],
+            })
+            .expect("record the funded guarantee and its liability");
         let world = store.load_world_snapshot().unwrap().unwrap();
         let view = super::build_board_page(
             &recruiting,

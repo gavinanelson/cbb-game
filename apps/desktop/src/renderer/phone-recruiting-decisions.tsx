@@ -158,7 +158,7 @@ export function PhoneDecisions({
         <button type="button" className="decision-main" onClick={primary.run}>
           <span>
             {primary.title}
-            {primary.cost && " · " + primary.cost}
+            {primary.id !== "visit" && primary.cost && " · " + primary.cost}
             <small>{primary.hint}</small>
           </span>
           <span aria-hidden="true">→</span>
@@ -331,13 +331,11 @@ function PhoneOffer({ p, b, act }: Context) {
         />
         <div className="nil-left">
           <span>{money(available - cents)} left</span>
-          <button
-            type="button"
-            onClick={() => set({ cents: initial })}
-            disabled={cents === initial}
-          >
-            Reset
-          </button>
+          {cents !== initial && (
+            <button type="button" onClick={() => set({ cents: initial })}>
+              Reset
+            </button>
+          )}
         </div>
       </div>
       <label className="decision-setting">

@@ -1,12 +1,11 @@
 # CBB Dynasty orchestrator status
 
-Last updated: 2026-12-12
+Last updated: 2026-12-13
 
 Overall status: **IN PROGRESS — DO NOT CLAIM PLAYABLE OR POLISHED**
 
-**SYS-REC, REC-001 through REC-004, PAGE-004 — IN_PROGRESS.** Revising
-the phone decision order and offer controls after feedback. Android
-0.11.0 development preflight is recorded [below](#android-recruiting-update).
+**SYS-REC, REC-001 through REC-004, PAGE-004 — IN_REVIEW.** See the
+[Android 0.12.0 decision flow](#android-recruiting-decision-flow).
 Physical phone checks and formal certification remain open.
 
 Canonical registry size: **87 task IDs**
@@ -116,11 +115,11 @@ ledger records execution state and immutable run links; it may not weaken them.
 | DEV-001 | P1 | TODO | — | — | Planning/allocation. |
 | DEV-002 | P1 | TODO | — | — | Resolution/outcomes. |
 | DEV-003 | P1 | TODO | — | — | Gameplay/rollover projection. |
-| SYS-REC | P1 | IN_REVIEW | recruiting 2c26 | 6bb590b7 Android preflight below | Integration epic; child evidence required. |
-| REC-001 | P1 | IN_REVIEW | recruiting 2c26 | 6bb590b7 Android preflight below | Discovery/dossier. |
-| REC-002 | P1 | IN_REVIEW | recruiting 2c26 | 6bb590b7 Android preflight below | Board/scouting. |
-| REC-003 | P1 | IN_REVIEW | recruiting 2c26 | 6bb590b7 Android preflight below | Offers/visits/resources. |
-| REC-004 | P1 | IN_REVIEW | recruiting 2c26 | 6bb590b7 Android preflight below | Resolution/signing/reload. |
+| SYS-REC | P1 | IN_REVIEW | recruiting 2c26 | 67dd7c8b Android preflight below | Integration epic; child evidence required. |
+| REC-001 | P1 | IN_REVIEW | recruiting 2c26 | 67dd7c8b Android preflight below | Discovery/dossier. |
+| REC-002 | P1 | IN_REVIEW | recruiting 2c26 | 67dd7c8b Android preflight below | Board/scouting. |
+| REC-003 | P1 | IN_REVIEW | recruiting 2c26 | 67dd7c8b Android preflight below | Offers/visits/resources. |
+| REC-004 | P1 | IN_REVIEW | recruiting 2c26 | 67dd7c8b Android preflight below | Resolution/signing/reload. |
 | SYS-INBOX | P1 | TODO | — | — | — |
 | SYS-STAFF | P1 | TODO | — | — | Integration epic; child evidence required. |
 | STAFF-001 | P1 | TODO | — | — | Projection/responsibilities. |
@@ -147,7 +146,7 @@ ledger records execution state and immutable run links; it may not weaken them.
 | PAGE-003A | P1 | TODO | — | — | My Team/Rotation. |
 | PAGE-003B | P1 | TODO | — | — | Strategy/Game Plan/Schemes. |
 | PAGE-003C | P1 | TODO | — | — | Practice/Development. |
-| PAGE-004 | P1 | IN_REVIEW | recruiting 2c26 | 6bb590b7 Android preflight below | Recruiting. |
+| PAGE-004 | P1 | IN_REVIEW | recruiting 2c26 | 67dd7c8b Android preflight below | Recruiting. |
 | PAGE-005 | P1 | TODO | — | — | Program-page integration epic. |
 | PAGE-005A | P1 | TODO | — | — | Overview/Staff/Career. |
 | PAGE-005B | P1 | TODO | — | — | Facilities/Finance. |
@@ -6006,3 +6005,84 @@ postdate packaging. No acceptance credit transfers between builds.
   manifests for development preflight. Next run physical-device and
   full visual checks, then certify signing through rollover independently
   on a frozen build. The separate game-loop blockers remain open.
+
+### Android recruiting decision flow
+
+SYS-REC, REC-001 through REC-004, PAGE-004. Development preflight on
+Android 15, offline ARM64, 0.12.0 (13), SHA-256
+`59e27cddbbbea2469518f456150f0a1c3f96a4cdbd00b925463e91962be35bd5`.
+The phone recruiting view, decision editors, shared dossier, styles and
+tests changed. The Android version advanced from 0.11.0 (12).
+
+- Producer ran `mac-queue game -- bash output/mobile/design/emu.sh` at
+  390 CSS pixels over 0.11.0. Auburn day 183 retained 95 points. Price's
+  recommendation progressed from Scout to Pitch, Make offer and Schedule
+  visit. The slider reached $109,100. Cancel kept the draft. Sent $87,000
+  for 25–33 minutes using touch controls and verified the reservation.
+  See output/mobile/Recruiting-{Player,Touch}.png. Closed emulator 5588.
+- Independent review ran `mac-queue game -- bash output/mobile/check4/emu.sh`
+  at 340 CSS pixels. All six labels appeared without underlines. Scouted
+  Darius Price, used −10k and the minute controls, cancelled review and
+  left the editor without sending. Sent the $87,000 starter offer for
+  25–33 minutes and verified it and Warren's $93,900 guarantee on restart.
+  Keyboard stayed hidden. No fatal or console errors. See output/mobile/check4/
+  {profile,scouted,cancelled,confirm,restartPlayer}-small.png, keyboard.txt
+  and diagnostics.txt. No tracked edits or builds. Exited with 5594–5595
+  closed. No acceptance manifests for either preflight.
+- First visual issues were a dim Reset, a 22 px shift on Review and
+  curved separators. Hid Reset until a change, moved the Review hint
+  below navigation and flattened the action rows. Next rerun the signed
+  phone checks on this revision.
+
+- Independent rerun on 0.12.0 (13), SHA-256
+  `ec1ab7f23013e56151827b44fb8b06460b950ab091a127fd6be60f939b6ab56e`.
+  `mac-queue game -- bash output/mobile/check5/emu.sh` upgraded Android
+  code 10 at 340×812, Auburn day 178. Selected six lists, no underlines,
+  identical tab bounds in Review. Price's scout cost 5 and confidence
+  rose to 87%. Reset appeared on change, restored $97,000, kept minutes
+  and disappeared. Sent $87,000 starter 25–33. Verified #3, $3,821,750
+  left, reservation and Warren guarantee on restart. No keyboard or
+  filtered errors. No failed steps, tracked edits or acceptance run IDs.
+  See output/mobile/check5/{targets,review,profile,scouted,editor,adjusted,
+  confirm,sent,restartOffers,restartPlayer}-small.png plus diagnostics.txt,
+  keyboard.txt and tabs.txt. Exited 0, ports 5594–5595 closed.
+- Producer on that hash ran `mac-queue game -- bash output/mobile/design/last-emu.sh`
+  at 390×812. Tabs held position, the starter conflict correctly blocked
+  Review offer and Back returned to Ellis. First failure was an orange
+  focus outline retained after changing Role, visible in
+  output/mobile/Final-OfferRole.png. Closed 5588. Next verify the scoped
+  selector focus change in phone.css on the new signed build.
+
+#### Android 0.12.0 (13) touch controls
+
+IN_REVIEW, signed ARM64 SHA-256
+`67dd7c8b2a0e7900111c6c5bb28e8835957d74458087cd6a04aba57a5067ed54`.
+
+- Producer ran `mac-queue game -- bash output/mobile/design/last-emu.sh`
+  on the saved Auburn day 183 dynasty, 390×812. Compared Targets and
+  Review, opened Ellis, changed Starter to Rotation and lowered his minimum
+  to the 16 minutes remaining. No orange focus box or software keyboard.
+  Back from confirmation preserved the offer. Sent $87,000, 16–24 minutes.
+  Forced a stop, reopened Offers, checked both $87,000 reservations and
+  Warren's $93,900 guarantee, then opened Ellis to verify role and minutes.
+  No app errors in the AndroidRuntime and Chromium error filter. Exited 0,
+  emulator 5588 closed. See output/mobile/Android-{Targets,Review,Profile,
+  Picker,Offer,Confirm,Cancel,Sent,Restart,Ellis}.png and Android-Keyboard.txt.
+- Build queue preflight across the change passed 547 Vitest, 123 staging
+  and verification checks, 63 recruiting and economy tests, 10 binding and
+  world recruiting tests, Clippy and formatting. The release-only two-season
+  soak was skipped. Repaired the old guarantee test to create the original
+  liability via the economy plan. Repeated type checking, 24 focused tests,
+  phone renderer build and signed Android packaging after the focus change.
+  No immutable certification manifests were produced.
+- Independent final preflight on 67dd7c8b ran
+  `mac-queue game -- bash output/mobile/check6/emu.sh` at 340×812.
+  Upgraded the prior day 178 save. Price's reservation and Warren's
+  guarantee survived. Changed Lawson's role. The orange outline was gone,
+  with gray focus until the next tap. Adjusted −$10,000 without keyboard
+  and left through Android Back without sending or changing the budget.
+  No first failure, matching errors, builds, tracked changes or acceptance
+  runs. See output/mobile/check6/{roleChangedAgain,adjusted,unchanged}-small.png,
+  diagnostics.txt and keyboard.txt. Emulator closed, ports 5594–5595 free.
+  Next run on a physical phone, review the visual matrix and certify
+  signing through roster rollover with independent reproduction.
