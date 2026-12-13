@@ -31,44 +31,53 @@ dialog.wheel-selector {
   background: transparent;
 }
 
-/* Defocus only the lettering that would collide with the choices.
-   Feather the effect at the edges so there is no visible panel. */
+/* Fade each side toward the field independently. The clear center stays
+   fixed as the wheel gains or loses neighbors at the ends of the list. */
 .wheel-selector::before {
+  --toward-field: to bottom;
+  bottom: calc(100% - var(--wheel-center) + 12px);
+  height: calc(var(--wheel-center) - var(--wheel-top) + 8px);
+}
+
+.wheel-selector::after {
+  --toward-field: to top;
+  top: calc(var(--wheel-center) + 12px);
+  height: calc(
+    var(--wheel-top) + var(--wheel-height) - var(--wheel-center) + 8px
+  );
+}
+
+.wheel-selector::before,
+.wheel-selector::after {
   content: "";
   position: absolute;
   pointer-events: none;
   left: calc(var(--wheel-left) - 28px);
-  top: calc(var(--wheel-top) - 24px);
   width: calc(var(--wheel-width) + 56px);
-  height: calc(var(--wheel-height) + 48px);
-  backdrop-filter: blur(6px);
+  backdrop-filter: blur(3px);
   mask-image:
     linear-gradient(
       to right,
       transparent,
-      black 30px,
-      black calc(100% - 30px),
+      #0002 12px,
+      black 46px,
+      black calc(100% - 46px),
+      #0002 calc(100% - 12px),
       transparent
     ),
-    linear-gradient(
-      transparent,
-      black 28px,
-      black calc(var(--wheel-center) - var(--wheel-top) - 1px),
-      transparent calc(var(--wheel-center) - var(--wheel-top) + 8px),
-      transparent calc(var(--wheel-center) - var(--wheel-top) + 40px),
-      black calc(var(--wheel-center) - var(--wheel-top) + 49px),
-      black calc(100% - 28px),
-      transparent
-    );
+    linear-gradient(var(--toward-field), transparent, #0002 12px, black 46px),
+    linear-gradient(var(--toward-field), #000e calc(100% - 24px), transparent);
   mask-composite: intersect;
 }
 
+/* Paint both blur layers behind the labels, including the lower half. */
 .wheel-selector [role="listbox"] {
   left: var(--wheel-left);
   top: var(--wheel-top);
   height: var(--wheel-height);
   width: var(--wheel-width, max-content);
   position: absolute;
+  z-index: 1;
   max-width: calc(100% - 12px);
   overflow: clip;
   outline: none;
@@ -142,5 +151,18 @@ dialog.wheel-selector {
 @media (prefers-reduced-motion: reduce) {
   .wheel-track [role="option"] {
     transition: none;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-ui-motion="reduced"]) .wheel-selector::before,
+  :root:not([data-ui-motion="reduced"]) .wheel-selector::after {
+    transition:
+      height 140ms ease-out,
+      opacity 140ms ease-out;
+
+    @starting-style {
+      opacity: 0;
+    }
   }
 }
