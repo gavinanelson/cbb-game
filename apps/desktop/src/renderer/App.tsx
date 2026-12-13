@@ -6261,6 +6261,9 @@ export function App({
     previewGameId
   );
   const previewGame = liveGameLaunch.previewGame;
+  // Matchup plans are keyed to the next game, even after scouting a later date.
+  const planGame = dynastyRuntime.dashboard?.nextGame;
+  const displayedMatchup = state.route === "live-game" ? previewGame : planGame;
   const playableLiveGameId = liveGameLaunch.playableGameId;
   const latestCompletedGameId =
     dynastyRuntime.dashboard?.recentGames[0]?.gameId;
@@ -6272,12 +6275,12 @@ export function App({
     liveGameRuntime.session !== undefined &&
     liveGameRuntime.analytics === undefined;
   const headerActions: ReadonlyArray<HeaderAction> =
-    state.route === "game-plan" && previewGame !== undefined && !dueLiveGameId
+    state.route === "game-plan" && planGame !== undefined && !dueLiveGameId
       ? [
           {
             kind: "primary",
-            label: "Choose game mode",
-            onClick: () => openUpcomingGame(previewGame.gameId)
+            label: "Preview next game",
+            onClick: () => openUpcomingGame(planGame.gameId)
           }
         ]
       : [];
@@ -6341,7 +6344,7 @@ export function App({
     .flatMap((conference) => conference.entries)
     .find((entry) => entry.programId === activeProgram?.id);
   const opponentProgram = dynastyRuntime.programs.find(
-    (program) => program.id === previewGame?.opponentProgramId
+    (program) => program.id === displayedMatchup?.opponentProgramId
   );
   const opponentStanding = dynastyRuntime.league?.conferences
     .flatMap((conference) => conference.entries)
@@ -6825,6 +6828,7 @@ export function App({
                   gamePlanState={pregamePlanState}
                   launchBlockReason={liveGameLaunch.blockReason}
                   nextGame={previewGame}
+                  planForNextGame={previewGame.gameId !== planGame?.gameId}
                   onNavigate={(route) => dispatch({ type: "navigate", route })}
                   opponent={opponentProgram}
                   opponentRecord={
@@ -7206,6 +7210,7 @@ export function App({
             {state.route === "live-game" &&
               (runtimeIsDemo || runtimeIsReady ? (
                 <LiveGameSkeletonView
+                  activeProgramId={activeProgram?.id}
                   coach={
                     dynastyRuntime.programOperations?.controlledCoach ===
                       null ||

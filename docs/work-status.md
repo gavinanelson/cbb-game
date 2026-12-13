@@ -81,12 +81,12 @@ ledger records execution state and immutable run links; it may not weaken them.
 | FND-004 | P0 | PASS | /root/fnd004_real_interaction_harness | /root/fnd004_independent_review | [Final producer](../artifacts/acceptance/FND-004/5feddd0f7a3cd39625be167b049e6982c9d98d8988f930af05197287c2dbd7ef/producer-20260804t083112489z/manifest.json) (`c3515f00…`) + [independent certification](../artifacts/acceptance/FND-004/1ef95fd0d10c1e5c7a9eb7d385519889e779f2b1ffcb89cdd76a4c76c3312af9/independent-review-certification-20260804t084632z/manifest.json) (`d5fd3ae4…`). The packaged visible-control harness independently passes R/P/C/A/F/M and catches the reported Play defect in all three modes; the isolated due-game control starts and finishes Pine Grove 53–47. `productFlowVerdict` remains `FAIL`; P0-GAME-START stays open. |
 | FND-005 | P0 | PASS | /root/fnd005_registry_validator | /root/fnd005_final_independent_review | [Third producer](../artifacts/acceptance/FND-005/dcb204849a9fe320a9d40a80223bba8406e24970ab612c55744c949e8ca83171/producer-20260804t104013091z/manifest.json) (`93d3303a…`) + [independent PASS](../artifacts/acceptance/FND-005/318caf0c0795c07076399fde03ae8a4cb10c945aed9966d578edd7f822b40cd5/independent-review-20260804t105857z/manifest.json) (`6efdf75b…`). The native schema-v2 registry/validator/fingerprint/status prerequisite independently passes. Product P0/gaps and FND-006 remain open. |
 | FND-006 | P0 | TODO | — | pending | Resume the six diagnosed Game Plan and Rotation explanations after the P0 gameplay paths. Prior Settings lifecycle diagnostics remain historical. |
-| UX-001 | P1 | IN_PROGRESS | /root | pending | Redesign preflight, see session handoff below. |
-| UX-002 | P1 | IN_PROGRESS | /root | pending | Redesign preflight, see session handoff below. |
-| UX-003 | P1 | TODO | — | — | — |
-| UX-004 | P1 | TODO | — | — | — |
-| UX-005 | P1 | TODO | — | — | — |
-| UX-006 | P1 | TODO | — | — | — |
+| UX-001 | P1 | IN_REVIEW | /root | /root/design_review | Development candidate only. See design handoff, full matrix pending. |
+| UX-002 | P1 | IN_REVIEW | /root | /root/design_review | Development candidate only. See design handoff, full matrix pending. |
+| UX-003 | P1 | IN_REVIEW | /root | /root/design_review | Development candidate only. See design handoff, full matrix pending. |
+| UX-004 | P1 | IN_REVIEW | /root | /root/design_review | Development candidate only. See design handoff, full matrix pending. |
+| UX-005 | P1 | IN_REVIEW | /root | /root/design_review | Development candidate only. See design handoff, full matrix pending. |
+| UX-006 | P1 | IN_REVIEW | /root | /root/design_review | Development candidate only. See design handoff, full matrix pending. |
 | PERF-001 | P1 | TODO | — | — | Early performance baseline/instrumentation. |
 | LOOP-001 | P0 | PASS | /root | /root/fnd005_final_independent_review | [Producer](../artifacts/acceptance/LOOP-001/9b04ba9fefd63ca9117e9b737de2975b50c2ea81e36e3218a33d6f241196ea29/producer-20260804t113209000z/manifest.json) (`0c1c6951…`) + [current independent recertification](../artifacts/acceptance/LOOP-001/e72a19b8f3b66987e0d30b91791f4eb80f6ebe521c13a68fef70e17584806b27/independent-review-recert-20260804t121110z/manifest.json) (`5cc493a0…`). Bounded diagnosis PASS only; P0-GAME-START, completion/finalization, LOOP-002–005, and the Instant result-stack overlap remain open. |
 | LOOP-002 | P0 | PASS | /root | /root/loop002_independent_review | Exact selected-game launch is independently certified on one frozen package: Home/Schedule entry, Instant/Watch/Live Coach Start, precise disabled reasons, stale-selection rejection, zero duplicate starts, and clean diagnostics/process teardown. Completion and finalization remain open in LOOP-003 through LOOP-005. |
@@ -5166,3 +5166,35 @@ Append one entry per orchestration session. Do not overwrite prior entries.
   files directly from main.tsx and sets competing 2/2/4px radius scales.
   Implement the UX-003–006 design together for development under the user's
   priority. Dependent acceptance remains queued until prerequisite reviews.
+
+### 2026-12-12 — Design implementation and review handoff
+
+- UX-001–006, renderer revision ac2a629 atop 3708a61. Shared navigation and
+  calendar, setup, personal dashboard, game preview, schedule and season
+  tables changed together. Retired duplicate navigation and styling.
+  Updated the fixture interactions and downstream Schedule and Statistics
+  locators. Independent scope is a saved-game spot check and design review.
+  None of these rows certify a prerequisite or the entire route catalog.
+- Preflight on macOS arm64. Build, typecheck, lint (six warnings), formatting,
+  ci:check, test:ts, test:verification and pr:screenshots succeeded before
+  integrating the CI-only upstream changes. Disposable captures in
+  output/redo/screens use the real renderer with a copied Pine Grove save.
+  The first pass in output/redo/survey had native window height limits and
+  cropped zoom captures. Use screens for the renderer viewport checks.
+  Verify the packaged path independently and record the first failing step.
+
+- Independent preflight /root/design_review, UX-001–006, no tracked edits.
+  Package apps/desktop/release/mac-arm64/cbb-dynasty.app, SHA-256
+  fa717681c77b4d5ac5e12a28690480f384537f74f880cc29868f863e87bf2ce1
+  (historical). node output/redo/review.mjs independent play 1440 900 1
+  and node output/redo/future.mjs independentFuture play 1280 800 1 exited 0.
+  Output and logs under output/redo/{independent,independentFuture} and
+  adjacent .log files. No console, page or request faults. gam_00000001
+  produced Pine Grove 53–47 Willow Grove, 1–0 and one matching final and box
+  after forced shutdown. Clean exit unproved. Processes exited, ports 60196
+  and 60197 released. First defect at Home → Day 165 Cedar Bend away →
+  Game Plan, which mixed Cedar Bend with the Day 160 Willow Grove target.
+  Root to fix identity and repeat. In /tmp/cbb-redesign-SXpBYF, Watch
+  required forced cleanup and both Live Coach branches retained possession
+  and lost the team indicator on reopening, despite matching scores. Correct
+  the final display and repeat all three lanes on one new package.

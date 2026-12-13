@@ -75,6 +75,7 @@ interface LiveGameCoachView {
 }
 
 interface LiveGameViewProps {
+  activeProgramId?: string | undefined;
   analyticsGameIdWitness?: string | undefined;
   coach?: LiveGameCoachView | undefined;
   runtime?: LiveGameRuntimeState;
@@ -951,6 +952,7 @@ function DemoLiveGameView({
 }
 
 export function LiveGameSkeletonView({
+  activeProgramId,
   analyticsGameIdWitness,
   coach,
   runtime,
@@ -1093,14 +1095,15 @@ export function LiveGameSkeletonView({
     session?.home.programId === session?.controlledProgramId
       ? session?.home
       : session?.away;
-  const controlledProgramId = session?.controlledProgramId;
+  const controlledProgramId = session?.controlledProgramId ?? activeProgramId;
+  const possessionTeamId = isGameFinal ? undefined : session?.possessionTeamId;
   const currentFlowStep = liveGameFlowStep(runtime);
   const possessionTeam =
     game === undefined
       ? undefined
-      : session?.possessionTeamId === game.home.id
+      : possessionTeamId === game.home.id
         ? game.home
-        : session?.possessionTeamId === game.away.id
+        : possessionTeamId === game.away.id
           ? game.away
           : undefined;
   const currentCheckpoint =
@@ -1320,13 +1323,9 @@ export function LiveGameSkeletonView({
           <div
             className={`game-scoreboard__team${
               controlledProgramId === game.home.id ? " is-controlled" : ""
-            }${
-              session?.possessionTeamId === game.home.id
-                ? " has-possession"
-                : ""
-            }`}
+            }${possessionTeamId === game.home.id ? " has-possession" : ""}`}
             data-possession={
-              session?.possessionTeamId === game.home.id ? "true" : undefined
+              possessionTeamId === game.home.id ? "true" : undefined
             }
           >
             <span className="game-scoreboard__identity">
@@ -1342,7 +1341,7 @@ export function LiveGameSkeletonView({
                   Home
                   {controlledProgramId === game.home.id ? " · Your team" : ""}
                 </small>
-                {session?.possessionTeamId === game.home.id && (
+                {possessionTeamId === game.home.id && (
                   <em aria-label={`${game.home.shortName} has possession`}>
                     Ball
                   </em>
@@ -1377,9 +1376,9 @@ export function LiveGameSkeletonView({
               {isPersistedFinal
                 ? game.arenaName
                 : (currentCheckpoint ??
-                  (session?.possessionTeamId === game.home.id
+                  (possessionTeamId === game.home.id
                     ? `Possession: ${game.home.shortName}`
-                    : session?.possessionTeamId === game.away.id
+                    : possessionTeamId === game.away.id
                       ? `Possession: ${game.away.shortName}`
                       : `${formatMode(session?.mode ?? runtime.mode)} · ${game.arenaName}`))}
             </small>
@@ -1387,13 +1386,9 @@ export function LiveGameSkeletonView({
           <div
             className={`game-scoreboard__team${
               controlledProgramId === game.away.id ? " is-controlled" : ""
-            }${
-              session?.possessionTeamId === game.away.id
-                ? " has-possession"
-                : ""
-            }`}
+            }${possessionTeamId === game.away.id ? " has-possession" : ""}`}
             data-possession={
-              session?.possessionTeamId === game.away.id ? "true" : undefined
+              possessionTeamId === game.away.id ? "true" : undefined
             }
           >
             <span className="game-scoreboard__identity">
@@ -1409,7 +1404,7 @@ export function LiveGameSkeletonView({
                   Away
                   {controlledProgramId === game.away.id ? " · Your team" : ""}
                 </small>
-                {session?.possessionTeamId === game.away.id && (
+                {possessionTeamId === game.away.id && (
                   <em aria-label={`${game.away.shortName} has possession`}>
                     Ball
                   </em>
@@ -1497,7 +1492,7 @@ export function LiveGameSkeletonView({
           </header>
           <HalfCourtShotMap
             game={game}
-            possessionTeamId={session?.possessionTeamId}
+            possessionTeamId={possessionTeamId}
             shots={shots}
           />
           <dl>
@@ -1639,7 +1634,7 @@ export function LiveGameSkeletonView({
                           {program.id === session.controlledProgramId
                             ? "Your five"
                             : "Opponent five"}
-                          {program.id === session.possessionTeamId
+                          {program.id === possessionTeamId
                             ? " · Ball"
                             : ""}
                         </small>
