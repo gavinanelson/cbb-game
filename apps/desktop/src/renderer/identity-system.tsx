@@ -111,7 +111,7 @@ function Hair({ style }: { style: HairStyle }): React.JSX.Element | null {
           <path d="M27 29c1-13 9-20 21-20s20 7 21 20c-7-4-14-6-21-6s-14 2-21 6Z" />
           <path
             className="character-avatar__loc"
-            d="M31 23v25m7-30-2 35m11-38v35m10-32 3 34m5-27 2 25"
+            d="M28 20l-3 24m9-28-3 20m10-23-3 17m11-19-1 23m9-19 2 15m4-13 3 21m1-15 4 23"
           />
         </g>
       );
@@ -121,6 +121,47 @@ function Hair({ style }: { style: HairStyle }): React.JSX.Element | null {
           className="character-avatar__hair character-avatar__hair--close"
           d="M28 30c0-13 8-20 20-20s20 7 20 20l-5-5c-9-5-21-5-30 0Z"
         />
+      );
+    case 7:
+      return (
+        <g className="character-avatar__hair">
+          <path d="M26 38Q18 35 21 27Q14 20 22 15Q20 8 30 9Q32 1 40 5Q46 0 53 4Q62 1 65 8Q76 8 74 16Q82 22 75 28Q77 35 69 38L65 26Q59 29 55 25Q47 30 40 26Q34 29 30 26Z" />
+          <path
+            className="character-avatar__hair-detail"
+            d="M26 18q-1-5 5-5m6-2q1-4 6-3m8 2q4-4 8 1m4 2q5-1 6 4"
+          />
+        </g>
+      );
+    case 8:
+      return (
+        <g className="character-avatar__hair">
+          <path d="M27 40C23 16 31 8 48 8S73 16 69 40L64 29L61 25H35L32 29Z" />
+          <path
+            className="character-avatar__hair-detail"
+            d="M31 27Q33 14 43 10M37 23Q38 13 46 10M44 23L47 10M52 23L49 10M59 23Q58 13 50 10M65 27Q63 14 53 10"
+          />
+        </g>
+      );
+    case 9:
+      return (
+        <g className="character-avatar__hair">
+          <path d="M28 38L23 21L26 22L23 12L32 15L31 9L41 11L48 5L51 9L64 5L62 10L73 12L69 35L64 24L52 30L54 24L39 31L42 25L32 28Z" />
+          <path
+            className="character-avatar__hair-detail"
+            d="M33 20L47 14M41 21L61 12M55 20L64 15"
+          />
+        </g>
+      );
+    case 10:
+      return (
+        <g className="character-avatar__hair">
+          <path d="M28 38Q21 29 29 17Q36 8 48 8T67 17Q75 29 68 38L63 27Q48 22 33 27Z" />
+          <path
+            className="character-avatar__hair-detail"
+            d="M32 19Q48 8 64 19M30 24Q48 14 66 24"
+          />
+          <path className="character-avatar__headband" d="M27 30Q47 24 69 30" />
+        </g>
       );
     default:
       return (
@@ -261,6 +302,7 @@ export function CharacterAvatar({
     role,
     appearance
   );
+  const focused = resolved.expression === "focused";
   const classNames = [
     "character-avatar",
     `character-avatar--${role}`,
@@ -316,27 +358,50 @@ export function CharacterAvatar({
           className="character-avatar__face"
           d={facePath(resolved.faceShape)}
         />
+        <path
+          fill="#270e07"
+          opacity=".16"
+          d="M65 28Q72 68 47 74Q33 70 30 58Q39 66 49 66Q62 63 65 28Z"
+        />
+        <path
+          fill="#fff"
+          opacity=".13"
+          d="M31 35Q38 27 53 30L45 34Q36 33 31 39Z"
+        />
         <Hair style={resolved.hairStyle} />
         <path
           className="character-avatar__brow"
-          d="M34 42c4-2 7-2 11 0m6 0c4-2 7-2 11 0"
+          d={
+            focused ? "M32 40l11 3m10 0 11-3" : "M32 42q5-3 11-1m10 0q6-2 11 1"
+          }
         />
-        <ellipse
+        <path
+          fill="#fff4e7"
+          d="M32 47Q38 42 44 47Q39 52 32 47M52 47Q58 42 64 47Q57 52 52 47"
+        />
+        <circle
           className="character-avatar__eye"
-          cx="39"
+          cx={48 - resolved.eyeSpacing}
           cy="47"
-          rx="1.8"
-          ry="1.5"
+          r="2.4"
         />
-        <ellipse
+        <circle
           className="character-avatar__eye"
-          cx="57"
+          cx={48 + resolved.eyeSpacing}
           cy="47"
-          rx="1.8"
-          ry="1.5"
+          r="2.4"
         />
-        <path className="character-avatar__nose" d="m48 47-2 10 4 1" />
-        <path className="character-avatar__mouth" d="M41 64c5 3 9 3 14 0" />
+        <path className="character-avatar__nose" d="m48 48-2 8 5 1" />
+        <path
+          className="character-avatar__mouth"
+          d={
+            resolved.expression === "smile"
+              ? "M39 62Q48 70 57 62"
+              : focused
+                ? "M41 64Q48 62 55 64"
+                : "M41 63Q48 65 55 63"
+          }
+        />
         <FacialHair style={resolved.facialHair} />
         {resolved.accessory === 1 ? (
           <g className="character-avatar__glasses">
@@ -345,7 +410,7 @@ export function CharacterAvatar({
             <path d="M45 46h6m14 0 5-2m-39 2-5-2" />
           </g>
         ) : null}
-        {resolved.accessory === 2 ? (
+        {resolved.accessory === 2 && resolved.hairStyle !== 10 ? (
           <path
             className="character-avatar__headband"
             d="M28 30c12-5 28-5 40 0"

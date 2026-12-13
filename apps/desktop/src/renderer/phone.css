@@ -1960,6 +1960,11 @@
       font-size: 14px !important;
       padding: 5px 5px 5px 0 !important;
     }
+    .ia-shell .stat-strip tbody th button {
+      display: flex !important;
+      align-items: center;
+      gap: 5px;
+    }
     .ia-shell .stat-strip thead th button {
       font-size: 12px !important;
       white-space: nowrap !important;
@@ -2160,27 +2165,21 @@
       color: var(--dynasty-chalk-muted) !important;
       margin-top: 4px !important;
     }
-    .ia-shell .profile-shirt {
+    .ia-shell .profile-portrait {
       position: relative;
       flex: none;
-      width: 67px;
-      display: grid;
-      place-items: center;
+      display: flex;
     }
-    .ia-shell .profile-shirt svg {
-      display: block;
-      width: 100%;
-    }
-    .ia-shell .profile-shirt .profile-emblem {
-      width: 58px !important;
-      height: 58px !important;
-    }
-    .ia-shell .profile-shirt .profile-emblem.small {
+    .ia-shell .profile-portrait .profile-emblem {
+      z-index: 3;
       width: 27px !important;
       height: 27px !important;
       position: absolute;
       bottom: -3px;
       right: -6px;
+    }
+    .ia-shell .profile-intro > div:nth-child(2) {
+      min-width: 0;
     }
     .ia-shell .profile-rating {
       margin-left: auto;

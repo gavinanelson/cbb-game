@@ -576,6 +576,10 @@
     font-weight: 400;
     font-size: 14px;
   }
+  & .rc-player-open > .character-avatar {
+    float: left;
+    margin: 2px 9px 0 0;
+  }
   & .rc-player-open:active {
     opacity: 0.75;
   }

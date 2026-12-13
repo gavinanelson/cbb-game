@@ -13,6 +13,20 @@ import {
 } from "./identity-system.js";
 
 describe("renderer identity system", () => {
+  it("keeps a recruit's face on signing and separates players with the same name", () => {
+    const ids = Array.from(
+      { length: 32 },
+      (_, i) => "ply_" + String(i).padStart(8, "0")
+    );
+    const faces = ids.map((id) => resolveCharacterAppearance(id, "prospect"));
+    expect(ids.map((id) => resolveCharacterAppearance(id, "player"))).toEqual(
+      faces
+    );
+    expect(
+      new Set(faces.map((face) => JSON.stringify(face))).size
+    ).toBeGreaterThan(28);
+  });
+
   it("renders the same deterministic procedural portrait for the same person", () => {
     const avatar = (
       <CharacterAvatar badge="03" name="Marcus Cole" size="profile" />

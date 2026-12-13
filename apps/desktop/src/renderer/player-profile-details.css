@@ -1,0 +1,103 @@
+.ia-shell .player-facts {
+  min-width: 0;
+  font-variant-numeric: tabular-nums;
+  font-size: 14px;
+  color: var(--dynasty-chalk);
+}
+.ia-shell .player-facts h3 {
+  display: flex;
+  justify-content: space-between;
+  font-size: 16px;
+  margin: 22px 0 8px;
+}
+.ia-shell .player-facts :is(h3 span, dt, thead th, .player-positions > div > span:not(.rating-badge)) {
+  color: var(--dynasty-chalk-muted);
+  font-weight: 400;
+}
+.ia-shell .player-facts dl {
+  margin: 0;
+}
+.ia-shell .player-facts dl > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding-block: 7px;
+}
+.ia-shell .player-facts dd {
+  margin: 0;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+.ia-shell .player-facts table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.ia-shell .player-facts :is(td, th) {
+  padding: 8px 0;
+  text-align: right;
+  font-weight: 400;
+  font-size: 14px;
+  background: none;
+  border: 0;
+  border-bottom: 1px solid var(--dynasty-rule-soft);
+}
+.ia-shell .player-facts th:first-child {
+  text-align: left;
+}
+.ia-shell .player-positions {
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+}
+.ia-shell .player-positions > div, .ia-shell .player-positions .rating-badge {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+}
+.ia-shell .player-positions .rating-badge {
+  flex-direction: column-reverse;
+  --rating-number-size: 20px;
+}
+
+.ia-shell .player-facts summary {
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 50px;
+  font-weight: 550;
+  font-size: 16px;
+  border-top: 1px solid var(--dynasty-rule-soft);
+}
+.ia-shell .player-facts summary::-webkit-details-marker {
+  display: none;
+}
+.ia-shell .player-facts summary span {
+  margin-left: auto;
+  text-align: right;
+  font-size: 14px;
+  font-weight: 400;
+  color: var(--dynasty-chalk-muted);
+}
+.ia-shell .player-facts summary::after {
+  content: "";
+  width: 7px;
+  height: 7px;
+  margin-right: 3px;
+  flex-shrink: 0;
+  border-right: 1.5px solid var(--dynasty-chalk-muted);
+  border-bottom: 1.5px solid var(--dynasty-chalk-muted);
+  transform: rotate(-45deg);
+}
+.ia-shell .player-facts[open] > summary::after,
+.ia-shell .player-facts details[open] > summary::after {
+  transform: rotate(45deg);
+}
+.ia-shell .player-positions,
+.ia-shell .player-facts[open],
+.ia-shell .player-facts details[open] {
+  padding-bottom: 16px;
+}

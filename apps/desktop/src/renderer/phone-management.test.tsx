@@ -50,6 +50,7 @@ describe("Phone team management", () => {
         edit={() => {}}
       />
     );
+    expect(markup.match(/character-avatar--row/g)).toHaveLength(3);
     expect(markup.indexOf("Sixth man")).toBeLessThan(
       markup.indexOf("Bench wing")
     );

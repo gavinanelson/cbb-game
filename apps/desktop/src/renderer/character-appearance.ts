@@ -1,5 +1,5 @@
 export type SkinTone = 1 | 2 | 3 | 4 | 5 | 6;
-export type HairStyle = 1 | 2 | 3 | 4 | 5 | 6;
+export type HairStyle = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10;
 export type HairColor = 1 | 2 | 3 | 4 | 5;
 export type FaceShape = 1 | 2 | 3 | 4;
 export type FacialHair = 0 | 1 | 2 | 3 | 4;
@@ -28,11 +28,13 @@ export interface ResolvedCharacterAppearance {
   faceShape: FaceShape;
   facialHair: FacialHair;
   accessory: AccessoryStyle;
+  expression: "focused" | "smile" | "neutral";
+  eyeSpacing: number;
 }
 
 export const CHARACTER_APPEARANCE_OPTIONS = Object.freeze({
   skinTone: 6,
-  hairStyle: 6,
+  hairStyle: 10,
   hairColor: 5,
   faceShape: 4,
   facialHair: 5,
@@ -64,7 +66,12 @@ export function resolveCharacterAppearance(
   role: "coach" | "player" | "prospect",
   appearance: CharacterAppearance = {}
 ): ResolvedCharacterAppearance {
-  const hash = stableCharacterHash(`${identity}:${role}`);
+  // A recruit keeps their canonical player ID on signing. Neither that
+  // transition nor changes to jersey, team or season should reroll a face.
+  const hash = stableCharacterHash(
+    `${identity}:${role === "coach" ? "coach" : "player"}`
+  );
+  const detail = stableCharacterHash(`details:${identity}`);
   const facialHairRoll = (hash >>> 15) % 10;
   const defaultFacialHair =
     role === "coach"
@@ -84,6 +91,10 @@ export function resolveCharacterAppearance(
         : CHARACTER_APPEARANCE_OPTIONS.hairColor - 1));
 
   return {
+    expression: (["focused", "smile", "neutral"] as const)[
+      (detail >>> 22) % 3
+    ]!,
+    eyeSpacing: 9 + ((detail >>> 26) % 3),
     skinTone: featureIndex(
       appearance.skinTone,
       1,
@@ -94,7 +105,9 @@ export function resolveCharacterAppearance(
       appearance.hairStyle,
       1,
       CHARACTER_APPEARANCE_OPTIONS.hairStyle,
-      1 + ((hash >>> 4) % CHARACTER_APPEARANCE_OPTIONS.hairStyle)
+      role === "coach" || detail % 10 >= 4
+        ? 1 + ((hash >>> 4) % 6)
+        : 7 + ((detail >>> 10) % 4)
     ) as HairStyle,
     hairColor: featureIndex(
       appearance.hairColor,

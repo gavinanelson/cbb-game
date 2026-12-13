@@ -203,6 +203,12 @@ The control inventory is under Team · Rotation in page-purpose-ia.md.
   complete the independent packaged acceptance matrix. SYS-ROT and
   PAGE-003A remain IN_REVIEW.
 
+### Player profiles and portraits
+
+PAGE-003A and PAGE-004, player identity subset IN_PROGRESS on
+t3/player-profiles-character-system from 96fbc7a. Phone roster, recruiting,
+statistics and exact player detail. Preflight only, no acceptance run.
+
 ### Shared phone and desktop interface
 
 UX-002 through UX-006 and PAGE-003A, shared interface subset IN_REVIEW.

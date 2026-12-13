@@ -429,6 +429,9 @@ it("shows actual player averages and separates two-point shooting from threes on
   );
   expect(markup).toContain("Bay Guard");
   expect(markup).toContain("17.5");
+  expect(markup).toContain("character-avatar--profile");
+  expect(markup).toContain("Season totals");
+  expect(markup).toContain("Effective FG");
   expect(markup).toContain("103/186");
   expect(markup).toContain("84/105");
   expect(markup).not.toContain("Recent games");
