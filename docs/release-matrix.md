@@ -53,8 +53,9 @@ from the Cargo locks and compiler inputs.
 
 All current packages are deliberately unsigned:
 
-- Electron Builder has code signing, Windows executable editing, macOS identity
-  discovery, and notarization disabled.
+- Electron Builder disables code signing, macOS identity discovery and
+  notarization. Windows resource editing embeds the application icon and
+  version metadata with `signExecutable: false`.
 - CI sets `CSC_IDENTITY_AUTO_DISCOVERY=false`.
 - No workflow reads signing secrets, grants contents write permission,
   publishes an Electron artifact, or creates a GitHub release.
@@ -83,5 +84,6 @@ The matrix does not by itself prove a releasable game. These remain open:
   are not run from the installers;
 - no updater, release-channel, rollback, checksum-distribution, or release
   publication workflow exists;
-- the package still uses Electron's default application icon; and
-- local Linux evidence is uncommitted and cannot support a `Verified` status.
+- Windows and Linux launcher checks for the [Campus Dome icon](application-brand.md)
+  remain open. The macOS package contains the expected icon.
+- Local Linux evidence is uncommitted and cannot support a `Verified` status.

@@ -2,23 +2,20 @@
 
 ## Identity
 
-The application icon is an original, code-native “dynasty arc” mark. An orange
-basketball sits inside two angular tournament-bracket rails; the white upper
-notch suggests a crown, the opening of a court key, and upward program momentum.
-The silhouette is intentionally wordless so it remains identifiable at launcher,
-taskbar, and window-icon sizes.
+Campus Dome combines an orange basketball roof with three ivory columns on
+navy. The generator uses the same geometry for SVG and raster output. It
+selects the drawing by the dimensions of each exported image.
 
-The visual system uses the application shell colors rather than any real program
-identity:
+- **Original (A)** has curved capitals and two steps. It supplies the main
+  launcher SVG, the transparent dark and light marks, and all platform icons
+  from 128 through 1024 pixels. The light version uses navy columns.
+- **Compact (B)** has wider seams, connected columns and a single step. It
+  supplies the 16, 24, 32, 48 and 64 pixel exports where supported, plus
+  the 64 px PNG at `public/brand/app-mark.png` for the favicon and the
+  32 px navigation logo on standard and high-density screens.
 
-- deepest navy: `#07111C`;
-- elevated navy: `#102A3A`;
-- burnt orange: `#F06418`;
-- broadcast ivory: `#F3F6F8`.
-
-The source set includes a contained launcher icon, a transparent mark for dark
-surfaces, and a transparent mark for light surfaces. No Auburn, NCAA, conference,
-league, or third-party sports marks are present.
+The palette is midnight navy `#07111C`, basketball orange `#FF6800` and
+warm ivory `#FCEFD3`. The app mark is independent of the team artwork.
 
 This identity was system-generated and has not received an independent artist,
 trademark, or brand review.
