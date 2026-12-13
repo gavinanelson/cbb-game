@@ -920,7 +920,7 @@
     justify-content: space-between;
     gap: 8px;
     padding: 8px 12px calc(8px + var(--minute-rail));
-    border-radius: var(--rotation-surface-radius) !important;
+    border-radius: var(--rotation-surface-radius);
     background: color-mix(in srgb, var(--rotation-surface-raised) 60%, var(--rotation-canvas));
     overflow-wrap: anywhere;
   }

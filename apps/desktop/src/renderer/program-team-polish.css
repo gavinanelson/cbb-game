@@ -281,8 +281,6 @@
   --rotation-muted: var(--dynasty-chalk-faint);
   --rotation-rule: var(--dynasty-rule-soft);
   --rotation-rule-strong: var(--dynasty-rule);
-  --rotation-control-radius: 2px;
-  --rotation-surface-radius: 2px;
 }
 
 .ia-shell .rotation-workspace__commandbar {
