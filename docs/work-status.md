@@ -45,7 +45,11 @@ and recruited newcomer tendencies. No acceptance manifest or PASS claim.
   rollover, three Vitest files (21), TypeScript, Clippy, formatting
   and CI policy. Pricing assumptions and control inventory are in
   [page purpose](page-purpose-ia.md#annual-market-values).
-
+- Both release-mode tests in output/nil/seasons.log passed. The 364-school
+  generated-world test ran two recruiting cycles and checked funded signings,
+  capacity, determinism and exact roster rollover. The native offer test
+  checked rejection, replay, rollback, withdrawal and reoffer. Reviewed
+  the 1680×909 recruiting fixture from `npm run pr:screenshots` separately.
 - REC-003/004 review by role_review on the 215c71b working diff. Read-only
   inspection of production.rs and recruiting-dossier.tsx identified two
   prior-save cases. An old signed prospect could miss enrollment and a
