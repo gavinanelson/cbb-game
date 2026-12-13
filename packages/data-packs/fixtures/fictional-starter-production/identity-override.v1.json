@@ -1,0 +1,41 @@
+{
+  "manifest": {
+    "schemaVersion": 1,
+    "packId": "pack-fictional-signal-identity",
+    "packVersion": "1.0.0",
+    "displayName": "Fictional Signal Identity",
+    "author": "Project CBB Dynasty",
+    "description": "An example identity-only layer that changes names and colors while retaining every stable structural ID.",
+    "compatibleGameVersion": ">=0.1.0 <1.0.0",
+    "kind": "identity-override",
+    "parentPackId": "pack-fictional-national-starter"
+  },
+  "programs": [
+    {
+      "id": "prg_00000001",
+      "displayName": "Signal Coast",
+      "shortName": "Signal Coast",
+      "nickname": "Radiants",
+      "primaryColor": "#18324A",
+      "secondaryColor": "#F7D77A"
+    },
+    {
+      "id": "prg_00000002",
+      "displayName": "Copper Skyline",
+      "shortName": "Copper Sky",
+      "nickname": "Skykeepers",
+      "primaryColor": "#45274A",
+      "secondaryColor": "#F4D7F0"
+    }
+  ],
+  "conferences": [
+    {
+      "id": "cnf_00000001",
+      "displayName": "Signal Coast Circuit",
+      "shortName": "Signal Coast"
+    }
+  ],
+  "arenas": [],
+  "rivalries": [],
+  "assets": []
+}

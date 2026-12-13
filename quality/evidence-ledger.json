@@ -1,0 +1,386 @@
+{
+  "schemaVersion": 2,
+  "ledgerId": "cbb-dynasty-evidence-ledger-v2",
+  "migrationNote": "FND-001 through FND-004 predate schema v2. Their immutable manifests are hash-pinned here and accepted only through the documented legacy adapter; source artifacts were not rewritten.",
+  "entries": [
+    {
+      "ledgerId": "fnd001-current-acceptance",
+      "taskId": "FND-001",
+      "immutable": true,
+      "verdict": "PASS",
+      "evidenceCurrency": "CURRENT",
+      "sourceFingerprint": "e65e1d011fb539bd2408e632542644820466fbdd1f209819b2b7050224c897f6",
+      "buildFingerprint": "0de90cc778c3b18cf1606464905ef9bafd66f97fb8b9570b3d78cdf4eb81d0a2",
+      "evidenceFingerprint": "0de90cc778c3b18cf1606464905ef9bafd66f97fb8b9570b3d78cdf4eb81d0a2",
+      "supportingManifests": [
+        {
+          "role": "producer",
+          "path": "artifacts/acceptance/FND-001/0de90cc778c3b18cf1606464905ef9bafd66f97fb8b9570b3d78cdf4eb81d0a2/packaged-baseline-retry-20260803T205425Z/manifest.json",
+          "sha256": "964daddaa9d9a6beb33ea6e17b469180dc87c674646ab2aa9396d6e9ee63045f"
+        },
+        {
+          "role": "independent-review",
+          "path": "artifacts/acceptance/FND-001/0de90cc778c3b18cf1606464905ef9bafd66f97fb8b9570b3d78cdf4eb81d0a2/independent-review-retry-20260803T210658Z/manifest.json",
+          "sha256": "08ba0207772ccd8ec114d988dc056786a5175b3b0f1ee0cbdec890f9afca31e1"
+        }
+      ],
+      "package": {
+        "path": "apps/desktop/release/fnd001-0de90cc778c3b18c/cbb-dynasty.app",
+        "digestKind": "legacy-fnd001-tree-sha256",
+        "sha256": "551fef646753663acb3e7bd4ba159f21f5ce802a60a39f3975d6c57eaa9efd3d"
+      },
+      "save": {
+        "fixture": "reported-play-failure",
+        "sourceSha256": "8bca1807e5db4b53458c632ef79cd7fa26425a5ce85c3481b5a107174720a71b"
+      },
+      "requiredEvidence": ["R", "V", "C", "F", "M"],
+      "acceptanceResults": [
+        {
+          "criterion": "Freeze and independently reproduce the current broken truth without modifying product behavior.",
+          "result": "PASS"
+        }
+      ],
+      "implementer": "/root",
+      "independentReviewer": "/root/fnd001_review",
+      "dependencyLedgerIds": [],
+      "legacyAdapter": {
+        "enabled": true,
+        "reason": "The truth-freeze task passed by independently reproducing its expected current failure; productFlowVerdict remains FAIL."
+      },
+      "recordedAt": "2026-08-04T08:50:00Z"
+    },
+    {
+      "ledgerId": "fnd002-current-acceptance",
+      "taskId": "FND-002",
+      "immutable": true,
+      "verdict": "PASS",
+      "evidenceCurrency": "CURRENT",
+      "sourceFingerprint": "741b28cb9ab9f75e409b5d0c4a0fe6359296a42ab063aef2c26853ff49c3370a",
+      "buildFingerprint": "741b28cb9ab9f75e409b5d0c4a0fe6359296a42ab063aef2c26853ff49c3370a",
+      "evidenceFingerprint": "741b28cb9ab9f75e409b5d0c4a0fe6359296a42ab063aef2c26853ff49c3370a",
+      "supportingManifests": [
+        {
+          "role": "producer",
+          "path": "artifacts/acceptance/FND-002/741b28cb9ab9f75e409b5d0c4a0fe6359296a42ab063aef2c26853ff49c3370a/source-inventory-branch-session-refreeze-20260804T021049Z/manifest.json",
+          "sha256": "37193b04c8194ff0165a80a118fc6f851ee9cafe28489a1faa1da93301aef3b4"
+        },
+        {
+          "role": "independent-review",
+          "path": "artifacts/acceptance/FND-002/741b28cb9ab9f75e409b5d0c4a0fe6359296a42ab063aef2c26853ff49c3370a/independent-review-branch-session-refreeze-20260804T024408Z/manifest.json",
+          "sha256": "a19e74098908c8ccd96283812c148e33f93fa94a04ee4395fd37e601318f64e0"
+        }
+      ],
+      "package": {
+        "path": "artifacts/acceptance/FND-002/741b28cb9ab9f75e409b5d0c4a0fe6359296a42ab063aef2c26853ff49c3370a/source-inventory-branch-session-refreeze-20260804T021049Z/inventory.json",
+        "digestKind": "file-sha256",
+        "sha256": "f8694fb1c95dc65626c6bb7dcc33212f3c9ec081d0e3ecb57b0d8b2668641004"
+      },
+      "save": {
+        "fixture": "not-applicable-static-inventory",
+        "sourceSha256": "741b28cb9ab9f75e409b5d0c4a0fe6359296a42ab063aef2c26853ff49c3370a"
+      },
+      "requiredEvidence": ["F", "M"],
+      "acceptanceResults": [
+        {
+          "criterion": "Freeze 471 stable route/control inventory records with zero unresolved target, relationship, or disabled-contract audits.",
+          "result": "PASS"
+        }
+      ],
+      "implementer": "/root/fnd002_inventory",
+      "independentReviewer": "/root/fnd002_review_branch_session",
+      "dependencyLedgerIds": ["fnd001-current-acceptance"],
+      "legacyAdapter": {
+        "enabled": true,
+        "reason": "Static inventory evidence uses its accepted source fingerprint as non-runtime package/save identity."
+      },
+      "recordedAt": "2026-08-04T08:50:00Z"
+    },
+    {
+      "ledgerId": "fnd003-current-acceptance",
+      "taskId": "FND-003",
+      "immutable": true,
+      "verdict": "PASS",
+      "evidenceCurrency": "CURRENT",
+      "sourceFingerprint": "4c5b743e1872e09b36764c0307500fe9e63297a6d99bc2a9b692a9f650802c3d",
+      "buildFingerprint": "4c5b743e1872e09b36764c0307500fe9e63297a6d99bc2a9b692a9f650802c3d",
+      "evidenceFingerprint": "4c5b743e1872e09b36764c0307500fe9e63297a6d99bc2a9b692a9f650802c3d",
+      "supportingManifests": [
+        {
+          "role": "producer",
+          "path": "artifacts/acceptance/FND-003/4c5b743e1872e09b36764c0307500fe9e63297a6d99bc2a9b692a9f650802c3d/producer-x-y-20260804t064356z/manifest.json",
+          "sha256": "254fe1bf5442f4a583a395d7f751e92619c20fd31b1577f3fa0eda313cb6ec34"
+        },
+        {
+          "role": "independent-review",
+          "path": "artifacts/acceptance/FND-003/4c5b743e1872e09b36764c0307500fe9e63297a6d99bc2a9b692a9f650802c3d/independent-review-certification-20260804t073648z/manifest.json",
+          "sha256": "1c06d699536e2078ea305361421baf5c2f6af3c7d5f7957b193562365fa27a67"
+        }
+      ],
+      "package": {
+        "path": "packages/test-fixtures/golden/v1/manifest.json",
+        "digestKind": "file-sha256",
+        "sha256": "541f092b6eb943bf773e86930cd21d57fb2ad04c4e2a25c1e3f057bc03e61163"
+      },
+      "save": {
+        "fixture": "canonical-save-family-v1",
+        "sourceSha256": "541f092b6eb943bf773e86930cd21d57fb2ad04c4e2a25c1e3f057bc03e61163"
+      },
+      "requiredEvidence": ["P", "A", "F", "M"],
+      "acceptanceResults": [
+        {
+          "criterion": "Load all deterministic golden members and reproduce all nine mutation/relaunch recipes from immutable inputs.",
+          "result": "PASS"
+        }
+      ],
+      "implementer": "/root/fnd003_canonical_saves",
+      "independentReviewer": "/root/fnd003_independent_review",
+      "dependencyLedgerIds": ["fnd002-current-acceptance"],
+      "legacyAdapter": {
+        "enabled": true,
+        "reason": "The canonical fixture package and save family share the accepted generation fingerprint."
+      },
+      "recordedAt": "2026-08-04T08:50:00Z"
+    },
+    {
+      "ledgerId": "fnd004-current-acceptance",
+      "taskId": "FND-004",
+      "immutable": true,
+      "verdict": "PASS",
+      "evidenceCurrency": "CURRENT",
+      "sourceFingerprint": "c9b1d2f471acb41b4153450a5be3d2416b4591223fcc2c65a1709c6132be30dd",
+      "buildFingerprint": "992888dba8a8b2b054440c9444e6226fd7951ee2733e6c2050de62fd71990329",
+      "evidenceFingerprint": "1ef95fd0d10c1e5c7a9eb7d385519889e779f2b1ffcb89cdd76a4c76c3312af9",
+      "supportingManifests": [
+        {
+          "role": "producer",
+          "path": "artifacts/acceptance/FND-004/5feddd0f7a3cd39625be167b049e6982c9d98d8988f930af05197287c2dbd7ef/producer-20260804t083112489z/manifest.json",
+          "sha256": "c3515f0036f79c89fe563da722b9e6c5a64de30357a205b91a255c4fedec81cb"
+        },
+        {
+          "role": "independent-tool-run",
+          "path": "artifacts/acceptance/FND-004/1ef95fd0d10c1e5c7a9eb7d385519889e779f2b1ffcb89cdd76a4c76c3312af9/producer-20260804t084308717z/manifest.json",
+          "sha256": "e602a523f8d5f762e64a377d0d79257998d7824dc64a42e3bfa3d5804558ef00"
+        },
+        {
+          "role": "independent-review",
+          "path": "artifacts/acceptance/FND-004/1ef95fd0d10c1e5c7a9eb7d385519889e779f2b1ffcb89cdd76a4c76c3312af9/independent-review-certification-20260804t084632z/manifest.json",
+          "sha256": "d5fd3ae42e85c24e6101db1ad8472a4f6197deae1623ca3a37915dc31cdc038c"
+        }
+      ],
+      "package": {
+        "path": "apps/desktop/release/fnd004-c9b1d2f471acb41b-producer-20260804t084308717z/mac-arm64/cbb-dynasty.app",
+        "digestKind": "fnd004-tree-sha256",
+        "sha256": "253c2d03078567706d9944843690854c26bc1535c6cca860fc60b0b5b596b630"
+      },
+      "save": {
+        "fixture": "reported-play-failure",
+        "sourceSha256": "8bca1807e5db4b53458c632ef79cd7fa26425a5ce85c3481b5a107174720a71b"
+      },
+      "requiredEvidence": ["R", "P", "C", "A", "F", "M"],
+      "acceptanceResults": [
+        {
+          "criterion": "The packaged visible-control harness independently catches the reported Play failure in Instant, Watch, and Live Coach and starts the isolated due-game positive control.",
+          "result": "PASS"
+        }
+      ],
+      "implementer": "/root/fnd004_real_interaction_harness",
+      "independentReviewer": "/root/fnd004_independent_review",
+      "dependencyLedgerIds": ["fnd003-current-acceptance"],
+      "legacyAdapter": {
+        "enabled": true,
+        "reason": "FND-004 passes only as a defect-catching harness; productFlowVerdict remains FAIL and P0-GAME-START stays open."
+      },
+      "recordedAt": "2026-08-04T08:50:00Z"
+    },
+    {
+      "ledgerId": "fnd005-current-acceptance",
+      "taskId": "FND-005",
+      "immutable": true,
+      "verdict": "PASS",
+      "evidenceCurrency": "CURRENT",
+      "sourceFingerprint": "9fa080d0a7c2916aa68b56de495227da47a0c1a9c959a6a70281bd1fbf6faea2",
+      "buildFingerprint": "eab844d8b089d7868f9b9eb54b3669f508044da310fe744984af022a8eea21e5",
+      "evidenceFingerprint": "318caf0c0795c07076399fde03ae8a4cb10c945aed9966d578edd7f822b40cd5",
+      "supportingManifests": [
+        {
+          "role": "producer",
+          "path": "artifacts/acceptance/FND-005/dcb204849a9fe320a9d40a80223bba8406e24970ab612c55744c949e8ca83171/producer-20260804t104013091z/manifest.json",
+          "sha256": "93d3303a7496c56b51f479b2e5eaf9cae8af509ccf3a50afc82e3dfbb506ee8c"
+        },
+        {
+          "role": "independent-tool-run",
+          "path": "artifacts/acceptance/FND-005/318caf0c0795c07076399fde03ae8a4cb10c945aed9966d578edd7f822b40cd5/producer-20260804t105051936z/manifest.json",
+          "sha256": "bcce00ab34bf3152ab0b99f3a33bbb61a348ce27886deb3676df931dac57c987"
+        },
+        {
+          "role": "independent-review",
+          "path": "artifacts/acceptance/FND-005/318caf0c0795c07076399fde03ae8a4cb10c945aed9966d578edd7f822b40cd5/independent-review-20260804t105857z/manifest.json",
+          "sha256": "6efdf75b03710f78bd5e71599f71821fbdfbc33d22383a0d07fa21e94764ddd9"
+        }
+      ],
+      "package": {
+        "path": "tools/quality",
+        "digestKind": "tree-sha256",
+        "sha256": "95e7ce43c19d4993bb2010b9a0afe86e00801feae589a84f38a0f52abbcbd9d9"
+      },
+      "save": {
+        "fixture": "quality-registry-static-inputs",
+        "sourceSha256": "c05c90a56fbbe702c494c43bfa389b132f2818526df5cbddcda737b431482d13"
+      },
+      "requiredEvidence": [
+        "A",
+        "F",
+        "M"
+      ],
+      "acceptanceResults": [
+        {
+          "criterion": "The machine-readable 87-task graph, seven-state orchestration state, status/resume precedence, and all five canonical schemas validate without weakening dependencies.",
+          "result": "PASS"
+        },
+        {
+          "criterion": "Strict manifest and evidence-ledger validation independently reject currentness, shortcut, command, digest, path, dependency, screenshot, evidence, and reviewer attacks with stable reason codes and no throws.",
+          "result": "PASS"
+        },
+        {
+          "criterion": "Three-identity fingerprints, accepted/rejected samples, package/save identities, and immutable FND-001 through FND-004 legacy attestations independently reproduce on the pinned toolchain.",
+          "result": "PASS"
+        }
+      ],
+      "implementer": "/root/fnd005_registry_validator",
+      "independentReviewer": "/root/fnd005_final_independent_review",
+      "dependencyLedgerIds": [
+        "fnd001-current-acceptance",
+        "fnd002-current-acceptance",
+        "fnd003-current-acceptance",
+        "fnd004-current-acceptance"
+      ],
+      "legacyAdapter": {
+        "enabled": false,
+        "reason": "FND-005 is natively certified with schema-v2 producer, fresh independent tool-run, and independent review evidence."
+      },
+      "recordedAt": "2026-08-04T11:00:59.740Z"
+    },
+    {
+      "ledgerId": "loop001-current-acceptance",
+      "taskId": "LOOP-001",
+      "immutable": true,
+      "verdict": "PASS",
+      "evidenceCurrency": "CURRENT",
+      "sourceFingerprint": "f661a1aa9ce1780377dff1ca373d61a9e53787ac148df6bc388596f2d380f93b",
+      "buildFingerprint": "66de3d59f6560c53b7c0485ace40ca181c5f17c9036bb7744e8cdea24667fce8",
+      "evidenceFingerprint": "e72a19b8f3b66987e0d30b91791f4eb80f6ebe521c13a68fef70e17584806b27",
+      "supportingManifests": [
+        {
+          "role": "producer",
+          "path": "artifacts/acceptance/LOOP-001/9b04ba9fefd63ca9117e9b737de2975b50c2ea81e36e3218a33d6f241196ea29/producer-20260804t113209000z/manifest.json",
+          "sha256": "0c1c69515b4929726fc1ad0ea364d108345c41527d904fda68d2612a75eafb84"
+        },
+        {
+          "role": "independent-review",
+          "path": "artifacts/acceptance/LOOP-001/e72a19b8f3b66987e0d30b91791f4eb80f6ebe521c13a68fef70e17584806b27/independent-review-recert-20260804t121110z/manifest.json",
+          "sha256": "5cc493a0fb39fc3e0c50101d080ac3baf4fd197d0426c47f23b453c0d1f9ea92"
+        }
+      ],
+      "package": {
+        "path": "apps/desktop/release/fnd004-c9b1d2f471acb41b-producer-20260804t084308717z/mac-arm64/cbb-dynasty.app",
+        "digestKind": "tree-sha256",
+        "sha256": "253c2d03078567706d9944843690854c26bc1535c6cca860fc60b0b5b596b630"
+      },
+      "save": {
+        "fixture": "reported-play-failure/primary.sqlite.gz (three isolated mode clones)",
+        "sourceSha256": "8bca1807e5db4b53458c632ef79cd7fa26425a5ce85c3481b5a107174720a71b"
+      },
+      "requiredEvidence": [
+        "R",
+        "C",
+        "A",
+        "F",
+        "M"
+      ],
+      "acceptanceResults": [
+        {
+          "criterion": "The exact reported future game and immutable due-game control independently identify calendar readiness before any start request, then use visible prerequisites to enter real Instant, Watch, and Live Coach sessions without product mutation.",
+          "result": "PASS"
+        },
+        {
+          "criterion": "The diagnosis remains bounded: P0-GAME-START, completion/finalization, LOOP-002 through LOOP-005, and the Instant result-stack visual defect remain open.",
+          "result": "PASS"
+        }
+      ],
+      "implementer": "/root",
+      "independentReviewer": "/root/fnd005_final_independent_review",
+      "dependencyLedgerIds": [
+        "fnd003-current-acceptance",
+        "fnd004-current-acceptance",
+        "fnd005-current-acceptance"
+      ],
+      "legacyAdapter": {
+        "enabled": false,
+        "reason": "LOOP-001 is natively certified by a strict schema-v2 producer and current-source independent recertification; the verdict is diagnosis-only and does not close the product P0."
+      },
+      "recordedAt": "2026-08-04T12:19:37Z"
+    },
+    {
+      "ledgerId": "loop002-current-acceptance",
+      "taskId": "LOOP-002",
+      "immutable": true,
+      "verdict": "PASS",
+      "evidenceCurrency": "CURRENT",
+      "sourceFingerprint": "d35b5888167c64b2f9db65172c4bb3498a2cfbf03416135486fe8c239d27b2d7",
+      "buildFingerprint": "12ef8f0a4189ef944c2e95cf4fb0a0bb227a786059d5c063593023b7c3b18d1a",
+      "evidenceFingerprint": "a56d1acfecbb7ec560ed140986b9197a7fd382ea513b3d6883b481f3de883d15",
+      "supportingManifests": [
+        {
+          "role": "producer",
+          "path": "artifacts/acceptance/LOOP-002/a56d1acfecbb7ec560ed140986b9197a7fd382ea513b3d6883b481f3de883d15/producer-certification-20260804t203200000z/manifest.json",
+          "sha256": "b8b5b29f17bac8fd44cb91104077b9940c027f0cbea1d1225a9f67e4659ee8a3"
+        },
+        {
+          "role": "independent-review",
+          "path": "artifacts/acceptance/LOOP-002/a56d1acfecbb7ec560ed140986b9197a7fd382ea513b3d6883b481f3de883d15/independent-review-certification-20260804t203918051z/manifest.json",
+          "sha256": "ba9ed7a31e30a792ad152d1bc877e3d2050acdcf4981a03b8454a4d76763f25e"
+        }
+      ],
+      "package": {
+        "path": "apps/desktop/release/loop002-d35b5888167c64b2-certification-20260804T201718Z/mac-arm64/cbb-dynasty.app",
+        "digestKind": "tree-sha256",
+        "sha256": "a0b393c8586c8af4f293f543d7fe31992a5231d147fa2192e170a1ac2fafc6c8"
+      },
+      "save": {
+        "fixture": "LOOP-002 isolated regular-season-due-game and reported-play-failure aggregate",
+        "sourceSha256": "541f092b6eb943bf773e86930cd21d57fb2ad04c4e2a25c1e3f057bc03e61163"
+      },
+      "requiredEvidence": [
+        "R",
+        "A",
+        "C",
+        "M",
+        "F"
+      ],
+      "acceptanceResults": [
+        {
+          "criterion": "Home and Schedule open the exact selected matchup; Instant, Watch, and Live Coach each issue one visible Start and return a session for that same game ID.",
+          "result": "PASS"
+        },
+        {
+          "criterion": "Future, blocked, and stale selections name the exact adjacent prerequisite or return path and issue zero start requests.",
+          "result": "PASS"
+        },
+        {
+          "criterion": "The verdict remains bounded to pregame launch; mode completion, persistence, recap, and downstream finalization remain open in LOOP-003 through LOOP-006.",
+          "result": "PASS"
+        }
+      ],
+      "implementer": "/root",
+      "independentReviewer": "/root/loop002_independent_review",
+      "dependencyLedgerIds": [
+        "loop001-current-acceptance"
+      ],
+      "legacyAdapter": {
+        "enabled": false,
+        "reason": "LOOP-002 is natively certified by strict schema-v2 producer and independent-review manifests against the same immutable package and fingerprints."
+      },
+      "recordedAt": "2026-08-04T20:46:19Z"
+    }
+  ]
+}

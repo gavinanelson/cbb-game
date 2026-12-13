@@ -1,0 +1,7 @@
+<svg id="mark-moss-ridge" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-labelledby="title-moss-ridge desc-moss-ridge" data-mark-family="initials-roundel" data-min-display-size="24">
+  <title id="title-moss-ridge">Moss Ridge collegiate program mark</title>
+  <desc id="desc-moss-ridge">The MR initials inside a circular program roundel in the program&apos;s primary and secondary colors.</desc>
+  <circle cx="64" cy="64" r="55" fill="#391A15" stroke="#FAF1F9" stroke-width="6"/>
+  <circle cx="64" cy="64" r="44" fill="#391A15" stroke="#FAF1F9" stroke-width="4"/>
+  <text x="64" y="78" text-anchor="middle" font-family="Arial Black, Arial, sans-serif" font-size="40" font-weight="900" fill="#FAF1F9">MR</text>
+</svg>

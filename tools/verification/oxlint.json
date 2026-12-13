@@ -1,0 +1,21 @@
+{
+  "categories": {
+    "correctness": "error",
+    "perf": "warn",
+    "suspicious": "warn"
+  },
+  "ignorePatterns": [
+    "**/build/**",
+    "**/dist/**",
+    "**/dist-electron/**",
+    "**/node_modules/**",
+    "**/out/**",
+    "**/release/**",
+    "**/target/**"
+  ],
+  "rules": {
+    "no-await-in-loop": "off",
+    "no-control-regex": "off",
+    "no-console": "off"
+  }
+}

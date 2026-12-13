@@ -1,0 +1,284 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://cbb-dynasty.local/quality/evidence-manifest.schema.json",
+  "title": "CBB Dynasty immutable acceptance evidence manifest",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "runId",
+    "taskId",
+    "verdict",
+    "evidenceCurrency",
+    "requiredEvidence",
+    "evidence",
+    "dependencyManifests",
+    "build",
+    "save",
+    "acceptance",
+    "uiActionTrace",
+    "commands",
+    "processLifecycle",
+    "console",
+    "screenshots",
+    "review",
+    "scope",
+    "firstFailure",
+    "retryOfRunId",
+    "retryHistory",
+    "remainingFailures"
+  ],
+  "properties": {
+    "schemaVersion": { "const": 2 },
+    "runId": { "type": "string", "minLength": 1 },
+    "taskId": { "type": "string", "pattern": "^[A-Z][A-Z0-9-]+$" },
+    "verdict": { "enum": ["PASS", "FAIL", "INTERRUPTED", "IN_REVIEW"] },
+    "evidenceCurrency": {
+      "enum": ["CURRENT", "HISTORICAL", "SCOPE_INVALIDATED"]
+    },
+    "requiredEvidence": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": { "$ref": "#/$defs/evidenceCode" }
+    },
+    "evidence": {
+      "type": "object",
+      "propertyNames": { "enum": ["R", "P", "V", "A", "C", "M", "F", "T"] },
+      "additionalProperties": {
+        "type": "array",
+        "minItems": 1,
+        "items": { "$ref": "#/$defs/pathDigest" }
+      }
+    },
+    "dependencyManifests": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["taskId", "ledgerId", "manifestSha256"],
+        "properties": {
+          "taskId": { "type": "string" },
+          "ledgerId": { "type": "string" },
+          "manifestSha256": { "$ref": "#/$defs/sha256" }
+        }
+      }
+    },
+    "build": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "sourceFingerprint",
+        "buildFingerprint",
+        "evidenceFingerprint",
+        "builtAt",
+        "platform",
+        "package",
+        "fingerprintInputs"
+      ],
+      "properties": {
+        "sourceFingerprint": { "$ref": "#/$defs/sha256" },
+        "buildFingerprint": { "$ref": "#/$defs/sha256" },
+        "evidenceFingerprint": { "$ref": "#/$defs/sha256" },
+        "builtAt": { "type": "string", "format": "date-time" },
+        "platform": { "type": "string", "minLength": 1 },
+        "package": { "$ref": "#/$defs/packageDigest" },
+        "fingerprintInputs": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "toolchain",
+            "outputs",
+            "fixture",
+            "scenario",
+            "environment"
+          ],
+          "properties": {
+            "toolchain": { "type": "object" },
+            "outputs": { "type": "array" },
+            "fixture": { "$ref": "#/$defs/pathDigest" },
+            "scenario": { "$ref": "#/$defs/pathDigest" },
+            "environment": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["viewport", "inputMode", "evidenceSchemaVersion"],
+              "properties": {
+                "viewport": { "type": "string", "minLength": 1 },
+                "inputMode": {
+                  "enum": [
+                    "non-ui-command",
+                    "packaged-visible-control",
+                    "CDP physical pointer events at visible element coordinates",
+                    "cdp-physical-pointer-to-visible-electron-controls",
+                    "playwright-visible-control-over-packaged-electron-cdp",
+                    "browser-dev-diagnostic",
+                    "visible-controls",
+                    "keyboard-visible-controls",
+                    "t3-visible-controls",
+                    "playwright-visible-control-over-electron-cdp"
+                  ]
+                },
+                "evidenceSchemaVersion": { "const": 2 },
+                "directMutationCalls": { "const": 0 },
+                "directStateInjections": { "const": 0 },
+                "directNativeCommandCalls": { "const": 0 },
+                "shortcutCalls": { "const": 0 }
+              }
+            }
+          }
+        }
+      }
+    },
+    "save": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "fixture",
+        "sourceSha256",
+        "beforeDigest",
+        "afterDigest",
+        "relaunchDigest",
+        "seed"
+      ],
+      "properties": {
+        "fixture": { "type": "string", "minLength": 1 },
+        "sourceSha256": { "$ref": "#/$defs/sha256" },
+        "beforeDigest": { "$ref": "#/$defs/sha256" },
+        "afterDigest": { "$ref": "#/$defs/sha256" },
+        "relaunchDigest": { "$ref": "#/$defs/sha256" },
+        "seed": { "type": "string", "minLength": 1 },
+        "notApplicableReason": { "type": "string" }
+      }
+    },
+    "acceptance": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/acceptance" }
+    },
+    "uiActionTrace": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "inputMode",
+        "directMutationCalls",
+        "directStateInjections",
+        "path"
+      ],
+      "properties": {
+        "inputMode": { "type": "string", "minLength": 1 },
+        "directMutationCalls": { "const": 0 },
+        "directStateInjections": { "const": 0 },
+        "path": { "type": "string", "minLength": 1 }
+      }
+    },
+    "commands": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "type": "object" }
+    },
+    "processLifecycle": { "type": "object" },
+    "console": {
+      "type": "object",
+      "required": ["errors", "pageErrors", "failedRequests"],
+      "properties": {
+        "errors": { "type": "array" },
+        "pageErrors": { "type": "array" },
+        "failedRequests": { "type": "array" }
+      }
+    },
+    "screenshots": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/screenshot" }
+    },
+    "review": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "implementer",
+        "independentReviewer",
+        "reviewedAt",
+        "notes",
+        "issues"
+      ],
+      "properties": {
+        "implementer": { "type": "string", "minLength": 1 },
+        "independentReviewer": { "type": ["string", "null"] },
+        "reviewedAt": { "type": ["string", "null"], "format": "date-time" },
+        "notes": { "type": "string" },
+        "issues": { "type": "array" }
+      }
+    },
+    "scope": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["owned", "dependent", "invalidatedBy"],
+      "properties": {
+        "owned": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "type": "string" }
+        },
+        "dependent": { "type": "array", "items": { "type": "string" } },
+        "invalidatedBy": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "handoff": { "type": "object" },
+    "firstFailure": { "type": ["object", "null"] },
+    "retryOfRunId": { "type": ["string", "null"] },
+    "retryHistory": { "type": "array" },
+    "remainingFailures": { "type": "array" }
+  },
+  "$defs": {
+    "sha256": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+    "evidenceCode": { "enum": ["R", "P", "V", "A", "C", "M", "F", "T"] },
+    "pathDigest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["path", "sha256"],
+      "properties": {
+        "path": { "type": "string", "minLength": 1 },
+        "sha256": { "$ref": "#/$defs/sha256" }
+      }
+    },
+    "packageDigest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["path", "digestKind", "sha256"],
+      "properties": {
+        "path": { "type": "string", "minLength": 1 },
+        "digestKind": { "enum": ["file-sha256", "tree-sha256"] },
+        "sha256": { "$ref": "#/$defs/sha256" }
+      }
+    },
+    "acceptance": {
+      "type": "object",
+      "required": ["step", "expected", "observed", "result", "evidence"],
+      "properties": {
+        "step": { "type": "string", "minLength": 1 },
+        "expected": { "type": "string", "minLength": 1 },
+        "observed": { "type": "string", "minLength": 1 },
+        "result": { "enum": ["PASS", "FAIL", "NOT_RUN"] },
+        "evidence": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "screenshot": {
+      "type": "object",
+      "required": [
+        "path",
+        "sha256",
+        "captureStatus",
+        "reviewStatus",
+        "reviewer",
+        "reviewerVerdict"
+      ],
+      "properties": {
+        "path": { "type": "string" },
+        "sha256": { "$ref": "#/$defs/sha256" },
+        "captureStatus": { "const": "COMPLETE" },
+        "reviewStatus": { "const": "APPROVED" },
+        "reviewer": { "type": "string", "minLength": 1 },
+        "reviewerVerdict": { "const": "PASS" }
+      }
+    }
+  }
+}

@@ -1,0 +1,338 @@
+.route-workspace {
+  display: grid;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.route-workspace__switcher {
+  position: relative;
+  z-index: 3;
+  display: grid;
+  grid-template-columns: minmax(210px, 0.58fr) minmax(480px, 1.42fr) auto;
+  align-items: stretch;
+  min-width: 0;
+  overflow: hidden;
+  background:
+    linear-gradient(90deg, var(--signal-orange-soft), transparent 38%),
+    var(--surface-secondary);
+  border: 1px solid var(--arena-border-strong);
+  border-radius: 6px;
+  box-shadow: none;
+}
+
+.route-workspace__heading {
+  display: grid;
+  align-content: center;
+  gap: 5px;
+  min-width: 0;
+  padding: 13px var(--space-4);
+  border-right: 1px solid var(--arena-border);
+}
+
+.route-workspace__heading > span {
+  color: var(--interactive);
+  font: 700 0.7rem/1 var(--font-data);
+  letter-spacing: 0.11em;
+  text-transform: uppercase;
+}
+
+.route-workspace__heading > strong {
+  color: var(--text-primary);
+  font: 700 1.08rem/1.05 var(--font-display);
+  letter-spacing: 0.015em;
+  text-transform: uppercase;
+}
+
+.route-workspace__tabs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  min-width: 0;
+}
+
+.route-workspace__tabs > button {
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  min-height: 68px;
+  padding: 10px var(--space-4);
+  color: var(--text-tertiary);
+  background: transparent;
+  border: 0;
+  border-right: 1px solid var(--arena-border);
+  text-align: left;
+}
+
+.route-workspace__tabs > button:hover {
+  color: var(--text-primary);
+  background: var(--arena-highlight);
+}
+
+.route-workspace__tabs > button[aria-selected="true"] {
+  color: var(--text-primary);
+  background: var(--surface-main);
+  box-shadow: inset 0 0 0 1px
+    color-mix(in srgb, var(--interactive) 48%, transparent);
+}
+
+.route-workspace__tabs svg {
+  width: 25px;
+  height: 25px;
+  padding: 4px;
+  color: currentColor;
+  border: 1px solid currentColor;
+}
+
+.route-workspace__tabs > button[aria-selected="true"] svg {
+  color: var(--surface-app);
+  background: var(--interactive);
+  border-color: var(--interactive);
+}
+
+.route-workspace__tabs > button > span {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+
+.route-workspace__tabs strong {
+  font: 700 0.82rem/1.1 var(--font-interface);
+}
+
+.route-workspace__tabs small {
+  color: var(--text-tertiary);
+  font: 500 0.7rem/1.1 var(--font-data);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.route-workspace__count {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 var(--space-4);
+  color: var(--text-secondary);
+  font: 700 0.7rem/1 var(--font-data);
+}
+
+.route-workspace__count i {
+  color: var(--interactive);
+  font-style: normal;
+}
+
+.route-workspace__panels,
+.route-workspace__panel {
+  min-width: 0;
+}
+
+.route-workspace__panel[hidden] {
+  display: none;
+}
+
+.statistics-season-switcher {
+  display: flex;
+  gap: var(--space-4);
+  align-items: center;
+  justify-content: space-between;
+  min-height: 58px;
+  padding: 10px var(--space-4);
+  background: var(--surface-secondary);
+  border: 1px solid var(--arena-border);
+  border-radius: 6px;
+}
+
+.statistics-season-switcher label {
+  display: grid;
+  gap: 4px;
+}
+
+.statistics-season-switcher label > span {
+  color: var(--text-tertiary);
+  font: 700 0.7rem/1 var(--font-data);
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+}
+
+.statistics-season-switcher label > strong {
+  color: var(--text-primary);
+  font: 700 0.88rem/1 var(--font-interface);
+}
+
+.statistics-season-switcher select {
+  min-width: 190px;
+  min-height: 36px;
+  padding: 0 34px 0 11px;
+  color: var(--text-primary);
+  font: 700 0.76rem/1 var(--font-interface);
+  background: var(--surface-main);
+  border: 1px solid var(--arena-border-strong);
+}
+
+@media (max-width: 1100px) {
+  .route-workspace__switcher {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .route-workspace__heading {
+    grid-column: 1 / -1;
+    min-height: 52px;
+    border-right: 0;
+    border-bottom: 1px solid var(--arena-border);
+  }
+
+  .route-workspace__tabs {
+    grid-column: 1;
+  }
+
+  .route-workspace__count {
+    grid-column: 2;
+    grid-row: 2;
+  }
+}
+
+@media (max-width: 620px) {
+  .statistics-season-switcher {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .statistics-season-switcher select {
+    width: 100%;
+  }
+}
+
+@media (max-width: 700px) {
+  .route-workspace {
+    gap: var(--space-3);
+  }
+
+  .route-workspace__switcher {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .route-workspace__tabs {
+    grid-column: 1;
+  }
+
+  .route-workspace__tabs > button {
+    grid-template-columns: 28px minmax(0, 1fr);
+    min-height: 60px;
+    padding-inline: 10px;
+  }
+
+  .route-workspace__tabs svg {
+    width: 22px;
+    height: 22px;
+  }
+
+  .route-workspace__tabs small {
+    display: none;
+  }
+
+  .route-workspace__count {
+    display: none;
+  }
+}
+
+/* Statistics and record books use one compact ledger switcher. */
+.ia-shell .route-workspace {
+  gap: 10px;
+}
+
+.ia-shell .route-workspace__switcher {
+  grid-template-columns: minmax(220px, 0.7fr) minmax(330px, 1.3fr) auto;
+  background: var(--surface-main);
+  border-color: var(--border-subtle);
+  border-radius: 3px;
+}
+
+.ia-shell .route-workspace__heading {
+  gap: 2px;
+  min-height: 44px;
+  padding: 6px 12px;
+}
+
+.ia-shell .route-workspace__heading > strong {
+  font: 700 0.9rem/1.05 var(--font-interface);
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.ia-shell .route-workspace__tabs > button {
+  grid-template-columns: 20px minmax(0, 1fr);
+  gap: 8px;
+  min-height: 44px;
+  padding: 5px 10px;
+}
+
+.ia-shell .route-workspace__tabs > button[aria-selected="true"] {
+  background: color-mix(
+    in srgb,
+    var(--interactive) 12%,
+    var(--surface-secondary)
+  );
+  box-shadow: none;
+}
+
+.ia-shell .route-workspace__tabs svg,
+.ia-shell .route-workspace__tabs > button[aria-selected="true"] svg {
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  color: currentColor;
+  background: transparent;
+  border: 0;
+}
+
+.ia-shell .route-workspace__tabs strong {
+  font-size: 0.76rem;
+}
+
+.ia-shell .route-workspace__tabs small {
+  font-size: 0.69rem;
+}
+
+.ia-shell .route-workspace__count {
+  padding-inline: 10px;
+}
+
+.ia-shell .statistics-season-switcher {
+  min-height: 42px;
+  padding: 5px 10px;
+  border-color: var(--border-subtle);
+  border-radius: 3px;
+}
+
+.ia-shell .statistics-season-switcher label {
+  grid-template-columns: auto auto;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.ia-shell .statistics-season-switcher select {
+  min-height: 30px;
+}
+
+@media (max-width: 1100px) {
+  .ia-shell .route-workspace__switcher {
+    grid-template-columns: minmax(190px, 0.7fr) minmax(310px, 1.3fr) auto;
+  }
+
+  .ia-shell .route-workspace__heading {
+    grid-column: auto;
+    min-height: 44px;
+    border-right: 1px solid var(--arena-border);
+    border-bottom: 0;
+  }
+
+  .ia-shell .route-workspace__tabs {
+    grid-column: auto;
+  }
+
+  .ia-shell .route-workspace__count {
+    grid-column: auto;
+    grid-row: auto;
+  }
+}

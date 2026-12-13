@@ -1,0 +1,6 @@
+{
+  "subject": "manifest",
+  "mutation": "unsupported-package-digest",
+  "expectValid": false,
+  "expectedReasonCodes": ["QEV_PACKAGE_DIGEST_MISSING"]
+}

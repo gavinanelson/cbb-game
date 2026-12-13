@@ -1,0 +1,67 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://cbb-dynasty.local/quality/orchestration-state.schema.json",
+  "title": "CBB Dynasty mutable orchestration state",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "registryId",
+    "updatedAt",
+    "overallStatus",
+    "tasks"
+  ],
+  "properties": {
+    "schemaVersion": { "const": 2 },
+    "registryId": { "type": "string", "minLength": 1 },
+    "updatedAt": { "type": "string", "format": "date-time" },
+    "overallStatus": { "enum": ["IN_PROGRESS", "PASS", "BLOCKED"] },
+    "tasks": {
+      "type": "array",
+      "minItems": 87,
+      "maxItems": 87,
+      "items": { "$ref": "#/$defs/taskState" }
+    }
+  },
+  "$defs": {
+    "nullableString": { "type": ["string", "null"] },
+    "taskState": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "taskId",
+        "status",
+        "owner",
+        "reviewer",
+        "evidenceCurrency",
+        "currentEvidenceLedgerId",
+        "blockedReason",
+        "handoff",
+        "exactNextAction"
+      ],
+      "properties": {
+        "taskId": { "type": "string", "pattern": "^[A-Z][A-Z0-9-]+$" },
+        "status": {
+          "enum": [
+            "TODO",
+            "IN_PROGRESS",
+            "INTERRUPTED",
+            "IN_REVIEW",
+            "REVERIFY",
+            "PASS",
+            "BLOCKED"
+          ]
+        },
+        "owner": { "$ref": "#/$defs/nullableString" },
+        "reviewer": { "$ref": "#/$defs/nullableString" },
+        "evidenceCurrency": {
+          "enum": ["NONE", "CURRENT", "HISTORICAL", "SCOPE_INVALIDATED"]
+        },
+        "currentEvidenceLedgerId": { "$ref": "#/$defs/nullableString" },
+        "blockedReason": { "$ref": "#/$defs/nullableString" },
+        "handoff": { "type": ["object", "null"] },
+        "exactNextAction": { "type": "string", "minLength": 1 }
+      }
+    }
+  }
+}

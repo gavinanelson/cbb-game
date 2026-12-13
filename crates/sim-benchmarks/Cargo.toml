@@ -1,0 +1,38 @@
+[package]
+name = "sim-benchmarks"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+publish = false
+
+[features]
+default = []
+reference = ["dep:sim-postseason", "dep:sim-soak"]
+
+[dependencies]
+blake3.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
+sim-core = { path = "../sim-core" }
+sim-models = { path = "../sim-models" }
+sim-postseason = { path = "../sim-postseason", optional = true }
+sim-soak = { path = "../sim-soak", optional = true }
+sim-world = { path = "../sim-world" }
+tempfile.workspace = true
+
+[dev-dependencies]
+criterion.workspace = true
+
+[[bench]]
+name = "simulate_game"
+harness = false
+
+[[bin]]
+name = "performance-evidence"
+path = "src/bin/performance_evidence.rs"
+
+[[bin]]
+name = "basketball-balance-evidence"
+path = "src/bin/basketball_balance_evidence.rs"

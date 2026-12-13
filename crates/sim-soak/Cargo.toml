@@ -1,0 +1,41 @@
+[package]
+name = "sim-soak"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+blake3.workspace = true
+rusqlite.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+sim-ai = { path = "../sim-ai" }
+sim-careers = { path = "../sim-careers" }
+sim-core = { path = "../sim-core" }
+sim-economy = { path = "../sim-economy" }
+sim-models = { path = "../sim-models" }
+sim-orchestrator = { path = "../sim-orchestrator" }
+sim-postseason = { path = "../sim-postseason" }
+sim-storage = { path = "../sim-storage" }
+sim-world = { path = "../sim-world" }
+thiserror.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true
+
+[[bin]]
+name = "sim-soak"
+path = "src/main.rs"
+
+[[bin]]
+name = "sim-financial-soak"
+path = "src/financial_main.rs"
+
+[[bin]]
+name = "sim-careers-soak"
+path = "src/careers_main.rs"
+
+[[bin]]
+name = "sim-strategy-soak"
+path = "src/strategy_main.rs"

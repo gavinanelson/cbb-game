@@ -1,0 +1,209 @@
+/*
+ * CharacterAvatar is a deterministic, generic inline-SVG person.
+ *
+ * This file is intentionally loaded after every theme layer. It is the final
+ * runtime contract: people remain visible, unboxed, and consistently sized.
+ */
+
+.ia-shell .character-avatar {
+  --avatar-main: var(--program-accent, var(--interactive, #f06418));
+  --avatar-deep: transparent;
+  --avatar-highlight: #f3f6f8;
+  --avatar-baseline: var(--program-accent, var(--interactive, #f06418));
+
+  overflow: hidden;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+/* Theme-era identity plates must never cover the authored person. */
+.ia-shell .character-avatar::before {
+  display: none !important;
+  content: none !important;
+}
+
+.ia-shell .character-avatar::after {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 3;
+  display: none !important;
+  height: 2px;
+  background: var(--avatar-baseline);
+  content: "" !important;
+  pointer-events: none;
+}
+
+.ia-shell .character-avatar[data-baseline="true"]::after {
+  display: block !important;
+}
+
+.ia-shell .character-avatar > svg {
+  position: relative;
+  z-index: 2;
+  display: block !important;
+  visibility: visible !important;
+  width: 100%;
+  height: 100%;
+  opacity: 1 !important;
+}
+
+.ia-shell .character-avatar > svg * {
+  visibility: visible !important;
+}
+
+.ia-shell .character-avatar.character-avatar--micro,
+.ia-shell .character-avatar.character-avatar--xs {
+  width: 24px !important;
+  height: 28px !important;
+}
+
+.ia-shell .character-avatar.character-avatar--row,
+.ia-shell .character-avatar.character-avatar--sm {
+  width: 32px !important;
+  height: 38px !important;
+}
+
+.ia-shell .character-avatar.character-avatar--card,
+.ia-shell .character-avatar.character-avatar--md {
+  width: 48px !important;
+  height: 56px !important;
+}
+
+.ia-shell .character-avatar.character-avatar--profile,
+.ia-shell .character-avatar.character-avatar--lg {
+  width: 80px !important;
+  height: 96px !important;
+}
+
+.ia-shell .character-avatar.character-avatar--hero {
+  width: 112px !important;
+  height: 132px !important;
+}
+
+.ia-shell .character-avatar--coach {
+  --avatar-main: color-mix(
+    in srgb,
+    var(--program-accent, var(--interactive, #f06418)) 68%,
+    #292d31
+  );
+}
+
+.ia-shell .character-avatar--prospect {
+  --avatar-main: color-mix(
+    in srgb,
+    var(--recruiting-accent, var(--interactive, #f06418)) 58%,
+    #292d31
+  );
+  --avatar-baseline: var(--recruiting-accent, var(--interactive, #f06418));
+}
+
+.ia-shell .coach-identity {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+}
+
+.ia-shell .sidebar-program__coach .coach-identity {
+  width: 100%;
+  gap: 6px;
+}
+
+.ia-shell .sidebar-program__coach .coach-identity__copy span {
+  font-size: 0.6875rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.ia-shell
+  :is(
+    .rotation-player-card__select,
+    .development-player-list button,
+    .recruiting-prospect-identity,
+    .careers-player-button
+  )
+  :is(.character-avatar, .player-identity__copy strong) {
+  transition:
+    color 140ms ease,
+    filter 140ms ease,
+    transform 140ms ease;
+}
+
+.ia-shell
+  :is(
+    .rotation-player-card__select,
+    .development-player-list button,
+    .recruiting-prospect-identity,
+    .careers-player-button
+  ):is(:hover, :focus-visible)
+  .character-avatar {
+  filter: brightness(1.08);
+  transform: translateY(-1px);
+}
+
+.ia-shell
+  :is(
+    .rotation-player-card__select,
+    .development-player-list button,
+    .recruiting-prospect-identity,
+    .careers-player-button
+  ):is(:hover, :focus-visible)
+  .player-identity__copy
+  strong {
+  color: var(--text-primary);
+}
+
+.ia-shell
+  :is(
+    .rotation-player-card.is-selected,
+    .development-player-list button.is-selected,
+    .recruiting-board-table tr.is-selected
+  )
+  .character-avatar {
+  filter: brightness(1.12);
+}
+
+.ia-shell
+  :is(
+    .rotation-player-card.is-selected,
+    .development-player-list button.is-selected,
+    .recruiting-board-table tr.is-selected
+  )
+  .player-identity__copy
+  strong {
+  color: var(--text-primary);
+}
+
+.ia-shell .substitution-identity {
+  display: grid;
+  gap: 8px;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.ia-shell .substitution-identity > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+}
+
+.ia-shell .substitution-identity > div > b {
+  color: var(--program-accent);
+  font: 700 0.75rem/1 var(--font-mono);
+}
+
+.ia-shell .substitution-identity .player-identity {
+  grid-template-columns: auto minmax(0, 1fr);
+}
+
+.ia-shell .substitution-identity .player-identity__trailing {
+  grid-column: 2;
+  justify-self: start;
+  justify-items: start;
+  text-align: left;
+}

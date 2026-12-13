@@ -1,0 +1,7 @@
+<svg id="mark-river-bend" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-labelledby="title-river-bend desc-river-bend" data-mark-family="initials-roundel" data-min-display-size="24">
+  <title id="title-river-bend">River Bend collegiate program mark</title>
+  <desc id="desc-river-bend">The RB initials inside a circular program roundel in the program&apos;s primary and secondary colors.</desc>
+  <circle cx="64" cy="64" r="55" fill="#1A1625" stroke="#F6F9FA" stroke-width="6"/>
+  <circle cx="64" cy="64" r="44" fill="#1A1625" stroke="#F6F9FA" stroke-width="4"/>
+  <text x="64" y="78" text-anchor="middle" font-family="Arial Black, Arial, sans-serif" font-size="40" font-weight="900" fill="#F6F9FA">RB</text>
+</svg>

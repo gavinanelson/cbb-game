@@ -1,0 +1,133 @@
+/*
+ * Accessibility invariants imported after the visual themes.
+ *
+ * This layer intentionally limits itself to focus, navigation, reflow, and
+ * operating-system preference behavior so program branding remains unchanged.
+ */
+
+.skip-link {
+  position: fixed;
+  z-index: 1000;
+  top: 8px;
+  left: 8px;
+  padding: 10px 14px;
+  color: #ffffff;
+  background: #172431;
+  border: 2px solid var(--program-accent, #f06418);
+  border-radius: 6px;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.42);
+  font-family: var(--font-body);
+  font-size: 0.875rem;
+  font-weight: 700;
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(-140%);
+}
+
+.skip-link:focus {
+  opacity: 1;
+  pointer-events: auto;
+  transform: translateY(0);
+}
+
+.ia-shell :is(a, button, input, select, textarea, [tabindex]):focus-visible {
+  outline: 3px solid var(--program-accent, #f06418);
+  outline-offset: 3px;
+  box-shadow: 0 0 0 5px var(--surface-app, #050b12);
+}
+
+/*
+ * Route changes move focus to the noninteractive page heading so assistive
+ * technology announces the destination. Keep that semantic focus without
+ * painting the interactive-control ring around a large block of display type.
+ */
+.route-heading h1[tabindex="-1"]:focus,
+.page-header__title h1[tabindex="-1"]:focus {
+  outline: none !important;
+  box-shadow: none !important;
+}
+
+.route-tabpanel {
+  min-width: 0;
+}
+
+.page-tabs [role="tab"][aria-selected="true"] {
+  font-weight: 700;
+}
+
+.notification-badge,
+.status-flag,
+.metric-state,
+.availability-flag {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Small supporting text uses the readable secondary tier in every theme. */
+.ia-shell .section-kicker,
+.page-header__title p,
+.compact-metrics dt,
+.pulse-grid span,
+.team-metric-strip span,
+.recruiting-kpis span,
+.recruiting-pipeline span,
+.prospect-inspector section > span,
+.gamecast-preview dt {
+  color: var(--text-secondary);
+}
+
+@media (max-width: 820px) {
+  .route-tabpanel {
+    overflow-x: clip;
+  }
+
+  .table-scroll {
+    max-width: 100%;
+    overscroll-behavior-inline: contain;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ia-shell *,
+  .ia-shell *::before,
+  .ia-shell *::after,
+  .skip-link {
+    animation: none !important;
+    scroll-behavior: auto !important;
+    transition: none !important;
+  }
+
+  .ia-shell button:not(:disabled):active {
+    transform: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .skip-link,
+  .ia-shell :is(a, button, input, select, textarea, [tabindex]):focus-visible,
+  .sidebar-link--active,
+  .page-tabs [role="tab"][aria-selected="true"],
+  .data-table tr.is-selected,
+  .my-team-table tr.is-selected,
+  .rotation-stack li.is-selected,
+  .inline-notice--danger,
+  .status-flag {
+    outline: 2px solid Highlight;
+    outline-offset: 2px;
+  }
+
+  .sidebar-link--active,
+  .page-tabs [role="tab"][aria-selected="true"],
+  .data-table tr.is-selected,
+  .my-team-table tr.is-selected,
+  .rotation-stack li.is-selected {
+    forced-color-adjust: auto;
+  }
+
+  .status-light,
+  .ribbon-track,
+  .metric-bar,
+  .skill-row i,
+  .rotation-balance i {
+    border: 1px solid CanvasText;
+  }
+}

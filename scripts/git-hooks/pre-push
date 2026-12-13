@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+set -euo pipefail
+git symbolic-ref --quiet HEAD >/dev/null || { echo "Push from a named branch." >&2; exit 1; }
+while read -r local_ref local_sha remote_ref remote_sha; do
+  if [[ "$remote_ref" == refs/heads/main ]]; then
+    echo "Direct updates to main are blocked. Use a reviewed pull request." >&2
+    exit 1
+  fi
+done

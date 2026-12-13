@@ -1,0 +1,26 @@
+{
+  "contractVersion": 1,
+  "requestId": "fixture-request-001",
+  "simulationVersion": "0.1.0",
+  "gameId": "2026-11-09-north-harbor-redwood-state",
+  "home": {
+    "teamId": "north-harbor",
+    "points": 94,
+    "possessions": 72,
+    "fieldGoalsMade": 40,
+    "fieldGoalsAttempted": 65,
+    "threePointersMade": 12,
+    "turnovers": 7
+  },
+  "away": {
+    "teamId": "redwood-state",
+    "points": 81,
+    "possessions": 72,
+    "fieldGoalsMade": 34,
+    "fieldGoalsAttempted": 63,
+    "threePointersMade": 8,
+    "turnovers": 9
+  },
+  "overtimePeriods": 0,
+  "checksum": "5896bf714b8280397d67c3ecedc82fcee424eab7a5c383d91637ce698ae8b0ca"
+}

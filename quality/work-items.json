@@ -1,0 +1,2033 @@
+{
+  "authority": {
+    "authorityOrder": [
+      "latest-explicit-user-direction",
+      "machine-registry",
+      "mutable-orchestration-state"
+    ],
+    "migratedFrom": "docs/orchestrator-worklist.md",
+    "source": "quality/work-items.json"
+  },
+  "canonicalTaskCount": 87,
+  "registryId": "cbb-dynasty-canonical-worklist-v2",
+  "schemaVersion": 2,
+  "workItems": [
+    {
+      "acceptanceScenarios": [
+        {
+          "description": "Freeze the current truth without modifying behavior. Reproduce Open Game -> each mode -> Play, capture the result, console/network state, and representative visual defects. Record every known unavailable primary route.",
+          "id": "fnd-001-canonical-acceptance",
+          "source": "docs/orchestrator-worklist.md"
+        }
+      ],
+      "dependencies": [],
+      "id": "FND-001",
+      "priority": "P0",
+      "requiredEvidence": ["R", "V", "C", "F", "M"],
+      "scope": {
+        "dependent": [],
+        "owned": ["task://FND-001"]
+      },
+      "title": "Freeze the current truth without modifying behavior"
+    },
+    {
+      "acceptanceScenarios": [
+        {
+          "description": "Inventory every route, redirect, tab, menu, modal, drawer, filter, row link, and button. Assign a stable action ID, expected result, relevant lifecycle states, and current classification: working, partial, unavailable, placeholder, redundant, or broken.",
+          "id": "fnd-002-canonical-acceptance",
+          "source": "docs/orchestrator-worklist.md"
+        }
+      ],
+      "dependencies": ["FND-001"],
+      "id": "FND-002",
+      "priority": "P0",
+      "requiredEvidence": ["F", "M"],
+      "scope": {
+        "dependent": ["task://FND-001"],
+        "owned": ["task://FND-002"]
+      },
+      "title": "Inventory every route, redirect, tab, menu, modal, drawer, filter, row link, and button"
+    },
+    {
+      "acceptanceScenarios": [
+        {
+          "description": "Create deterministic authoritative saves for new dynasty, a safe copied/reconstructed reported-play-failure, regular-season due game, active game, completed game, recruiting week, postseason/offseason, corrupted/recovery, and long-name/max-data visual stress. Add task-specific persisted recipes for strategy, practice, development, staff vacancy/offer, facility project, finance transaction, and retention/portal/draft. Document provenance, seed, versions, and digests. Each game mode receives an isolated copy of the same immutable due-game source. The current public client can accept but cannot create a funded CoachCareer offer, so the otherwise unreachable staff-offer prerequisite may use a separately generated CoachCareer member prepared only through a test-owned domain-model/persistence shaper, never raw SQL; the shaper must create coherent vacancy/offer/Economy/Careers/Programs authority, reseal and reopen it through production reads, while the persisted recipe itself must execute accept-funded-job-offer through the real client and prove fresh-process equality. That prerequisite fixture does not certify a production offer scheduler or visible carousel; those remain STAFF-004. Correctly ordered full-domain initialization must also preserve the bounded Programs replay envelope by hydrating the exact immutable orchestration-journal payload on replay instead of duplicating it; legacy nonempty replays remain readable and missing/tampered hydration fails closed. The real utility dispatcher must route every valid Programs command kind—including apply-programs-action and apply-institutional-action—to the Programs native boundary; a command may not fall through to Dynasty merely because its discriminator is omitted. Because this serial prerequisite requires a genuinely resumable active-game save before LOOP-007 is dependency-ready, FND-003 also owns the minimum versioned live-session checkpoint persistence and native resume boundary needed to create, terminate, reload, and validate that save; visible UI resume, retry, finalization, and exact-once acceptance remain LOOP-007. Completed-game validation also owns the minimum read-only current-season history projection needed to prove the exact persisted final through the production history boundary; broader History behavior and page presentation remain their later system/page tasks.",
+          "id": "fnd-003-canonical-acceptance",
+          "source": "docs/orchestrator-worklist.md"
+        }
+      ],
+      "dependencies": ["FND-002"],
+      "id": "FND-003",
+      "priority": "P0",
+      "requiredEvidence": ["P", "A", "F", "M"],
+      "scope": {
+        "dependent": ["task://FND-002"],
+        "owned": ["task://FND-003"]
+      },
+      "title": "Create deterministic authoritative saves for new dynasty, a safe copied/reconstructed reported-play-failure, regular-..."
+    },
+    {
+      "acceptanceScenarios": [
+        {
+          "description": "Build a real application interaction harness against real persistence and visible controls. Packaged Electron is authoritative; dev/browser runs are fast feedback only. Record failures, restart the process, and validate state. Direct state injection or mocked browser bridges cannot satisfy user-flow assertions. It must fail against the current broken Play path before that bug is fixed.",
+          "id": "fnd-004-canonical-acceptance",
+          "source": "docs/orchestrator-worklist.md"
+        }
+      ],
+      "dependencies": ["FND-003"],
+      "id": "FND-004",
+      "priority": "P0",
+      "requiredEvidence": ["R", "P", "C", "A", "F", "M"],
+      "scope": {
+        "dependent": ["task://FND-003"],
+        "owned": ["task://FND-004"]
+      },
+      "title": "Build a real application interaction harness against real persistence and visible controls"
+    },
+    {
+      "acceptanceScenarios": [
+        {
+          "description": "Add the machine-readable task registry, orchestration state, evidence ledger/validator, fingerprint command, status/resume command, and manifest schema. Reject PASS without satisfied dependencies, complete immutable run manifest, package/save fingerprint, acceptance results, and independent reviewer. Reject stale or scope-invalidated evidence and retroactively validate FND-001–004.",
+          "id": "fnd-005-canonical-acceptance",
+          "source": "docs/orchestrator-worklist.md"
+        }
+      ],
+      "dependencies": ["FND-001", "FND-002", "FND-003", "FND-004"],
+      "id": "FND-005",
+      "priority": "P0",
+      "requiredEvidence": ["A", "F", "M"],
+      "scope": {
+        "dependent": [
+          "task://FND-001",
+          "task://FND-002",
+          "task://FND-003",
+          "task://FND-004"
+        ],
+        "owned": ["task://FND-005"]
+      },
+      "title": "Add the machine-readable task registry, orchestration state, evidence ledger/validator, fingerprint command, status/r..."
+    },
+    {
+      "acceptanceScenarios": [
+        {
+          "description": "Inventory and exercise every visible control, including disabled controls. For each disabled state prove the valid reason, visible explanation, route/action that satisfies it, transition to enabled, and successful interaction. Report inert controls, duplicate action tuples, never-enabled required controls, and primary routes rendering unavailable.",
+          "id": "fnd-006-canonical-acceptance",
+          "source": "docs/orchestrator-worklist.md"
+        }
+      ],
+      "dependencies": ["FND-002", "FND-004"],
+      "id": "FND-006",
+      "priority": "P0",
+      "requiredEvidence": ["R", "C", "A", "F", "M"],
+      "scope": {
+        "dependent": ["task://FND-002", "task://FND-004"],
+        "owned": ["task://FND-006"]
+      },
+      "title": "Inventory and exercise every visible control, including disabled controls"
+    },
+    {
+      "acceptanceScenarios": [
+        {
+          "description": "Give every route one purpose, primary question, primary action, personal/league scope, canonical entity links, and destination. Remove or merge redundant routes. Personal Schedule/Home and league Scores remain distinct. Resolve conflicting navigation instructions in older documents.",
+          "id": "ux-001-canonical-acceptance",
+          "source": "docs/orchestrator-worklist.md"
+        }
+      ],
+      "dependencies": ["FND-002", "FND-005"],
+      "id": "UX-001",
+      "priority": "P1",
+      "requiredEvidence": ["A", "V", "F", "M"],
+      "scope": {
+        "dependent": ["task://FND-002", "task://FND-005"],
+        "owned": ["task://UX-001"]
+      },
+      "title": "Give every route one purpose, primary question, primary action, personal/league scope, canonical entity links, and de..."
+    },
+    {
+      "acceptanceScenarios": [
+        {
+          "description": "Audit every route for nested boxes, unnecessary borders, inconsistent or imperceptible radii, raw colors, left-edge accents, padding failures, clipping, loose alignment, duplicate headers/actions, and weak hierarchy. Establish reviewed before screenshots and fingerprint the CSS/style-load baseline.",
+          "id": "ux-002-canonical-acceptance",
+          "source": "docs/orchestrator-worklist.md"
+        }
+      ],
+      "dependencies": ["FND-001", "FND-005"],
+      "id": "UX-002",
+      "priority": "P1",
+      "requiredEvidence": ["V", "A", "F", "M"],
+      "scope": {
+        "dependent": ["task://FND-001", "task://FND-005"],
+        "owned": ["task://UX-002"]
+      },
+      "title": "Audit every route for nested boxes, unnecessary borders, inconsistent or imperceptible radii, raw colors, left-edge a..."
+    },
+    {
+      "acceptanceScenarios": [
+        {
+          "description": "Define one token and primitive grammar: page gutters, spacing, visibly rounded radius scale, restrained surfaces/separators, typography, control heights, table/form/dialog/drawer rules, focus states, and responsive breakpoints. Delete containers that can be replaced by spacing/alignment.",
+          "id": "ux-003-canonical-acceptance",
+          "source": "docs/orchestrator-worklist.md"
+        }
+      ],
+      "dependencies": ["UX-002"],
+      "id": "UX-003",
+      "priority": "P1",
+      "requiredEvidence": ["V", "M", "F"],
+      "scope": {
+        "dependent": ["task://UX-002"],
+        "owned": ["task://UX-003"]
+      },
+      "title": "Define one token and primitive grammar: page gutters, spacing, visibly rounded radius scale, restrained surfaces/sepa..."
+    },
+    {
+      "acceptanceScenarios": [
+        {
+          "description": "Rebuild shell/sidebar/topbar with correct grouping, padding, program identity, scrolling, selection, content alignment, laptop behavior, and no overhang or unnecessary workspace shell.",
+          "id": "ux-004-canonical-acceptance",
+          "source": "docs/orchestrator-worklist.md"
+        }
+      ],
+      "dependencies": ["UX-001", "UX-003"],
+      "id": "UX-004",
+      "priority": "P1",
+      "requiredEvidence": ["R", "V", "C", "M", "F"],
+      "scope": {
+        "dependent": ["task://UX-001", "task://UX-003"],
+        "owned": ["task://UX-004"]
+      },
+      "title": "Rebuild shell/sidebar/topbar with correct grouping, padding, program identity, scrolling, selection, content alignmen..."
+    },
+    {
+      "acceptanceScenarios": [
+        {
+          "description": "Standardize neutral statistics, the continuous red -> orange -> gold -> green rating numerals, and full-row controlled-program/person treatment with text/non-color cues.",
+          "id": "ux-005-canonical-acceptance",
+          "source": "docs/orchestrator-worklist.md"
+        }
+      ],
+      "dependencies": ["UX-003"],
+      "id": "UX-005",
+      "priority": "P1",
+      "requiredEvidence": ["V", "A", "M", "F"],
+      "scope": {
+        "dependent": ["task://UX-003"],
+        "owned": ["task://UX-005"]
+      },
+      "title": "Standardize neutral statistics, the continuous red -> orange -> gold -> green rating numerals, and full-row controlle..."
+    },
+    {
+      "acceptanceScenarios": [
+        {
+          "description": "Standardize page headers, tabs, filters, tables, forms, buttons, notices, loading/empty/error/busy/success states, drawers, and dialogs. Every surviving surface has consistent internal padding and functional containment.",
+          "id": "ux-006-canonical-acceptance",
+          "source": "docs/orchestrator-worklist.md"
+        }
+      ],
+      "dependencies": ["UX-003"],
+      "id": "UX-006",
+      "priority": "P1",
+      "requiredEvidence": ["V", "A", "M", "F"],
+      "scope": {
+        "dependent": ["task://UX-003"],
+        "owned": ["task://UX-006"]
+      },
+      "title": "Standardize page headers, tabs, filters, tables, forms, buttons, notices, loading/empty/error/busy/success states, dr..."
+    },
+    {
+      "acceptanceScenarios": [
+        {
+          "description": "Instrument the existing product-quality performance budgets on the target laptop profile before redesign. Record cold/warm Home, first usable Scores, Inbox, Recruiting, and game-launch baselines plus request dependency traces.",
+          "id": "perf-001-canonical-acceptance",
+          "source": "docs/orchestrator-worklist.md"
+        }
+      ],
+      "dependencies": ["FND-004", "FND-005"],
+      "id": "PERF-001",
+      "priority": "P1",
+      "requiredEvidence": ["T", "C", "A", "F", "M"],
+      "scope": {
+        "dependent": ["task://FND-004", "task://FND-005"],
+        "owned": ["task://PERF-001"]
+      },
+      "title": "Instrument the existing product-quality performance budgets on the target laptop profile before redesign"
+    },
+    {
+      "acceptanceScenarios": [
+        {
+          "description": "Reproduce and diagnose the exact Open Game -> mode -> Play failure with both the safe reported-play-failure fixture and immutable due-game source. Identify the failed state transition, readiness condition, request, or persistence boundary before altering behavior.",
+          "id": "loop-001-canonical-acceptance",
+          "source": "docs/orchestrator-worklist.md"
+        }
+      ],
+      "dependencies": ["FND-003", "FND-004", "FND-005"],
+      "id": "LOOP-001",
+      "priority": "P0",
+      "requiredEvidence": ["R", "C", "A", "F", "M"],
+      "scope": {
+        "dependent": ["task://FND-003", "task://FND-004", "task://FND-005"],
+        "owned": ["task://LOOP-001"]
+      },
+      "title": "Reproduce and diagnose the exact Open Game -> mode -> Play failure with both the safe reported-play-failure fixture a..."
+    },
+    {
+      "acceptanceScenarios": [
+        {
+          "description": "Establish one canonical pregame launch contract. Home and Schedule open the exact selected game; mode selection is reliable; Play is enabled when valid and otherwise names the exact unmet prerequisite beside it.",
+          "id": "loop-002-canonical-acceptance",
+          "source": "docs/orchestrator-worklist.md"
+        }
+      ],
+      "dependencies": ["LOOP-001"],
+      "id": "LOOP-002",
+      "priority": "P0",
+      "requiredEvidence": ["R", "A", "C", "M", "F"],
+      "scope": {
+        "dependent": ["task://LOOP-001"],
+        "owned": ["task://LOOP-002"]
+      },
+      "title": "Establish one canonical pregame launch contract"
+    },
+    {
+      "acceptanceScenarios": [
+        {
+          "description": "Instant: Play simulates the selected game once, reaches a final, persists it, and opens its exact recap. Repeated clicks cannot duplicate it.",
+          "id": "loop-003-canonical-acceptance",
+          "source": "docs/orchestrator-worklist.md"
+        }
+      ],
+      "dependencies": ["LOOP-002"],
+      "id": "LOOP-003",
+      "priority": "P0",
+      "requiredEvidence": ["R", "P", "A", "C", "F", "M"],
+      "scope": {
+        "dependent": ["task://LOOP-002"],
+        "owned": ["task://LOOP-003"]
+      },
+      "title": "Instant: Play simulates the selected game once, reaches a final, persists it, and opens its exact recap"
+    },
+    {
+      "acceptanceScenarios": [
+        {
+          "description": "Watch: Play enters the game, visible controls advance possessions/segments, sim-to-final works, and the final persists.",
+          "id": "loop-004-canonical-acceptance",
+          "source": "docs/orchestrator-worklist.md"
+        }
+      ],
+      "dependencies": ["LOOP-002"],
+      "id": "LOOP-004",
+      "priority": "P0",
+      "requiredEvidence": ["R", "P", "A", "C", "V", "F", "M"],
+      "scope": {
+        "dependent": ["task://LOOP-002"],
+        "owned": ["task://LOOP-004"]
+      },
+      "title": "Watch: Play enters the game, visible controls advance possessions/segments, sim-to-final works, and the final persists"
+    },
+    {
+      "acceptanceScenarios": [
+        {
+          "description": "Live Coach: Play enters the game; valid coaching decisions are enabled, visibly change active tactics/state, affect subsequent play, and the game completes.",
+          "id": "loop-005-canonical-acceptance",
+          "source": "docs/orchestrator-worklist.md"
+        }
+      ],
+      "dependencies": ["LOOP-002"],
+      "id": "LOOP-005",
+      "priority": "P0",
+      "requiredEvidence": ["R", "P", "A", "C", "V", "F", "M"],
+      "scope": {
+        "dependent": ["task://LOOP-002"],
+        "owned": ["task://LOOP-005"]
+      },
+      "title": "Live Coach: Play enters the game; valid coaching decisions are enabled, visibly change active tactics/state, affect s..."
+    },
+    {
+      "acceptanceScenarios": [
+        {
+          "description": "Finalize exactly once and atomically update Schedule, records, standings, team/player statistics, ranking inputs, Inbox/history facts, and canonical box score. No partial league update survives failure.",
+          "id": "loop-006-canonical-acceptance",
+          "source": "docs/orchestrator-worklist.md"
+        }
+      ],
+      "dependencies": ["LOOP-003", "LOOP-004", "LOOP-005"],
+      "id": "LOOP-006",
+      "priority": "P0",
+      "requiredEvidence": ["P", "A", "F", "M"],
+      "scope": {
+        "dependent": ["task://LOOP-003", "task://LOOP-004", "task://LOOP-005"],
+        "owned": ["task://LOOP-006"]
+      },
+      "title": "Finalize exactly once and atomically update Schedule, records, standings, team/player statistics, ranking inputs, Inb..."
+    },
+    {
+      "acceptanceScenarios": [
+        {
+          "description": "Integrate and verify the FND-003 live-session checkpoint contract through visible controls. Quit/relaunch from preview, active game, finalization, and recap. Resume correctly; retries never create duplicate games/results or double-count statistics.",
+          "id": "loop-007-canonical-acceptance",
+          "source": "docs/orchestrator-worklist.md"
+        }
+      ],
+      "dependencies": ["LOOP-006"],
+      "id": "LOOP-007",
+      "priority": "P0",
+      "requiredEvidence": ["R", "P", "A", "C", "F", "M"],
+      "scope": {
+        "dependent": ["task://LOOP-006"],
+        "owned": ["task://LOOP-007"]
+      },
+      "title": "Integrate and verify the FND-003 live-session checkpoint contract through visible controls"
+    },
+    {
+      "acceptanceScenarios": [
+        {
+          "description": "Home, personal Schedule, league Scores, and Inbox open the same canonical game object directly. Back restores route context where appropriate.",
+          "id": "loop-008-canonical-acceptance",
+          "source": "docs/orchestrator-worklist.md"
+        }
+      ],
+      "dependencies": ["LOOP-006", "UX-001", "SYS-INBOX"],
+      "id": "LOOP-008",
+      "priority": "P0",
+      "requiredEvidence": ["R", "P", "A", "C", "F", "M"],
+      "scope": {
+        "dependent": ["task://LOOP-006", "task://UX-001", "task://SYS-INBOX"],
+        "owned": ["task://LOOP-008"]
+      },
+      "title": "Home, personal Schedule, league Scores, and Inbox open the same canonical game object directly"
+    },
+    {
+      "acceptanceScenarios": [
+        {
+          "description": "Regular-season calendar orchestration: advance stops for every controlled due game, resolves the national slate exactly once, never skips a required user decision, and persists a resumable boundary.",
+          "id": "loop-009a-canonical-acceptance",
+          "source": "docs/orchestrator-worklist.md"
+        }
+      ],
+      "dependencies": ["LOOP-006", "LOOP-007"],
+      "id": "LOOP-009A",
+      "priority": "P0",
+      "requiredEvidence": ["R", "P", "A", "C", "F", "M"],
+      "scope": {
+        "dependent": ["task://LOOP-006", "task://LOOP-007"],
+        "owned": ["task://LOOP-009A"]
+      },
+      "title": "Regular-season calendar orchestration: advance stops for every controlled due game, resolves the national slate exact..."
+    },
+    {
+      "acceptanceScenarios": [
+        {
+          "description": "Final season integration epic: after the completed postseason/offseason system, advance crosses conference/national postseason, completes required offseason decisions, rolls to year two, and reloads a valid continuous roster, staff, finance, facilities, development, history, and schedule.",
+          "id": "loop-009-canonical-acceptance",
+          "source": "docs/orchestrator-worklist.md"
+        }
+      ],
+      "dependencies": ["LOOP-009A", "SYS-POST"],
+      "id": "LOOP-009",
+      "priority": "P0",
+      "requiredEvidence": ["R", "P", "A", "C", "F", "M"],
+      "scope": {
+        "dependent": ["task://LOOP-009A", "task://SYS-POST"],
+        "owned": ["task://LOOP-009"]
+      },
+      "title": "Final season integration epic: after the completed postseason/offseason system, advance crosses conference/national p..."
+    },
+    {
+      "acceptanceScenarios": [
+        {
+          "description": "Load the real roster; assign lineups, roles, and exactly 200 valid minutes; save/reload exactly; consume the rotation in Instant, Watch, and Live Coach.",
+          "id": "sys-rot-canonical-acceptance",
+          "source": "docs/orchestrator-worklist.md"
+        }
+      ],
+      "dependencies": ["FND-005", "LOOP-003", "LOOP-004", "LOOP-005"],
+      "id": "SYS-ROT",
+      "priority": "P1",
+      "requiredEvidence": ["R", "P", "A", "C", "F", "M"],
+      "scope": {
+        "dependent": [
+          "task://FND-005",
+          "task://LOOP-003",
+          "task://LOOP-004",
+          "task://LOOP-005"
+        ],
+        "owned": ["task://SYS-ROT"]
+      },
+      "title": "Load the real roster; assign lineups, roles, and exactly 200 valid minutes; save/reload exactly; consume the rotation..."
+    },
+    {
+      "acceptanceScenarios": [
+        {
+          "description": "Load, edit, and save season/opponent strategy and schemes; reload exact choices; show them in and consume them during Instant, Watch, and Live Coach. Explain invalid/unknown options.",
+          "id": "sys-strat-canonical-acceptance",
+          "source": "docs/orchestrator-worklist.md"
+        }
+      ],
+      "dependencies": ["FND-005", "LOOP-003", "LOOP-004", "LOOP-005"],
+      "id": "SYS-STRAT",
+      "priority": "P1",
+      "requiredEvidence": ["R", "P", "A", "C", "F", "M"],
+      "scope": {
+        "dependent": [
+          "task://FND-005",
+          "task://LOOP-003",
+          "task://LOOP-004",
+          "task://LOOP-005"
+        ],
+        "owned": ["task://SYS-STRAT"]
+      },
+      "title": "Load, edit, and save season/opponent strategy and schemes; reload exact choices; show them in and consume them during..."
+    },
+    {
+      "acceptanceScenarios": [
+        {
+          "description": "Build a valid practice plan, show costs/expected effects, save, advance once, resolve outcomes, and reload them. The route cannot remain permanently unavailable.",
+          "id": "sys-pract-canonical-acceptance",
+          "source": "docs/orchestrator-worklist.md"
+        }
+      ],
+      "dependencies": ["FND-005", "LOOP-009A"],
+      "id": "SYS-PRACT",
+      "priority": "P1",
+      "requiredEvidence": ["R", "P", "A", "C", "F", "M"],
+      "scope": {
+        "dependent": ["task://FND-005", "task://LOOP-009A"],
+        "owned": ["task://SYS-PRACT"]
+      },
+      "title": "Build a valid practice plan, show costs/expected effects, save, advance once, resolve outcomes, and reload them"
+    },
+    {
+      "acceptanceScenarios": [
+        {
+          "description": "Integration epic for player development. All eligible-player planning, resolution, roster projection, gameplay consumption, and rollover continuity pass through DEV-001–DEV-003.",
+          "id": "sys-dev-canonical-acceptance",
+          "source": "docs/orchestrator-worklist.md"
+        }
+      ],
+      "dependencies": ["DEV-001", "DEV-002", "DEV-003"],
+      "id": "SYS-DEV",
+      "priority": "P1",
+      "requiredEvidence": ["R", "P", "A", "C", "F", "M"],
+      "scope": {
+        "dependent": ["task://DEV-001", "task://DEV-002", "task://DEV-003"],
+        "owned": ["task://SYS-DEV"]
+      },
+      "title": "Integration epic for player development"
+    },
+    {
+      "acceptanceScenarios": [
+        {
+          "description": "Load every eligible player and save valid development focus/resource allocations with exact validation and relaunch equality.",
+          "id": "dev-001-canonical-acceptance",
+          "source": "docs/orchestrator-worklist.md"
+        }
+      ],
+      "dependencies": ["FND-005", "SYS-PRACT"],
+      "id": "DEV-001",
+      "priority": "P1",
+      "requiredEvidence": ["R", "P", "A", "C", "F", "M"],
+      "scope": {
+        "dependent": ["task://FND-005", "task://SYS-PRACT"],
+        "owned": ["task://DEV-001"]
+      },
+      "title": "Load every eligible player and save valid development focus/resource allocations with exact validation and relaunch e..."
+    },
+    {
+      "acceptanceScenarios": [
+        {
+          "description": "Resolve and explain training, progression, health, fatigue, chemistry, and recovery outcomes exactly once at the documented calendar boundary.",
+          "id": "dev-002-canonical-acceptance",
+          "source": "docs/orchestrator-worklist.md"
+        }
+      ],
+      "dependencies": ["DEV-001", "LOOP-009A"],
+      "id": "DEV-002",
+      "priority": "P1",
+      "requiredEvidence": ["R", "P", "A", "C", "F", "M"],
+      "scope": {
+        "dependent": ["task://DEV-001", "task://LOOP-009A"],
+        "owned": ["task://DEV-002"]
+      },
+      "title": "Resolve and explain training, progression, health, fatigue, chemistry, and recovery outcomes exactly once at the docu..."
+    },
+    {
+      "acceptanceScenarios": [
+        {
+          "description": "Project changed attributes/health into My Team, Instant, Watch, and Live Coach and carry the authoritative result into the next season.",
+          "id": "dev-003-canonical-acceptance",
+          "source": "docs/orchestrator-worklist.md"
+        }
+      ],
+      "dependencies": ["DEV-002", "LOOP-003", "LOOP-004", "LOOP-005"],
+      "id": "DEV-003",
+      "priority": "P1",
+      "requiredEvidence": ["R", "P", "A", "C", "F", "M"],
+      "scope": {
+        "dependent": [
+          "task://DEV-002",
+          "task://LOOP-003",
+          "task://LOOP-004",
+          "task://LOOP-005"
+        ],
+        "owned": ["task://DEV-003"]
+      },
+      "title": "Project changed attributes/health into My Team, Instant, Watch, and Live Coach and carry the authoritative result int..."
+    },
+    {
+      "acceptanceScenarios": [
+        {
+          "description": "Recruiting integration epic. The complete search-to-sign/reload flow passes only after REC-001–REC-004.",
+          "id": "sys-rec-canonical-acceptance",
+          "source": "docs/orchestrator-worklist.md"
+        }
+      ],
+      "dependencies": ["REC-001", "REC-002", "REC-003", "REC-004"],
+      "id": "SYS-REC",
+      "priority": "P1",
+      "requiredEvidence": ["R", "P", "A", "C", "V", "F", "M"],
+      "scope": {
+        "dependent": [
+          "task://REC-001",
+          "task://REC-002",
+          "task://REC-003",
+          "task://REC-004"
+        ],
+        "owned": ["task://SYS-REC"]
+      },
+      "title": "Recruiting integration epic"
+    },
+    {
+      "acceptanceScenarios": [
+        {
+          "description": "Prospect discovery: load the authoritative class, search/filter/sort, and open the exact prospect dossier with honest knowledge levels.",
+          "id": "rec-001-canonical-acceptance",
+          "source": "docs/orchestrator-worklist.md"
+        }
+      ],
+      "dependencies": ["FND-005"],
+      "id": "REC-001",
+      "priority": "P1",
+      "requiredEvidence": ["R", "A", "C", "V", "F", "M"],
+      "scope": {
+        "dependent": ["task://FND-005"],
+        "owned": ["task://REC-001"]
+      },
+      "title": "Prospect discovery: load the authoritative class, search/filter/sort, and open the exact prospect dossier with honest..."
+    },
+    {
+      "acceptanceScenarios": [
+        {
+          "description": "Board/scouting: add/remove the exact prospect, assign scouting attention, resolve scouting, enforce limits, and reload exact board/knowledge state.",
+          "id": "rec-002-canonical-acceptance",
+          "source": "docs/orchestrator-worklist.md"
+        }
+      ],
+      "dependencies": ["REC-001"],
+      "id": "REC-002",
+      "priority": "P1",
+      "requiredEvidence": ["R", "P", "A", "C", "F", "M"],
+      "scope": {
+        "dependent": ["task://REC-001"],
+        "owned": ["task://REC-002"]
+      },
+      "title": "Board/scouting: add/remove the exact prospect, assign scouting attention, resolve scouting, enforce limits, and reloa..."
+    },
+    {
+      "acceptanceScenarios": [
+        {
+          "description": "Offer/visit/resources: issue or withdraw offers, schedule/cancel visits, enforce eligibility and budget, and show exact resource consequences.",
+          "id": "rec-003-canonical-acceptance",
+          "source": "docs/orchestrator-worklist.md"
+        }
+      ],
+      "dependencies": ["REC-002"],
+      "id": "REC-003",
+      "priority": "P1",
+      "requiredEvidence": ["R", "P", "A", "C", "F", "M"],
+      "scope": {
+        "dependent": ["task://REC-002"],
+        "owned": ["task://REC-003"]
+      },
+      "title": "Offer/visit/resources: issue or withdraw offers, schedule/cancel visits, enforce eligibility and budget, and show exa..."
+    },
+    {
+      "acceptanceScenarios": [
+        {
+          "description": "Weekly recruiting resolution: confirm checkpoint, resolve interest/commitment exactly once, sign the exact player, project roster arrival, and relaunch equality.",
+          "id": "rec-004-canonical-acceptance",
+          "source": "docs/orchestrator-worklist.md"
+        }
+      ],
+      "dependencies": ["REC-003", "LOOP-009A"],
+      "id": "REC-004",
+      "priority": "P1",
+      "requiredEvidence": ["R", "P", "A", "C", "F", "M"],
+      "scope": {
+        "dependent": ["task://REC-003", "task://LOOP-009A"],
+        "owned": ["task://REC-004"]
+      },
+      "title": "Weekly recruiting resolution: confirm checkpoint, resolve interest/commitment exactly once, sign the exact player, pr..."
+    },
+    {
+      "acceptanceScenarios": [
+        {
+          "description": "Persist messages/read state; filter/search; every meaningful item opens its exact game/player/prospect/coach/decision. Remove filler and dead CTAs.",
+          "id": "sys-inbox-canonical-acceptance",
+          "source": "docs/orchestrator-worklist.md"
+        }
+      ],
+      "dependencies": ["FND-005", "UX-001"],
+      "id": "SYS-INBOX",
+      "priority": "P1",
+      "requiredEvidence": ["R", "P", "A", "C", "F", "M"],
+      "scope": {
+        "dependent": ["task://FND-005", "task://UX-001"],
+        "owned": ["task://SYS-INBOX"]
+      },
+      "title": "Persist messages/read state; filter/search; every meaningful item opens its exact game/player/prospect/coach/decision"
+    },
+    {
+      "acceptanceScenarios": [
+        {
+          "description": "Staff/career integration epic. Accurate projection, contracts, hiring/firing, and coach career/carousel pass only after STAFF-001–STAFF-004.",
+          "id": "sys-staff-canonical-acceptance",
+          "source": "docs/orchestrator-worklist.md"
+        }
+      ],
+      "dependencies": ["STAFF-001", "STAFF-002", "STAFF-003", "STAFF-004"],
+      "id": "SYS-STAFF",
+      "priority": "P1",
+      "requiredEvidence": ["R", "P", "A", "C", "F", "M"],
+      "scope": {
+        "dependent": [
+          "task://STAFF-001",
+          "task://STAFF-002",
+          "task://STAFF-003",
+          "task://STAFF-004"
+        ],
+        "owned": ["task://SYS-STAFF"]
+      },
+      "title": "Staff/career integration epic"
+    },
+    {
+      "acceptanceScenarios": [
+        {
+          "description": "Staff projection: responsibilities, abilities, roles, vacancies, program effects, and exact identities load from authoritative persistence.",
+          "id": "staff-001-canonical-acceptance",
+          "source": "docs/orchestrator-worklist.md"
+        }
+      ],
+      "dependencies": ["FND-005"],
+      "id": "STAFF-001",
+      "priority": "P1",
+      "requiredEvidence": ["R", "P", "A", "C", "F", "M"],
+      "scope": {
+        "dependent": ["task://FND-005"],
+        "owned": ["task://STAFF-001"]
+      },
+      "title": "Staff projection: responsibilities, abilities, roles, vacancies, program effects, and exact identities load from auth..."
+    },
+    {
+      "acceptanceScenarios": [
+        {
+          "description": "Contracts/security: expose accurate terms, job security, eligibility, expiration, and decision consequences with reload equality.",
+          "id": "staff-002-canonical-acceptance",
+          "source": "docs/orchestrator-worklist.md"
+        }
+      ],
+      "dependencies": ["STAFF-001", "SYS-FIN"],
+      "id": "STAFF-002",
+      "priority": "P1",
+      "requiredEvidence": ["R", "P", "A", "C", "F", "M"],
+      "scope": {
+        "dependent": ["task://STAFF-001", "task://SYS-FIN"],
+        "owned": ["task://STAFF-002"]
+      },
+      "title": "Contracts/security: expose accurate terms, job security, eligibility, expiration, and decision consequences with relo..."
+    },
+    {
+      "acceptanceScenarios": [
+        {
+          "description": "Hiring/firing: search/open exact candidates, make valid offers, hire/assign/fire through visible UI, enforce finance/role rules, and persist.",
+          "id": "staff-003-canonical-acceptance",
+          "source": "docs/orchestrator-worklist.md"
+        }
+      ],
+      "dependencies": ["STAFF-002"],
+      "id": "STAFF-003",
+      "priority": "P1",
+      "requiredEvidence": ["R", "P", "A", "C", "F", "M"],
+      "scope": {
+        "dependent": ["task://STAFF-002"],
+        "owned": ["task://STAFF-003"]
+      },
+      "title": "Hiring/firing: search/open exact candidates, make valid offers, hire/assign/fire through visible UI, enforce finance/..."
+    },
+    {
+      "acceptanceScenarios": [
+        {
+          "description": "Coach control and carousel: firing, offers, acceptance, replacement, responsibility changes, and offseason carousel form one resumable career flow.",
+          "id": "staff-004-canonical-acceptance",
+          "source": "docs/orchestrator-worklist.md"
+        }
+      ],
+      "dependencies": ["STAFF-003", "LOOP-009A"],
+      "id": "STAFF-004",
+      "priority": "P1",
+      "requiredEvidence": ["R", "P", "A", "C", "F", "M"],
+      "scope": {
+        "dependent": ["task://STAFF-003", "task://LOOP-009A"],
+        "owned": ["task://STAFF-004"]
+      },
+      "title": "Coach control and carousel: firing, offers, acceptance, replacement, responsibility changes, and offseason carousel f..."
+    },
+    {
+      "acceptanceScenarios": [
+        {
+          "description": "Make facility inventory/effects accurate. Supported projects/upgrades enforce cost/time, advance, complete, affect the program, and reload.",
+          "id": "sys-fac-canonical-acceptance",
+          "source": "docs/orchestrator-worklist.md"
+        }
+      ],
+      "dependencies": ["FND-005"],
+      "id": "SYS-FAC",
+      "priority": "P1",
+      "requiredEvidence": ["R", "P", "A", "C", "F", "M"],
+      "scope": {
+        "dependent": ["task://FND-005"],
+        "owned": ["task://SYS-FAC"]
+      },
+      "title": "Make facility inventory/effects accurate"
+    },
+    {
+      "acceptanceScenarios": [
+        {
+          "description": "Reconcile balances, budgets, liabilities, agreements, and ledger. Advertised booster/funding actions enforce affordability, mutate atomically, and persist.",
+          "id": "sys-fin-canonical-acceptance",
+          "source": "docs/orchestrator-worklist.md"
+        }
+      ],
+      "dependencies": ["FND-005"],
+      "id": "SYS-FIN",
+      "priority": "P1",
+      "requiredEvidence": ["R", "P", "A", "C", "F", "M"],
+      "scope": {
+        "dependent": ["task://FND-005"],
+        "owned": ["task://SYS-FIN"]
+      },
+      "title": "Reconcile balances, budgets, liabilities, agreements, and ledger"
+    },
+    {
+      "acceptanceScenarios": [
+        {
+          "description": "Retention/portal/draft integration epic. It passes only after RET-001–RET-004 reconcile players, finance, roster, and offseason state.",
+          "id": "sys-ret-canonical-acceptance",
+          "source": "docs/orchestrator-worklist.md"
+        }
+      ],
+      "dependencies": ["RET-001", "RET-002", "RET-003", "RET-004"],
+      "id": "SYS-RET",
+      "priority": "P1",
+      "requiredEvidence": ["R", "P", "A", "C", "F", "M"],
+      "scope": {
+        "dependent": [
+          "task://RET-001",
+          "task://RET-002",
+          "task://RET-003",
+          "task://RET-004"
+        ],
+        "owned": ["task://SYS-RET"]
+      },
+      "title": "Retention/portal/draft integration epic"
+    },
+    {
+      "acceptanceScenarios": [
+        {
+          "description": "NIL/retention: make exact offers/conversations, enforce resources and eligibility, resolve decisions, and persist player/program consequences.",
+          "id": "ret-001-canonical-acceptance",
+          "source": "docs/orchestrator-worklist.md"
+        }
+      ],
+      "dependencies": ["FND-005", "SYS-FIN"],
+      "id": "RET-001",
+      "priority": "P1",
+      "requiredEvidence": ["R", "P", "A", "C", "F", "M"],
+      "scope": {
+        "dependent": ["task://FND-005", "task://SYS-FIN"],
+        "owned": ["task://RET-001"]
+      },
+      "title": "NIL/retention: make exact offers/conversations, enforce resources and eligibility, resolve decisions, and persist pla..."
+    },
+    {
+      "acceptanceScenarios": [
+        {
+          "description": "Portal: enter/withdraw, inspect and accept a real destination/offer where supported, settle resources, update eligibility/roster, and reload.",
+          "id": "ret-002-canonical-acceptance",
+          "source": "docs/orchestrator-worklist.md"
+        }
+      ],
+      "dependencies": ["RET-001"],
+      "id": "RET-002",
+      "priority": "P1",
+      "requiredEvidence": ["R", "P", "A", "C", "F", "M"],
+      "scope": {
+        "dependent": ["task://RET-001"],
+        "owned": ["task://RET-002"]
+      },
+      "title": "Portal: enter/withdraw, inspect and accept a real destination/offer where supported, settle resources, update eligibi..."
+    },
+    {
+      "acceptanceScenarios": [
+        {
+          "description": "Draft: declare/withdraw/finalize at valid boundaries, update eligibility/roster/history, and reload without phantom players.",
+          "id": "ret-003-canonical-acceptance",
+          "source": "docs/orchestrator-worklist.md"
+        }
+      ],
+      "dependencies": ["RET-001"],
+      "id": "RET-003",
+      "priority": "P1",
+      "requiredEvidence": ["R", "P", "A", "C", "F", "M"],
+      "scope": {
+        "dependent": ["task://RET-001"],
+        "owned": ["task://RET-003"]
+      },
+      "title": "Draft: declare/withdraw/finalize at valid boundaries, update eligibility/roster/history, and reload without phantom p..."
+    },
+    {
+      "acceptanceScenarios": [
+        {
+          "description": "Cross-domain reconciliation: portal/draft/retention results atomically update Careers, Finance, Basketball roster/rotation, and offseason requirements.",
+          "id": "ret-004-canonical-acceptance",
+          "source": "docs/orchestrator-worklist.md"
+        }
+      ],
+      "dependencies": ["RET-002", "RET-003", "SYS-ROT"],
+      "id": "RET-004",
+      "priority": "P1",
+      "requiredEvidence": ["R", "P", "A", "C", "F", "M"],
+      "scope": {
+        "dependent": ["task://RET-002", "task://RET-003", "task://SYS-ROT"],
+        "owned": ["task://RET-004"]
+      },
+      "title": "Cross-domain reconciliation: portal/draft/retention results atomically update Careers, Finance, Basketball roster/rot..."
+    },
+    {
+      "acceptanceScenarios": [
+        {
+          "description": "Postseason/offseason integration epic. Controlled postseason, awards, durable offseason, every carried authority, and year rollover pass only after POST-001–POST-005.",
+          "id": "sys-post-canonical-acceptance",
+          "source": "docs/orchestrator-worklist.md"
+        }
+      ],
+      "dependencies": [
+        "POST-001",
+        "POST-002",
+        "POST-003",
+        "POST-004",
+        "POST-005"
+      ],
+      "id": "SYS-POST",
+      "priority": "P1",
+      "requiredEvidence": ["R", "P", "A", "C", "F", "M"],
+      "scope": {
+        "dependent": [
+          "task://POST-001",
+          "task://POST-002",
+          "task://POST-003",
+          "task://POST-004",
+          "task://POST-005"
+        ],
+        "owned": ["task://SYS-POST"]
+      },
+      "title": "Postseason/offseason integration epic"
+    },
+    {
+      "acceptanceScenarios": [
+        {
+          "description": "Controlled postseason stops: publish and resume conference/national/secondary games through the same Instant, Watch, and Live Coach contract.",
+          "id": "post-001-canonical-acceptance",
+          "source": "docs/orchestrator-worklist.md"
+        }
+      ],
+      "dependencies": [
+        "LOOP-003",
+        "LOOP-004",
+        "LOOP-005",
+        "LOOP-007",
+        "LOOP-009A"
+      ],
+      "id": "POST-001",
+      "priority": "P1",
+      "requiredEvidence": ["R", "P", "A", "C", "F", "M"],
+      "scope": {
+        "dependent": [
+          "task://LOOP-003",
+          "task://LOOP-004",
+          "task://LOOP-005",
+          "task://LOOP-007",
+          "task://LOOP-009A"
+        ],
+        "owned": ["task://POST-001"]
+      },
+      "title": "Controlled postseason stops: publish and resume conference/national/secondary games through the same Instant, Watch, ..."
+    },
+    {
+      "acceptanceScenarios": [
+        {
+          "description": "Tournament/awards completion: bracket progression, selection, champions, awards, detailed results, history, and exact-object navigation reconcile.",
+          "id": "post-002-canonical-acceptance",
+          "source": "docs/orchestrator-worklist.md"
+        }
+      ],
+      "dependencies": ["POST-001"],
+      "id": "POST-002",
+      "priority": "P1",
+      "requiredEvidence": ["R", "P", "A", "C", "F", "M"],
+      "scope": {
+        "dependent": ["task://POST-001"],
+        "owned": ["task://POST-002"]
+      },
+      "title": "Tournament/awards completion: bracket progression, selection, champions, awards, detailed results, history, and exact..."
+    },
+    {
+      "acceptanceScenarios": [
+        {
+          "description": "Durable offseason checkpoint: persist an explicit resumable decision state before rollover, with no hidden deletion or auto-skip.",
+          "id": "post-003-canonical-acceptance",
+          "source": "docs/orchestrator-worklist.md"
+        }
+      ],
+      "dependencies": ["POST-002"],
+      "id": "POST-003",
+      "priority": "P1",
+      "requiredEvidence": ["R", "P", "A", "C", "F", "M"],
+      "scope": {
+        "dependent": ["task://POST-002"],
+        "owned": ["task://POST-003"]
+      },
+      "title": "Durable offseason checkpoint: persist an explicit resumable decision state before rollover, with no hidden deletion o..."
+    },
+    {
+      "acceptanceScenarios": [
+        {
+          "description": "Offseason decision integration: recruiting, retention/portal/draft, staff/carousel, facilities, finance, and development all resolve or intentionally carry before rollover.",
+          "id": "post-004-canonical-acceptance",
+          "source": "docs/orchestrator-worklist.md"
+        }
+      ],
+      "dependencies": [
+        "POST-003",
+        "SYS-REC",
+        "SYS-RET",
+        "SYS-STAFF",
+        "SYS-DEV",
+        "SYS-FAC",
+        "SYS-FIN"
+      ],
+      "id": "POST-004",
+      "priority": "P1",
+      "requiredEvidence": ["R", "P", "A", "C", "F", "M"],
+      "scope": {
+        "dependent": [
+          "task://POST-003",
+          "task://SYS-REC",
+          "task://SYS-RET",
+          "task://SYS-STAFF",
+          "task://SYS-DEV",
+          "task://SYS-FAC",
+          "task://SYS-FIN"
+        ],
+        "owned": ["task://POST-004"]
+      },
+      "title": "Offseason decision integration: recruiting, retention/portal/draft, staff/carousel, facilities, finance, and developm..."
+    },
+    {
+      "acceptanceScenarios": [
+        {
+          "description": "Year rollover: carry longitudinal roster, staff, facility, finance, development, careers, records, and history into a valid new schedule/season and relaunch exactly.",
+          "id": "post-005-canonical-acceptance",
+          "source": "docs/orchestrator-worklist.md"
+        }
+      ],
+      "dependencies": ["POST-004"],
+      "id": "POST-005",
+      "priority": "P1",
+      "requiredEvidence": ["R", "P", "A", "C", "F", "M"],
+      "scope": {
+        "dependent": ["task://POST-004"],
+        "owned": ["task://POST-005"]
+      },
+      "title": "Year rollover: carry longitudinal roster, staff, facility, finance, development, careers, records, and history into a..."
+    },
+    {
+      "acceptanceScenarios": [
+        {
+          "description": "Create a dynasty, choose Program or Coach control/program, save settings, back up/restore, detect corruption, select recovery, and reopen exact valid state.",
+          "id": "sys-set-canonical-acceptance",
+          "source": "docs/orchestrator-worklist.md"
+        }
+      ],
+      "dependencies": ["FND-003", "FND-005"],
+      "id": "SYS-SET",
+      "priority": "P1",
+      "requiredEvidence": ["R", "P", "A", "C", "F", "M"],
+      "scope": {
+        "dependent": ["task://FND-003", "task://FND-005"],
+        "owned": ["task://SYS-SET"]
+      },
+      "title": "Create a dynasty, choose Program or Coach control/program, save settings, back up/restore, detect corruption, select ..."
+    },
+    {
+      "acceptanceScenarios": [
+        {
+          "description": "Home and Inbox: current week, due decisions, exact next game, exact recent result, team condition, and action-led messages. No card collage, redundant funnel, or nested box stack.",
+          "id": "page-001-canonical-acceptance",
+          "source": "docs/orchestrator-worklist.md"
+        }
+      ],
+      "dependencies": [
+        "UX-003",
+        "UX-004",
+        "UX-005",
+        "UX-006",
+        "LOOP-008",
+        "SYS-INBOX"
+      ],
+      "id": "PAGE-001",
+      "priority": "P1",
+      "requiredEvidence": ["R", "V", "C", "M", "F"],
+      "scope": {
+        "dependent": [
+          "task://UX-003",
+          "task://UX-004",
+          "task://UX-005",
+          "task://UX-006",
+          "task://LOOP-008",
+          "task://SYS-INBOX"
+        ],
+        "owned": ["task://PAGE-001"]
+      },
+      "title": "Home and Inbox: current week, due decisions, exact next game, exact recent result, team condition, and action-led mes..."
+    },
+    {
+      "acceptanceScenarios": [
+        {
+          "description": "Pregame, Gamecast, recap: unmistakable mode/Play state, persistent game actions, credible responsive basketball court, leading score/context/decisions, readable box score.",
+          "id": "page-002-canonical-acceptance",
+          "source": "docs/orchestrator-worklist.md"
+        }
+      ],
+      "dependencies": [
+        "UX-003",
+        "UX-004",
+        "UX-005",
+        "UX-006",
+        "LOOP-003",
+        "LOOP-004",
+        "LOOP-005",
+        "LOOP-006",
+        "LOOP-007",
+        "LOOP-008"
+      ],
+      "id": "PAGE-002",
+      "priority": "P1",
+      "requiredEvidence": ["R", "V", "C", "M", "F"],
+      "scope": {
+        "dependent": [
+          "task://UX-003",
+          "task://UX-004",
+          "task://UX-005",
+          "task://UX-006",
+          "task://LOOP-003",
+          "task://LOOP-004",
+          "task://LOOP-005",
+          "task://LOOP-006",
+          "task://LOOP-007",
+          "task://LOOP-008"
+        ],
+        "owned": ["task://PAGE-002"]
+      },
+      "title": "Pregame, Gamecast, recap: unmistakable mode/Play state, persistent game actions, credible responsive basketball court..."
+    },
+    {
+      "acceptanceScenarios": [
+        {
+          "description": "Team-management page integration epic. The family passes only after PAGE-003A–PAGE-003C share the system without collapsing distinct page purposes.",
+          "id": "page-003-canonical-acceptance",
+          "source": "docs/orchestrator-worklist.md"
+        }
+      ],
+      "dependencies": ["PAGE-003A", "PAGE-003B", "PAGE-003C"],
+      "id": "PAGE-003",
+      "priority": "P1",
+      "requiredEvidence": ["R", "V", "C", "F", "M"],
+      "scope": {
+        "dependent": [
+          "task://PAGE-003A",
+          "task://PAGE-003B",
+          "task://PAGE-003C"
+        ],
+        "owned": ["task://PAGE-003"]
+      },
+      "title": "Team-management page integration epic"
+    },
+    {
+      "acceptanceScenarios": [
+        {
+          "description": "My Team and Rotation: dense roster/dossier, availability, roles, depth, and 200-minute editing with clear validation and minimal containment.",
+          "id": "page-003a-canonical-acceptance",
+          "source": "docs/orchestrator-worklist.md"
+        }
+      ],
+      "dependencies": ["UX-003", "UX-004", "UX-005", "UX-006", "SYS-ROT"],
+      "id": "PAGE-003A",
+      "priority": "P1",
+      "requiredEvidence": ["R", "V", "C", "F", "M"],
+      "scope": {
+        "dependent": [
+          "task://UX-003",
+          "task://UX-004",
+          "task://UX-005",
+          "task://UX-006",
+          "task://SYS-ROT"
+        ],
+        "owned": ["task://PAGE-003A"]
+      },
+      "title": "My Team and Rotation: dense roster/dossier, availability, roles, depth, and 200-minute editing with clear validation ..."
+    },
+    {
+      "acceptanceScenarios": [
+        {
+          "description": "Strategy/Game Plan/Schemes: opponent and season planning surfaces make current tactics, fit, changes, and game consumption obvious.",
+          "id": "page-003b-canonical-acceptance",
+          "source": "docs/orchestrator-worklist.md"
+        }
+      ],
+      "dependencies": ["UX-003", "UX-004", "UX-005", "UX-006", "SYS-STRAT"],
+      "id": "PAGE-003B",
+      "priority": "P1",
+      "requiredEvidence": ["R", "V", "C", "F", "M"],
+      "scope": {
+        "dependent": [
+          "task://UX-003",
+          "task://UX-004",
+          "task://UX-005",
+          "task://UX-006",
+          "task://SYS-STRAT"
+        ],
+        "owned": ["task://PAGE-003B"]
+      },
+      "title": "Strategy/Game Plan/Schemes: opponent and season planning surfaces make current tactics, fit, changes, and game consum..."
+    },
+    {
+      "acceptanceScenarios": [
+        {
+          "description": "Practice and Development: separate planning, allocation, expected effects, resolved outcomes, and player progression without permanent unavailable states.",
+          "id": "page-003c-canonical-acceptance",
+          "source": "docs/orchestrator-worklist.md"
+        }
+      ],
+      "dependencies": [
+        "UX-003",
+        "UX-004",
+        "UX-005",
+        "UX-006",
+        "SYS-PRACT",
+        "SYS-DEV"
+      ],
+      "id": "PAGE-003C",
+      "priority": "P1",
+      "requiredEvidence": ["R", "V", "C", "F", "M"],
+      "scope": {
+        "dependent": [
+          "task://UX-003",
+          "task://UX-004",
+          "task://UX-005",
+          "task://UX-006",
+          "task://SYS-PRACT",
+          "task://SYS-DEV"
+        ],
+        "owned": ["task://PAGE-003C"]
+      },
+      "title": "Practice and Development: separate planning, allocation, expected effects, resolved outcomes, and player progression ..."
+    },
+    {
+      "acceptanceScenarios": [
+        {
+          "description": "Recruiting: coherent discovery, board, resources, comparison, and action workflow; dossier remains usable at laptop width.",
+          "id": "page-004-canonical-acceptance",
+          "source": "docs/orchestrator-worklist.md"
+        }
+      ],
+      "dependencies": ["UX-003", "UX-004", "UX-005", "UX-006", "SYS-REC"],
+      "id": "PAGE-004",
+      "priority": "P1",
+      "requiredEvidence": ["R", "V", "C", "M", "F"],
+      "scope": {
+        "dependent": [
+          "task://UX-003",
+          "task://UX-004",
+          "task://UX-005",
+          "task://UX-006",
+          "task://SYS-REC"
+        ],
+        "owned": ["task://PAGE-004"]
+      },
+      "title": "Recruiting: coherent discovery, board, resources, comparison, and action workflow; dossier remains usable at laptop w..."
+    },
+    {
+      "acceptanceScenarios": [
+        {
+          "description": "Program-operations page integration epic. The family passes only after PAGE-005A–PAGE-005D remain distinct and share one data/visual grammar.",
+          "id": "page-005-canonical-acceptance",
+          "source": "docs/orchestrator-worklist.md"
+        }
+      ],
+      "dependencies": ["PAGE-005A", "PAGE-005B", "PAGE-005C", "PAGE-005D"],
+      "id": "PAGE-005",
+      "priority": "P1",
+      "requiredEvidence": ["R", "V", "C", "F", "M"],
+      "scope": {
+        "dependent": [
+          "task://PAGE-005A",
+          "task://PAGE-005B",
+          "task://PAGE-005C",
+          "task://PAGE-005D"
+        ],
+        "owned": ["task://PAGE-005"]
+      },
+      "title": "Program-operations page integration epic"
+    },
+    {
+      "acceptanceScenarios": [
+        {
+          "description": "Program Overview and Staff/Career: program state, people, responsibility, security, contracts, and decisions lead without unsupported CTAs.",
+          "id": "page-005a-canonical-acceptance",
+          "source": "docs/orchestrator-worklist.md"
+        }
+      ],
+      "dependencies": ["UX-003", "UX-004", "UX-005", "UX-006", "SYS-STAFF"],
+      "id": "PAGE-005A",
+      "priority": "P1",
+      "requiredEvidence": ["R", "V", "C", "F", "M"],
+      "scope": {
+        "dependent": [
+          "task://UX-003",
+          "task://UX-004",
+          "task://UX-005",
+          "task://UX-006",
+          "task://SYS-STAFF"
+        ],
+        "owned": ["task://PAGE-005A"]
+      },
+      "title": "Program Overview and Staff/Career: program state, people, responsibility, security, contracts, and decisions lead wit..."
+    },
+    {
+      "acceptanceScenarios": [
+        {
+          "description": "Facilities and Finance: inventory, projects, effects, balances, obligations, resources, and mutations form legible ledgers rather than box grids.",
+          "id": "page-005b-canonical-acceptance",
+          "source": "docs/orchestrator-worklist.md"
+        }
+      ],
+      "dependencies": [
+        "UX-003",
+        "UX-004",
+        "UX-005",
+        "UX-006",
+        "SYS-FAC",
+        "SYS-FIN"
+      ],
+      "id": "PAGE-005B",
+      "priority": "P1",
+      "requiredEvidence": ["R", "V", "C", "F", "M"],
+      "scope": {
+        "dependent": [
+          "task://UX-003",
+          "task://UX-004",
+          "task://UX-005",
+          "task://UX-006",
+          "task://SYS-FAC",
+          "task://SYS-FIN"
+        ],
+        "owned": ["task://PAGE-005B"]
+      },
+      "title": "Facilities and Finance: inventory, projects, effects, balances, obligations, resources, and mutations form legible le..."
+    },
+    {
+      "acceptanceScenarios": [
+        {
+          "description": "NIL/Retention: exact player decisions, cost, eligibility, consequence, portal/draft context, and program impact are legible and actionable.",
+          "id": "page-005c-canonical-acceptance",
+          "source": "docs/orchestrator-worklist.md"
+        }
+      ],
+      "dependencies": ["UX-003", "UX-004", "UX-005", "UX-006", "SYS-RET"],
+      "id": "PAGE-005C",
+      "priority": "P1",
+      "requiredEvidence": ["R", "V", "C", "F", "M"],
+      "scope": {
+        "dependent": [
+          "task://UX-003",
+          "task://UX-004",
+          "task://UX-005",
+          "task://UX-006",
+          "task://SYS-RET"
+        ],
+        "owned": ["task://PAGE-005C"]
+      },
+      "title": "NIL/Retention: exact player decisions, cost, eligibility, consequence, portal/draft context, and program impact are l..."
+    },
+    {
+      "acceptanceScenarios": [
+        {
+          "description": "Personal Schedule: controlled-program games, date/state, exact preview/active/box-score navigation, and return context remain separate from league Scores.",
+          "id": "page-005d-canonical-acceptance",
+          "source": "docs/orchestrator-worklist.md"
+        }
+      ],
+      "dependencies": [
+        "UX-003",
+        "UX-004",
+        "UX-005",
+        "UX-006",
+        "LOOP-008",
+        "LOOP-009"
+      ],
+      "id": "PAGE-005D",
+      "priority": "P1",
+      "requiredEvidence": ["R", "V", "C", "F", "M"],
+      "scope": {
+        "dependent": [
+          "task://UX-003",
+          "task://UX-004",
+          "task://UX-005",
+          "task://UX-006",
+          "task://LOOP-008",
+          "task://LOOP-009"
+        ],
+        "owned": ["task://PAGE-005D"]
+      },
+      "title": "Personal Schedule: controlled-program games, date/state, exact preview/active/box-score navigation, and return contex..."
+    },
+    {
+      "acceptanceScenarios": [
+        {
+          "description": "League-page integration epic. The family passes only after PAGE-006A–PAGE-006D remain league-wide and share exact entity navigation.",
+          "id": "page-006-canonical-acceptance",
+          "source": "docs/orchestrator-worklist.md"
+        }
+      ],
+      "dependencies": ["PAGE-006A", "PAGE-006B", "PAGE-006C", "PAGE-006D"],
+      "id": "PAGE-006",
+      "priority": "P1",
+      "requiredEvidence": ["R", "V", "T", "C", "F", "M"],
+      "scope": {
+        "dependent": [
+          "task://PAGE-006A",
+          "task://PAGE-006B",
+          "task://PAGE-006C",
+          "task://PAGE-006D"
+        ],
+        "owned": ["task://PAGE-006"]
+      },
+      "title": "League-page integration epic"
+    },
+    {
+      "acceptanceScenarios": [
+        {
+          "description": "League Overview and Scores: useful league pulse plus date/week/conference/team filtering, canonical games, exact scores, and controlled-program highlighting.",
+          "id": "page-006a-canonical-acceptance",
+          "source": "docs/orchestrator-worklist.md"
+        }
+      ],
+      "dependencies": ["UX-003", "UX-004", "UX-005", "UX-006", "LOOP-008"],
+      "id": "PAGE-006A",
+      "priority": "P1",
+      "requiredEvidence": ["R", "V", "T", "C", "F", "M"],
+      "scope": {
+        "dependent": [
+          "task://UX-003",
+          "task://UX-004",
+          "task://UX-005",
+          "task://UX-006",
+          "task://LOOP-008"
+        ],
+        "owned": ["task://PAGE-006A"]
+      },
+      "title": "League Overview and Scores: useful league pulse plus date/week/conference/team filtering, canonical games, exact scor..."
+    },
+    {
+      "acceptanceScenarios": [
+        {
+          "description": "Standings and Rankings: sortable conference/national evidence, clear scope/poll, correct résumé data, and exact program navigation.",
+          "id": "page-006b-canonical-acceptance",
+          "source": "docs/orchestrator-worklist.md"
+        }
+      ],
+      "dependencies": ["UX-003", "UX-004", "UX-005", "UX-006", "LOOP-006"],
+      "id": "PAGE-006B",
+      "priority": "P1",
+      "requiredEvidence": ["R", "V", "T", "C", "F", "M"],
+      "scope": {
+        "dependent": [
+          "task://UX-003",
+          "task://UX-004",
+          "task://UX-005",
+          "task://UX-006",
+          "task://LOOP-006"
+        ],
+        "owned": ["task://PAGE-006B"]
+      },
+      "title": "Standings and Rankings: sortable conference/national evidence, clear scope/poll, correct résumé data, and exact progr..."
+    },
+    {
+      "acceptanceScenarios": [
+        {
+          "description": "Statistics and Programs: team/player leader tables, consistent neutral stat grammar, filters/sorting, and exact player/program dossiers.",
+          "id": "page-006c-canonical-acceptance",
+          "source": "docs/orchestrator-worklist.md"
+        }
+      ],
+      "dependencies": ["UX-003", "UX-004", "UX-005", "UX-006", "LOOP-006"],
+      "id": "PAGE-006C",
+      "priority": "P1",
+      "requiredEvidence": ["R", "V", "T", "C", "F", "M"],
+      "scope": {
+        "dependent": [
+          "task://UX-003",
+          "task://UX-004",
+          "task://UX-005",
+          "task://UX-006",
+          "task://LOOP-006"
+        ],
+        "owned": ["task://PAGE-006C"]
+      },
+      "title": "Statistics and Programs: team/player leader tables, consistent neutral stat grammar, filters/sorting, and exact playe..."
+    },
+    {
+      "acceptanceScenarios": [
+        {
+          "description": "Tournament: bracket, résumé, bubble, schedule/results, controlled postseason games, and exact object navigation follow completed postseason authority.",
+          "id": "page-006d-canonical-acceptance",
+          "source": "docs/orchestrator-worklist.md"
+        }
+      ],
+      "dependencies": [
+        "UX-003",
+        "UX-004",
+        "UX-005",
+        "UX-006",
+        "LOOP-009",
+        "SYS-POST"
+      ],
+      "id": "PAGE-006D",
+      "priority": "P1",
+      "requiredEvidence": ["R", "V", "T", "C", "F", "M"],
+      "scope": {
+        "dependent": [
+          "task://UX-003",
+          "task://UX-004",
+          "task://UX-005",
+          "task://UX-006",
+          "task://LOOP-009",
+          "task://SYS-POST"
+        ],
+        "owned": ["task://PAGE-006D"]
+      },
+      "title": "Tournament: bracket, résumé, bubble, schedule/results, controlled postseason games, and exact object navigation follo..."
+    },
+    {
+      "acceptanceScenarios": [
+        {
+          "description": "History: separate My Program and National history; seasons, records, champions, brackets, games, players, and coaches open exact persisted objects.",
+          "id": "page-007-canonical-acceptance",
+          "source": "docs/orchestrator-worklist.md"
+        }
+      ],
+      "dependencies": [
+        "UX-003",
+        "UX-004",
+        "UX-005",
+        "UX-006",
+        "LOOP-006",
+        "SYS-POST"
+      ],
+      "id": "PAGE-007",
+      "priority": "P1",
+      "requiredEvidence": ["R", "P", "V", "C", "M", "F"],
+      "scope": {
+        "dependent": [
+          "task://UX-003",
+          "task://UX-004",
+          "task://UX-005",
+          "task://UX-006",
+          "task://LOOP-006",
+          "task://SYS-POST"
+        ],
+        "owned": ["task://PAGE-007"]
+      },
+      "title": "History: separate My Program and National history; seasons, records, champions, brackets, games, players, and coaches..."
+    },
+    {
+      "acceptanceScenarios": [
+        {
+          "description": "Setup/offseason/recovery integration epic. The family passes only after PAGE-008A–PAGE-008C form clear, resumable decision flows.",
+          "id": "page-008-canonical-acceptance",
+          "source": "docs/orchestrator-worklist.md"
+        }
+      ],
+      "dependencies": ["PAGE-008A", "PAGE-008B", "PAGE-008C"],
+      "id": "PAGE-008",
+      "priority": "P1",
+      "requiredEvidence": ["R", "V", "C", "F", "M"],
+      "scope": {
+        "dependent": [
+          "task://PAGE-008A",
+          "task://PAGE-008B",
+          "task://PAGE-008C"
+        ],
+        "owned": ["task://PAGE-008"]
+      },
+      "title": "Setup/offseason/recovery integration epic"
+    },
+    {
+      "acceptanceScenarios": [
+        {
+          "description": "New Dynasty and Settings: control/program selection, validation, creation, preferences, and confirmation are compact and unambiguous.",
+          "id": "page-008a-canonical-acceptance",
+          "source": "docs/orchestrator-worklist.md"
+        }
+      ],
+      "dependencies": ["UX-003", "UX-004", "UX-005", "UX-006", "SYS-SET"],
+      "id": "PAGE-008A",
+      "priority": "P1",
+      "requiredEvidence": ["R", "V", "C", "F", "M"],
+      "scope": {
+        "dependent": [
+          "task://UX-003",
+          "task://UX-004",
+          "task://UX-005",
+          "task://UX-006",
+          "task://SYS-SET"
+        ],
+        "owned": ["task://PAGE-008A"]
+      },
+      "title": "New Dynasty and Settings: control/program selection, validation, creation, preferences, and confirmation are compact ..."
+    },
+    {
+      "acceptanceScenarios": [
+        {
+          "description": "Postseason/offseason decisions: sequence, unresolved requirements, consequences, completion, and year rollover remain explicit and resumable.",
+          "id": "page-008b-canonical-acceptance",
+          "source": "docs/orchestrator-worklist.md"
+        }
+      ],
+      "dependencies": [
+        "UX-003",
+        "UX-004",
+        "UX-005",
+        "UX-006",
+        "SYS-POST",
+        "LOOP-009"
+      ],
+      "id": "PAGE-008B",
+      "priority": "P1",
+      "requiredEvidence": ["R", "V", "C", "F", "M"],
+      "scope": {
+        "dependent": [
+          "task://UX-003",
+          "task://UX-004",
+          "task://UX-005",
+          "task://UX-006",
+          "task://SYS-POST",
+          "task://LOOP-009"
+        ],
+        "owned": ["task://PAGE-008B"]
+      },
+      "title": "Postseason/offseason decisions: sequence, unresolved requirements, consequences, completion, and year rollover remain..."
+    },
+    {
+      "acceptanceScenarios": [
+        {
+          "description": "Backup and Recovery: backup inventory, exact restore target, corruption explanation, confirmation, success, and relaunch avoid engineering language and accidental containment.",
+          "id": "page-008c-canonical-acceptance",
+          "source": "docs/orchestrator-worklist.md"
+        }
+      ],
+      "dependencies": ["UX-003", "UX-004", "UX-005", "UX-006", "SYS-SET"],
+      "id": "PAGE-008C",
+      "priority": "P1",
+      "requiredEvidence": ["R", "V", "C", "F", "M"],
+      "scope": {
+        "dependent": [
+          "task://UX-003",
+          "task://UX-004",
+          "task://UX-005",
+          "task://UX-006",
+          "task://SYS-SET"
+        ],
+        "owned": ["task://PAGE-008C"]
+      },
+      "title": "Backup and Recovery: backup inventory, exact restore target, corruption explanation, confirmation, success, and relau..."
+    },
+    {
+      "acceptanceScenarios": [
+        {
+          "description": "Meet the existing product-quality cold/warm budgets on the target laptop for Home, first usable Scores, Inbox, Recruiting, and game launch. Unrelated requests cannot block the active route; compare against PERF-001 baseline and explain architectural changes.",
+          "id": "nfr-001-canonical-acceptance",
+          "source": "docs/orchestrator-worklist.md"
+        }
+      ],
+      "dependencies": [
+        "PERF-001",
+        "PAGE-001",
+        "PAGE-002",
+        "PAGE-003",
+        "PAGE-004",
+        "PAGE-005",
+        "PAGE-006",
+        "PAGE-007",
+        "PAGE-008"
+      ],
+      "id": "NFR-001",
+      "priority": "P1",
+      "requiredEvidence": ["T", "C", "F", "M"],
+      "scope": {
+        "dependent": [
+          "task://PERF-001",
+          "task://PAGE-001",
+          "task://PAGE-002",
+          "task://PAGE-003",
+          "task://PAGE-004",
+          "task://PAGE-005",
+          "task://PAGE-006",
+          "task://PAGE-007",
+          "task://PAGE-008"
+        ],
+        "owned": ["task://NFR-001"]
+      },
+      "title": "Meet the existing product-quality cold/warm budgets on the target laptop for Home, first usable Scores, Inbox, Recrui..."
+    },
+    {
+      "acceptanceScenarios": [
+        {
+          "description": "Pass keyboard flow, focus order, dialog focus/return, accessible names, non-color identity, reduced motion, zoom, and overflow checks.",
+          "id": "nfr-002-canonical-acceptance",
+          "source": "docs/orchestrator-worklist.md"
+        }
+      ],
+      "dependencies": [
+        "PAGE-001",
+        "PAGE-002",
+        "PAGE-003",
+        "PAGE-004",
+        "PAGE-005",
+        "PAGE-006",
+        "PAGE-007",
+        "PAGE-008"
+      ],
+      "id": "NFR-002",
+      "priority": "P1",
+      "requiredEvidence": ["R", "A", "V", "M", "F"],
+      "scope": {
+        "dependent": [
+          "task://PAGE-001",
+          "task://PAGE-002",
+          "task://PAGE-003",
+          "task://PAGE-004",
+          "task://PAGE-005",
+          "task://PAGE-006",
+          "task://PAGE-007",
+          "task://PAGE-008"
+        ],
+        "owned": ["task://NFR-002"]
+      },
+      "title": "Pass keyboard flow, focus order, dialog focus/return, accessible names, non-color identity, reduced motion, zoom, and..."
+    },
+    {
+      "acceptanceScenarios": [
+        {
+          "description": "Remove raw IDs/enums and implementation language. Errors explain what happened, what was preserved, and the working next step.",
+          "id": "nfr-003-canonical-acceptance",
+          "source": "docs/orchestrator-worklist.md"
+        }
+      ],
+      "dependencies": [
+        "SYS-ROT",
+        "SYS-STRAT",
+        "SYS-PRACT",
+        "SYS-DEV",
+        "SYS-REC",
+        "SYS-INBOX",
+        "SYS-STAFF",
+        "SYS-FAC",
+        "SYS-FIN",
+        "SYS-RET",
+        "SYS-POST",
+        "SYS-SET",
+        "PAGE-001",
+        "PAGE-002",
+        "PAGE-003",
+        "PAGE-004",
+        "PAGE-005",
+        "PAGE-006",
+        "PAGE-007",
+        "PAGE-008"
+      ],
+      "id": "NFR-003",
+      "priority": "P1",
+      "requiredEvidence": ["A", "R", "V", "M", "F"],
+      "scope": {
+        "dependent": [
+          "task://SYS-ROT",
+          "task://SYS-STRAT",
+          "task://SYS-PRACT",
+          "task://SYS-DEV",
+          "task://SYS-REC",
+          "task://SYS-INBOX",
+          "task://SYS-STAFF",
+          "task://SYS-FAC",
+          "task://SYS-FIN",
+          "task://SYS-RET",
+          "task://SYS-POST",
+          "task://SYS-SET",
+          "task://PAGE-001",
+          "task://PAGE-002",
+          "task://PAGE-003",
+          "task://PAGE-004",
+          "task://PAGE-005",
+          "task://PAGE-006",
+          "task://PAGE-007",
+          "task://PAGE-008"
+        ],
+        "owned": ["task://NFR-003"]
+      },
+      "title": "Remove raw IDs/enums and implementation language"
+    },
+    {
+      "acceptanceScenarios": [
+        {
+          "description": "Close the inventory: every FND-002 item is PASS, intentionally removed, or deferred only with explicit user/product approval, rationale, owner, and no shipped affordance. Every visible control has a valid state contract; required controls become enabled and work. Zero inert controls, duplicate action tuples, never-enabled required controls, or permanent unavailable primary pages.",
+          "id": "rel-001-canonical-acceptance",
+          "source": "docs/orchestrator-worklist.md"
+        }
+      ],
+      "dependencies": [
+        "FND-005",
+        "FND-006",
+        "UX-001",
+        "UX-002",
+        "UX-003",
+        "UX-004",
+        "UX-005",
+        "UX-006",
+        "PERF-001",
+        "LOOP-001",
+        "LOOP-002",
+        "LOOP-003",
+        "LOOP-004",
+        "LOOP-005",
+        "LOOP-006",
+        "LOOP-007",
+        "LOOP-008",
+        "LOOP-009",
+        "SYS-ROT",
+        "SYS-STRAT",
+        "SYS-PRACT",
+        "SYS-DEV",
+        "SYS-REC",
+        "SYS-INBOX",
+        "SYS-STAFF",
+        "SYS-FAC",
+        "SYS-FIN",
+        "SYS-RET",
+        "SYS-POST",
+        "SYS-SET",
+        "PAGE-001",
+        "PAGE-002",
+        "PAGE-003",
+        "PAGE-004",
+        "PAGE-005",
+        "PAGE-006",
+        "PAGE-007",
+        "PAGE-008",
+        "NFR-001",
+        "NFR-002",
+        "NFR-003"
+      ],
+      "id": "REL-001",
+      "priority": "P1",
+      "requiredEvidence": ["A", "M", "F"],
+      "scope": {
+        "dependent": [
+          "task://FND-005",
+          "task://FND-006",
+          "task://UX-001",
+          "task://UX-002",
+          "task://UX-003",
+          "task://UX-004",
+          "task://UX-005",
+          "task://UX-006",
+          "task://PERF-001",
+          "task://LOOP-001",
+          "task://LOOP-002",
+          "task://LOOP-003",
+          "task://LOOP-004",
+          "task://LOOP-005",
+          "task://LOOP-006",
+          "task://LOOP-007",
+          "task://LOOP-008",
+          "task://LOOP-009",
+          "task://SYS-ROT",
+          "task://SYS-STRAT",
+          "task://SYS-PRACT",
+          "task://SYS-DEV",
+          "task://SYS-REC",
+          "task://SYS-INBOX",
+          "task://SYS-STAFF",
+          "task://SYS-FAC",
+          "task://SYS-FIN",
+          "task://SYS-RET",
+          "task://SYS-POST",
+          "task://SYS-SET",
+          "task://PAGE-001",
+          "task://PAGE-002",
+          "task://PAGE-003",
+          "task://PAGE-004",
+          "task://PAGE-005",
+          "task://PAGE-006",
+          "task://PAGE-007",
+          "task://PAGE-008",
+          "task://NFR-001",
+          "task://NFR-002",
+          "task://NFR-003"
+        ],
+        "owned": ["task://REL-001"]
+      },
+      "title": "Close the inventory: every FND-002 item is PASS, intentionally removed, or deferred only with explicit user/product a..."
+    },
+    {
+      "acceptanceScenarios": [
+        {
+          "description": "On one fingerprint, pass typecheck, lint, unit/integration/native/persistence, accessibility, static visual policy, production build, and package smoke.",
+          "id": "rel-002-canonical-acceptance",
+          "source": "docs/orchestrator-worklist.md"
+        }
+      ],
+      "dependencies": ["REL-001"],
+      "id": "REL-002",
+      "priority": "P1",
+      "requiredEvidence": ["A", "F", "M"],
+      "scope": {
+        "dependent": ["task://REL-001"],
+        "owned": ["task://REL-002"]
+      },
+      "title": "On one fingerprint, pass typecheck, lint, unit/integration/native/persistence, accessibility, static visual policy, p..."
+    },
+    {
+      "acceptanceScenarios": [
+        {
+          "description": "On the same fresh packaged build, run two independently seeded careers to year two: one Program-control career and one Coach-control career. Each completes weekly management, recruiting, controlled postseason/offseason, and separate immutable-copy journeys for Instant, Watch, and Live Coach through final, exact recap, Home, process termination, and relaunch.",
+          "id": "rel-003-canonical-acceptance",
+          "source": "docs/orchestrator-worklist.md"
+        }
+      ],
+      "dependencies": ["REL-002"],
+      "id": "REL-003",
+      "priority": "P1",
+      "requiredEvidence": ["R", "P", "C", "F", "M"],
+      "scope": {
+        "dependent": ["task://REL-002"],
+        "owned": ["task://REL-003"]
+      },
+      "title": "On the same fresh packaged build, run two independently seeded careers to year two: one Program-control career and on..."
+    },
+    {
+      "acceptanceScenarios": [
+        {
+          "description": "Independent reviewer visits every route/state and inventories every visible control. Enabled controls perform their exact result; disabled controls have a valid reason, visible explanation, working prerequisite path, transition to enabled, and successful final interaction. Exact destinations pass with no page/console/network errors.",
+          "id": "rel-004-canonical-acceptance",
+          "source": "docs/orchestrator-worklist.md"
+        }
+      ],
+      "dependencies": ["REL-002"],
+      "id": "REL-004",
+      "priority": "P1",
+      "requiredEvidence": ["R", "C", "F", "M"],
+      "scope": {
+        "dependent": ["task://REL-002"],
+        "owned": ["task://REL-004"]
+      },
+      "title": "Independent reviewer visits every route/state and inventories every visible control"
+    },
+    {
+      "acceptanceScenarios": [
+        {
+          "description": "Independent reviewer inspects fresh screenshots and reports zero unresolved padding, clipping, nested-box, random-border, radius, alignment, hierarchy, court, or responsive failures. Diffs are reviewed, never blindly promoted.",
+          "id": "rel-005-canonical-acceptance",
+          "source": "docs/orchestrator-worklist.md"
+        }
+      ],
+      "dependencies": ["REL-002"],
+      "id": "REL-005",
+      "priority": "P1",
+      "requiredEvidence": ["V", "M", "F"],
+      "scope": {
+        "dependent": ["task://REL-002"],
+        "owned": ["task://REL-005"]
+      },
+      "title": "Independent reviewer inspects fresh screenshots and reports zero unresolved padding, clipping, nested-box, random-bor..."
+    },
+    {
+      "acceptanceScenarios": [
+        {
+          "description": "Performance, interruption/reload, backup/recovery, and packaged production behavior pass on the same build and canonical saves.",
+          "id": "rel-006-canonical-acceptance",
+          "source": "docs/orchestrator-worklist.md"
+        }
+      ],
+      "dependencies": [
+        "REL-003",
+        "REL-004",
+        "REL-005",
+        "NFR-001",
+        "NFR-002",
+        "NFR-003"
+      ],
+      "id": "REL-006",
+      "priority": "P1",
+      "requiredEvidence": ["R", "P", "T", "C", "F", "M"],
+      "scope": {
+        "dependent": [
+          "task://REL-003",
+          "task://REL-004",
+          "task://REL-005",
+          "task://NFR-001",
+          "task://NFR-002",
+          "task://NFR-003"
+        ],
+        "owned": ["task://REL-006"]
+      },
+      "title": "Performance, interruption/reload, backup/recovery, and packaged production behavior pass on the same build and canoni..."
+    },
+    {
+      "acceptanceScenarios": [
+        {
+          "description": "Open the certified build in shared T3, rerun the critical Play flow there, verify no console/network/page error, and leave Home open. Only then may overall status become PASS.",
+          "id": "rel-007-canonical-acceptance",
+          "source": "docs/orchestrator-worklist.md"
+        }
+      ],
+      "dependencies": ["REL-006"],
+      "id": "REL-007",
+      "priority": "P1",
+      "requiredEvidence": ["R", "C", "V", "F", "M"],
+      "scope": {
+        "dependent": ["task://REL-006"],
+        "owned": ["task://REL-007"]
+      },
+      "title": "Open the certified build in shared T3, rerun the critical Play flow there, verify no console/network/page error, and ..."
+    }
+  ]
+}

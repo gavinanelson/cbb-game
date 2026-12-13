@@ -1,0 +1,125 @@
+/* Shared coach-facing data language: ratings communicate quality; stats stay neutral. */
+
+.ia-shell .rating-badge {
+  display: inline-flex;
+  min-width: 0;
+  min-height: 0;
+  align-items: baseline;
+  justify-content: flex-end;
+  gap: 5px;
+  padding: 0;
+  color: var(--dynasty-chalk-muted);
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+.ia-shell .rating-badge strong {
+  color: var(--rating-color);
+  font-family: var(--dynasty-font-ui);
+  font-size: var(--rating-number-size, 1rem);
+  font-weight: 750;
+  letter-spacing: -0.025em;
+}
+
+.ia-shell .rating-badge small {
+  margin: 0;
+  color: var(--dynasty-chalk-muted);
+  font-family: var(--dynasty-font-ui);
+  font-size: 0.6875rem;
+  font-weight: 650;
+  letter-spacing: 0.045em;
+  text-transform: uppercase;
+}
+
+.ia-shell .player-identity--profile .rating-badge {
+  --rating-number-size: 1.45rem;
+}
+
+.ia-shell .player-identity--hero .rating-badge {
+  --rating-number-size: 1.8rem;
+}
+
+.ia-shell .rating-bar {
+  display: grid;
+  grid-template-columns: minmax(90px, 1fr) auto;
+  gap: 12px;
+  align-items: center;
+  min-height: 32px;
+  padding: 4px 0;
+}
+
+.ia-shell .rating-bar > span {
+  color: var(--dynasty-chalk-muted);
+  font-size: 0.8rem;
+}
+
+.ia-shell .rating-bar > strong {
+  color: var(--rating-color);
+  font-family: var(--dynasty-font-ui);
+  font-size: 0.86rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 750;
+  letter-spacing: -0.015em;
+  text-align: right;
+}
+
+.ia-shell .stat-value {
+  display: grid;
+  min-width: 0;
+  gap: 2px;
+}
+
+.ia-shell .stat-value > small {
+  color: var(--dynasty-chalk-faint);
+  font-size: 0.62rem;
+  font-weight: 650;
+  letter-spacing: 0.065em;
+  text-transform: uppercase;
+}
+
+.ia-shell .stat-value > strong {
+  color: var(--dynasty-chalk);
+  font-family: var(--dynasty-font-data);
+  font-size: 0.94rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 650;
+}
+
+.ia-shell .stat-value > span {
+  color: var(--dynasty-chalk-faint);
+  font-size: 0.68rem;
+}
+
+.ia-shell :is(table, dl, .metric-grid, .scoreboard) :is(td, dd, strong) {
+  font-variant-numeric: tabular-nums;
+}
+
+.ia-shell table {
+  border-collapse: collapse;
+}
+
+.ia-shell table thead th {
+  height: 36px;
+  padding-block: 8px;
+  color: var(--dynasty-chalk-faint);
+  font-size: 0.64rem;
+  font-weight: 700;
+  letter-spacing: 0.065em;
+  text-transform: uppercase;
+}
+
+.ia-shell table tbody :is(th, td) {
+  min-height: 44px;
+  padding-block: 9px;
+  border-bottom: 1px solid var(--dynasty-rule-soft);
+}
+
+@media (max-width: 760px) {
+  .ia-shell .rating-bar {
+    grid-template-columns: minmax(76px, 1fr) auto;
+    gap: 8px;
+  }
+}

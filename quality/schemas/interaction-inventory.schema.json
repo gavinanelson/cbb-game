@@ -1,0 +1,70 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://cbb-dynasty.local/quality/interaction-inventory.schema.json",
+  "title": "CBB Dynasty visible interaction inventory",
+  "type": "object",
+  "required": [
+    "schemaVersion",
+    "taskId",
+    "sourceFingerprint",
+    "records",
+    "registryMigration"
+  ],
+  "properties": {
+    "schemaVersion": { "type": "integer", "minimum": 1 },
+    "taskId": { "const": "FND-002" },
+    "sourceFingerprint": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+    "registryMigration": {
+      "type": "object",
+      "required": ["sourcePath", "sourceSha256", "contentChanged"],
+      "properties": {
+        "sourcePath": { "type": "string", "minLength": 1 },
+        "sourceSha256": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+        "contentChanged": { "const": false }
+      }
+    },
+    "records": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "actionId",
+          "recordType",
+          "route",
+          "surface",
+          "controlType",
+          "visibleLabelOrSemanticName",
+          "exactExpectedResult",
+          "lifecycleStatesAndPreconditions",
+          "currentClassification",
+          "evidenceTask",
+          "currentVerdict"
+        ],
+        "properties": {
+          "actionId": { "type": "string", "minLength": 1 },
+          "recordType": { "type": "string", "minLength": 1 },
+          "route": {
+            "anyOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }]
+          },
+          "surface": { "type": "string", "minLength": 1 },
+          "controlType": { "type": "string", "minLength": 1 },
+          "visibleLabelOrSemanticName": { "type": "string", "minLength": 1 },
+          "exactExpectedResult": { "type": "object" },
+          "lifecycleStatesAndPreconditions": { "type": "object" },
+          "currentClassification": {
+            "enum": [
+              "working",
+              "partial",
+              "unavailable",
+              "placeholder",
+              "redundant",
+              "broken"
+            ]
+          },
+          "evidenceTask": { "type": "string", "minLength": 1 },
+          "currentVerdict": { "type": "string", "minLength": 1 }
+        }
+      }
+    }
+  }
+}

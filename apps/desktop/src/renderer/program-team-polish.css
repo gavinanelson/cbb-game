@@ -1,0 +1,509 @@
+/*
+ * Team and program work surfaces.
+ *
+ * These views share one operations grammar: compact section heads, neutral
+ * ledgers, square controls, and color only for ratings, status, or actions.
+ * Each page keeps a task-specific working area rather than falling back to a
+ * repeated card dashboard.
+ */
+
+.ia-shell .strategy-workspace,
+.ia-shell .development-workspace,
+.ia-shell .program-overview,
+.ia-shell .programs-operations,
+.ia-shell .finance-capital-workspace,
+.ia-shell .economy-workbench,
+.ia-shell .careers-workbench {
+  gap: 12px;
+}
+
+.ia-shell
+  :where(
+    .strategy-matchup,
+    .strategy-scope-selector,
+    .strategy-tabs,
+    .strategy-panel,
+    .strategy-priorities,
+    .strategy-read,
+    .strategy-rotation,
+    .strategy-installed,
+    .strategy-library,
+    .strategy-command-deck,
+    .development-hero,
+    .development-roster,
+    .development-profile,
+    .program-overview__hero,
+    .program-overview__workbench,
+    .program-overview__routes,
+    .programs-coach-card,
+    .programs-contract,
+    .programs-capital-authorization,
+    .programs-coach-search,
+    .capital-planning-loop,
+    .economy-workbench__hero,
+    .economy-authority-rail,
+    .economy-ledger-section,
+    .careers-hero,
+    .careers-deadline-rail,
+    .careers-roster,
+    .careers-file
+  ) {
+  border-radius: 2px !important;
+  box-shadow: none !important;
+}
+
+/* Game plan: one matchup strip, one editable plan, one save rail. */
+.ia-shell[data-route="game-plan"] .pregame-funnel,
+.ia-shell[data-route="schemes"] .pregame-funnel {
+  display: none;
+}
+
+.ia-shell .strategy-matchup {
+  grid-template-columns: minmax(0, 1fr) 310px;
+  min-height: 92px;
+  background: var(--dynasty-scouting-desk);
+  border: 1px solid var(--dynasty-rule-soft);
+}
+
+.ia-shell .strategy-matchup__teams {
+  grid-template-columns: minmax(0, 1fr) 76px minmax(0, 1fr);
+}
+
+.ia-shell .strategy-team {
+  grid-template:
+    "role role" auto
+    "mark copy" 1fr /
+    38px minmax(0, 1fr);
+  gap: 4px 10px;
+  padding: 10px 14px;
+}
+
+.ia-shell .strategy-team__mark {
+  width: 36px;
+  height: 36px;
+}
+
+.ia-shell .strategy-team strong,
+.ia-shell .strategy-team__copy strong {
+  font-size: 1rem;
+  line-height: 1.08;
+  text-transform: none;
+}
+
+.ia-shell .strategy-matchup__versus {
+  gap: 1px;
+  padding: 8px;
+}
+
+.ia-shell .strategy-matchup__versus > strong {
+  margin: 1px 0;
+  font-size: 1.3rem;
+}
+
+.ia-shell .strategy-source-ledger {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.ia-shell .strategy-source-ledger__identity {
+  display: none;
+}
+
+.ia-shell .strategy-source-ledger > div {
+  padding: 10px 12px;
+}
+
+.ia-shell .strategy-source-ledger > div:nth-child(n) {
+  border-top: 0;
+}
+
+.ia-shell .strategy-source-ledger > div + div {
+  border-left: 1px solid var(--dynasty-rule-soft);
+}
+
+.ia-shell
+  .strategy-source-ledger
+  > div:not(.strategy-source-ledger__identity)
+  dd {
+  overflow: visible;
+  overflow-wrap: anywhere;
+  text-overflow: clip;
+  white-space: normal;
+}
+
+.ia-shell .strategy-scope-selector {
+  min-height: 44px;
+  padding: 6px 8px;
+  background: transparent;
+  border: 1px solid var(--dynasty-rule-soft);
+}
+
+.ia-shell .strategy-scope-selector > span {
+  gap: 1px;
+}
+
+.ia-shell .strategy-scope-selector button {
+  min-height: 30px;
+  padding: 0 12px;
+  border-radius: 2px;
+}
+
+.ia-shell .strategy-tabs {
+  background: transparent;
+  border: 1px solid var(--dynasty-rule-soft);
+}
+
+.ia-shell .strategy-tabs button {
+  min-height: 44px;
+  padding: 6px 14px;
+}
+
+.ia-shell .strategy-tabs button[aria-selected="true"] {
+  color: var(--dynasty-film-room);
+  background: var(--dynasty-current-week);
+  box-shadow: none;
+}
+
+.ia-shell .strategy-section-heading,
+.ia-shell .strategy-read > header,
+.ia-shell .strategy-rotation > header,
+.ia-shell .strategy-command-deck {
+  padding: 10px 14px;
+}
+
+.ia-shell .strategy-game-plan,
+.ia-shell .strategy-schemes {
+  gap: 12px;
+  padding-block: 12px;
+}
+
+.ia-shell .strategy-side-reads {
+  gap: 12px;
+}
+
+.ia-shell .strategy-command-deck {
+  margin-top: 0;
+}
+
+.ia-shell .strategy-command-deck__copy strong {
+  overflow: visible;
+  line-height: 1.25;
+  text-overflow: clip;
+  white-space: normal;
+}
+
+/* Practice: a compact weekly read above a full roster ledger. */
+.ia-shell .arena-card,
+.ia-shell .arena-card--hero {
+  background: var(--dynasty-scouting-desk);
+  background-image: none;
+  border-color: var(--dynasty-rule-soft);
+  box-shadow: none;
+}
+
+.ia-shell .development-hero {
+  grid-template-columns: minmax(390px, 1.15fr) minmax(460px, 1fr);
+  min-height: 112px;
+  background: var(--dynasty-scouting-desk);
+}
+
+.ia-shell .development-hero::after {
+  display: none;
+}
+
+.ia-shell .development-hero__identity {
+  gap: 5px;
+  padding: 12px 18px;
+}
+
+.ia-shell .development-hero__identity p {
+  max-width: 68ch;
+  font-size: 0.79rem;
+  line-height: 1.35;
+}
+
+.ia-shell .development-pulse {
+  background: var(--dynasty-input);
+}
+
+.ia-shell .development-pulse > div {
+  gap: 2px;
+  padding: 10px 12px;
+}
+
+.ia-shell .development-pulse dd {
+  font-size: 1rem;
+}
+
+.ia-shell .development-section-tabs {
+  min-height: 38px;
+  padding: 0;
+  background: transparent;
+}
+
+.ia-shell .development-section-tabs button {
+  min-height: 38px;
+  padding: 0 14px;
+}
+
+.ia-shell .development-layout {
+  grid-template-columns: minmax(560px, 1.45fr) minmax(340px, 0.8fr);
+  gap: 12px;
+}
+
+.ia-shell .development-card-heading {
+  min-height: 52px;
+  padding: 8px 14px;
+}
+
+.ia-shell .development-table th,
+.ia-shell .development-table td {
+  height: 46px;
+  padding: 5px 10px;
+}
+
+.ia-shell .development-table thead th {
+  height: 34px;
+}
+
+.ia-shell .development-status-badge {
+  min-height: 20px;
+  padding: 2px 6px;
+  border-radius: 2px;
+}
+
+/* Rotation: keep the substitution map distinctive, but inside the same shell. */
+.ia-shell:has(.rotation-workspace) {
+  --rotation-canvas: var(--dynasty-film-room);
+  --rotation-surface: var(--dynasty-scouting-desk);
+  --rotation-surface-raised: var(--dynasty-clipboard);
+  --rotation-track: var(--dynasty-input);
+  --rotation-ink: var(--dynasty-chalk);
+  --rotation-secondary: var(--dynasty-chalk-muted);
+  --rotation-muted: var(--dynasty-chalk-faint);
+  --rotation-rule: var(--dynasty-rule-soft);
+  --rotation-rule-strong: var(--dynasty-rule);
+  --rotation-control-radius: 2px;
+  --rotation-surface-radius: 2px;
+}
+
+.ia-shell .rotation-workspace__commandbar {
+  gap: 16px;
+  padding: 8px 12px;
+  background: var(--dynasty-scouting-desk);
+  border: 1px solid var(--dynasty-rule-soft);
+}
+
+.ia-shell .rotation-workspace__totals > div {
+  min-width: 100px;
+  padding-inline: 14px;
+}
+
+.ia-shell .rotation-workspace__views {
+  margin: 8px 0;
+}
+
+.ia-shell .rotation-timeline,
+.ia-shell .rotation-context,
+.ia-shell .rotation-ledger,
+.ia-shell .rotation-groups {
+  border-radius: 2px;
+  box-shadow: none;
+}
+
+/* Program overview: a scoreboard, health ledger, and direct destinations. */
+.ia-shell .program-overview__hero {
+  min-height: 94px;
+  background: var(--dynasty-scouting-desk);
+}
+
+.ia-shell .program-overview__identity {
+  padding: 12px 18px;
+}
+
+.ia-shell .program-overview__mark {
+  width: 54px;
+  height: 54px;
+}
+
+.ia-shell .program-overview__scoreboard > div {
+  padding: 10px 14px;
+}
+
+.ia-shell .program-overview__health > header,
+.ia-shell .program-overview__routes > header {
+  min-height: 52px;
+  padding: 8px 14px;
+}
+
+.ia-shell .program-overview__ratings {
+  padding: 2px 10px;
+}
+
+.ia-shell .program-overview__priority {
+  gap: 8px;
+  padding: 16px;
+  background: var(--dynasty-clipboard);
+}
+
+.ia-shell .program-overview__routes button {
+  min-height: 56px;
+  padding: 8px 12px;
+}
+
+/* Staff and facilities: ledgers and forms instead of a tile mosaic. */
+.ia-shell .programs-operations__hero,
+.ia-shell .programs-section-heading,
+.ia-shell .programs-coach-card > header,
+.ia-shell .programs-contract > header {
+  padding: 10px 14px;
+}
+
+.ia-shell .programs-coach-card,
+.ia-shell .programs-contract,
+.ia-shell .programs-capital-authorization,
+.ia-shell .programs-coach-search {
+  background: var(--dynasty-scouting-desk);
+  border: 1px solid var(--dynasty-rule-soft);
+}
+
+.ia-shell .programs-ability-grid {
+  gap: 0;
+  padding: 0;
+  background: transparent;
+}
+
+.ia-shell .programs-ability-grid > div {
+  padding: 6px 12px;
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid var(--dynasty-rule-soft);
+}
+
+.ia-shell .programs-ability-grid > div:nth-child(odd) {
+  border-right: 1px solid var(--dynasty-rule-soft);
+}
+
+.ia-shell .programs-capital-authorization > header,
+.ia-shell .programs-coach-search > header {
+  padding: 12px 14px;
+}
+
+.ia-shell .programs-authorization-stamp {
+  padding: 8px 12px;
+}
+
+.ia-shell .programs-capital-authorization__fields label,
+.ia-shell .programs-coach-search__fields label {
+  padding: 10px 12px;
+}
+
+.ia-shell .programs-facility-grid li {
+  min-height: 54px;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+/* Finance and retention: quiet status rails, compact obligations, clear due work. */
+.ia-shell .capital-planning-loop,
+.ia-shell .route-workspace__switcher,
+.ia-shell .economy-workbench__hero,
+.ia-shell .economy-authority-rail,
+.ia-shell .economy-ledger-section,
+.ia-shell .careers-hero,
+.ia-shell .careers-deadline-rail {
+  background-image: none;
+  border-color: var(--dynasty-rule-soft);
+}
+
+.ia-shell .route-workspace__switcher {
+  min-height: 56px;
+  border-radius: 2px;
+  box-shadow: none;
+}
+
+.ia-shell .route-workspace__heading {
+  padding: 8px 12px;
+}
+
+.ia-shell .route-workspace__tabs > button {
+  min-height: 56px;
+  padding: 8px 12px;
+}
+
+.ia-shell .economy-workbench__hero > div,
+.ia-shell .economy-workbench__hero dl > div,
+.ia-shell .economy-section-heading {
+  padding: 10px 14px;
+}
+
+.ia-shell .economy-authority-rail {
+  min-height: 48px;
+  padding: 8px 14px;
+}
+
+.ia-shell .economy-command-status {
+  min-height: 42px;
+  padding: 8px 14px;
+}
+
+.ia-shell .careers-hero {
+  min-height: 112px;
+}
+
+.ia-shell .careers-hero__identity,
+.ia-shell .careers-hero__metrics > div {
+  padding: 12px 14px;
+}
+
+.ia-shell .careers-deadline-rail > div,
+.ia-shell .careers-deadline-rail > article {
+  min-height: 62px;
+  padding: 8px 14px;
+}
+
+.ia-shell .careers-panel-heading,
+.ia-shell .careers-file__hero,
+.ia-shell .careers-decision-dossier > header {
+  padding: 10px 14px;
+}
+
+@media (max-width: 1120px) {
+  .ia-shell .strategy-matchup {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .ia-shell .strategy-source-ledger {
+    border-top: 1px solid var(--dynasty-rule-soft);
+    border-left: 0;
+  }
+
+  .ia-shell .development-hero {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .ia-shell .development-pulse {
+    min-height: 76px;
+    border-top: 1px solid var(--dynasty-rule-soft);
+    border-left: 0;
+  }
+
+  .ia-shell .development-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .ia-shell .development-roster,
+  .ia-shell .development-profile {
+    min-height: 0;
+  }
+}
+
+@media (max-width: 720px) {
+  .ia-shell .strategy-matchup__teams {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .ia-shell .strategy-source-ledger,
+  .ia-shell .development-pulse {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

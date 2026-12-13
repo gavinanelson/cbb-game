@@ -1,0 +1,135 @@
+.offseason-decision-rail {
+  align-items: stretch;
+  background: #0b0c0e;
+  border: 1px solid #313337;
+  border-radius: 6px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  margin: 0 0 16px;
+  min-width: 0;
+}
+
+.offseason-decision-rail ol {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  list-style: none;
+  margin: 0;
+  min-width: 0;
+  padding: 0;
+}
+
+.offseason-decision-rail li {
+  align-items: center;
+  display: grid;
+  gap: 10px;
+  grid-template-columns: auto minmax(0, 1fr);
+  min-width: 0;
+  padding: 12px 14px;
+  position: relative;
+}
+
+.offseason-decision-rail li + li {
+  border-left: 1px solid #292b2f;
+}
+
+.offseason-decision-rail li > span {
+  align-items: center;
+  border: 1px solid #4a4c50;
+  color: #8d9097;
+  display: inline-flex;
+  font-family: var(--font-display);
+  font-size: 0.72rem;
+  height: 28px;
+  justify-content: center;
+  letter-spacing: 0.08em;
+  width: 28px;
+}
+
+.offseason-decision-rail li[data-step-state="complete"] > span {
+  border-color: #4b7f36;
+  color: #95d75d;
+}
+
+.offseason-decision-rail li[data-step-state="current"] {
+  background: color-mix(in srgb, var(--interactive) 9%, #0b0c0e);
+}
+
+.offseason-decision-rail li[data-step-state="current"] > span {
+  background: #f15a24;
+  border-color: #f15a24;
+  color: #070708;
+}
+
+.offseason-decision-rail li div,
+.offseason-decision-rail__return span {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.offseason-decision-rail strong {
+  color: #f5f3ef;
+  font-size: 0.82rem;
+  line-height: 1.1;
+}
+
+.offseason-decision-rail small {
+  color: #92949a;
+  font-size: 0.69rem;
+  line-height: 1.2;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.offseason-decision-rail__return {
+  align-items: center;
+  background: #17181b;
+  border: 1px solid #3c3e42;
+  color: #f5f3ef;
+  cursor: pointer;
+  display: flex;
+  gap: 16px;
+  justify-content: space-between;
+  min-width: 248px;
+  padding: 12px 16px;
+  text-align: left;
+}
+
+.offseason-decision-rail__return:hover {
+  background: #211814;
+  color: #ff6a2f;
+}
+
+.offseason-decision-rail__return:focus-visible {
+  outline: 2px solid #ff6a2f;
+  outline-offset: -3px;
+}
+
+.offseason-decision-rail__return b {
+  color: #ff6a2f;
+  font-size: 1.2rem;
+}
+
+@media (max-width: 1180px) {
+  .offseason-decision-rail {
+    grid-template-columns: 1fr;
+  }
+
+  .offseason-decision-rail__return {
+    border-left: 0;
+    border-top: 1px solid #3c3e42;
+    min-width: 0;
+  }
+}
+
+@media (max-width: 760px) {
+  .offseason-decision-rail ol {
+    grid-template-columns: 1fr;
+  }
+
+  .offseason-decision-rail li + li {
+    border-left: 0;
+    border-top: 1px solid #292b2f;
+  }
+}

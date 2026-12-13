@@ -1,0 +1,361 @@
+{
+  "schemaVersion": 1,
+  "scenarioId": "fnd006-primary-route-control-audit",
+  "taskId": "FND-006",
+  "purpose": "Build a deterministic runtime coverage map keyed to the accepted FND-002 action IDs, exercise every current primary navigation control through the packaged UI, and preserve the first incomplete-control or unavailable-route failure without repairing product behavior.",
+  "authoritativeRuntime": "fresh-packaged-electron-for-final-certification",
+  "diagnosticRuntime": "fingerprinted-preserved-packaged-electron",
+  "inventory": {
+    "producerManifest": "artifacts/acceptance/FND-002/741b28cb9ab9f75e409b5d0c4a0fe6359296a42ab063aef2c26853ff49c3370a/source-inventory-branch-session-refreeze-20260804T021049Z/manifest.json",
+    "producerManifestSha256": "37193b04c8194ff0165a80a118fc6f851ee9cafe28489a1faa1da93301aef3b4",
+    "inventoryPath": "artifacts/acceptance/FND-002/741b28cb9ab9f75e409b5d0c4a0fe6359296a42ab063aef2c26853ff49c3370a/source-inventory-branch-session-refreeze-20260804T021049Z/inventory.json",
+    "inventorySha256": "f8694fb1c95dc65626c6bb7dcc33212f3c9ec081d0e3ecb57b0d8b2668641004",
+    "recordCount": 471,
+    "canonicalTargetCount": 132,
+    "primaryNavigationCount": 16
+  },
+  "fixture": {
+    "goldenManifest": "packages/test-fixtures/golden/v1/manifest.json",
+    "generationFingerprint": "4c5b743e1872e09b36764c0307500fe9e63297a6d99bc2a9b692a9f650802c3d",
+    "member": "completed-game/primary.sqlite.gz",
+    "immutableSourceRule": "Decode into one isolated real user-data profile. Never mutate the golden member in place."
+  },
+  "primaryNavigation": [
+    {
+      "actionId": "action.shell.primary.week-dashboard",
+      "routeActionId": "route.week-dashboard",
+      "label": "Home",
+      "route": "week-dashboard"
+    },
+    {
+      "actionId": "action.shell.primary.inbox-news",
+      "routeActionId": "route.inbox-news",
+      "label": "Inbox",
+      "route": "inbox-news"
+    },
+    {
+      "actionId": "action.shell.primary.recruiting",
+      "routeActionId": "route.recruiting",
+      "label": "Recruiting",
+      "route": "recruiting"
+    },
+    {
+      "actionId": "action.shell.primary.my-team",
+      "routeActionId": "route.my-team",
+      "label": "Team",
+      "route": "my-team"
+    },
+    {
+      "actionId": "action.shell.primary.rotation",
+      "routeActionId": "route.rotation",
+      "label": "Rotation",
+      "route": "rotation"
+    },
+    {
+      "actionId": "action.shell.primary.game-plan",
+      "routeActionId": "route.game-plan",
+      "label": "Game Plan",
+      "route": "game-plan"
+    },
+    {
+      "actionId": "action.shell.primary.practice-development",
+      "routeActionId": "route.practice-development",
+      "label": "Practice",
+      "route": "practice-development"
+    },
+    {
+      "actionId": "action.shell.primary.program-overview",
+      "routeActionId": "route.program-overview",
+      "label": "Program",
+      "route": "program-overview"
+    },
+    {
+      "actionId": "action.shell.primary.staff",
+      "routeActionId": "route.staff",
+      "label": "Staff",
+      "route": "staff"
+    },
+    {
+      "actionId": "action.shell.primary.schedule",
+      "routeActionId": "route.schedule",
+      "label": "Schedule",
+      "route": "schedule"
+    },
+    {
+      "actionId": "action.shell.primary.league-overview",
+      "routeActionId": "route.league-overview",
+      "label": "League",
+      "route": "league-overview"
+    },
+    {
+      "actionId": "action.shell.primary.rankings",
+      "routeActionId": "route.rankings",
+      "label": "Rankings",
+      "route": "rankings"
+    },
+    {
+      "actionId": "action.shell.primary.statistics",
+      "routeActionId": "route.statistics",
+      "label": "Statistics",
+      "route": "statistics"
+    },
+    {
+      "actionId": "action.shell.primary.history",
+      "routeActionId": "route.history",
+      "label": "History",
+      "route": "history"
+    },
+    {
+      "actionId": "action.shell.primary.leaderboards",
+      "routeActionId": "route.leaderboards",
+      "label": "Records",
+      "route": "leaderboards"
+    },
+    {
+      "actionId": "action.shell.primary.settings",
+      "routeActionId": "route.settings",
+      "label": "Settings",
+      "route": "settings"
+    }
+  ],
+  "explicitControlBindings": [
+    {
+      "route": "game-plan",
+      "controlType": "button",
+      "playwrightRole": "button",
+      "accessibleName": "Reset changes",
+      "actionId": "action.strategycommanddeck.button.reset-changes.1",
+      "scope": {
+        "role": "region",
+        "name": "Game plan and schemes workspace"
+      }
+    },
+    {
+      "route": "game-plan",
+      "controlType": "button",
+      "playwrightRole": "button",
+      "accessibleName": "Save game plan",
+      "actionId": "action.strategycommanddeck.button.value.1",
+      "scope": {
+        "role": "region",
+        "name": "Game plan and schemes workspace"
+      }
+    },
+    {
+      "route": "rotation",
+      "controlType": "button",
+      "playwrightRole": "button",
+      "accessibleName": "Increase Ari A. Alden minutes",
+      "actionId": "action.rotationmanagementworkspace.button.increase-value-minutes.2",
+      "scope": {
+        "role": "complementary",
+        "name": "Ari A. Alden"
+      }
+    },
+    {
+      "route": "rotation",
+      "controlType": "button",
+      "playwrightRole": "button",
+      "accessibleName": "Undo",
+      "actionId": "action.rotationmanagementworkspace.button.undo.1",
+      "scope": {
+        "role": "tabpanel",
+        "name": "Rotation"
+      }
+    },
+    {
+      "route": "rotation",
+      "controlType": "button",
+      "playwrightRole": "button",
+      "accessibleName": "Reset",
+      "actionId": "action.rotationmanagementworkspace.button.reset.1",
+      "scope": {
+        "role": "tabpanel",
+        "name": "Rotation"
+      }
+    },
+    {
+      "route": "rotation",
+      "controlType": "button",
+      "playwrightRole": "button",
+      "accessibleName": "Save rotation",
+      "actionId": "action.rotationmanagementworkspace.button.value.1",
+      "scope": {
+        "role": "tabpanel",
+        "name": "Rotation"
+      }
+    },
+    {
+      "route": "settings",
+      "controlType": "button",
+      "playwrightRole": "button",
+      "accessibleName": "Preview selected",
+      "actionId": "action.recoverysettingsview.button.value.4",
+      "scope": {
+        "role": "region",
+        "name": "Available restore points"
+      },
+      "visibleReasonIncludes": [
+        "No backups yet",
+        "Create the first restore point before making major dynasty decisions."
+      ]
+    },
+    {
+      "route": "settings",
+      "controlType": "button",
+      "playwrightRole": "button",
+      "accessibleName": "Restore latest backup",
+      "actionId": "action.recoverysettingsview.button.value.5",
+      "scope": {
+        "role": "complementary",
+        "name": "Restore a backup"
+      },
+      "visibleReasonIncludes": [
+        "Select a restore point",
+        "Restore target",
+        "None available"
+      ]
+    },
+    {
+      "route": "settings",
+      "controlType": "button",
+      "playwrightRole": "button",
+      "accessibleName": "Verify selected",
+      "actionId": "action.recoverysettingsview.button.value.3",
+      "scope": {
+        "role": "region",
+        "name": "Available restore points"
+      },
+      "visibleReasonIncludes": [
+        "No backups yet",
+        "Create the first restore point before making major dynasty decisions."
+      ]
+    },
+    {
+      "route": "recruiting",
+      "controlType": "input",
+      "playwrightRole": "searchbox",
+      "accessibleName": "Search prospects",
+      "actionId": "action.recruitingview.input.search-name-region-archetype.1"
+    },
+    {
+      "route": "staff",
+      "controlType": "input",
+      "playwrightRole": "textbox",
+      "accessibleName": "Reason entered into program history",
+      "actionId": "action.staffoperations.input.state-the-institutional-decision.1",
+      "scope": {
+        "role": "region",
+        "name": "Head coach status"
+      }
+    },
+    {
+      "route": "statistics",
+      "controlType": "input",
+      "playwrightRole": "searchbox",
+      "accessibleName": "Search player or program",
+      "actionId": "action.playerseasonstatisticsready.input.search-the-record-book.1",
+      "scope": {
+        "role": "region",
+        "name": "2026 player statistics"
+      }
+    },
+    {
+      "route": "leaderboards",
+      "controlType": "input",
+      "playwrightRole": "searchbox",
+      "accessibleName": "Find program or conference",
+      "actionId": "action.teamstatisticsview.input.search-the-national-ledger.1",
+      "scope": {
+        "role": "region",
+        "name": "Scoring margin per game"
+      }
+    }
+  ],
+  "disabledLifecycleProbes": [
+    {
+      "route": "rotation",
+      "actionId": "action.rotationmanagementworkspace.button.undo.1",
+      "label": "Undo",
+      "initialDisabledReasonExpected": "Make at least one reversible edit so history contains an undo step.",
+      "prerequisiteVisibleAction": "Decrease Ari A. Alden minutes",
+      "expectedTransition": "The visible Undo control becomes enabled and restores the previous minute allocation."
+    },
+    {
+      "route": "rotation",
+      "actionId": "action.rotationmanagementworkspace.button.reset.1",
+      "label": "Reset",
+      "initialDisabledReasonExpected": "Change a valid draft value so the editor becomes dirty.",
+      "prerequisiteVisibleAction": "Decrease Ari A. Alden minutes",
+      "expectedTransition": "The visible Reset control becomes enabled and restores the saved minute allocation."
+    }
+  ],
+  "isolatedLifecycleLanes": [
+    {
+      "laneId": "game-plan-reset",
+      "route": "game-plan",
+      "actionId": "action.strategycommanddeck.button.reset-changes.1",
+      "label": "Reset changes",
+      "prerequisite": "Select the visible Fast tempo option.",
+      "expectedResult": "The saved Deliberate tempo returns and no draft change persists after relaunch."
+    },
+    {
+      "laneId": "game-plan-save",
+      "route": "game-plan",
+      "actionId": "action.strategycommanddeck.button.value.1",
+      "label": "Save game plan",
+      "prerequisite": "Select the visible Fast tempo option.",
+      "expectedResult": "The Fast opponent override persists after a complete quit and relaunch."
+    },
+    {
+      "laneId": "rotation-increase",
+      "route": "rotation",
+      "actionId": "action.rotationmanagementworkspace.button.increase-value-minutes.2",
+      "label": "Increase Ari A. Alden minutes",
+      "prerequisite": "Use Decrease Ari A. Alden minutes to move the player below 40.",
+      "expectedResult": "Increase returns Ari A. Alden to 40 minutes without saving a draft."
+    },
+    {
+      "laneId": "rotation-save",
+      "route": "rotation",
+      "actionId": "action.rotationmanagementworkspace.button.value.1",
+      "label": "Save rotation",
+      "prerequisite": "Use Decrease Ari A. Alden minutes to create a valid dirty rotation.",
+      "expectedResult": "The explicit Commit rotation confirmation persists the changed allocation after relaunch."
+    },
+    {
+      "laneId": "settings-backup-lifecycle",
+      "route": "settings",
+      "actionIds": [
+        "action.recoverysettingsview.button.value.3",
+        "action.recoverysettingsview.button.value.4",
+        "action.recoverysettingsview.button.value.5"
+      ],
+      "labels": [
+        "Verify selected",
+        "Preview selected",
+        "Restore latest backup"
+      ],
+      "prerequisite": "Create a backup through the visible Create backup control.",
+      "expectedResult": "Verify and preview succeed without changing the active save; confirmed restore replaces a visibly saved Fast game plan with the backed-up Deliberate plan and survives relaunch."
+    }
+  ],
+  "coveragePolicy": {
+    "allInventoryRecords": "Every accepted FND-002 action ID appears exactly once in coverage-map.json, even when this fixture does not render it.",
+    "enabledControls": "An observed enabled control is incomplete until a dedicated isolated flow exercises its exact documented result.",
+    "disabledControls": "An observed disabled control is incomplete until evidence records a visible reason, satisfiable prerequisite, transition to enabled, and successful final interaction.",
+    "primaryRoutes": "A primary destination rendering a permanent unavailable surface is a failure; a transient unavailable state must name the saved-state prerequisite and a working next step.",
+    "canonicalTargets": "Exact game/player/program/coach/prospect/message/record identities must be compared with the accepted target contract; generic index fallbacks fail.",
+    "partialRuns": "A partial immutable failure is retained and cannot certify FND-006."
+  },
+  "prohibitedShortcuts": [
+    "window.cbb or preview HTTP/native API calls for asserted interaction steps",
+    "direct database or bridge mutation after launch",
+    "force-clicking hidden, disabled, or obscured controls",
+    "development or fixture bridge results as packaged acceptance",
+    "global Playwright or a hard-coded browser executable",
+    "treating an observed control as exercised",
+    "treating a disabled reason as proof of its prerequisite transition"
+  ],
+  "requiredEvidence": ["R", "P", "C", "A", "F", "M"]
+}

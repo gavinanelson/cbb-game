@@ -1,0 +1,292 @@
+.command-status {
+  --command-state-color: var(--text-tertiary);
+  display: grid;
+  min-width: 0;
+  grid-template-columns: 18px minmax(0, 1fr);
+  align-items: start;
+  gap: 8px;
+  padding: 8px 0;
+  color: var(--text-secondary);
+  border-top: 1px solid var(--arena-border);
+}
+
+.command-status--pending {
+  --command-state-color: var(--signal-yellow, #e2b64e);
+}
+
+.command-status--saved {
+  --command-state-color: var(--signal-green, #4fc58a);
+}
+
+.command-status--warning {
+  --command-state-color: var(--signal-yellow, #e2b64e);
+}
+
+.command-status--error {
+  --command-state-color: var(--danger, #f06b63);
+}
+
+.command-status__mark {
+  display: grid;
+  min-width: 18px;
+  height: 18px;
+  place-items: center;
+  color: #05090c;
+  background: var(--command-state-color);
+  border-radius: 4px;
+  font: 800 0.6875rem/1 var(--font-data);
+}
+
+.command-status--neutral .command-status__mark {
+  color: var(--text-secondary);
+  background: var(--arena-hover);
+}
+
+.command-status__copy {
+  display: grid;
+  min-width: 0;
+  gap: 1px;
+}
+
+.command-status__copy strong {
+  color: var(--text-primary);
+  font: 700 0.75rem/1.15 var(--font-interface);
+}
+
+.command-status__copy > span {
+  color: var(--text-secondary);
+  font: 500 0.75rem/1.3 var(--font-interface);
+}
+
+.command-status:is(
+  .development-live-region,
+  .careers-live-region,
+  .season-flow-feedback,
+  .recovery-notice
+) {
+  min-height: 0;
+  background: transparent;
+  border-right: 0;
+  border-bottom: 0;
+  border-left: 0;
+  border-radius: 0;
+}
+
+.ia-shell .recovery-settings .command-status.recovery-notice {
+  min-height: 0;
+  padding: 8px 0;
+  background: transparent;
+  border-top: 1px solid var(--arena-border);
+  border-right: 0;
+  border-bottom: 0;
+  border-left: 0;
+}
+
+.team-command-actions .team-command-actions__status {
+  flex: 1 1 320px;
+  order: -1;
+  padding: 0;
+  border-top: 0;
+}
+
+.dynasty-program-picker__appointment .command-status {
+  width: min(620px, 100%);
+  margin-top: 5px;
+}
+
+.game-controls-preview {
+  flex-wrap: wrap;
+}
+
+.game-controls-preview .live-game-command-status {
+  flex: 1 1 300px;
+  margin-left: auto;
+  padding: 3px 0 3px 8px;
+  border-top: 0;
+  border-left: 1px solid var(--arena-border);
+}
+
+.game-controls-preview .command-status span {
+  align-self: auto;
+  margin-left: 0;
+}
+
+.game-controls-preview .command-status__copy strong,
+.game-controls-preview .command-status__copy > span {
+  font-family: var(--font-interface);
+  font-size: 0.75rem;
+}
+
+.inline-empty-state {
+  padding: 16px 0;
+  color: var(--text-secondary);
+  border-top: 1px solid var(--arena-border);
+  border-bottom: 1px solid var(--arena-border);
+}
+
+.inline-empty-state strong {
+  display: block;
+  color: var(--text-primary);
+}
+
+.inline-empty-state p {
+  max-width: 62ch;
+  margin: 4px 0 0;
+}
+
+.route-state {
+  --route-state-color: var(--text-tertiary);
+  display: grid;
+  min-width: 0;
+  grid-template-columns: 46px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 16px;
+  padding: 22px 0;
+  border-top: 1px solid var(--arena-border);
+  border-bottom: 1px solid var(--arena-border);
+}
+
+.route-state--loading,
+.route-state--action-required {
+  --route-state-color: var(--signal-yellow, #e2b64e);
+}
+
+.route-state--error {
+  --route-state-color: var(--danger, #f06b63);
+}
+
+.route-state__mark {
+  display: grid;
+  width: 42px;
+  height: 42px;
+  place-items: center;
+  color: var(--route-state-color);
+  border: 1px solid
+    color-mix(in srgb, var(--route-state-color) 48%, transparent);
+  border-radius: 50%;
+  font: 750 0.6875rem/1 var(--font-data);
+  letter-spacing: 0.04em;
+}
+
+.route-state__copy {
+  display: grid;
+  min-width: 0;
+  gap: 4px;
+}
+
+.route-state__copy h2,
+.route-state__copy p {
+  margin: 0;
+}
+
+.route-state__copy h2 {
+  color: var(--text-primary);
+  font: 700 1.15rem/1.1 var(--font-display);
+}
+
+.route-state__copy p {
+  max-width: 68ch;
+  color: var(--text-secondary);
+  font: 500 0.8125rem/1.45 var(--font-interface);
+}
+
+.route-state__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.command-confirmation-layer {
+  position: fixed;
+  z-index: 1000;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: rgba(0, 0, 0, 0.78);
+}
+
+.command-confirmation {
+  display: grid;
+  width: min(560px, 100%);
+  grid-template-columns: 42px minmax(0, 1fr);
+  gap: 14px;
+  padding: 22px;
+  color: var(--text-primary);
+  background: var(--surface-raised, #111);
+  border: 1px solid color-mix(in srgb, var(--danger, #f06b63) 52%, transparent);
+  box-shadow: 0 20px 44px rgba(0, 0, 0, 0.42);
+}
+
+.command-confirmation__mark {
+  display: grid;
+  width: 42px;
+  height: 42px;
+  place-items: center;
+  color: #090403;
+  background: var(--danger, #f06b63);
+  border-radius: 50%;
+  font: 800 1rem/1 var(--font-data);
+}
+
+.command-confirmation__copy {
+  min-width: 0;
+}
+
+.command-confirmation__copy h2 {
+  margin: 5px 0 8px;
+  color: var(--text-primary);
+  font: 700 1.35rem/1.05 var(--font-display);
+}
+
+.command-confirmation__copy p {
+  margin: 0;
+  color: var(--text-secondary);
+  font: 500 0.8125rem/1.45 var(--font-interface);
+}
+
+.command-confirmation__actions {
+  display: flex;
+  grid-column: 2;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.command-confirmation__confirm {
+  color: #fff;
+  background: var(--danger, #b8342d);
+  border-color: color-mix(in srgb, var(--danger, #f06b63) 70%, #fff);
+}
+
+.command-confirmation__confirm:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--danger, #b8342d) 78%, #fff);
+}
+
+@media (max-width: 1080px) {
+  .route-state {
+    grid-template-columns: 42px minmax(0, 1fr);
+  }
+
+  .route-state__actions {
+    grid-column: 1 / -1;
+    justify-content: flex-start;
+  }
+}
+
+@media (max-width: 720px) {
+  .command-confirmation {
+    grid-template-columns: 1fr;
+  }
+
+  .command-confirmation__actions {
+    grid-column: 1;
+    justify-content: stretch;
+  }
+
+  .command-confirmation__actions .button {
+    flex: 1 1 180px;
+  }
+}

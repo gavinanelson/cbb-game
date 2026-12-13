@@ -1,0 +1,1764 @@
+{
+  "overallStatus": "IN_PROGRESS",
+  "registryId": "cbb-dynasty-canonical-worklist-v2",
+  "schemaVersion": 2,
+  "tasks": [
+    {
+      "blockedReason": null,
+      "currentEvidenceLedgerId": "fnd001-current-acceptance",
+      "evidenceCurrency": "CURRENT",
+      "exactNextAction": "Retain current immutable evidence until owned/dependent scope changes.",
+      "handoff": null,
+      "owner": "/root",
+      "reviewer": "independent-review-recorded-in-ledger",
+      "status": "PASS",
+      "taskId": "FND-001"
+    },
+    {
+      "blockedReason": null,
+      "currentEvidenceLedgerId": "fnd002-current-acceptance",
+      "evidenceCurrency": "CURRENT",
+      "exactNextAction": "Retain current immutable evidence until owned/dependent scope changes.",
+      "handoff": null,
+      "owner": "/root",
+      "reviewer": "independent-review-recorded-in-ledger",
+      "status": "PASS",
+      "taskId": "FND-002"
+    },
+    {
+      "blockedReason": null,
+      "currentEvidenceLedgerId": "fnd003-current-acceptance",
+      "evidenceCurrency": "CURRENT",
+      "exactNextAction": "Retain current immutable evidence until owned/dependent scope changes.",
+      "handoff": null,
+      "owner": "/root",
+      "reviewer": "independent-review-recorded-in-ledger",
+      "status": "PASS",
+      "taskId": "FND-003"
+    },
+    {
+      "blockedReason": null,
+      "currentEvidenceLedgerId": "fnd004-current-acceptance",
+      "evidenceCurrency": "CURRENT",
+      "exactNextAction": "Retain current immutable evidence until owned/dependent scope changes.",
+      "handoff": null,
+      "owner": "/root",
+      "reviewer": "independent-review-recorded-in-ledger",
+      "status": "PASS",
+      "taskId": "FND-004"
+    },
+    {
+      "blockedReason": null,
+      "currentEvidenceLedgerId": "fnd005-current-acceptance",
+      "evidenceCurrency": "CURRENT",
+      "exactNextAction": "Retain current immutable evidence until owned/dependent scope changes.",
+      "handoff": {
+        "manifestPath": "artifacts/acceptance/FND-005/318caf0c0795c07076399fde03ae8a4cb10c945aed9966d578edd7f822b40cd5/independent-review-20260804t105857z/manifest.json",
+        "manifestSha256": "6efdf75b03710f78bd5e71599f71821fbdfbc33d22383a0d07fa21e94764ddd9",
+        "recommendation": "PASS"
+      },
+      "owner": "/root/fnd005_registry_validator",
+      "reviewer": "/root/fnd005_final_independent_review",
+      "status": "PASS",
+      "taskId": "FND-005"
+    },
+    {
+      "blockedReason": null,
+      "currentEvidenceLedgerId": null,
+      "evidenceCurrency": "HISTORICAL",
+      "exactNextAction": "Resume the six diagnosed Game Plan and Rotation explanations after the P0 gameplay paths. Prior Settings lifecycle diagnostics remain historical.",
+      "handoff": {
+        "changedFiles": [
+          "apps/desktop/src/renderer/App.tsx",
+          "apps/desktop/src/renderer/App.test.tsx",
+          "crates/sim-storage/src/storage.rs",
+          "crates/sim-storage/src/lib.rs",
+          "crates/sim-storage/tests/storage_recovery.rs",
+          "crates/sim-bindings/src/backup.rs"
+        ],
+        "diagnosisReporter": "/root/settings_preview_diagnosis",
+        "firstFailingStep": null,
+        "historicalFailureManifestPath": "artifacts/acceptance/FND-006/35d0ae0fe1f9a73a667d50cc51751f592ade7a63882fb6bab623c13d6f432a65/diagnostic-20260804T124817335z/manifest.json",
+        "historicalFailureManifestSha256": "7905a487248dde1d644c5eeb88c8904eeb0c734ea683cae193c0be914486b641",
+        "implementation": "Read-only Preview verifies an isolated main/WAL snapshot and fingerprints the live main/WAL/SHM tree before/after; confirmed Restore holds one exclusive lease and removes only a regular zero-WAL plus SHM pair.",
+        "implementationFileSha256": {
+          "crates/sim-bindings/src/backup.rs": "cd2b4db25d0ab9660fc9cf0be11a462a68490d05084bf33ea07d5ad0429b61fa",
+          "crates/sim-storage/src/lib.rs": "0fa7adb1b8068b76f39b0e3eaf0d64d54095559fe6e7857cd99e320901233733",
+          "crates/sim-storage/src/storage.rs": "5cde5030ba9a538e9d6f4c462d397dca2e225ab74911794d708cda40c48ae20b",
+          "crates/sim-storage/tests/storage_recovery.rs": "47df56757af3bc3f8fc809d55c4879b8651536adbb72c52794e95e1146ae4591"
+        },
+        "implementationTests": [
+          "cargo test -p sim-storage --test storage_recovery: PASS 19/19",
+          "cargo test -p sim-bindings backup::tests: PASS 9/9",
+          "cargo test -p sim-storage: PASS 19/19",
+          "cargo test -p sim-bindings: PASS 72, FAIL 0, IGNORED 1, 2129.87s",
+          "cargo fmt --check: PASS",
+          "cargo clippy -p sim-storage --all-targets --no-deps -- -D warnings: PASS",
+          "cargo clippy -p sim-bindings --lib --no-deps -- -D warnings: PASS"
+        ],
+        "currentDiagnostic": {
+          "buildFingerprint": "58c233ba90ba769e0c515e40a405656246110c136edd87e0c8b76923a8c95901",
+          "evidenceFingerprint": "bb103f1e348c0ea0534e00e5a6b4b73418a81773ce8910e92c18745729b97fb1",
+          "firstFailingStep": "After confirmed Restore, visible Game Plan navigation returns the exact pre-restore saved-Fast renderer digest and never reaches data-save-state=clean within 60 seconds; relaunch loads clean Deliberate.",
+          "manifestPath": "artifacts/acceptance/FND-006/bb103f1e348c0ea0534e00e5a6b4b73418a81773ce8910e92c18745729b97fb1/diagnostic-20260804T153025579z/manifest.json",
+          "manifestSha256": "a7e1d890bbd47b3a1496604c7f613d24f5fee23a96a58b7ad9d0bf6498fde9cb",
+          "packageSha256": "4b56c5ea98a62d8b4076df42843334e1032bc26045ffccd857e984c7ebb2734d",
+          "rootValidation": "QEV_ACCEPTED",
+          "sourceFingerprint": "35b94f9aef9bc5b2f7a8448e426a2484317b24c7c6abd95b1e5fa4c3c3f8db3c"
+        },
+        "currentProcessPostRestoreFailure": {
+          "afterRestoreDatabaseSha256": "eea02092bd0610d4edaa240abbf4a7ec7f118955a81d3dd93ce0cf3f8fed679c",
+          "afterRestoreNavigationDigest": "187117ab96975051f3a8a33d4d3a10ae78eccd9099038beb6df608d8046e29b7",
+          "currentProcessCleanStateTimeoutMilliseconds": 60000,
+          "preRestoreSavedFastDigest": "187117ab96975051f3a8a33d4d3a10ae78eccd9099038beb6df608d8046e29b7",
+          "relaunchDatabaseSha256": "eea02092bd0610d4edaa240abbf4a7ec7f118955a81d3dd93ce0cf3f8fed679c",
+          "relaunchVisibleState": "clean Deliberate",
+          "restoreOutcome": "COMPLETED",
+          "stderrWarning": "MaxListenersExceededWarning: 11 exit listeners added to ForkUtilityProcess"
+        },
+        "postRestoreStateDiagnosis": {
+          "alternativesRuledOut": [
+            "additional harness delay",
+            "native restore failure",
+            "Game Plan revision-only comparison",
+            "direct loader call from pre-hydration closure",
+            "removing the route freshness guard",
+            "full window reload"
+          ],
+          "diagnosisReporter": "/root/settings_preview_diagnosis",
+          "firstStaleBoundary": "confirmLatestRestore -> hydrateDynasty refreshes dynastyRuntime but does not invalidate gamePlanRuntime; unchanged program/season/game identity guard skips the next authoritative load",
+          "nonCausalOpenIssue": "MaxListenersExceededWarning from per-request exit listeners on shared ForkUtilityProcess; centralize separately",
+          "observedFixScope": "replacement-scoped Game Plan runtime reset plus generation guard",
+          "unreproducedReplacementCacheRisks": [
+            "merge-style dynastyRuntime supporting fields",
+            "league-memory cache and pending requests",
+            "analytics request token",
+            "completed live-game runtime",
+            "previewGameId and gameSourceRoute"
+          ]
+        },
+        "gamePlanReplacementInvalidationImplementation": {
+          "changedFiles": {
+            "apps/desktop/src/renderer/App.test.tsx": "8489f9d4c06fd3e5166908ec28d26b9d8db79961b02871ed08c9e1377f3bf2ab",
+            "apps/desktop/src/renderer/App.tsx": "13b99ed4bdb28fccb9dbdbfe0d1488f3238343bff0c83d03a62d4db448cf25db"
+          },
+          "implementation": "Advance a replacement-scoped Game Plan authority generation, reset authoritative runtime before restore hydration while preserving scope preference, and ignore late load/save/clear results from older generations.",
+          "tests": [
+            "App.test.tsx: PASS 28/28",
+            "recovery-settings-view.test.tsx plus settings-workspace.test.tsx: PASS 16/16",
+            "desktop renderer/electron typecheck: PASS",
+            "Prettier and focused oxlint: PASS"
+          ]
+        },
+        "replacementLifecycleProducerRuns": {
+          "buildFingerprint": "6bca6ab7ed60da6c52541fc60ba0c478438e30d4bf5bd7bbb670663621d58abf",
+          "evidenceFingerprint": "8e59d285ae58ee567af9f486f02beeec7f639fa6e8fe3bbc5618510bb46a2072",
+          "execution1": {
+            "databaseSha256AfterRestoreAndRelaunch": "54592cf74c2a376c0a8c120efabba610dd7de3976a2773661e86e857f34aed7a",
+            "manifestPath": "artifacts/acceptance/FND-006/8e59d285ae58ee567af9f486f02beeec7f639fa6e8fe3bbc5618510bb46a2072/diagnostic-20260804T155215643z/manifest.json",
+            "manifestSha256": "a8b9ea4cab055dd299af45417e4efb693c8e5d8dd2cd157fe5bbf24340660d58",
+            "strictValidation": "QEV_ACCEPTED"
+          },
+          "execution2": {
+            "databaseSha256AfterRestoreAndRelaunch": "8f07af16b9a84fd9c02d2a4c778c6c609eac85cbe206954aafba718333bddcd2",
+            "manifestPath": "artifacts/acceptance/FND-006/8e59d285ae58ee567af9f486f02beeec7f639fa6e8fe3bbc5618510bb46a2072/diagnostic-20260804T155547998z/manifest.json",
+            "manifestSha256": "ab9f6d1d6d812da43b2bd989e92bf9e70ca03037904e01375b0c84229bdd81e2",
+            "strictValidation": "QEV_ACCEPTED"
+          },
+          "firstBroadFailure": {
+            "actionId": "action.strategycommanddeck.button.reset-changes.1",
+            "step": "disabled-control-visible-reason"
+          },
+          "lifecycleResult": "PASS_TWICE_PENDING_INDEPENDENT_REVIEW",
+          "packageSha256": "d39540e76cb40d7cc85ab2cee9bf774c4139bc52108b6515bdf70e92c78e489d",
+          "producer": "/root/fnd006_control_audit",
+          "remainingBroadCoverage": {
+            "canonicalTargetsUnadjudicated": 132,
+            "disabledReasonsMissing": 6,
+            "duplicateGroupsUnadjudicated": 31,
+            "enabledObservedUnexercised": 77,
+            "inventoryActionsUnobserved": 351
+          },
+          "runtimeCleanup": "24/24 app processes exited zero without force; 24/24 CDP ports closed; no console/page/network/error-response/crash failures",
+          "sourceFingerprint": "1a92ee0744f65001487bca8921d778463dc8bfd244e72f0771e99325daa9c719",
+          "stderrOpenIssue": "Both Settings processes emitted the non-fatal MaxListenersExceededWarning for 11 exit listeners on ForkUtilityProcess"
+        },
+        "independentReplacementLifecycleReview": {
+          "diagnosticManifestPath": "artifacts/acceptance/FND-006/9b7658deb0bbff108cebb88698707b7b07b1a658bf3e5261dbfb8f1409257b11/diagnostic-20260804T161253742z/manifest.json",
+          "diagnosticManifestSha256": "425826bd0a6f368f5efdd81f0ee422829710261bd036b56b139855e4dbe787af",
+          "lifecycleResult": "PASS_ON_EXACT_PACKAGE_HISTORICAL_AFTER_SOURCE_DRIFT",
+          "packageSha256": "d39540e76cb40d7cc85ab2cee9bf774c4139bc52108b6515bdf70e92c78e489d",
+          "reviewManifestPath": "artifacts/acceptance/FND-006/bba68613ba01b67238e6673f322ab0500202c466ce64e690cb8dd18d6e9199cf/independent-review-20260804T161847Z/manifest.json",
+          "reviewManifestSha256": "35c152c7840b9dc6c89f9be712127d17c7bc2de581bb9b28c0fc4a552144d8ea",
+          "reviewer": "/root/settings_preview_diagnosis",
+          "runtime": "Create/Verify/read-only Preview/Fast/Keep current/Restore/current-process clean Deliberate/full-relaunch clean Deliberate; restored and relaunched database SHA be87b16d…; 12/12 processes exit zero; 12/12 ports closed; zero C failures",
+          "strictValidationReasonCodes": [
+            "QEV_SCOPE_INVALIDATED",
+            "QEV_EVIDENCE_STALE",
+            "QEV_FINGERPRINT_MISMATCH"
+          ],
+          "t3": "preview_status and preview_open reported no automation host; packaged Electron authoritative"
+        },
+        "disabledReasonAudit": {
+          "implementationDeferredForP0": true,
+          "missingReasonActionIds": [
+            "action.strategycommanddeck.button.reset-changes.1",
+            "action.strategycommanddeck.button.value.1",
+            "action.rotationmanagementworkspace.button.undo.1",
+            "action.rotationmanagementworkspace.button.reset.1",
+            "action.rotationmanagementworkspace.button.value.1",
+            "action.rotationmanagementworkspace.button.increase-value-minutes.2"
+          ],
+          "reporter": "/root/fnd006_control_audit",
+          "result": "6/6 valid transient predicates; exact controls lack associated aria-describedby reason",
+          "suggestedWaves": [
+            "game-plan-schemes-view.tsx plus colocated test",
+            "rotation-management-workspace.tsx plus focused colocated test"
+          ]
+        },
+        "isolatedSettingsCatalogFailure": {
+          "createButtonEnabled": true,
+          "diagnostics": {
+            "console": 0,
+            "crash": 0,
+            "errorResponse": 0,
+            "failedRequest": 0,
+            "page": 0
+          },
+          "elapsedMilliseconds": 516,
+          "mainSweepSettingsReadyMilliseconds": 1382,
+          "message": "The backup list could not be loaded.",
+          "preservedScratchRoots": [
+            "/private/var/folders/ty/4gtshgnj5452rntj36wbmskw0000gn/T/cbb-fnd006-diagnostic-20260804T144659220z-EdKCTn",
+            "/private/var/folders/ty/4gtshgnj5452rntj36wbmskw0000gn/T/cbb-fnd006-diagnostic-20260804T144045332z-iZxNoX"
+          ],
+          "state": "EXPLICIT_ERROR"
+        },
+        "isolatedSettingsDiagnosis": {
+          "alternativesRuledOut": [
+            "corrupt or missing catalog",
+            "fixture WAL/SHM copy",
+            "startup recovery scan overlap",
+            "storage operation try-lock failure",
+            "utility exit or browser/network failure"
+          ],
+          "createImmediateResult": "save-open; retryable; no mutation",
+          "diagnosisReporter": "/root/settings_preview_diagnosis",
+          "firstFailingBoundary": "scanSaveRecovery -> scan_recovery -> plan_restore_cleanup -> ensure_target_not_open -> RestoreTargetOpen",
+          "listResult": "fulfilled",
+          "probeClosedPorts": [
+            61315,
+            61376,
+            61484
+          ],
+          "probeRoots": [
+            "/var/folders/ty/4gtshgnj5452rntj36wbmskw0000gn/T/cbb-fnd006-codeprobe-lIAnMX",
+            "/var/folders/ty/4gtshgnj5452rntj36wbmskw0000gn/T/cbb-fnd006-retryprobe-pqo1pG"
+          ],
+          "retryProof": [
+            "459ms save-open",
+            "713ms save-open",
+            "1603ms scan valid",
+            "immediate Create backup 1 PASS"
+          ],
+          "stableCode": "save-open",
+          "stableRetryable": true
+        },
+        "saveOpenRetryImplementation": {
+          "changedFiles": {
+            "apps/desktop/src/renderer/recovery-settings-view.test.tsx": "4b4a602b01724f0820e062c15d42873f49358855e454817020e8753b0fb4aa7f",
+            "apps/desktop/src/renderer/recovery-settings-view.tsx": "75fd899aeb1f2dbfabbb11ded718cc463e8d5fe176c98ed20528f62e0039082a",
+            "crates/sim-bindings/src/backup.rs": "b6cafa7cea7fa508dd6bd667e1c094da5adab84408a94bae7e1114ed2194b08e"
+          },
+          "implementation": "Retry only retryable save-open at 250/500/1000ms for recovery catalog scans, pre-mutation Create, and safe catalog refreshes; abort further attempts when the operation ticket is stale.",
+          "tests": [
+            "desktop renderer/electron typecheck: PASS",
+            "recovery-settings-view.test.tsx: PASS 15/15",
+            "Prettier and focused oxlint --deny-warnings: PASS",
+            "cargo fmt --check: PASS",
+            "new native live-lease test: PASS 1/1",
+            "cargo test -p sim-bindings backup::tests: PASS 10/10, 438.59s"
+          ],
+          "unrelatedGateFailure": "desktop full suite 366/367; renderer-entry-source.test.ts expects resumeLiveGameSession in browser preview bridge"
+        },
+        "latestClassifierFailure": {
+          "explicitLoadingText": [
+            "Loading backups and recovery status…",
+            "Checking save integrity",
+            "Loading your available restore points."
+          ],
+          "observedAtMilliseconds": 398,
+          "primaryBindingsPassed": 13,
+          "primaryRoutesPassed": 16,
+          "recommendation": "ERROR_AND_LOADING_PRECEDENCE_BEFORE_POPULATED"
+        },
+        "currentRuntimeResult": {
+          "allProcessesExitZero": true,
+          "allPortsClosed": true,
+          "consolePageNetworkCrashErrors": 0,
+          "postRestoreDatabaseSha256": "3ff115ce04e4bc2ffc37354d6fd940a6dc8ba2063c112104d3cf6614f4e9e4e3",
+          "previewTreeSha256After": "6e78663b6fa8095724ba41b3c4a026a203032545b073345c8d9dce8a82f017e6",
+          "previewTreeSha256Before": "6e78663b6fa8095724ba41b3c4a026a203032545b073345c8d9dce8a82f017e6",
+          "relaunchDatabaseSha256": "3ff115ce04e4bc2ffc37354d6fd940a6dc8ba2063c112104d3cf6614f4e9e4e3",
+          "relaunchVisibleTempo": "Deliberate",
+          "restoreRemovedWalAndShm": true,
+          "settingsStorageLifecycle": "PRODUCT_BEHAVIOR_SUCCEEDED_EVIDENCE_WITNESS_INCOMPLETE"
+        },
+        "dedicatedHarnessChanges": {
+          "quality/scenarios/fnd006-primary-route-control-audit.json": "bab67dd06662ec2b827282dfb1ccfe6f565e9baf2cba2f20a18de1668ef96077",
+          "tools/verification/fnd006-primary-route-control-audit.mjs": "1cf268f9bf08b8ba6a91ddb191b76c0c0ddf3336191b138af51151db36c1474c",
+          "focusedTestSha256": "8da711bcf734e292bd213b03a150779e535f75c01a82124d28fdd373234cb8cc"
+        },
+        "knownUnrelatedGateDefects": [
+          "workspace/dependency Clippy: crates/sim-postseason/src/archive.rs:873 filter(...).next()",
+          "sim-bindings all-target Clippy: crates/sim-bindings/src/dynasty.rs:6995 array.iter().next()"
+        ],
+        "packageBuild": {
+          "command": "npm run package:dir",
+          "entryCount": 603,
+          "path": "apps/desktop/release/mac-arm64/cbb-dynasty.app",
+          "result": "PASS",
+          "sha256": "d39540e76cb40d7cc85ab2cee9bf774c4139bc52108b6515bdf70e92c78e489d",
+          "byteCount": 330871807
+        },
+        "preflightFailures": [
+          {
+            "firstFailingStep": "Recruiting explicit binding: Search prospects count remained zero after fixed 900 ms while Loading recruiting was visible",
+            "manifestSealed": false,
+            "runId": "diagnostic-20260804T141716948z"
+          },
+          {
+            "diagnosis": "Search prospects count was zero at 0.9s and 3.0s, then one at 10.0s; console/page/request failures all zero",
+            "firstFailingStep": "Recruiting explicit binding: Search prospects count remained zero after fixed 900 ms while Loading recruiting was visible",
+            "manifestSealed": false,
+            "runId": "diagnostic-20260804T141906576z"
+          }
+        ],
+        "recommendation": "PAUSE_BROAD_FND006_FOR_DEPENDENCY_READY_P0_GAME_SLICE",
+        "runningProcesses": [],
+        "runningPorts": [],
+        "verifiedClosedPorts": [
+          59740,
+          59802,
+          59813,
+          59852,
+          59864,
+          59924,
+          59933,
+          59948,
+          59962,
+          59994,
+          60006,
+          60155
+        ]
+      },
+      "owner": null,
+      "reviewer": null,
+      "status": "TODO",
+      "taskId": "FND-006"
+    },
+    {
+      "blockedReason": null,
+      "currentEvidenceLedgerId": null,
+      "evidenceCurrency": "NONE",
+      "exactNextAction": "Wait until every declared dependency is PASS, then assign bounded ownership.",
+      "handoff": null,
+      "owner": null,
+      "reviewer": null,
+      "status": "TODO",
+      "taskId": "UX-001"
+    },
+    {
+      "blockedReason": null,
+      "currentEvidenceLedgerId": null,
+      "evidenceCurrency": "NONE",
+      "exactNextAction": "Wait until every declared dependency is PASS, then assign bounded ownership.",
+      "handoff": null,
+      "owner": null,
+      "reviewer": null,
+      "status": "TODO",
+      "taskId": "UX-002"
+    },
+    {
+      "blockedReason": null,
+      "currentEvidenceLedgerId": null,
+      "evidenceCurrency": "NONE",
+      "exactNextAction": "Wait until every declared dependency is PASS, then assign bounded ownership.",
+      "handoff": null,
+      "owner": null,
+      "reviewer": null,
+      "status": "TODO",
+      "taskId": "UX-003"
+    },
+    {
+      "blockedReason": null,
+      "currentEvidenceLedgerId": null,
+      "evidenceCurrency": "NONE",
+      "exactNextAction": "Wait until every declared dependency is PASS, then assign bounded ownership.",
+      "handoff": null,
+      "owner": null,
+      "reviewer": null,
+      "status": "TODO",
+      "taskId": "UX-004"
+    },
+    {
+      "blockedReason": null,
+      "currentEvidenceLedgerId": null,
+      "evidenceCurrency": "NONE",
+      "exactNextAction": "Wait until every declared dependency is PASS, then assign bounded ownership.",
+      "handoff": null,
+      "owner": null,
+      "reviewer": null,
+      "status": "TODO",
+      "taskId": "UX-005"
+    },
+    {
+      "blockedReason": null,
+      "currentEvidenceLedgerId": null,
+      "evidenceCurrency": "NONE",
+      "exactNextAction": "Wait until every declared dependency is PASS, then assign bounded ownership.",
+      "handoff": null,
+      "owner": null,
+      "reviewer": null,
+      "status": "TODO",
+      "taskId": "UX-006"
+    },
+    {
+      "blockedReason": null,
+      "currentEvidenceLedgerId": null,
+      "evidenceCurrency": "NONE",
+      "exactNextAction": "Wait until every declared dependency is PASS, then assign bounded ownership.",
+      "handoff": null,
+      "owner": null,
+      "reviewer": null,
+      "status": "TODO",
+      "taskId": "PERF-001"
+    },
+    {
+      "blockedReason": null,
+      "currentEvidenceLedgerId": "loop001-current-acceptance",
+      "evidenceCurrency": "CURRENT",
+      "exactNextAction": "Retain the bounded diagnosis evidence until owned/dependent scope changes; LOOP-002 is dependency-ready, while P0-GAME-START remains open.",
+      "handoff": {
+        "manifestPath": "artifacts/acceptance/LOOP-001/e72a19b8f3b66987e0d30b91791f4eb80f6ebe521c13a68fef70e17584806b27/independent-review-recert-20260804t121110z/manifest.json",
+        "manifestSha256": "5cc493a0fb39fc3e0c50101d080ac3baf4fd197d0426c47f23b453c0d1f9ea92",
+        "recommendation": "PASS"
+      },
+      "owner": "/root",
+      "reviewer": "/root/fnd005_final_independent_review",
+      "status": "PASS",
+      "taskId": "LOOP-001"
+    },
+    {
+      "blockedReason": null,
+      "currentEvidenceLedgerId": "loop002-current-acceptance",
+      "evidenceCurrency": "CURRENT",
+      "exactNextAction": "Retain this start-only evidence until owned/dependent scope changes. LOOP-003, LOOP-004, and LOOP-005 are dependency-ready; the broader P0 remains open until mode completion and finalization are proved.",
+      "handoff": {
+        "changedFiles": [
+          "apps/desktop/src/main/canonical-save-fixture.ts",
+          "apps/desktop/src/main/desktop-client-lifecycle.test.ts",
+          "apps/desktop/src/main/utility-integration-fixture.ts",
+          "apps/desktop/src/main/utility-protocol.ts",
+          "apps/desktop/src/main/utility-protocol.test.ts",
+          "apps/desktop/src/renderer/App.test.tsx",
+          "apps/desktop/src/renderer/App.tsx",
+          "apps/desktop/src/renderer/live-game-view.test.tsx",
+          "apps/desktop/src/renderer/live-game-view.tsx",
+          "apps/desktop/src/renderer/pregame-funnel.test.tsx",
+          "apps/desktop/src/renderer/pregame-funnel.tsx",
+          "crates/sim-bindings/src/dynasty.rs",
+          "crates/sim-bindings/src/live_game.rs",
+          "packages/contracts/src/index.test.ts",
+          "packages/contracts/src/index.ts"
+        ],
+        "audit": {
+          "firstDefect": "Two crates/sim-bindings/src/dynasty.rs test start payloads omit required gameId and will fail strict deserialization.",
+          "gaps": [
+            "utility-protocol result guard omits returned session.game.gameId equality",
+            "PregameFunnel can contradict future-game launch readiness",
+            "connected-ready LiveGameSkeletonView can expose handlerless enabled Start",
+            "renderer tests omit future/no-blocker, no-selection, and helper-to-view cases",
+            "no current packaged Schedule-entry proof"
+          ],
+          "reporter": "/root/loop002_contract_audit",
+          "result": "INTERRUPTED_EXTERNAL_IMPLEMENTATION_REQUIRES_ROOT_REPAIR",
+          "sourceHashes": {
+            "apps/desktop/src/main/utility-protocol.ts": "e154a244bced7318695bb6e96e92ec71028a0b1896d80ccb44918f8ad9c94683",
+            "apps/desktop/src/renderer/App.tsx": "58f598aa3a8df1d4fae8593e6bd5cf4512ed4cc0a7ef895f475376bb60dbb794",
+            "apps/desktop/src/renderer/live-game-view.tsx": "bba389463b1b5d504c5520d476ff71632e30dcbf50875c80991bb40eaec59f35",
+            "apps/desktop/src/renderer/pregame-funnel.tsx": "692890a22d2dc6de5ae6b54180e00526b6155700c48ba0b9484116588e922c9b",
+            "crates/sim-bindings/src/dynasty.rs": "aec28b7f55550e0d89d5d541e383787e699d8c101a63ef3bf8ced776ef747ec1",
+            "crates/sim-bindings/src/live_game.rs": "6963257d50a11da7c006e2178a20e030115ce8e61aa726b7535ace589d5a2a71",
+            "packages/contracts/src/index.ts": "ee10bca863c45e8d8aebc4be7d977196c848a47770f676909779ad7f1f7ff485"
+          }
+        },
+        "focusedPreflightBeforeRepair": [
+          "contracts index.test.ts: PASS 26/26",
+          "App/live-game/utility-protocol/desktop-lifecycle tests: PASS 69/69",
+          "desktop renderer/electron typecheck: PASS",
+          "Prettier and cargo fmt: PASS",
+          "native persisted watch exact-game mismatch/resume test: PASS 1/1, 64.78s"
+        ],
+        "rootRepair": {
+          "changedFiles": {
+            "apps/desktop/src/main/utility-protocol.test.ts": "62dd8aefe79e45a10f2a4199695a09361f7252a538c90466eb8fa2ca7b4dbed6",
+            "apps/desktop/src/main/utility-protocol.ts": "bbe682ee6d41148d9ee078014327c933ae249466f9b52fa947ae274f500193cf",
+            "apps/desktop/src/renderer/App.test.tsx": "d970f7e992654926e73ed62a02c2628756bde484af5f960cbb6d662c7892011d",
+            "apps/desktop/src/renderer/App.tsx": "8204317f1157d2557f47effd1fdb3a79c9c69f8e2a5927b04af0d33e0a973339",
+            "apps/desktop/src/renderer/live-game-view.test.tsx": "6aa0254fe4ce9a30537841d8364e0b99bca341d5236aa6f2eeeaaa9939790fe2",
+            "apps/desktop/src/renderer/live-game-view.tsx": "7cbc9a55b21cb37fa5ba53a495f7f07a320bd5a1b450cbb4690d4b89a24297c2",
+            "apps/desktop/src/renderer/pregame-funnel.test.tsx": "133e44a245e429ab5a66e7fd600953b321dd3eff1c41a31f79ebd74bb1a8757a",
+            "apps/desktop/src/renderer/pregame-funnel.tsx": "b03353dc59b56cc2152ff8d66de4d97adc4fc7a8b584523b0195f9b278af6456",
+            "crates/sim-bindings/src/dynasty.rs": "f203e3e05488a6e16d3adc4c947d9262b12215ef8e2ecdff73a40add9f29424c",
+            "crates/sim-bindings/src/live_game.rs": "32cd1cabecdcd34769033a4fdb2d6bf519dca592182160f622e03a150ac6170f"
+          },
+          "implementation": "Bind request and returned session to exact gameId; unify launch blocker across funnel and Play; prevent handlerless enabled Start; expose selected and returned data-game-id observability; restore exact gameId in regular/postseason strict tests; prove future/unrelated native rejection without checkpoint mutation.",
+          "tests": [
+            "contracts full suite: PASS 55/55",
+            "App/live-game/pregame-funnel/utility-protocol/desktop-lifecycle: PASS 77/77",
+            "desktop renderer/electron typecheck: PASS",
+            "touched TypeScript Prettier, cargo fmt, focused oxlint: PASS",
+            "native mismatch/resume: PASS 1/1, 32.78s",
+            "native current-season history: PASS 1/1, 153.35s",
+            "native postseason/year-two: PASS 1/1, 1484.78s"
+          ]
+        },
+        "harnessHandoff": {
+          "changedFiles": {
+            "quality/scenarios/loop002-pregame-launch.json": "ebef0a6af76fb1092b16be84748080f20d34c9653ab32a597094fb03aa0ca39b",
+            "tools/verification/loop002-packaged-pregame-harness.mjs": "eaadf95aa71f7d3bda46d2fa9d161211ff1d6fa4a201e7e37cdc9dc759ab7711",
+            "tools/verification/loop002-packaged-pregame-harness.test.mjs": "821f64bdf5c808b2bc04bf88943c1b6920556aead283a11c131c9970b32065b3"
+          },
+          "matrix": "Five reachable packaged R cases: Home Instant, Schedule Watch, Home Live Coach, future Home blocked, and later Schedule while another game is due. Stale/no-fallback is fingerprint-bound A+M only.",
+          "reporter": "/root/loop002_contract_audit",
+          "result": "SCHEMA_V2_CERTIFICATION_READY_FOR_ROOT_REVIEW_NO_PASS_CLAIM",
+          "rootRepairs": [
+            "Failed CDP startup terminates the owned process group and waits for port closure",
+            "CLI option grammar accepts digest-bearing argument names such as package-sha256"
+          ],
+          "runtime": "Dedicated disposable packaged preflight only; no certification/acceptance artifact; five Electron processes exited zero without force and five ports closed",
+          "tests": [
+            "Node syntax: PASS",
+            "harness contract tests: PASS 12/12",
+            "Prettier: PASS",
+            "focused Oxlint: PASS",
+            "synthetic producer and independent-review manifests: real validator valid true",
+            "all synthetic R/A/C/M/F references rehash: PASS"
+          ]
+        },
+        "packagedPreflight": {
+          "acceptanceArtifactsCreated": false,
+          "buildFingerprint": "be787f6ac95c52f9bf75b65e649fbec89633a038a42ecda6a9673ecd0deeee4f",
+          "cases": [
+            "due-home-instant: selected/request/session gam_00000001; one Start; PASS",
+            "due-schedule-watch: selected/request/session gam_00000001; one Start; PASS",
+            "due-home-live-coach: selected/request/session gam_00000001; one Start; PASS",
+            "future-home-no-blocker: exact adjacent reason; zero Start/session; PASS",
+            "later-schedule-while-due: selected and due opponents named; zero Start/session; PASS",
+            "stale-schedule-selection: fingerprint-bound A+M; PASS"
+          ],
+          "diagnostics": "0 console errors, 0 page errors, 0 failed requests, 0 HTTP errors, 0 renderer crashes in every runtime case",
+          "firstInvocation": "HARNESS_CLI_ARGUMENT_GRAMMAR_FAILURE_BEFORE_RUNTIME_FIXED",
+          "packageSha256": "3f6e9d2db8a4a7c08d27459cfa1ca0f3511b8abfc2363897fc70f93ff043f4e2",
+          "packageTree": "270 files; 330875101 bytes",
+          "priorDiagnostic": {
+            "evidencePath": "apps/desktop/artifacts/verification/packaged-story-journey.json",
+            "evidenceSha256": "59761517da5e0de7640182e3fe08c327e3c95dc1e1a991e0e4d18b46d7e86b97",
+            "result": "PASS_DISPOSABLE_PREFLIGHT_NOT_ACCEPTANCE"
+          },
+          "processes": "5/5 exit zero; none forced; no owned process remains",
+          "result": "PASS_CANDIDATE_DEVELOPMENT_PREFLIGHT_ONLY",
+          "scratchRoot": "/tmp/cbb-loop002-preflight-AqSdkXnh",
+          "summaryPath": "/tmp/cbb-loop002-preflight-AqSdkXnh/loop002-preflight-20260804t173236852z/preflight-summary.json",
+          "summarySha256": "9a3660957d2d5db8ecfead282054812ebc0d3dde623d985d3ab6bbb1b9356352",
+          "t3": "preview_status and preview_open reported no automation host",
+          "visualReview": "Started and blocked captures manually reviewed; known Instant final right-side overlap remains open downstream"
+        },
+        "broadGate": {
+          "acceptanceArtifactsCreated": false,
+          "certificationPackageBuilt": false,
+          "command": "mise exec -- npm run verify",
+          "environmentRefusalBeforePinnedRun": "Node 26.0.0/npm 11.12.1 failed env:check; no later step ran",
+          "failed": [
+            "lint",
+            "format:check",
+            "test:verification",
+            "test:ts",
+            "test:rust",
+            "test:native-boundary",
+            "test:utility-process"
+          ],
+          "passed": [
+            "env:check",
+            "typecheck",
+            "build"
+          ],
+          "reportPath": "artifacts/verification/loop002-broad-gate-20260804T185411Z.json",
+          "result": "FAILED_RETURN_TO_PREFLIGHT",
+          "toolchain": "Node 24.18.0/npm 11.16.0/rustc 1.97.1"
+        },
+        "repairWaves": {
+          "desktopBoundary": {
+            "changedFiles": {
+              "apps/desktop/dev-native-bridge.ts": "cb684e25a432e9ab19e0483b96321c9649a5b92fbbe9363b1f983e5b638d3067",
+              "apps/desktop/src/main/utility-integration-fixture.ts": "b4d1804d57de71ab23427ffd188ccee60927fb7f9e6fdb2eb68b4fe375169782"
+            },
+            "processes": "all owned Electron PIDs exited; no process or port remains",
+            "reporter": "/root/loop002_contract_audit",
+            "result": "FOCUSED_PASS_NO_TASK_PASS_CLAIM",
+            "tests": [
+              "renderer-entry source: PASS 3/3",
+              "browser preview plus renderer entry: PASS 6/6",
+              "focused Oxlint and Prettier: PASS",
+              "desktop utility-process integration: PASS end-to-end"
+            ]
+          },
+          "deterministicAndFormat": {
+            "changedFileHighlights": {
+              "apps/desktop/assets/brand/platform/linux/1024x1024.png": "fa5704eab00dd66ef5e7674a4c804fd1a974c9403af0ffdfadf2e0e420b1558a",
+              "crates/sim-postseason/src/archive.rs": "3a899d490916c8e1bea3efd25b61411d566efcd148189d39d5e98864f2ec0cd2",
+              "tools/verification/program-mark-runtime.test.mjs": "e0ccbce0ee673321bca0a88fb3806b5d18f25cb5afaa6282257084ce799a679a"
+            },
+            "formattingOnlyPaths": 21,
+            "reporter": "/root/fnd006_control_audit",
+            "result": "FOCUSED_PASS_NO_TASK_PASS_CLAIM",
+            "tests": [
+              "sim-postseason Clippy -D warnings: PASS",
+              "brand/program-mark deterministic tests: PASS 5/5",
+              "brand:verify: PASS",
+              "verify:program-marks: PASS 364 assets at 9f33b823...",
+              "focused Prettier: PASS"
+            ]
+          },
+          "persistenceAndNativeBoundary": {
+            "changedFiles": {
+              "crates/sim-world/src/persistence.rs": "259ef72c6f081f7a8a339d958293574b373827901c0d64b0f950afc680466c12",
+              "crates/sim-world/src/persistence/careers_persistence.rs": "48d1b096bb9512d38745feb37f6a082bfd7d37d811ac7567d3742d5da6ea0756",
+              "crates/sim-world/src/persistence/editor_pack_persistence.rs": "fc393cbf763660657bc9ce8152b1f0b23c6d908eb7ad1afab6fcae9015c62d61",
+              "crates/sim-world/src/persistence/postseason_progress_persistence.rs": "1d1b32e2ce98297fe697c1096231e08664069e19fd54a2cc689be2e99cb5d462",
+              "crates/sim-world/src/persistence/programs_persistence.rs": "6d6c4448be5db72a30d0be8c76760728e44a050b63f29db6867d672b09df98cf",
+              "tools/verification/lib/native-boundary.mjs": "a080d0089d1a6a7c05535f76542d727f027b4da83e2472b1fcf9ea88d6417188",
+              "tools/verification/lib/native-boundary.test.mjs": "170138bc63ab0da49866f6cc91ad8ea9c8d36ea703c1d6085de39396ea8327d5"
+            },
+            "reporter": "/root/settings_preview_diagnosis",
+            "result": "FOCUSED_PASS_NO_TASK_PASS_CLAIM",
+            "tests": [
+              "sim-world migration subset: PASS 14/14 in 120.00s",
+              "schema-21 missing-checkpoint negative regression: PASS 1/1",
+              "cargo fmt check: PASS",
+              "native-boundary unit: PASS 3/3",
+              "native-boundary smoke: PASS at schema 21/migrations 1..21"
+            ]
+          }
+        },
+        "rootIntegratedPreflight": {
+          "additionalRepair": {
+            "file": "crates/sim-bindings/src/dynasty.rs",
+            "sha256": "e62c131c345fd50bc1a0eb5b1e1ddf591eaef880413f55c18eaa7302479e9cdc",
+            "summary": "Mechanical array .iter().next() to .first() after full Clippy exposed a masked test-only lint"
+          },
+          "processes": "no owned test, Electron, or debugging-port process remains",
+          "result": "FOCUSED_PASS_REOPEN_BROAD_GATE_NO_ACCEPTANCE_CLAIM",
+          "tests": [
+            "full lint and workspace Clippy -D warnings: PASS",
+            "canonical format: PASS",
+            "verification contracts: PASS 54/54",
+            "desktop tests: PASS 373/373 plus native staging 4/4",
+            "sim-world migration subset: PASS 14/14 in 113.95s",
+            "native boundary: PASS schema 21/migrations 1..21",
+            "utility process: PASS end-to-end"
+          ]
+        },
+        "reopenedBroadGate": {
+          "acceptanceArtifactsCreated": false,
+          "certificationPackageBuilt": false,
+          "command": "mise exec -- npm run verify",
+          "reportPath": "artifacts/verification/loop002-broad-gate-20260804T201600Z.json",
+          "result": "PASS_READY_TO_FREEZE",
+          "steps": [
+            "env:check 1090ms",
+            "lint 1706ms",
+            "format:check 14049ms",
+            "typecheck 8975ms",
+            "build 5925ms",
+            "test:verification 50980ms",
+            "test:ts 15149ms",
+            "test:rust 3250824ms",
+            "test:native-boundary 6183ms",
+            "test:utility-process 66987ms"
+          ],
+          "toolchain": "Node 24.18.0/npm 11.16.0/rustc 1.97.1"
+        },
+        "certification": {
+          "buildFingerprint": "12ef8f0a4189ef944c2e95cf4fb0a0bb227a786059d5c063593023b7c3b18d1a",
+          "evidenceFingerprint": "a56d1acfecbb7ec560ed140986b9197a7fd382ea513b3d6883b481f3de883d15",
+          "independentReviewManifestPath": "artifacts/acceptance/LOOP-002/a56d1acfecbb7ec560ed140986b9197a7fd382ea513b3d6883b481f3de883d15/independent-review-certification-20260804t203918051z/manifest.json",
+          "independentReviewManifestSha256": "ba9ed7a31e30a792ad152d1bc877e3d2050acdcf4981a03b8454a4d76763f25e",
+          "packagePath": "apps/desktop/release/loop002-d35b5888167c64b2-certification-20260804T201718Z/mac-arm64/cbb-dynasty.app",
+          "packageSha256": "a0b393c8586c8af4f293f543d7fe31992a5231d147fa2192e170a1ac2fafc6c8",
+          "producerManifestPath": "artifacts/acceptance/LOOP-002/a56d1acfecbb7ec560ed140986b9197a7fd382ea513b3d6883b481f3de883d15/producer-certification-20260804t203200000z/manifest.json",
+          "producerManifestSha256": "b8b5b29f17bac8fd44cb91104077b9940c027f0cbea1d1225a9f67e4659ee8a3",
+          "result": "PASS",
+          "reviewer": "/root/loop002_independent_review",
+          "sourceFingerprint": "d35b5888167c64b2f9db65172c4bb3498a2cfbf03416135486fe8c239d27b2d7",
+          "strictValidation": "QEV_ACCEPTED"
+        },
+        "finding": "Exact game identity now crosses renderer, utility, returned session, and native Start. Current-source focused tests pass, and one reused packaged build passes the exact Home/Schedule Instant final-and-relaunch lane. Final observability-only source edits postdate that package, so certification remains pending.",
+        "priorAuditReporter": "/root/loop002_contract_audit",
+        "recommendation": "FOCUSED_REPAIR_WAVES_THEN_ROOT_GATE_DECISION",
+        "runningProcesses": [],
+        "runningPorts": []
+      },
+      "owner": "/root",
+      "reviewer": "/root/loop002_independent_review",
+      "status": "PASS",
+      "taskId": "LOOP-002"
+    },
+    {
+      "blockedReason": null,
+      "currentEvidenceLedgerId": null,
+      "evidenceCurrency": "NONE",
+      "exactNextAction": "Complete downstream observation after the three Instant cases passed individually but failed the combined witness check.",
+      "handoff": {
+        "acceptanceGap": {
+          "A": "Lower protocol, utility, and native tests are green, but no regression proves one visible Instant action or repeated activation.",
+          "C": "Only start diagnostics are current; completion diagnostics are missing.",
+          "F": "No LOOP-003 frozen package exists.",
+          "M": "No independent completion checklist exists.",
+          "P": "No visible-control before/after/full-relaunch proof exists.",
+          "R": "LOOP-002 stops after Start and cannot prove final persistence or recap."
+        },
+        "changedFiles": [],
+        "commands": [
+          "renderer live-game/protocol tests: PASS 41/41",
+          "navigation/pregame tests: PASS 7/7",
+          "native Instant/Watch exact digest: PASS 1/1"
+        ],
+        "firstFailingStep": "After visible Start Instant returns complete, the session is persisted:false, the UI falsely says Final saved to schedule, and the player must click Save final separately.",
+        "finding": "The canonical one-Play Instant contract is not implemented. Finish also lacks stored recap-destination promotion and synchronous single-flight protection.",
+        "inspectedSourceFingerprint": "54134dac1e1aad1f70e9ff2de33b1d961dcf54c23eb35100c9196d3d754c6cbf",
+        "harnessImplementation": {
+          "changedFiles": {
+            "quality/scenarios/loop003-instant-completion.json": "89b3768a2258bb5c13330ef7d1c80a693131ed329de423c0065639219e9e0d93",
+            "tools/verification/loop003-packaged-instant-harness.mjs": "d9cce8c518d2268d3a43cf38712fa502cca4f91b5cef54b8c57d918fa00446b2",
+            "tools/verification/loop003-packaged-instant-harness.test.mjs": "00e5b01c15067ceb16aafd962ff820447ce70b1a3f6a1c958988813520e27501"
+          },
+          "commands": [
+            "Node syntax and jq validation: PASS",
+            "Prettier check: PASS",
+            "focused harness contracts: PASS 12/12",
+            "golden stopped-process logical witness: PASS"
+          ],
+          "result": "IMPLEMENTED_DEVELOPMENT_PREFLIGHT_NOT_RUN",
+          "reporter": "/root/loop003_audit",
+          "runningPorts": [],
+          "runningProcesses": []
+        },
+        "rootIntegratedRepair": {
+          "changedFiles": {
+            "apps/desktop/src/renderer/App.tsx": "e7dbdb2ead3117988a61b4698b751e72c9c67bbbbaab060059dba89bdad0530f",
+            "apps/desktop/src/renderer/live-game-action-gate.test.ts": "5398e636997077919646ceb4b8ec980c7b12823969994662487d21a8881e070d",
+            "apps/desktop/src/renderer/live-game-action-gate.ts": "cb385d359d487353cb10f57d3640579058c59a3980baa397677c21819b4b0209",
+            "apps/desktop/src/renderer/live-game-view.test.tsx": "962d7bf4f0b166232b96dba802ec70b51abe3b097c48a4323a36aaf5048e8129",
+            "apps/desktop/src/renderer/live-game-view.tsx": "10ae93a720720b840cc1334b1c9c40d34cdc1ba8242d2c85eaea7e979bed05d3"
+          },
+          "commands": [
+            "all three harness contract suites: PASS 34/34",
+            "renderer/action-gate/App/utility slice: PASS 74/74",
+            "desktop typecheck, focused lint, and format: PASS",
+            "repository quality registry: QEV_ACCEPTED"
+          ],
+          "implementation": "One visible Instant Start now auto-finishes, persists, hydrates, stores the exact recap destination, and renders the exact recap. All live-game mutations share a synchronous action gate; boundary and identity witnesses fail closed for runtime proof; simulated unpersisted state is never labeled saved.",
+          "result": "FOCUSED_INTEGRATION_GREEN_PACKAGE_PREFLIGHT_PENDING",
+          "runningPorts": [],
+          "runningProcesses": []
+        },
+        "packagedPreflight": {
+          "buildFingerprint": "2d921864",
+          "diagnostics": "EMPTY",
+          "evidenceFingerprint": "dc39e7a8",
+          "initialOperatorFailure": "The generic package-tree digest dc4df23afd3f1c5f38236983f1dfde2a42c8d97bfae2d6f7da7a003fc9a289d2 did not match this harness's declared package digest algorithm; the harness stopped before Electron launched.",
+          "packagePath": "apps/desktop/release/loop345-670d8348db9d8bfd-preflight-20260804T213000Z/mac-arm64/cbb-dynasty.app",
+          "packageSha256": "07b515f26ac65f3e15855db2d329b9c34be24109508fdb24dabb9143f6f22a41",
+          "result": "PASS_CANDIDATE",
+          "runningPorts": [],
+          "runningProcesses": [],
+          "sourceFingerprint": "47890756",
+          "summaryPath": "/tmp/cbb-loop003-preflight.vCtiUp/loop003-preflight-20260804t213146671z/preflight-summary.json",
+          "witnesses": "Home one-play, Schedule one-play, and Home rapid-repeat all passed exact game identity; start and finish counts equal one; exact recap, official final/box score, result +1, record +1, after=relaunch persistence, clean diagnostics, clean exit, and closed ports were reproduced. This disposable run created no acceptance artifact."
+        },
+        "recommendation": "ROOT_SHARED_REPAIR_THEN_DISPOSABLE_PACKAGED_PREFLIGHT",
+        "reporter": "/root/loop003_audit",
+        "runningPorts": [],
+        "runningProcesses": [],
+        "unresolvedDefects": [
+          "Independent certification is not yet permitted until the shared LOOP-003/004/005 candidate survives the remaining task preflights and broad gate."
+        ]
+      },
+      "owner": "/root",
+      "reviewer": null,
+      "status": "IN_PROGRESS",
+      "taskId": "LOOP-003"
+    },
+    {
+      "blockedReason": null,
+      "currentEvidenceLedgerId": null,
+      "evidenceCurrency": "NONE",
+      "exactNextAction": "Diagnose Watch on the saved dynasty, align its harness to the visible controls, then repeat on the integrated package.",
+      "handoff": {
+        "acceptanceGap": {
+          "A": "Focused renderer 12/12, contract 1/1, and native restart/finalization 1/1 pass; App-handler and rapid-action regressions are missing.",
+          "C": "Diagnostics are current only through Start.",
+          "F": "No LOOP-004 frozen package or evidence fingerprint exists.",
+          "M": "No independent Watch completion review exists.",
+          "P": "No visible before/after/full-relaunch witness exists.",
+          "R": "No current visible segment advance, sim-to-final, or recap journey exists.",
+          "V": "Historical Watch final captures show Home and are stale/unreviewed."
+        },
+        "changedFiles": [],
+        "firstFailingStep": "The first Watch frame after Start has no current visible advance proof and renders three permanently disabled coaching controls without reasons.",
+        "finding": "Watch completion wiring is coherent, but the visible/persisted journey is unproved and shared handlers lack synchronous one-flight protection.",
+        "inspectedSourceFingerprint": "54134dac1e1aad1f70e9ff2de33b1d961dcf54c23eb35100c9196d3d754c6cbf",
+        "harnessImplementation": {
+          "changedFiles": {
+            "quality/scenarios/loop004-watch-completion.json": "2b55edde47e5f219ebe4d6d19f912fe77011220ca1f75f1c7d0d5f5c79acb8e6",
+            "tools/verification/loop004-packaged-watch-harness.mjs": "fd0fbe2e9b82b1059456942ece60f867447eb803c2a5b454e6e6377006ca4b06",
+            "tools/verification/loop004-packaged-watch-harness.test.mjs": "096736a300515ff2ddc5792d3aba917a2a9847622ece47a143a845650e82617b"
+          },
+          "commands": [
+            "focused harness contracts with schema-v2 AJV: PASS 12/12",
+            "Node syntax: PASS",
+            "Oxlint and Prettier: PASS",
+            "focused diff check: PASS"
+          ],
+          "result": "IMPLEMENTED_DEVELOPMENT_PREFLIGHT_NOT_RUN",
+          "reporter": "/root/loop004_audit",
+          "runningPorts": [],
+          "runningProcesses": []
+        },
+        "rootIntegratedRepair": {
+          "changedFiles": {
+            "apps/desktop/src/renderer/App.tsx": "e7dbdb2ead3117988a61b4698b751e72c9c67bbbbaab060059dba89bdad0530f",
+            "apps/desktop/src/renderer/live-game-action-gate.test.ts": "5398e636997077919646ceb4b8ec980c7b12823969994662487d21a8881e070d",
+            "apps/desktop/src/renderer/live-game-action-gate.ts": "cb385d359d487353cb10f57d3640579058c59a3980baa397677c21819b4b0209",
+            "apps/desktop/src/renderer/live-game-view.test.tsx": "962d7bf4f0b166232b96dba802ec70b51abe3b097c48a4323a36aaf5048e8129",
+            "apps/desktop/src/renderer/live-game-view.tsx": "10ae93a720720b840cc1334b1c9c40d34cdc1ba8242d2c85eaea7e979bed05d3"
+          },
+          "commands": [
+            "all three harness contract suites: PASS 34/34",
+            "renderer/action-gate/App/utility slice: PASS 74/74",
+            "desktop typecheck, focused lint, and format: PASS",
+            "repository quality registry: QEV_ACCEPTED"
+          ],
+          "implementation": "Watch renders only mode-valid controls; coaching controls are removed. All live-game advance and finish mutations share the synchronous action gate and expose exact runtime witnesses for normal versus rapid segment proof.",
+          "result": "FOCUSED_INTEGRATION_GREEN_PACKAGE_PREFLIGHT_PENDING",
+          "runningPorts": [],
+          "runningProcesses": []
+        },
+        "harnessRuntimeRepair": {
+          "changedFiles": {
+            "quality/scenarios/loop004-watch-completion.json": "2b55edde47e5f219ebe4d6d19f912fe77011220ca1f75f1c7d0d5f5c79acb8e6",
+            "tools/verification/loop004-packaged-watch-harness.mjs": "734917032cb7574689a78899c288e3416956a9a289a374f5291452d37b0da261",
+            "tools/verification/loop004-packaged-watch-harness.test.mjs": "40ebaafc56c0501e90d0135639613f7d23b7dc8501599d99c3466e59ae74933d"
+          },
+          "commands": [
+            "node --check: PASS",
+            "focused harness contracts using the real members/relativePath manifest: PASS 13/13",
+            "Prettier, Oxlint, and focused diff check: PASS"
+          ],
+          "firstFailingStep": "Preflight read goldenManifest.files.map, but the canonical golden manifest exposes members keyed by relativePath; execution stopped before Electron launch.",
+          "implementation": "The task-local harness now indexes unique canonical members/relativePath records and verifies exact gzip decode and member hashes for regular-season-due-game/mode-watch.sqlite.gz.",
+          "reporter": "/root/loop004_audit",
+          "result": "HARNESS_REPAIRED_RUNTIME_RETRY_PENDING",
+          "runningPorts": [],
+          "runningProcesses": []
+        },
+        "packagedPreflightAttempts": [
+          {
+            "firstFailingStep": "Operator supplied the generic dc4df23a… tree digest instead of the harness-declared 07b515f2… digest; execution stopped before Electron launch.",
+            "result": "OPERATOR_DIGEST_MISMATCH_NO_LAUNCH"
+          },
+          {
+            "firstFailingStep": "goldenManifest.files.map encountered the canonical members manifest shape; execution stopped before Electron launch.",
+            "result": "HARNESS_MANIFEST_SHAPE_FAILURE_NO_LAUNCH"
+          }
+        ],
+        "recommendation": "MODE_LOCAL_VIEW_AND_HARNESS_PLUS_ROOT_SHARED_GUARD",
+        "reporter": "/root/loop004_audit",
+        "runningPorts": [],
+        "runningProcesses": [],
+        "unresolvedDefects": [
+          "Post-Start R/P/C/V/F/M evidence remains absent until the repaired harness completes a fresh-scratch packaged run."
+        ]
+      },
+      "owner": "/root/watch",
+      "reviewer": null,
+      "status": "IN_PROGRESS",
+      "taskId": "LOOP-004"
+    },
+    {
+      "blockedReason": null,
+      "currentEvidenceLedgerId": null,
+      "evidenceCurrency": "NONE",
+      "exactNextAction": "Reproduce Live Coach baseline and tactical runs and repair the observed mode-specific failures.",
+      "handoff": {
+        "acceptanceGap": {
+          "A": "Renderer/protocol 41/41, core branch 2/2, and native validation/resume 2/2 pass; visible tactic regression is missing.",
+          "C": "Diagnostics are current only through Start.",
+          "F": "No LOOP-005 scenario/evidence fingerprint exists.",
+          "M": "No independent Live Coach completion review exists.",
+          "P": "No packaged before/after/full-relaunch witness exists.",
+          "R": "No current visible checkpoint, tactic, completion, or recap journey exists.",
+          "V": "Only the start state was captured; decision, post-choice, final, and viewport/zoom matrices are absent."
+        },
+        "changedFiles": [],
+        "firstFailingStep": "After certified READY, no current visible-control proof clicks Next checkpoint and observes coaching decisions become enabled.",
+        "finding": "Core/native capability appears coherent, but every post-Start Live Coach acceptance boundary lacks current visible and persisted proof.",
+        "inspectedSourceFingerprint": "54134dac1e1aad1f70e9ff2de33b1d961dcf54c23eb35100c9196d3d754c6cbf",
+        "harnessImplementation": {
+          "changedFiles": {
+            "quality/scenarios/loop005-live-coach-completion.json": "cce22b645e53341eab8d893a4e640923ad754b3765050a731f647f1d37abfcdd",
+            "tools/verification/loop005-packaged-live-coach-harness.mjs": "05b4d178ea35f60ec1630e59502cd194298e1e8971c887de06e84775bb596580",
+            "tools/verification/loop005-packaged-live-coach-harness.test.mjs": "ad9ffde9f5c031297ada49f66f4e21d219e88bf9cd8ef1f44a8f63907983dfeb"
+          },
+          "commands": [
+            "focused harness contracts: PASS 10/10",
+            "Node syntax and jq validation: PASS",
+            "Oxlint: PASS",
+            "Prettier check: PASS"
+          ],
+          "result": "IMPLEMENTED_DEVELOPMENT_PREFLIGHT_NOT_RUN",
+          "reporter": "/root/loop005_audit",
+          "runningPorts": [],
+          "runningProcesses": []
+        },
+        "rootIntegratedRepair": {
+          "changedFiles": {
+            "apps/desktop/src/renderer/App.tsx": "e7dbdb2ead3117988a61b4698b751e72c9c67bbbbaab060059dba89bdad0530f",
+            "apps/desktop/src/renderer/live-game-action-gate.test.ts": "5398e636997077919646ceb4b8ec980c7b12823969994662487d21a8881e070d",
+            "apps/desktop/src/renderer/live-game-action-gate.ts": "cb385d359d487353cb10f57d3640579058c59a3980baa397677c21819b4b0209",
+            "apps/desktop/src/renderer/live-game-view.test.tsx": "962d7bf4f0b166232b96dba802ec70b51abe3b097c48a4323a36aaf5048e8129",
+            "apps/desktop/src/renderer/live-game-view.tsx": "10ae93a720720b840cc1334b1c9c40d34cdc1ba8242d2c85eaea7e979bed05d3"
+          },
+          "commands": [
+            "all three harness contract suites: PASS 34/34",
+            "renderer/action-gate/App/utility slice: PASS 74/74",
+            "desktop typecheck, focused lint, and format: PASS",
+            "repository quality registry: QEV_ACCEPTED"
+          ],
+          "implementation": "Live Coach tactics remain mode-specific and bind visible controls to exact session/snapshot witnesses. Shared action gating prevents concurrent advance/tactic/finish settlement, while root/session command and revealed-event witnesses support the baseline-versus-tactical runtime comparison.",
+          "result": "FOCUSED_INTEGRATION_GREEN_PACKAGE_PREFLIGHT_PENDING",
+          "runningPorts": [],
+          "runningProcesses": []
+        },
+        "packagedPreflight": {
+          "diagnostics": "EMPTY",
+          "firstFailingStep": "After Home -> Schedule -> Home re-entry, an unscoped exact accessible-name locator matched two buttons and failed 2 !== 1 at homeDueGame before the first game action.",
+          "packagePath": "apps/desktop/release/loop345-670d8348db9d8bfd-preflight-20260804T213000Z/mac-arm64/cbb-dynasty.app",
+          "packageSha256": "07b515f26ac65f3e15855db2d329b9c34be24109508fdb24dabb9143f6f22a41",
+          "result": "HARNESS_LOCATOR_FAILURE",
+          "runningPorts": [],
+          "runningProcesses": [],
+          "summaryPath": "/tmp/cbb-loop005-preflight.qIp59u/loop005-preflight-20260804t213447369z/loop005-preflight-summary.json",
+          "teardown": "Both Electron branches exited 0 without force; diagnostics were empty and all ports closed. Changed WAL-derived file-tree witnesses are non-evidence because the visible flow failed before the required action."
+        },
+        "harnessRuntimeRepair": {
+          "changedFiles": {
+            "quality/scenarios/loop005-live-coach-completion.json": "a4dbe4756e3d4c0b1e8dd344ae5278445026619b9cc7995f2ff10d7a6c82dd38",
+            "tools/verification/loop005-packaged-live-coach-harness.mjs": "e2ade294cb112104501b5eef5ef420bf73f7191bef98ae5264d298c10422b5e6",
+            "tools/verification/loop005-packaged-live-coach-harness.test.mjs": "4b045741a9fa5c6055cfdbb84eb2892498740fd45e3a21151cc203cba6f94d8b"
+          },
+          "commands": [
+            "node --check harness and test: PASS",
+            "focused harness contracts: PASS 11/11",
+            "Prettier, focused Oxlint, jq, and whitespace checks: PASS"
+          ],
+          "firstFailingStepAddressed": "Home -> Schedule -> Home re-entry previously used a page-wide exact accessible-name lookup and matched two buttons.",
+          "implementation": "Re-entry now scopes to .next-game-panel__actions before resolving the exact accessible-name button. The regression rejects page-wide lookup, proves the exact scope/role/name/options calls, rejects an empty accessible name, and ties the helper to homeDueGame.",
+          "reporter": "/root/loop005_audit",
+          "result": "HARNESS_REPAIRED_ROOT_REVIEW_PENDING",
+          "runningPorts": [],
+          "runningProcesses": [],
+          "unresolvedDefects": [
+            "The repaired locator has contract/static proof only and has not yet been exercised in packaged Electron.",
+            "LOOP-005 still lacks current Live Coach completion, downstream season-state, and full-relaunch evidence."
+          ]
+        },
+        "recommendation": "DEDICATED_BASELINE_VERSUS_TACTICAL_PACKAGED_HARNESS",
+        "reporter": "/root/loop005_audit",
+        "runningPorts": [],
+        "runningProcesses": [],
+        "unresolvedDefects": [
+          "Post-Start R/P/C/V/F/M evidence is absent.",
+          "No visible before/after tactic state proof exists.",
+          "No visible baseline-versus-tactical subsequent-play comparison exists."
+        ]
+      },
+      "owner": "/root/coach",
+      "reviewer": null,
+      "status": "IN_PROGRESS",
+      "taskId": "LOOP-005"
+    },
+    {
+      "blockedReason": null,
+      "currentEvidenceLedgerId": null,
+      "evidenceCurrency": "NONE",
+      "exactNextAction": "Wait until every declared dependency is PASS, then assign bounded ownership.",
+      "handoff": null,
+      "owner": null,
+      "reviewer": null,
+      "status": "TODO",
+      "taskId": "LOOP-006"
+    },
+    {
+      "blockedReason": null,
+      "currentEvidenceLedgerId": null,
+      "evidenceCurrency": "NONE",
+      "exactNextAction": "Wait until every declared dependency is PASS, then assign bounded ownership.",
+      "handoff": null,
+      "owner": null,
+      "reviewer": null,
+      "status": "TODO",
+      "taskId": "LOOP-007"
+    },
+    {
+      "blockedReason": null,
+      "currentEvidenceLedgerId": null,
+      "evidenceCurrency": "NONE",
+      "exactNextAction": "Wait until every declared dependency is PASS, then assign bounded ownership.",
+      "handoff": null,
+      "owner": null,
+      "reviewer": null,
+      "status": "TODO",
+      "taskId": "LOOP-008"
+    },
+    {
+      "blockedReason": null,
+      "currentEvidenceLedgerId": null,
+      "evidenceCurrency": "NONE",
+      "exactNextAction": "Wait until every declared dependency is PASS, then assign bounded ownership.",
+      "handoff": null,
+      "owner": null,
+      "reviewer": null,
+      "status": "TODO",
+      "taskId": "LOOP-009A"
+    },
+    {
+      "blockedReason": null,
+      "currentEvidenceLedgerId": null,
+      "evidenceCurrency": "NONE",
+      "exactNextAction": "Wait until every declared dependency is PASS, then assign bounded ownership.",
+      "handoff": null,
+      "owner": null,
+      "reviewer": null,
+      "status": "TODO",
+      "taskId": "LOOP-009"
+    },
+    {
+      "blockedReason": null,
+      "currentEvidenceLedgerId": null,
+      "evidenceCurrency": "NONE",
+      "exactNextAction": "Wait until every declared dependency is PASS, then assign bounded ownership.",
+      "handoff": null,
+      "owner": null,
+      "reviewer": null,
+      "status": "TODO",
+      "taskId": "SYS-ROT"
+    },
+    {
+      "blockedReason": null,
+      "currentEvidenceLedgerId": null,
+      "evidenceCurrency": "NONE",
+      "exactNextAction": "Wait until every declared dependency is PASS, then assign bounded ownership.",
+      "handoff": null,
+      "owner": null,
+      "reviewer": null,
+      "status": "TODO",
+      "taskId": "SYS-STRAT"
+    },
+    {
+      "blockedReason": null,
+      "currentEvidenceLedgerId": null,
+      "evidenceCurrency": "NONE",
+      "exactNextAction": "Wait until every declared dependency is PASS, then assign bounded ownership.",
+      "handoff": null,
+      "owner": null,
+      "reviewer": null,
+      "status": "TODO",
+      "taskId": "SYS-PRACT"
+    },
+    {
+      "blockedReason": null,
+      "currentEvidenceLedgerId": null,
+      "evidenceCurrency": "NONE",
+      "exactNextAction": "Wait until every declared dependency is PASS, then assign bounded ownership.",
+      "handoff": null,
+      "owner": null,
+      "reviewer": null,
+      "status": "TODO",
+      "taskId": "SYS-DEV"
+    },
+    {
+      "blockedReason": null,
+      "currentEvidenceLedgerId": null,
+      "evidenceCurrency": "NONE",
+      "exactNextAction": "Wait until every declared dependency is PASS, then assign bounded ownership.",
+      "handoff": null,
+      "owner": null,
+      "reviewer": null,
+      "status": "TODO",
+      "taskId": "DEV-001"
+    },
+    {
+      "blockedReason": null,
+      "currentEvidenceLedgerId": null,
+      "evidenceCurrency": "NONE",
+      "exactNextAction": "Wait until every declared dependency is PASS, then assign bounded ownership.",
+      "handoff": null,
+      "owner": null,
+      "reviewer": null,
+      "status": "TODO",
+      "taskId": "DEV-002"
+    },
+    {
+      "blockedReason": null,
+      "currentEvidenceLedgerId": null,
+      "evidenceCurrency": "NONE",
+      "exactNextAction": "Wait until every declared dependency is PASS, then assign bounded ownership.",
+      "handoff": null,
+      "owner": null,
+      "reviewer": null,
+      "status": "TODO",
+      "taskId": "DEV-003"
+    },
+    {
+      "blockedReason": null,
+      "currentEvidenceLedgerId": null,
+      "evidenceCurrency": "NONE",
+      "exactNextAction": "Wait until every declared dependency is PASS, then assign bounded ownership.",
+      "handoff": null,
+      "owner": null,
+      "reviewer": null,
+      "status": "TODO",
+      "taskId": "SYS-REC"
+    },
+    {
+      "blockedReason": null,
+      "currentEvidenceLedgerId": null,
+      "evidenceCurrency": "NONE",
+      "exactNextAction": "Wait until every declared dependency is PASS, then assign bounded ownership.",
+      "handoff": null,
+      "owner": null,
+      "reviewer": null,
+      "status": "TODO",
+      "taskId": "REC-001"
+    },
+    {
+      "blockedReason": null,
+      "currentEvidenceLedgerId": null,
+      "evidenceCurrency": "NONE",
+      "exactNextAction": "Wait until every declared dependency is PASS, then assign bounded ownership.",
+      "handoff": null,
+      "owner": null,
+      "reviewer": null,
+      "status": "TODO",
+      "taskId": "REC-002"
+    },
+    {
+      "blockedReason": null,
+      "currentEvidenceLedgerId": null,
+      "evidenceCurrency": "NONE",
+      "exactNextAction": "Wait until every declared dependency is PASS, then assign bounded ownership.",
+      "handoff": null,
+      "owner": null,
+      "reviewer": null,
+      "status": "TODO",
+      "taskId": "REC-003"
+    },
+    {
+      "blockedReason": null,
+      "currentEvidenceLedgerId": null,
+      "evidenceCurrency": "NONE",
+      "exactNextAction": "Wait until every declared dependency is PASS, then assign bounded ownership.",
+      "handoff": null,
+      "owner": null,
+      "reviewer": null,
+      "status": "TODO",
+      "taskId": "REC-004"
+    },
+    {
+      "blockedReason": null,
+      "currentEvidenceLedgerId": null,
+      "evidenceCurrency": "NONE",
+      "exactNextAction": "Wait until every declared dependency is PASS, then assign bounded ownership.",
+      "handoff": null,
+      "owner": null,
+      "reviewer": null,
+      "status": "TODO",
+      "taskId": "SYS-INBOX"
+    },
+    {
+      "blockedReason": null,
+      "currentEvidenceLedgerId": null,
+      "evidenceCurrency": "NONE",
+      "exactNextAction": "Wait until every declared dependency is PASS, then assign bounded ownership.",
+      "handoff": null,
+      "owner": null,
+      "reviewer": null,
+      "status": "TODO",
+      "taskId": "SYS-STAFF"
+    },
+    {
+      "blockedReason": null,
+      "currentEvidenceLedgerId": null,
+      "evidenceCurrency": "NONE",
+      "exactNextAction": "Wait until every declared dependency is PASS, then assign bounded ownership.",
+      "handoff": null,
+      "owner": null,
+      "reviewer": null,
+      "status": "TODO",
+      "taskId": "STAFF-001"
+    },
+    {
+      "blockedReason": null,
+      "currentEvidenceLedgerId": null,
+      "evidenceCurrency": "NONE",
+      "exactNextAction": "Wait until every declared dependency is PASS, then assign bounded ownership.",
+      "handoff": null,
+      "owner": null,
+      "reviewer": null,
+      "status": "TODO",
+      "taskId": "STAFF-002"
+    },
+    {
+      "blockedReason": null,
+      "currentEvidenceLedgerId": null,
+      "evidenceCurrency": "NONE",
+      "exactNextAction": "Wait until every declared dependency is PASS, then assign bounded ownership.",
+      "handoff": null,
+      "owner": null,
+      "reviewer": null,
+      "status": "TODO",
+      "taskId": "STAFF-003"
+    },
+    {
+      "blockedReason": null,
+      "currentEvidenceLedgerId": null,
+      "evidenceCurrency": "NONE",
+      "exactNextAction": "Wait until every declared dependency is PASS, then assign bounded ownership.",
+      "handoff": null,
+      "owner": null,
+      "reviewer": null,
+      "status": "TODO",
+      "taskId": "STAFF-004"
+    },
+    {
+      "blockedReason": null,
+      "currentEvidenceLedgerId": null,
+      "evidenceCurrency": "NONE",
+      "exactNextAction": "Wait until every declared dependency is PASS, then assign bounded ownership.",
+      "handoff": null,
+      "owner": null,
+      "reviewer": null,
+      "status": "TODO",
+      "taskId": "SYS-FAC"
+    },
+    {
+      "blockedReason": null,
+      "currentEvidenceLedgerId": null,
+      "evidenceCurrency": "NONE",
+      "exactNextAction": "Wait until every declared dependency is PASS, then assign bounded ownership.",
+      "handoff": null,
+      "owner": null,
+      "reviewer": null,
+      "status": "TODO",
+      "taskId": "SYS-FIN"
+    },
+    {
+      "blockedReason": null,
+      "currentEvidenceLedgerId": null,
+      "evidenceCurrency": "NONE",
+      "exactNextAction": "Wait until every declared dependency is PASS, then assign bounded ownership.",
+      "handoff": null,
+      "owner": null,
+      "reviewer": null,
+      "status": "TODO",
+      "taskId": "SYS-RET"
+    },
+    {
+      "blockedReason": null,
+      "currentEvidenceLedgerId": null,
+      "evidenceCurrency": "NONE",
+      "exactNextAction": "Wait until every declared dependency is PASS, then assign bounded ownership.",
+      "handoff": null,
+      "owner": null,
+      "reviewer": null,
+      "status": "TODO",
+      "taskId": "RET-001"
+    },
+    {
+      "blockedReason": null,
+      "currentEvidenceLedgerId": null,
+      "evidenceCurrency": "NONE",
+      "exactNextAction": "Wait until every declared dependency is PASS, then assign bounded ownership.",
+      "handoff": null,
+      "owner": null,
+      "reviewer": null,
+      "status": "TODO",
+      "taskId": "RET-002"
+    },
+    {
+      "blockedReason": null,
+      "currentEvidenceLedgerId": null,
+      "evidenceCurrency": "NONE",
+      "exactNextAction": "Wait until every declared dependency is PASS, then assign bounded ownership.",
+      "handoff": null,
+      "owner": null,
+      "reviewer": null,
+      "status": "TODO",
+      "taskId": "RET-003"
+    },
+    {
+      "blockedReason": null,
+      "currentEvidenceLedgerId": null,
+      "evidenceCurrency": "NONE",
+      "exactNextAction": "Wait until every declared dependency is PASS, then assign bounded ownership.",
+      "handoff": null,
+      "owner": null,
+      "reviewer": null,
+      "status": "TODO",
+      "taskId": "RET-004"
+    },
+    {
+      "blockedReason": null,
+      "currentEvidenceLedgerId": null,
+      "evidenceCurrency": "NONE",
+      "exactNextAction": "Wait until every declared dependency is PASS, then assign bounded ownership.",
+      "handoff": null,
+      "owner": null,
+      "reviewer": null,
+      "status": "TODO",
+      "taskId": "SYS-POST"
+    },
+    {
+      "blockedReason": null,
+      "currentEvidenceLedgerId": null,
+      "evidenceCurrency": "NONE",
+      "exactNextAction": "Wait until every declared dependency is PASS, then assign bounded ownership.",
+      "handoff": null,
+      "owner": null,
+      "reviewer": null,
+      "status": "TODO",
+      "taskId": "POST-001"
+    },
+    {
+      "blockedReason": null,
+      "currentEvidenceLedgerId": null,
+      "evidenceCurrency": "NONE",
+      "exactNextAction": "Wait until every declared dependency is PASS, then assign bounded ownership.",
+      "handoff": null,
+      "owner": null,
+      "reviewer": null,
+      "status": "TODO",
+      "taskId": "POST-002"
+    },
+    {
+      "blockedReason": null,
+      "currentEvidenceLedgerId": null,
+      "evidenceCurrency": "NONE",
+      "exactNextAction": "Wait until every declared dependency is PASS, then assign bounded ownership.",
+      "handoff": null,
+      "owner": null,
+      "reviewer": null,
+      "status": "TODO",
+      "taskId": "POST-003"
+    },
+    {
+      "blockedReason": null,
+      "currentEvidenceLedgerId": null,
+      "evidenceCurrency": "NONE",
+      "exactNextAction": "Wait until every declared dependency is PASS, then assign bounded ownership.",
+      "handoff": null,
+      "owner": null,
+      "reviewer": null,
+      "status": "TODO",
+      "taskId": "POST-004"
+    },
+    {
+      "blockedReason": null,
+      "currentEvidenceLedgerId": null,
+      "evidenceCurrency": "NONE",
+      "exactNextAction": "Wait until every declared dependency is PASS, then assign bounded ownership.",
+      "handoff": null,
+      "owner": null,
+      "reviewer": null,
+      "status": "TODO",
+      "taskId": "POST-005"
+    },
+    {
+      "blockedReason": null,
+      "currentEvidenceLedgerId": null,
+      "evidenceCurrency": "NONE",
+      "exactNextAction": "Wait until every declared dependency is PASS, then assign bounded ownership.",
+      "handoff": null,
+      "owner": null,
+      "reviewer": null,
+      "status": "TODO",
+      "taskId": "SYS-SET"
+    },
+    {
+      "blockedReason": null,
+      "currentEvidenceLedgerId": null,
+      "evidenceCurrency": "NONE",
+      "exactNextAction": "Wait until every declared dependency is PASS, then assign bounded ownership.",
+      "handoff": null,
+      "owner": null,
+      "reviewer": null,
+      "status": "TODO",
+      "taskId": "PAGE-001"
+    },
+    {
+      "blockedReason": null,
+      "currentEvidenceLedgerId": null,
+      "evidenceCurrency": "NONE",
+      "exactNextAction": "Wait until every declared dependency is PASS, then assign bounded ownership.",
+      "handoff": null,
+      "owner": null,
+      "reviewer": null,
+      "status": "TODO",
+      "taskId": "PAGE-002"
+    },
+    {
+      "blockedReason": null,
+      "currentEvidenceLedgerId": null,
+      "evidenceCurrency": "NONE",
+      "exactNextAction": "Wait until every declared dependency is PASS, then assign bounded ownership.",
+      "handoff": null,
+      "owner": null,
+      "reviewer": null,
+      "status": "TODO",
+      "taskId": "PAGE-003"
+    },
+    {
+      "blockedReason": null,
+      "currentEvidenceLedgerId": null,
+      "evidenceCurrency": "NONE",
+      "exactNextAction": "Wait until every declared dependency is PASS, then assign bounded ownership.",
+      "handoff": null,
+      "owner": null,
+      "reviewer": null,
+      "status": "TODO",
+      "taskId": "PAGE-003A"
+    },
+    {
+      "blockedReason": null,
+      "currentEvidenceLedgerId": null,
+      "evidenceCurrency": "NONE",
+      "exactNextAction": "Wait until every declared dependency is PASS, then assign bounded ownership.",
+      "handoff": null,
+      "owner": null,
+      "reviewer": null,
+      "status": "TODO",
+      "taskId": "PAGE-003B"
+    },
+    {
+      "blockedReason": null,
+      "currentEvidenceLedgerId": null,
+      "evidenceCurrency": "NONE",
+      "exactNextAction": "Wait until every declared dependency is PASS, then assign bounded ownership.",
+      "handoff": null,
+      "owner": null,
+      "reviewer": null,
+      "status": "TODO",
+      "taskId": "PAGE-003C"
+    },
+    {
+      "blockedReason": null,
+      "currentEvidenceLedgerId": null,
+      "evidenceCurrency": "NONE",
+      "exactNextAction": "Wait until every declared dependency is PASS, then assign bounded ownership.",
+      "handoff": null,
+      "owner": null,
+      "reviewer": null,
+      "status": "TODO",
+      "taskId": "PAGE-004"
+    },
+    {
+      "blockedReason": null,
+      "currentEvidenceLedgerId": null,
+      "evidenceCurrency": "NONE",
+      "exactNextAction": "Wait until every declared dependency is PASS, then assign bounded ownership.",
+      "handoff": null,
+      "owner": null,
+      "reviewer": null,
+      "status": "TODO",
+      "taskId": "PAGE-005"
+    },
+    {
+      "blockedReason": null,
+      "currentEvidenceLedgerId": null,
+      "evidenceCurrency": "NONE",
+      "exactNextAction": "Wait until every declared dependency is PASS, then assign bounded ownership.",
+      "handoff": null,
+      "owner": null,
+      "reviewer": null,
+      "status": "TODO",
+      "taskId": "PAGE-005A"
+    },
+    {
+      "blockedReason": null,
+      "currentEvidenceLedgerId": null,
+      "evidenceCurrency": "NONE",
+      "exactNextAction": "Wait until every declared dependency is PASS, then assign bounded ownership.",
+      "handoff": null,
+      "owner": null,
+      "reviewer": null,
+      "status": "TODO",
+      "taskId": "PAGE-005B"
+    },
+    {
+      "blockedReason": null,
+      "currentEvidenceLedgerId": null,
+      "evidenceCurrency": "NONE",
+      "exactNextAction": "Wait until every declared dependency is PASS, then assign bounded ownership.",
+      "handoff": null,
+      "owner": null,
+      "reviewer": null,
+      "status": "TODO",
+      "taskId": "PAGE-005C"
+    },
+    {
+      "blockedReason": null,
+      "currentEvidenceLedgerId": null,
+      "evidenceCurrency": "NONE",
+      "exactNextAction": "Wait until every declared dependency is PASS, then assign bounded ownership.",
+      "handoff": null,
+      "owner": null,
+      "reviewer": null,
+      "status": "TODO",
+      "taskId": "PAGE-005D"
+    },
+    {
+      "blockedReason": null,
+      "currentEvidenceLedgerId": null,
+      "evidenceCurrency": "NONE",
+      "exactNextAction": "Wait until every declared dependency is PASS, then assign bounded ownership.",
+      "handoff": null,
+      "owner": null,
+      "reviewer": null,
+      "status": "TODO",
+      "taskId": "PAGE-006"
+    },
+    {
+      "blockedReason": null,
+      "currentEvidenceLedgerId": null,
+      "evidenceCurrency": "NONE",
+      "exactNextAction": "Wait until every declared dependency is PASS, then assign bounded ownership.",
+      "handoff": null,
+      "owner": null,
+      "reviewer": null,
+      "status": "TODO",
+      "taskId": "PAGE-006A"
+    },
+    {
+      "blockedReason": null,
+      "currentEvidenceLedgerId": null,
+      "evidenceCurrency": "NONE",
+      "exactNextAction": "Wait until every declared dependency is PASS, then assign bounded ownership.",
+      "handoff": null,
+      "owner": null,
+      "reviewer": null,
+      "status": "TODO",
+      "taskId": "PAGE-006B"
+    },
+    {
+      "blockedReason": null,
+      "currentEvidenceLedgerId": null,
+      "evidenceCurrency": "NONE",
+      "exactNextAction": "Wait until every declared dependency is PASS, then assign bounded ownership.",
+      "handoff": null,
+      "owner": null,
+      "reviewer": null,
+      "status": "TODO",
+      "taskId": "PAGE-006C"
+    },
+    {
+      "blockedReason": null,
+      "currentEvidenceLedgerId": null,
+      "evidenceCurrency": "NONE",
+      "exactNextAction": "Wait until every declared dependency is PASS, then assign bounded ownership.",
+      "handoff": null,
+      "owner": null,
+      "reviewer": null,
+      "status": "TODO",
+      "taskId": "PAGE-006D"
+    },
+    {
+      "blockedReason": null,
+      "currentEvidenceLedgerId": null,
+      "evidenceCurrency": "NONE",
+      "exactNextAction": "Wait until every declared dependency is PASS, then assign bounded ownership.",
+      "handoff": null,
+      "owner": null,
+      "reviewer": null,
+      "status": "TODO",
+      "taskId": "PAGE-007"
+    },
+    {
+      "blockedReason": null,
+      "currentEvidenceLedgerId": null,
+      "evidenceCurrency": "NONE",
+      "exactNextAction": "Wait until every declared dependency is PASS, then assign bounded ownership.",
+      "handoff": null,
+      "owner": null,
+      "reviewer": null,
+      "status": "TODO",
+      "taskId": "PAGE-008"
+    },
+    {
+      "blockedReason": null,
+      "currentEvidenceLedgerId": null,
+      "evidenceCurrency": "NONE",
+      "exactNextAction": "Wait until every declared dependency is PASS, then assign bounded ownership.",
+      "handoff": null,
+      "owner": null,
+      "reviewer": null,
+      "status": "TODO",
+      "taskId": "PAGE-008A"
+    },
+    {
+      "blockedReason": null,
+      "currentEvidenceLedgerId": null,
+      "evidenceCurrency": "NONE",
+      "exactNextAction": "Wait until every declared dependency is PASS, then assign bounded ownership.",
+      "handoff": null,
+      "owner": null,
+      "reviewer": null,
+      "status": "TODO",
+      "taskId": "PAGE-008B"
+    },
+    {
+      "blockedReason": null,
+      "currentEvidenceLedgerId": null,
+      "evidenceCurrency": "NONE",
+      "exactNextAction": "Wait until every declared dependency is PASS, then assign bounded ownership.",
+      "handoff": null,
+      "owner": null,
+      "reviewer": null,
+      "status": "TODO",
+      "taskId": "PAGE-008C"
+    },
+    {
+      "blockedReason": null,
+      "currentEvidenceLedgerId": null,
+      "evidenceCurrency": "NONE",
+      "exactNextAction": "Wait until every declared dependency is PASS, then assign bounded ownership.",
+      "handoff": null,
+      "owner": null,
+      "reviewer": null,
+      "status": "TODO",
+      "taskId": "NFR-001"
+    },
+    {
+      "blockedReason": null,
+      "currentEvidenceLedgerId": null,
+      "evidenceCurrency": "NONE",
+      "exactNextAction": "Wait until every declared dependency is PASS, then assign bounded ownership.",
+      "handoff": null,
+      "owner": null,
+      "reviewer": null,
+      "status": "TODO",
+      "taskId": "NFR-002"
+    },
+    {
+      "blockedReason": null,
+      "currentEvidenceLedgerId": null,
+      "evidenceCurrency": "NONE",
+      "exactNextAction": "Wait until every declared dependency is PASS, then assign bounded ownership.",
+      "handoff": null,
+      "owner": null,
+      "reviewer": null,
+      "status": "TODO",
+      "taskId": "NFR-003"
+    },
+    {
+      "blockedReason": null,
+      "currentEvidenceLedgerId": null,
+      "evidenceCurrency": "NONE",
+      "exactNextAction": "Wait until every declared dependency is PASS, then assign bounded ownership.",
+      "handoff": null,
+      "owner": null,
+      "reviewer": null,
+      "status": "TODO",
+      "taskId": "REL-001"
+    },
+    {
+      "blockedReason": null,
+      "currentEvidenceLedgerId": null,
+      "evidenceCurrency": "NONE",
+      "exactNextAction": "Wait until every declared dependency is PASS, then assign bounded ownership.",
+      "handoff": null,
+      "owner": null,
+      "reviewer": null,
+      "status": "TODO",
+      "taskId": "REL-002"
+    },
+    {
+      "blockedReason": null,
+      "currentEvidenceLedgerId": null,
+      "evidenceCurrency": "NONE",
+      "exactNextAction": "Wait until every declared dependency is PASS, then assign bounded ownership.",
+      "handoff": null,
+      "owner": null,
+      "reviewer": null,
+      "status": "TODO",
+      "taskId": "REL-003"
+    },
+    {
+      "blockedReason": null,
+      "currentEvidenceLedgerId": null,
+      "evidenceCurrency": "NONE",
+      "exactNextAction": "Wait until every declared dependency is PASS, then assign bounded ownership.",
+      "handoff": null,
+      "owner": null,
+      "reviewer": null,
+      "status": "TODO",
+      "taskId": "REL-004"
+    },
+    {
+      "blockedReason": null,
+      "currentEvidenceLedgerId": null,
+      "evidenceCurrency": "NONE",
+      "exactNextAction": "Wait until every declared dependency is PASS, then assign bounded ownership.",
+      "handoff": null,
+      "owner": null,
+      "reviewer": null,
+      "status": "TODO",
+      "taskId": "REL-005"
+    },
+    {
+      "blockedReason": null,
+      "currentEvidenceLedgerId": null,
+      "evidenceCurrency": "NONE",
+      "exactNextAction": "Wait until every declared dependency is PASS, then assign bounded ownership.",
+      "handoff": null,
+      "owner": null,
+      "reviewer": null,
+      "status": "TODO",
+      "taskId": "REL-006"
+    },
+    {
+      "blockedReason": null,
+      "currentEvidenceLedgerId": null,
+      "evidenceCurrency": "NONE",
+      "exactNextAction": "Wait until every declared dependency is PASS, then assign bounded ownership.",
+      "handoff": null,
+      "owner": null,
+      "reviewer": null,
+      "status": "TODO",
+      "taskId": "REL-007"
+    }
+  ],
+  "updatedAt": "2026-12-13T01:46:34Z"
+}

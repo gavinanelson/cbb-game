@@ -1,0 +1,563 @@
+.character-avatar {
+  --avatar-main: var(--program-accent, #f06418);
+  --avatar-deep: transparent;
+  --avatar-highlight: #f3f6f8;
+  --avatar-baseline: var(--program-accent, #f06418);
+  --avatar-skin-color: #c88760;
+  --avatar-hair-color: #17191c;
+  position: relative;
+  display: inline-grid;
+  flex: 0 0 auto;
+  place-items: center;
+  overflow: hidden;
+  width: 48px;
+  height: 56px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  isolation: isolate;
+}
+
+.character-avatar[data-skin="1"] {
+  --avatar-skin-color: #f3ceb0;
+}
+
+.character-avatar[data-skin="2"] {
+  --avatar-skin-color: #e2ad84;
+}
+
+.character-avatar[data-skin="3"] {
+  --avatar-skin-color: #c88760;
+}
+
+.character-avatar[data-skin="4"] {
+  --avatar-skin-color: #a76748;
+}
+
+.character-avatar[data-skin="5"] {
+  --avatar-skin-color: #7a4935;
+}
+
+.character-avatar[data-skin="6"] {
+  --avatar-skin-color: #503027;
+}
+
+.character-avatar[data-hair="1"] {
+  --avatar-hair-color: #141619;
+}
+
+.character-avatar[data-hair="2"] {
+  --avatar-hair-color: #2b211e;
+}
+
+.character-avatar[data-hair="3"] {
+  --avatar-hair-color: #50382a;
+}
+
+.character-avatar[data-hair="4"] {
+  --avatar-hair-color: #7b4935;
+}
+
+.character-avatar[data-hair="5"] {
+  --avatar-hair-color: #8d8379;
+}
+
+.character-avatar svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  shape-rendering: geometricPrecision;
+}
+
+.character-avatar--micro,
+.character-avatar--xs {
+  width: 24px;
+  height: 28px;
+}
+
+.character-avatar--row,
+.character-avatar--sm {
+  width: 32px;
+  height: 38px;
+}
+
+.character-avatar--card,
+.character-avatar--md {
+  width: 48px;
+  height: 56px;
+}
+
+.character-avatar--profile,
+.character-avatar--lg {
+  width: 80px;
+  height: 96px;
+}
+
+.character-avatar--hero {
+  width: 112px;
+  height: 132px;
+}
+
+.character-avatar--coach {
+  --avatar-main: color-mix(
+    in srgb,
+    var(--program-accent, #ed6f2e) 66%,
+    #28333b
+  );
+  --avatar-deep: transparent;
+  --avatar-highlight: color-mix(
+    in srgb,
+    var(--program-accent, #ed6f2e) 78%,
+    #fff
+  );
+}
+
+.character-avatar--prospect {
+  --avatar-main: color-mix(
+    in srgb,
+    var(--recruiting-accent, #f06418) 62%,
+    #292d31
+  );
+  --avatar-baseline: var(--recruiting-accent, #f06418);
+}
+
+.character-avatar__halo {
+  fill: var(--avatar-deep);
+}
+
+.character-avatar__face,
+.character-avatar__ear,
+.character-avatar__neck {
+  fill: var(--avatar-skin-color);
+}
+
+.character-avatar__neck {
+  fill: color-mix(in srgb, var(--avatar-skin-color) 88%, #281811);
+}
+
+.character-avatar__hair {
+  fill: var(--avatar-hair-color);
+}
+
+.character-avatar__hair--close {
+  opacity: 0.92;
+}
+
+.character-avatar__hair-detail,
+.character-avatar__loc,
+.character-avatar__brow,
+.character-avatar__nose,
+.character-avatar__mouth {
+  fill: none;
+  stroke: color-mix(in srgb, var(--avatar-skin-color) 48%, #111);
+  stroke-linecap: round;
+  stroke-width: 1.2px;
+}
+
+.character-avatar__hair-detail {
+  stroke: color-mix(in srgb, var(--avatar-hair-color) 76%, #fff);
+  stroke-width: 1px;
+  opacity: 0.42;
+}
+
+.character-avatar__loc {
+  fill: none;
+  stroke: var(--avatar-hair-color);
+  stroke-linecap: round;
+  stroke-width: 3px;
+}
+
+.character-avatar__eye {
+  fill: #172027;
+}
+
+.character-avatar__facial-hair {
+  fill: var(--avatar-hair-color);
+}
+
+.character-avatar__facial-hair--soft {
+  opacity: 0.78;
+}
+
+.character-avatar__shoulders,
+.character-avatar__coach-jacket {
+  fill: var(--avatar-main);
+}
+
+.character-avatar__jersey {
+  fill: color-mix(in srgb, var(--avatar-main) 74%, #0d1720);
+}
+
+.character-avatar__jersey-trim {
+  fill: none;
+  stroke: var(--avatar-highlight);
+  stroke-width: 2px;
+}
+
+.character-avatar__badge {
+  fill: #f7fafb;
+  font: 700 9px/1 var(--font-display);
+  letter-spacing: -0.2px;
+  text-anchor: middle;
+}
+
+.character-avatar__coach-jacket {
+  fill: color-mix(in srgb, var(--avatar-main) 58%, #101820);
+}
+
+.character-avatar__coach-shirt {
+  fill: #d9e2e7;
+}
+
+.character-avatar__coach-lapel {
+  fill: none;
+  stroke: color-mix(in srgb, var(--avatar-main) 75%, #050a0d);
+  stroke-width: 2px;
+}
+
+.character-avatar__tie {
+  fill: var(--avatar-highlight);
+}
+
+.character-avatar__glasses {
+  fill: color-mix(in srgb, var(--avatar-deep) 24%, transparent);
+  stroke: color-mix(in srgb, var(--avatar-hair-color) 75%, #8999a3);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.5px;
+}
+
+.character-avatar__headband {
+  fill: none;
+  stroke: var(--avatar-highlight);
+  stroke-linecap: round;
+  stroke-width: 4px;
+}
+
+.character-avatar__earring {
+  fill: var(--avatar-highlight);
+  stroke: color-mix(in srgb, var(--avatar-highlight) 55%, #fff);
+  stroke-width: 0.7px;
+}
+
+.character-avatar__headset {
+  fill: none;
+  stroke: #91a5b1;
+  stroke-linecap: round;
+  stroke-width: 2px;
+}
+
+.player-identity {
+  display: grid;
+  min-width: 0;
+  align-items: center;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  column-gap: 8px;
+  color: var(--text-primary);
+  text-align: left;
+}
+
+.player-identity__copy {
+  display: grid;
+  min-width: 0;
+  gap: 1px;
+}
+
+.player-identity__copy strong {
+  min-width: 0;
+  overflow: hidden;
+  font: 600 0.8rem/1.1 var(--font-body);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.player-identity__copy small,
+.player-identity__trailing small {
+  color: var(--text-tertiary);
+  font: 500 0.6875rem/1.15 var(--font-body);
+}
+
+.player-identity__trailing {
+  display: grid;
+  justify-items: end;
+  gap: 2px;
+  text-align: right;
+}
+
+.player-identity__rating {
+  display: grid;
+  justify-items: end;
+  line-height: 1;
+}
+
+.player-identity__rating strong {
+  font: 700 1.05rem/0.95 var(--font-display);
+  font-variant-numeric: tabular-nums;
+}
+
+.player-identity__rating small {
+  letter-spacing: 0.06em;
+}
+
+.player-identity__status {
+  color: var(--text-secondary) !important;
+  white-space: nowrap;
+}
+
+.player-identity--card {
+  column-gap: 10px;
+}
+
+.player-identity--card .player-identity__copy strong {
+  font-size: 0.88rem;
+}
+
+.player-identity--profile,
+.player-identity--hero {
+  column-gap: 14px;
+}
+
+.player-identity--profile .player-identity__copy strong {
+  font: 700 1.18rem/1 var(--font-display);
+}
+
+.player-identity--hero .player-identity__copy strong {
+  font: 700 1.5rem/0.95 var(--font-display);
+}
+
+.player-identity--profile .player-identity__copy small,
+.player-identity--hero .player-identity__copy small {
+  margin-top: 3px;
+  color: var(--text-secondary);
+  font-size: 0.72rem;
+}
+
+.player-identity--profile .player-identity__rating strong {
+  font-size: 1.45rem;
+}
+
+.player-identity--hero .player-identity__rating strong {
+  font-size: 1.8rem;
+}
+
+.coach-identity {
+  display: grid;
+  min-width: 0;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+  color: var(--text-primary);
+  text-align: left;
+}
+
+.coach-identity__copy {
+  display: grid;
+  min-width: 0;
+  gap: 1px;
+}
+
+.coach-identity__copy strong,
+.coach-identity__copy span,
+.coach-identity__copy small {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.coach-identity__copy strong {
+  font: 650 0.76rem/1.1 var(--font-body);
+}
+
+.coach-identity__copy span,
+.coach-identity__copy small {
+  color: var(--text-tertiary);
+  font: 500 0.6875rem/1.15 var(--font-body);
+}
+
+.coach-identity__copy small {
+  color: var(--text-secondary);
+}
+
+.coach-identity--credential {
+  gap: 12px;
+}
+
+.coach-identity--credential .coach-identity__copy strong {
+  font: 700 0.95rem/1 var(--font-display);
+}
+
+.coach-identity--credential .coach-identity__copy small {
+  line-height: 1.3;
+  overflow: visible;
+  white-space: normal;
+}
+
+.sidebar-link__icon svg {
+  width: 16px;
+  height: 16px;
+}
+
+.sidebar-link--active .sidebar-link__icon svg {
+  filter: drop-shadow(
+    0 0 5px color-mix(in srgb, var(--program-accent) 52%, transparent)
+  );
+}
+
+.sidebar-program__coach {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 7px;
+}
+
+.sidebar-program__coach small {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sidebar-coach-avatar {
+  margin-top: 1px;
+}
+
+.team-player-button,
+.entity-button--player,
+.rotation-player {
+  gap: 9px;
+}
+
+.team-player-button .character-avatar,
+.entity-button--player .character-avatar,
+.rotation-player .character-avatar {
+  margin-left: -2px;
+}
+
+.player-drawer__header {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+}
+
+.player-drawer__portrait {
+  grid-row: 1 / span 2;
+}
+
+.player-drawer__header .drawer-close {
+  position: absolute;
+  top: 7px;
+  right: 7px;
+  z-index: 2;
+}
+
+.player-drawer__header .overall-stamp {
+  margin-right: 18px;
+}
+
+.profile-header {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+}
+
+.profile-header__portrait {
+  box-shadow:
+    inset 0 1px rgba(255, 255, 255, 0.12),
+    0 10px 22px rgba(0, 0, 0, 0.22);
+}
+
+.rotation-stack button {
+  grid-template-columns: auto auto minmax(0, 1fr) auto;
+}
+
+.rotation-stack .character-avatar {
+  margin: -3px 0 -3px -2px;
+}
+
+.recruiting-prospect-identity {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 8px;
+}
+
+.recruiting-prospect-identity > .player-identity {
+  width: 100%;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.recruiting-profile {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+}
+
+.recruiting-profile__portrait {
+  width: 62px;
+  height: 72px;
+}
+
+.on-floor-portraits {
+  display: flex;
+  min-width: 0;
+  padding: 8px 0 12px;
+  gap: 5px;
+}
+
+.on-floor-portraits .character-avatar {
+  box-shadow: inset 0 1px rgba(255, 255, 255, 0.08);
+}
+
+@media (max-width: 1180px) {
+  .team-player-button .character-avatar,
+  .recruiting-board-table .character-avatar {
+    width: 30px;
+    height: 34px;
+  }
+
+  .team-player-button {
+    gap: 6px;
+  }
+
+  .rotation-stack .character-avatar {
+    display: none;
+  }
+
+  .rotation-stack button {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+}
+
+@media (max-width: 760px) {
+  .player-drawer__portrait {
+    width: 48px;
+    height: 56px;
+  }
+
+  .recruiting-profile__portrait {
+    width: 50px;
+    height: 58px;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .sidebar-link__icon svg,
+  .character-avatar {
+    transition:
+      transform 140ms ease,
+      border-color 140ms ease,
+      filter 140ms ease;
+  }
+
+  .sidebar-link:hover .sidebar-link__icon svg {
+    transform: scale(1.08);
+  }
+
+  .team-player-button:hover .character-avatar,
+  .entity-button--player:hover .character-avatar {
+    transform: translateY(-1px);
+    border-color: color-mix(
+      in srgb,
+      var(--program-accent) 52%,
+      var(--avatar-border)
+    );
+  }
+}

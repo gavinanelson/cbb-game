@@ -1,0 +1,79 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+
+import {
+  auditRepositoryWorkflows,
+  auditWorkflowText
+} from "./workflow-policy.mjs";
+
+test("repository workflows satisfy the reviewed release policy", async () => {
+  const result = await auditRepositoryWorkflows();
+  assert.deepEqual(result.files, ["ci.yml", "package.yml"]);
+  assert.deepEqual(result.failures, []);
+});
+
+test("mutable or unreviewed actions fail closed", () => {
+  const failures = auditWorkflowText(
+    "other.yml",
+    `
+permissions:
+  contents: read
+concurrency:
+  cancel-in-progress: true
+env:
+  NODE_VERSION: 24.18.0
+  NPM_VERSION: 11.16.0
+  RUST_VERSION: 1.97.1
+steps:
+  - uses: actions/checkout@v4
+  - uses: unknown/example@1111111111111111111111111111111111111111
+  - run: npm ci
+`
+  );
+  assert.ok(
+    failures.includes(
+      "actions/checkout must use an immutable 40-character commit"
+    )
+  );
+  assert.ok(
+    failures.includes("unknown/example is not in the reviewed action allowlist")
+  );
+});
+
+test("privileged triggers, publishing, and shell secret interpolation fail", () => {
+  const failures = auditWorkflowText(
+    "other.yml",
+    `
+pull_request_target:
+permissions:
+  contents: write
+concurrency:
+  cancel-in-progress: true
+env:
+  NODE_VERSION: 24.18.0
+  NPM_VERSION: 11.16.0
+  RUST_VERSION: 1.97.1
+steps:
+  - run: |
+      npm ci
+      echo "\${{ secrets.RELEASE_KEY }}"
+      electron-builder --publish always
+`
+  );
+  assert.ok(
+    failures.includes("pull_request_target is prohibited for repository code")
+  );
+  assert.ok(
+    failures.includes(
+      "verification/package workflows may not grant write access"
+    )
+  );
+  assert.ok(
+    failures.includes("secrets may not be interpolated into shell commands")
+  );
+  assert.ok(
+    failures.includes(
+      "package publication is prohibited in verification workflows"
+    )
+  );
+});

@@ -1,0 +1,20 @@
+{
+  "contractVersion": 1,
+  "requestId": "fixture-request-001",
+  "saveSeed": "8675309",
+  "game": {
+    "gameId": "2026-11-09-north-harbor-redwood-state",
+    "seasonId": "2026",
+    "scheduledPossessions": 72,
+    "home": {
+      "id": "north-harbor",
+      "name": "North Harbor",
+      "strength": 88
+    },
+    "away": {
+      "id": "redwood-state",
+      "name": "Redwood State",
+      "strength": 86
+    }
+  }
+}

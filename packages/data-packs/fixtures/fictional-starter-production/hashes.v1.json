@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "generatorVersion": "fictional-starter-v2",
+  "generatorSeed": 42,
+  "baseManifestSha256": "5a73bfe8535748a57dd963368819cdc2dc3cfc14663493e72f1fb7f36bbac4bc",
+  "baseLayerSha256": "a52f554437c43609b25282cab40f26958997de534e74ac648ea3609191784639",
+  "baseSnapshotSha256": "b159fbd45916b79b2ee96b5202c6819810b2f0564a98d6b6ba3bf91eef4d846e",
+  "identityManifestSha256": "d058c3a290f2975be952962d7cd06ed29256d5dbc4c9f38617fe0c3a278ac5c2",
+  "identityLayerSha256": "148305e0a442f644ef735a16739d34c13f19d9d019bdc181d091c7f19dc1958c",
+  "identitySnapshotSha256": "11033bd4172b1fb9bb1d571504cafc76be17843f4ca22cc3008a0935a20d5d19",
+  "metadataSha256": "c3a667408137b1a048a866cac297659ecf875798151e5dcb95dcaee6e4c63b87",
+  "assetsSha256": "9f33b8232d79deeb2843c3b98f97e4680c3e6260f98571a09e64dd448d68ad40"
+}

@@ -1,0 +1,6 @@
+{
+  "subject": "ledger",
+  "mutation": "unsupported-digest",
+  "expectValid": false,
+  "expectedReasonCodes": ["QEV_EVIDENCE_LEDGER_INVALID"]
+}

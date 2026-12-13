@@ -1,0 +1,165 @@
+import { readdir, readFile } from "node:fs/promises";
+import { dirname, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
+const WORKFLOW_DIRECTORY = resolve(ROOT, ".github/workflows");
+
+const PINNED_ACTIONS = new Map([
+  ["actions/cache", "0057852bfaa89a56745cba8c7296529d2fc39830"],
+  ["actions/checkout", "11d5960a326750d5838078e36cf38b85af677262"],
+  ["actions/setup-node", "49933ea5288caeca8642d1e84afbd3f7d6820020"],
+  ["actions/upload-artifact", "ea165f8d65b6e75b540449e92b4886f43607fa02"],
+  ["Swatinem/rust-cache", "42dc69e1aa15d09112580998cf2ef0119e2e91ae"],
+  ["dtolnay/rust-toolchain", "4cda84d5c5c54efe2404f9d843567869ab1699d4"]
+]);
+
+function runBlocks(source) {
+  const lines = source.split(/\r?\n/);
+  const blocks = [];
+  for (let index = 0; index < lines.length; index += 1) {
+    const match = lines[index]?.match(/^(\s*)(?:-\s*)?run:\s*(.*)$/);
+    if (!match) {
+      continue;
+    }
+    const indentation = match[1]?.length ?? 0;
+    const block = [match[2] ?? ""];
+    for (let next = index + 1; next < lines.length; next += 1) {
+      const line = lines[next] ?? "";
+      if (line.trim() && line.search(/\S/) <= indentation) {
+        break;
+      }
+      block.push(line);
+    }
+    blocks.push(block.join("\n"));
+  }
+  return blocks;
+}
+
+export function auditWorkflowText(name, source) {
+  const failures = [];
+  const requireText = (pattern, message) => {
+    if (!pattern.test(source)) {
+      failures.push(message);
+    }
+  };
+
+  requireText(
+    /^permissions:\s*\n\s+contents:\s+read\s*$/m,
+    "top-level permissions must be contents: read"
+  );
+  requireText(
+    /concurrency:[\s\S]*?cancel-in-progress:\s+true/,
+    "superseded runs must be cancelled"
+  );
+  requireText(/NODE_VERSION:\s+24\.18\.0/, "Node must be pinned to 24.18.0");
+  requireText(/NPM_VERSION:\s+11\.16\.0/, "npm must be pinned to 11.16.0");
+  requireText(/RUST_VERSION:\s+1\.97\.1/, "Rust must be pinned to 1.97.1");
+  requireText(
+    /\brun:\s+npm ci\s*$/m,
+    "dependency installation must use npm ci"
+  );
+
+  if (/\bpull_request_target\s*:/.test(source)) {
+    failures.push("pull_request_target is prohibited for repository code");
+  }
+  if (/\b(?:write-all|contents:\s+write)\b/.test(source)) {
+    failures.push("verification/package workflows may not grant write access");
+  }
+  if (/--publish\s+(?!never\b)\S+/.test(source)) {
+    failures.push(
+      "package publication is prohibited in verification workflows"
+    );
+  }
+  if (runBlocks(source).some((block) => /\${{\s*secrets\./.test(block))) {
+    failures.push("secrets may not be interpolated into shell commands");
+  }
+
+  for (const match of source.matchAll(
+    /^\s*(?:-\s*)?uses:\s+([^@\s#]+)@([^\s#]+)(?:\s+#.*)?$/gm
+  )) {
+    const action = match[1] ?? "";
+    const reference = match[2] ?? "";
+    const expected = PINNED_ACTIONS.get(action);
+    if (!/^[0-9a-f]{40}$/.test(reference)) {
+      failures.push(`${action} must use an immutable 40-character commit`);
+    } else if (expected === undefined) {
+      failures.push(`${action} is not in the reviewed action allowlist`);
+    } else if (reference !== expected) {
+      failures.push(`${action} is not pinned to its reviewed commit`);
+    }
+  }
+
+  if (name === "ci.yml") {
+    requireText(
+      /runs-on:\s+ubuntu-24\.04/,
+      "pull-request verification must use the pinned Linux x64 image"
+    );
+    requireText(
+      /npm-Linux-x64-node-\${{\s*env\.NODE_VERSION\s*}}-npm-\${{\s*env\.NPM_VERSION\s*}}-\${{\s*hashFiles\('package-lock\.json'\)\s*}}/,
+      "npm cache identity must include OS, architecture, toolchains, and lockfile"
+    );
+  }
+
+  if (name === "package.yml") {
+    for (const fragment of [
+      "runner: ubuntu-24.04",
+      "arch: x64",
+      "runner: windows-2022",
+      "runner: macos-15",
+      "arch: arm64",
+      "builder_script: builder:linux",
+      "builder_script: builder:win",
+      "builder_script: builder:mac",
+      'CSC_IDENTITY_AUTO_DISCOVERY: "false"',
+      "CBB_PACKAGE_MODE: unsigned",
+      "npm run test:native-boundary:staged",
+      "npm run test:utility-process:staged",
+      "npm run smoke:package",
+      "npm run package:evidence"
+    ]) {
+      if (!source.includes(fragment)) {
+        failures.push(`package matrix is missing ${JSON.stringify(fragment)}`);
+      }
+    }
+    requireText(
+      /key:\s+npm-\${{\s*matrix\.id\s*}}-node-\${{\s*env\.NODE_VERSION\s*}}-npm-\${{\s*env\.NPM_VERSION\s*}}-\${{\s*hashFiles\('package-lock\.json'\)\s*}}/,
+      "package npm cache must include matrix OS/architecture, toolchains, and lockfile"
+    );
+    requireText(
+      /name:\s+cbb-dynasty-\${{\s*matrix\.id\s*}}-unsigned-\${{\s*github\.sha\s*}}/,
+      "package artifact names must include target, unsigned status, and commit"
+    );
+  }
+
+  return failures;
+}
+
+export async function auditRepositoryWorkflows(directory = WORKFLOW_DIRECTORY) {
+  const failures = [];
+  const files = (await readdir(directory))
+    .filter((file) => /\.ya?ml$/.test(file))
+    .sort();
+  for (const file of files) {
+    const source = await readFile(resolve(directory, file), "utf8");
+    for (const failure of auditWorkflowText(file, source)) {
+      failures.push(`${file}: ${failure}`);
+    }
+  }
+  return { failures, files };
+}
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  const { failures, files } = await auditRepositoryWorkflows();
+  for (const file of files) {
+    console.log(`Checked workflow policy: ${file}`);
+  }
+  if (failures.length > 0) {
+    for (const failure of failures) {
+      console.error(`FAIL ${failure}`);
+    }
+    process.exitCode = 1;
+  } else {
+    console.log("Workflow policy passed");
+  }
+}

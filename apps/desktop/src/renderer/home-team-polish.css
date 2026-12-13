@@ -1,0 +1,554 @@
+/* Home and roster are the two highest-frequency coaching surfaces. */
+
+.ia-shell:has(#week-dashboard-tabpanel) .page-header__title h1,
+.ia-shell:has(#my-team-tabpanel) .page-header__title h1,
+.ia-shell:has(#roster-tabpanel) .page-header__title h1 {
+  font-size: clamp(1.8rem, 2.2vw, 2.15rem);
+  line-height: 1;
+}
+
+.ia-shell:has(#week-dashboard-tabpanel) .page-header,
+.ia-shell:has(#my-team-tabpanel) .page-header,
+.ia-shell:has(#roster-tabpanel) .page-header {
+  gap: 18px;
+  padding-bottom: 16px;
+}
+
+.ia-shell .week-dashboard--connected {
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.ia-shell .week-dashboard--connected .season-week-timeline {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  min-height: 72px;
+  border-bottom: 1px solid var(--dynasty-rule-soft);
+}
+
+.ia-shell .week-dashboard--connected .season-week-timeline__game {
+  min-width: 0;
+  min-height: 72px;
+  padding: 10px 14px;
+  background: transparent;
+  border: 0;
+  border-right: 1px solid var(--dynasty-rule-soft);
+  border-radius: 0;
+  box-shadow: none;
+  text-align: left;
+}
+
+.ia-shell .week-dashboard--connected .season-week-timeline__game:last-child {
+  border-right: 0;
+}
+
+.ia-shell .week-dashboard--connected .season-week-timeline__game > span,
+.ia-shell .week-dashboard--connected .season-week-timeline__game > small {
+  display: block;
+  color: var(--dynasty-chalk-faint);
+  font-size: 0.72rem;
+}
+
+.ia-shell .week-dashboard--connected .season-week-timeline__game > strong {
+  display: block;
+  margin: 4px 0 2px;
+  overflow: visible;
+  color: var(--dynasty-chalk);
+  font-size: 0.92rem;
+  line-height: 1.15;
+  text-overflow: clip;
+  white-space: normal;
+}
+
+.ia-shell
+  .week-dashboard--connected
+  .season-week-timeline__game.is-final
+  strong {
+  color: var(--dynasty-success);
+}
+
+.ia-shell .week-dashboard--connected .season-week-timeline__game.is-today {
+  background: color-mix(in srgb, var(--interactive) 8%, transparent);
+}
+
+.ia-shell .week-dashboard--connected .season-week-timeline__game.is-next {
+  background: var(--dynasty-current-week-soft);
+  box-shadow: inset 0 -2px 0 var(--dynasty-current-week);
+}
+
+.ia-shell .week-dashboard--connected .season-week-timeline__game.is-next strong,
+.ia-shell
+  .week-dashboard--connected
+  .season-week-timeline__game.is-milestone
+  strong {
+  color: var(--dynasty-current-week);
+}
+
+.ia-shell .week-dashboard--connected .next-game-panel {
+  grid-column: 1 / span 8;
+  grid-row: 2;
+}
+
+.ia-shell .week-dashboard--connected .program-brief {
+  grid-column: 9 / -1;
+  grid-row: 2;
+}
+
+.ia-shell .week-dashboard--connected .checklist-panel {
+  grid-column: 1 / span 7;
+  grid-row: 3;
+}
+
+.ia-shell .week-dashboard--connected .status-panel {
+  grid-column: 8 / -1;
+  grid-row: 3;
+}
+
+.ia-shell .week-dashboard--connected .matchup-board {
+  min-height: 86px;
+  margin-top: 10px;
+}
+
+.ia-shell .week-dashboard--connected .matchup-team {
+  min-height: 64px;
+  padding: 8px 10px;
+}
+
+.ia-shell .week-dashboard--connected .matchup-mark {
+  width: 42px;
+  height: 42px;
+}
+
+.ia-shell .week-dashboard--connected .matchup-notes {
+  min-height: 42px;
+}
+
+.ia-shell .week-dashboard--connected .record-line {
+  gap: 10px;
+  min-height: 74px;
+  padding: 12px 0 8px;
+}
+
+.ia-shell .week-dashboard--connected .record-line > strong {
+  font-size: clamp(2.8rem, 4vw, 3.5rem);
+}
+
+.ia-shell .week-dashboard--connected .compact-metrics {
+  min-height: 58px;
+}
+
+.ia-shell .week-dashboard--connected .decision-list > li {
+  min-height: 42px;
+  padding: 6px 10px;
+}
+
+.ia-shell .week-dashboard--connected .pulse-grid > div {
+  min-height: 82px;
+  padding: 10px 12px;
+}
+
+.ia-shell
+  .week-dashboard--connected
+  .next-game-panel__actions
+  .button--primary {
+  color: var(--dynasty-game-plan-hover);
+  background: transparent;
+  border-color: color-mix(
+    in srgb,
+    var(--interactive) 52%,
+    var(--dynasty-rule)
+  );
+}
+
+/* My Team: one comparison ledger. Rotation editing remains a separate route. */
+
+.ia-shell .my-team-layout.team-command-layout,
+.ia-shell .my-team-layout.team-command-layout.is-drawer-closed {
+  display: block;
+  min-width: 0;
+}
+
+.ia-shell .my-team-layout .team-command-center {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  background: var(--dynasty-scouting-desk);
+  border: 1px solid var(--dynasty-rule-soft);
+  border-radius: var(--dynasty-radius-panel);
+}
+
+.ia-shell .roster-ledger-header {
+  display: flex;
+  gap: 24px;
+  align-items: flex-end;
+  justify-content: space-between;
+  padding: 16px;
+  border-bottom: 1px solid var(--dynasty-rule-soft);
+}
+
+.ia-shell .roster-ledger-header h2 {
+  margin: 2px 0 0;
+  color: var(--dynasty-chalk);
+  font-size: 1.25rem;
+  line-height: 1.1;
+}
+
+.ia-shell .roster-ledger-header p {
+  margin: 5px 0 0;
+  color: var(--dynasty-chalk-muted);
+  font-size: 0.8rem;
+}
+
+.ia-shell .roster-ledger-summary {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(76px, 1fr));
+  min-width: 390px;
+  margin: 0;
+}
+
+.ia-shell .roster-ledger-summary > div {
+  padding: 2px 12px;
+  border-left: 1px solid var(--dynasty-rule-soft);
+}
+
+.ia-shell .roster-ledger-summary dt {
+  color: var(--dynasty-chalk-faint);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.055em;
+  text-transform: uppercase;
+}
+
+.ia-shell .roster-ledger-summary dd {
+  margin: 3px 0 0;
+  color: var(--dynasty-chalk);
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.ia-shell .roster-ledger-toolbar {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 48px;
+  padding: 7px 12px;
+  border-bottom: 1px solid var(--dynasty-rule-soft);
+}
+
+.ia-shell .roster-filter {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+}
+
+.ia-shell .roster-filter button {
+  min-height: 30px;
+  padding: 4px 10px;
+  color: var(--dynasty-chalk-muted);
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--dynasty-radius-control);
+  font-size: 0.75rem;
+  font-weight: 650;
+}
+
+.ia-shell .roster-filter button:is(:hover, :focus-visible) {
+  color: var(--dynasty-chalk);
+  background: color-mix(in srgb, var(--interactive) 8%, transparent);
+}
+
+.ia-shell .roster-filter button.is-active {
+  color: var(--dynasty-current-week);
+  background: var(--dynasty-current-week-soft);
+  border-color: color-mix(
+    in srgb,
+    var(--dynasty-current-week) 34%,
+    transparent
+  );
+}
+
+.ia-shell .roster-sort {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  color: var(--dynasty-chalk-faint);
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.ia-shell .roster-sort select {
+  min-width: 126px;
+  min-height: 32px;
+  padding: 4px 28px 4px 9px;
+  color: var(--dynasty-chalk);
+  background: var(--dynasty-input);
+  border: 1px solid var(--dynasty-rule);
+  border-radius: var(--dynasty-radius-control);
+  font-size: 0.76rem;
+  text-transform: none;
+}
+
+.ia-shell .roster-ledger-scroll {
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.ia-shell .roster-ledger-table {
+  width: 100%;
+  min-width: 760px;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+
+.ia-shell .roster-ledger-table caption {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.ia-shell .roster-ledger-table th,
+.ia-shell .roster-ledger-table td {
+  height: 58px;
+  padding: 6px 12px;
+  color: var(--dynasty-chalk-muted);
+  border-bottom: 1px solid var(--dynasty-rule-soft);
+  font-size: 0.78rem;
+  text-align: left;
+  vertical-align: middle;
+}
+
+.ia-shell .roster-ledger-table thead th {
+  height: 34px;
+  color: var(--dynasty-chalk-faint);
+  background: color-mix(
+    in srgb,
+    var(--dynasty-clipboard) 68%,
+    transparent
+  );
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.055em;
+  text-transform: uppercase;
+}
+
+.ia-shell .roster-ledger-table th:first-child {
+  width: 34%;
+}
+
+.ia-shell .roster-ledger-table th:nth-child(2) {
+  width: 7%;
+}
+
+.ia-shell .roster-ledger-table th:nth-child(3) {
+  width: 10%;
+}
+
+.ia-shell .roster-ledger-table th:nth-child(4) {
+  width: 12%;
+}
+
+.ia-shell .roster-ledger-table th:nth-child(5) {
+  width: 19%;
+}
+
+.ia-shell .roster-ledger-table th:nth-child(6),
+.ia-shell .roster-ledger-table th:nth-child(7) {
+  width: 9%;
+  text-align: right;
+}
+
+.ia-shell .roster-ledger-table td:nth-last-child(-n + 2) {
+  text-align: right;
+}
+
+.ia-shell .roster-ledger-table tbody tr {
+  background: transparent;
+}
+
+.ia-shell .roster-ledger-table tbody tr:is(:hover, :focus-within) {
+  background: color-mix(in srgb, var(--interactive) 7%, transparent);
+}
+
+.ia-shell .roster-ledger-table tbody tr.is-selected {
+  background: color-mix(in srgb, var(--interactive) 12%, transparent);
+}
+
+.ia-shell .roster-player-button {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  padding: 0;
+  color: inherit;
+  background: transparent;
+  border: 0;
+  text-align: left;
+}
+
+.ia-shell .roster-player-button .player-identity {
+  min-height: 42px;
+  padding: 0;
+  background: transparent;
+  border: 0;
+}
+
+.ia-shell .roster-player-button .player-identity__meta,
+.ia-shell .roster-player-button .player-identity__rating,
+.ia-shell .roster-player-button .player-identity__status {
+  display: none;
+}
+
+.ia-shell .roster-player-button .character-avatar {
+  width: 38px;
+  height: 38px;
+}
+
+.ia-shell .depth-role {
+  color: var(--dynasty-chalk);
+  font-weight: 650;
+}
+
+.ia-shell .depth-role--starter {
+  color: var(--dynasty-success);
+}
+
+.ia-shell .depth-role--unavailable {
+  color: var(--dynasty-danger);
+}
+
+.ia-shell .roster-ledger-table .rotation-minute-read {
+  display: inline-flex;
+  gap: 4px;
+  justify-content: flex-end;
+  min-width: 54px;
+  color: var(--dynasty-chalk);
+  font-variant-numeric: tabular-nums;
+}
+
+.ia-shell .roster-ledger-table .rotation-minute-read strong {
+  font-size: 0.86rem;
+}
+
+.ia-shell .roster-ledger-table .rotation-minute-read small {
+  color: var(--dynasty-chalk-faint);
+  font-size: 0.6875rem;
+}
+
+.ia-shell .my-team-layout .team-command-actions--roster {
+  display: flex;
+  gap: 18px;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 58px;
+  padding: 10px 16px;
+  background: color-mix(
+    in srgb,
+    var(--dynasty-clipboard) 62%,
+    transparent
+  );
+  border-top: 0;
+}
+
+.ia-shell .player-dossier-backdrop {
+  position: fixed;
+  z-index: 80;
+  inset: 0;
+  display: flex;
+  align-items: stretch;
+  justify-content: flex-end;
+  padding: 68px 0 0;
+  background: rgb(2 7 12 / 58%);
+}
+
+.ia-shell .player-dossier-backdrop .player-drawer {
+  position: relative;
+  width: min(460px, calc(100vw - 72px));
+  max-height: calc(100vh - 68px);
+  overflow: auto;
+  padding: 18px;
+  background: var(--dynasty-scouting-desk);
+  border: 0;
+  border-left: 1px solid var(--dynasty-rule);
+  border-radius: 0;
+  box-shadow: -22px 0 48px rgb(0 0 0 / 28%);
+}
+
+.ia-shell .player-dossier-backdrop .player-drawer__header {
+  padding: 0 34px 14px 0;
+  border-bottom: 1px solid var(--dynasty-rule-soft);
+}
+
+.ia-shell .player-dossier-backdrop .drawer-close {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+}
+
+@media (max-width: 1180px) {
+  .ia-shell .week-dashboard--connected .next-game-panel {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+
+  .ia-shell .week-dashboard--connected .program-brief {
+    grid-column: 1 / -1;
+    grid-row: 3;
+  }
+
+  .ia-shell .week-dashboard--connected .checklist-panel {
+    grid-column: 1 / -1;
+    grid-row: 4;
+  }
+
+  .ia-shell .week-dashboard--connected .status-panel {
+    grid-column: 1 / -1;
+    grid-row: 5;
+  }
+
+  .ia-shell .roster-ledger-header {
+    align-items: flex-start;
+  }
+
+  .ia-shell .roster-ledger-summary {
+    grid-template-columns: repeat(2, minmax(78px, 1fr));
+    min-width: 220px;
+  }
+
+  .ia-shell .roster-ledger-summary > div:nth-child(3),
+  .ia-shell .roster-ledger-summary > div:nth-child(4) {
+    margin-top: 8px;
+  }
+}
+
+@media (max-width: 900px) {
+  .ia-shell .week-dashboard--connected .season-week-timeline {
+    grid-template-columns: repeat(5, minmax(142px, 1fr));
+    overflow-x: auto;
+  }
+
+  .ia-shell .week-dashboard--connected .next-game-panel,
+  .ia-shell .week-dashboard--connected .program-brief,
+  .ia-shell .week-dashboard--connected .checklist-panel,
+  .ia-shell .week-dashboard--connected .status-panel {
+    grid-column: 1;
+    grid-row: auto;
+  }
+
+  .ia-shell .roster-ledger-header {
+    display: block;
+  }
+
+  .ia-shell .roster-ledger-summary {
+    min-width: 0;
+    margin-top: 14px;
+  }
+
+  .ia-shell .roster-ledger-toolbar {
+    align-items: flex-start;
+  }
+}

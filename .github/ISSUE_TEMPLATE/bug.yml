@@ -1,0 +1,18 @@
+name: Game bug
+description: Report a reproducible failure
+labels: ["work:bug", "bug"]
+body:
+  - type: textarea
+    id: steps
+    attributes:
+      label: Reproduction
+      description: Include build, OS, save or seed, exact game, mode and controls used.
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: Expected and observed behavior
+      description: Include what happens after relaunch. Attach relevant screenshots without private save data.
+    validations:
+      required: true

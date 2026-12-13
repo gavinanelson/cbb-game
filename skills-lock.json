@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "skills": {
+    "frontend-design-principles": {
+      "source": "joshuadavidthomas/agent-skills",
+      "sourceType": "github",
+      "skillPath": "frontend-design-principles/SKILL.md",
+      "computedHash": "1fdc76bab8b03502706c523414f0434ed03f8b8754821dc6630c9fe2d00a2933"
+    }
+  }
+}

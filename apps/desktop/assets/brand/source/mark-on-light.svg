@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" role="img" aria-label="CBB Dynasty mark for light surfaces">
+
+  <polyline points="382,218 288,218 220,306 220,718 288,806 382,806" fill="none" stroke="#07111C" stroke-width="46" stroke-linecap="round" stroke-linejoin="round"/>
+  <polyline points="642,218 736,218 804,306 804,718 736,806 642,806" fill="none" stroke="#07111C" stroke-width="46" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="512" cy="512" r="258" fill="#07111C"/>
+  <circle cx="512" cy="512" r="229" fill="#F06418"/>
+  <g fill="none" stroke="#07111C" stroke-width="26" stroke-linecap="round">
+    <path d="M284 512h456"/>
+    <path d="M512 284v456"/>
+    <path d="M512 284c-112 58-166 132-166 228s54 170 166 228"/>
+    <path d="M512 284c112 58 166 132 166 228s-54 170-166 228"/>
+  </g>
+  <polygon points="442,368 512,286 582,368 552,390 512,344 472,390" fill="#F3F6F8"/>
+</svg>

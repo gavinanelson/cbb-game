@@ -1,0 +1,8 @@
+{"recordType":"analysis-envelope","schemaVersion":"cbb.balance-analysis.input.v1","units":{"duration":"milliseconds","overtime":"periods","possessions":"team-possessions","score":"points","shooting":"ratio-0-to-1","turnovers":"team-turnovers"}}
+{"recordType":"game","gameId":"2026-11-09-north-lake-copper-state","home":{"teamId":"north-lake","teamName":"North Lake Owls","points":78,"possessions":72,"fieldGoalsMade":29,"fieldGoalsAttempted":61,"threePointersMade":8,"turnovers":9},"away":{"teamId":"copper-state","teamName":"Copper State Comets","points":70,"possessions":72,"fieldGoalsMade":26,"fieldGoalsAttempted":60,"threePointersMade":7,"turnovers":11},"overtimePeriods":0}
+{"recordType":"game","gameId":"2026-11-10-redwood-tech-harbor-city","home":{"teamId":"redwood-tech","teamName":"Redwood Tech Foxes","points":83,"possessions":75,"fieldGoalsMade":30,"fieldGoalsAttempted":64,"threePointersMade":10,"turnovers":12},"away":{"teamId":"harbor-city","teamName":"Harbor City Captains","points":81,"possessions":75,"fieldGoalsMade":29,"fieldGoalsAttempted":63,"threePointersMade":9,"turnovers":13},"overtimePeriods":1}
+{"recordType":"benchmark","operation":"simulate_game","durationMs":2.4}
+{"recordType":"benchmark","operation":"simulate_game","durationMs":2.6}
+{"recordType":"benchmark","operation":"simulate_game","durationMs":2.5}
+{"recordType":"benchmark","operation":"simulate_day","durationMs":640}
+{"recordType":"benchmark","operation":"simulate_day","durationMs":720}

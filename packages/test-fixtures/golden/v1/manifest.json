@@ -1,0 +1,384 @@
+{
+  "schemaVersion": 1,
+  "promotionAdapterVersion": 1,
+  "generationFingerprint": {
+    "schemaVersion": 1,
+    "algorithm": "sha256",
+    "domain": "cbb-game/fnd003-generation-fingerprint/v1",
+    "combinedSha256": "4c5b743e1872e09b36764c0307500fe9e63297a6d99bc2a9b692a9f650802c3d",
+    "inputs": {
+      "runnerSourceSha256": "002c15e2f60e797f0a9845da468dc8a90cd4ef3feac2e7641771638793b247c1",
+      "fixtureSourceSha256": "2255e523b380b97874ba5cade47f22050c648646f8fa1e1b4ebeed92728a6484",
+      "fixtureBundleSha256": "bf4645d93e16ba38746d22a13faa2c1cd98fa8ba9b62335449b2f845bc36dd99",
+      "catalogSha256": "a7f31202bc7957c1e46cea1694cc189c5e3fd28a56cc78238ddba24b9008b3e7",
+      "archiveSourceSha256": "9b311e961d0136fa7d25f6e0a38d0c134798b4d72c8a9772a0f39d9fdd08c03a",
+      "utilityHostBundleSha256": "eae7209f3972e7bf0d7852673dd71a4421ce152d931c104ff10d354047a0365e",
+      "nativeLoaderSha256": "0e53f1162917395514b24e4e4e52a3eb455e310124b54fb88eacdffbee796e32",
+      "nativeBindingSha256": "153322e27f20946b8e67b8d52313a330d1987ee77e6cda96ae7d99ba71207056",
+      "stressShaperSha256": "f845a29f9e3e6048e4538a319d7620f0d915459c49410fc66f76eed8b9ffdde4",
+      "coachOfferShaperSha256": "4f8d25714eca8d456fa046ef0fc5114e8336f38943a62ff291843ca29960d1bb"
+    }
+  },
+  "catalog": {
+    "schemaVersion": 1,
+    "catalogVersion": 1,
+    "generatorVersion": "fnd003-native-utility-v1",
+    "sha256": "a7f31202bc7957c1e46cea1694cc189c5e3fd28a56cc78238ddba24b9008b3e7",
+    "versions": {
+      "contract": 1,
+      "schema": 21,
+      "simulation": "0.1.0",
+      "rng": "chacha8-v1",
+      "ruleset": "ruleset-v1",
+      "generation": "generator-v1",
+      "dataPackSchema": 1
+    },
+    "fixtures": [
+      {
+        "id": "new-dynasty",
+        "version": 1,
+        "seed": "3003001",
+        "sourceKind": "native-generated",
+        "provenance": "Created through DynastyClient.createDynasty in Coach mode over the staged Electron utility process.",
+        "outputMembers": [
+          "primary.sqlite.gz"
+        ]
+      },
+      {
+        "id": "reported-play-failure",
+        "version": 1,
+        "seed": "8675309",
+        "sourceKind": "safe-acceptance-copy",
+        "provenance": "Copied from artifacts/acceptance/FND-001/0de90cc778c3b18cf1606464905ef9bafd66f97fb8b9570b3d78cdf4eb81d0a2/packaged-baseline-retry-20260803T205425Z/mode-instant/user-data/save-data/cbb-dynasty.sqlite, SHA-256 8bca1807e5db4b53458c632ef79cd7fa26425a5ce85c3481b5a107174720a71b. It is the FND-001 acceptance copy, not the user's original save bytes.",
+        "outputMembers": [
+          "primary.sqlite.gz"
+        ]
+      },
+      {
+        "id": "regular-season-due-game",
+        "version": 1,
+        "seed": "3003003",
+        "sourceKind": "native-generated",
+        "provenance": "Generated and advanced only through DynastyClient over the staged utility process.",
+        "outputMembers": [
+          "primary.sqlite.gz",
+          "mode-instant.sqlite.gz",
+          "mode-watch.sqlite.gz",
+          "mode-live-coach.sqlite.gz"
+        ]
+      },
+      {
+        "id": "active-game",
+        "version": 1,
+        "seed": "3003003",
+        "sourceKind": "native-generated",
+        "provenance": "Copied from regular-season-due-game into a fresh destination, then started through LiveGameClient over the staged utility process.",
+        "outputMembers": [
+          "primary.sqlite.gz"
+        ]
+      },
+      {
+        "id": "completed-game",
+        "version": 1,
+        "seed": "3003003",
+        "sourceKind": "native-generated",
+        "provenance": "Copied from regular-season-due-game, then started, finished, persisted, and closed through LiveGameClient over the staged utility process.",
+        "outputMembers": [
+          "primary.sqlite.gz"
+        ]
+      },
+      {
+        "id": "recruiting-week",
+        "version": 1,
+        "seed": "3003006",
+        "sourceKind": "native-generated",
+        "provenance": "Generated and mutated through RecruitingClient and EconomyClient over the staged utility process.",
+        "outputMembers": [
+          "primary.sqlite.gz"
+        ]
+      },
+      {
+        "id": "postseason-offseason",
+        "version": 1,
+        "seed": "3003007",
+        "sourceKind": "native-generated",
+        "provenance": "The postseason-game and offseason-review members are generated from one source world by repeatedly advancing and resolving controlled games through DynastyClient and LiveGameClient, and are immutable branch points from that same season lineage. The Program-mode careers-window member is separately generated from seed 3003007, advanced to exact offseason day 10, and initialized through Recruiting, Economy, Development, Careers, and Programs authority. The Coach-Career offer-window member is separately generated from seed 3003010, advanced to exact offseason day 10, initialized through public management authorities, then deterministically shaped through sim-programs domain actions and authoritative Programs persistence into one funded open destination offer before public reopen validation.",
+        "outputMembers": [
+          "postseason-game.sqlite.gz",
+          "offseason-review.sqlite.gz",
+          "careers-window.sqlite.gz",
+          "coach-career-offer-window.sqlite.gz"
+        ]
+      },
+      {
+        "id": "corrupted-recovery",
+        "version": 1,
+        "seed": "3003008",
+        "sourceKind": "native-generated",
+        "provenance": "The valid save and verified backup are created through the utility boundary; only the test-owned primary is intentionally damaged. The complete corrupt-primary plus verified-backup root is encoded as deterministic versioned USTAR with sorted paths and normalized uid/gid/mode/mtime, compressed by Node zlib gzip level 9 with mtime 0 and OS 255, decoded into a fresh root, byte-compared by path/type/file contents, and exercised through public scan, preview, restore, and reopen.",
+        "outputMembers": [
+          "damaged-primary.bin.gz",
+          "recovery-root.v1.tar.gz"
+        ]
+      },
+      {
+        "id": "long-name-max-data",
+        "version": 1,
+        "seed": "3003009",
+        "sourceKind": "native-generated",
+        "provenance": "Generated through the utility boundary, then generator-only stress fields are deterministically shaped in the copied SQLite save and the result is reopened through the real native/utility load boundary.",
+        "outputMembers": [
+          "primary.sqlite.gz"
+        ]
+      }
+    ]
+  },
+  "producerRun": {
+    "id": "x",
+    "artifacts": {
+      "runnerContext": {
+        "bytes": 1393,
+        "sha256": "cadd800b2f512894ae777e7252b623c6ea4a109beb84b41ccd15c27a8d799723"
+      },
+      "runnerResult": {
+        "bytes": 937,
+        "sha256": "a787421c6004f84d91643d6030a616a3a6f6453fb0920b465902964c9c3a6ddc"
+      },
+      "generationResult": {
+        "bytes": 72221,
+        "sha256": "3f5f696fdb2e571fe9caab55614eac6fdd12ea482063c351e8a9b71345f320a8"
+      }
+    }
+  },
+  "semanticPeerRun": {
+    "id": "y",
+    "artifacts": {
+      "runnerContext": {
+        "bytes": 1393,
+        "sha256": "07b62d16a8c5a392293778cd3852cdd65d3b79c2ee04696b157a7abc0cbe210b"
+      },
+      "runnerResult": {
+        "bytes": 937,
+        "sha256": "a0388e1e06475fd646e0b2d21439281c730524d2b70e7b26b7ac1c97c7a5b609"
+      },
+      "generationResult": {
+        "bytes": 72221,
+        "sha256": "c562245fff05110d0220fcf8e84952e9b960419ce39ab828195e0ae781ff11b8"
+      }
+    }
+  },
+  "semanticComparison": {
+    "authority": "v3",
+    "authoritative": {
+      "schemaVersion": 3,
+      "sha256": "861c181bc068d596e0cd9dec1423a34aadd26d2143cc1334b8396c4bbe46df33",
+      "bytes": 344559,
+      "comparedPathCount": 1820,
+      "mismatchCount": 0
+    },
+    "supersededDiagnostics": [
+      {
+        "schemaVersion": 1,
+        "sha256": "d0ee613362a6a67a7b7c00833ffd0fcbf4687efa60bec4bc5838bfb56fd9e562",
+        "bytes": 343322,
+        "mismatchCount": 4
+      },
+      {
+        "schemaVersion": 2,
+        "sha256": "5de03875f5d02213c03025218fa2ab8b9c2e6ab36b0f40bcd97104fbffa988d2",
+        "bytes": 343767,
+        "mismatchCount": 0,
+        "reason": "fallbackBackupId remained compared despite the exclusion contract"
+      }
+    ]
+  },
+  "packaging": {
+    "schemaVersion": 1,
+    "archiveFormat": "ustar",
+    "archiveVersion": 1,
+    "compression": "gzip",
+    "compressionLevel": 9,
+    "gzipMtime": 0,
+    "gzipOs": 255,
+    "fileMode": 420,
+    "directoryMode": 493,
+    "uid": 0,
+    "gid": 0,
+    "entryOrder": "ascending-code-unit-relative-path"
+  },
+  "determinism": {
+    "withinRunModeCopiesByteIdentical": true,
+    "crossRunAuthorityContract": "semantic",
+    "rawSqliteOrArchiveCrossRunEqualityRequired": false
+  },
+  "memberCount": 16,
+  "members": [
+    {
+      "fixtureId": "new-dynasty",
+      "catalogMember": "primary.sqlite.gz",
+      "relativePath": "new-dynasty/primary.sqlite.gz",
+      "bytes": 807027,
+      "sha256": "6caddc357140e48fff056611a9eba9005719617798f392cb5b9d5b5160b4f3aa",
+      "sourceSha256": "1588cbb5c7a6b93fa1a47eb16596dd56ea4e0cb7c68773c1a472c3543c16e969",
+      "format": "gzip",
+      "exactDecode": true
+    },
+    {
+      "fixtureId": "reported-play-failure",
+      "catalogMember": "primary.sqlite.gz",
+      "relativePath": "reported-play-failure/primary.sqlite.gz",
+      "bytes": 7297103,
+      "sha256": "50225f6ee2a3a60efb6b406a8af62549f08d0df570890638c46d4d764d20ca33",
+      "sourceSha256": "8bca1807e5db4b53458c632ef79cd7fa26425a5ce85c3481b5a107174720a71b",
+      "format": "gzip",
+      "exactDecode": true
+    },
+    {
+      "fixtureId": "regular-season-due-game",
+      "catalogMember": "primary.sqlite.gz",
+      "relativePath": "regular-season-due-game/primary.sqlite.gz",
+      "bytes": 1113230,
+      "sha256": "e7fdd488fe95e475ac8dc0741f10e8e974c0eaddb2b572ac983c5de9e3d86dd0",
+      "sourceSha256": "d4e717493171784e9442317d6253b35abd54fc3c1761edb94d4e5c0200d6b6a3",
+      "format": "gzip",
+      "exactDecode": true
+    },
+    {
+      "fixtureId": "regular-season-due-game",
+      "catalogMember": "mode-instant.sqlite.gz",
+      "relativePath": "regular-season-due-game/mode-instant.sqlite.gz",
+      "bytes": 1113230,
+      "sha256": "e7fdd488fe95e475ac8dc0741f10e8e974c0eaddb2b572ac983c5de9e3d86dd0",
+      "sourceSha256": "d4e717493171784e9442317d6253b35abd54fc3c1761edb94d4e5c0200d6b6a3",
+      "format": "gzip",
+      "exactDecode": true
+    },
+    {
+      "fixtureId": "regular-season-due-game",
+      "catalogMember": "mode-watch.sqlite.gz",
+      "relativePath": "regular-season-due-game/mode-watch.sqlite.gz",
+      "bytes": 1113230,
+      "sha256": "e7fdd488fe95e475ac8dc0741f10e8e974c0eaddb2b572ac983c5de9e3d86dd0",
+      "sourceSha256": "d4e717493171784e9442317d6253b35abd54fc3c1761edb94d4e5c0200d6b6a3",
+      "format": "gzip",
+      "exactDecode": true
+    },
+    {
+      "fixtureId": "regular-season-due-game",
+      "catalogMember": "mode-live-coach.sqlite.gz",
+      "relativePath": "regular-season-due-game/mode-live-coach.sqlite.gz",
+      "bytes": 1113230,
+      "sha256": "e7fdd488fe95e475ac8dc0741f10e8e974c0eaddb2b572ac983c5de9e3d86dd0",
+      "sourceSha256": "d4e717493171784e9442317d6253b35abd54fc3c1761edb94d4e5c0200d6b6a3",
+      "format": "gzip",
+      "exactDecode": true
+    },
+    {
+      "fixtureId": "active-game",
+      "catalogMember": "primary.sqlite.gz",
+      "relativePath": "active-game/primary.sqlite.gz",
+      "bytes": 1118772,
+      "sha256": "4a84be791613e5cbac647a804c7fa9158619637249936f4a554bee3180052a4b",
+      "sourceSha256": "38f08fa5533cfa8fef95ccc91df52da70166908317161567025f104b69418159",
+      "format": "gzip",
+      "exactDecode": true
+    },
+    {
+      "fixtureId": "completed-game",
+      "catalogMember": "primary.sqlite.gz",
+      "relativePath": "completed-game/primary.sqlite.gz",
+      "bytes": 1137835,
+      "sha256": "858c177d2df84c8277c4783d2eab6ebd51f630d2ffb27cc4be6ff4356396cb67",
+      "sourceSha256": "a24a12d0b82b7d359002e1c858cdafbf48cc06347c92a80230a944f8fe3507c6",
+      "format": "gzip",
+      "exactDecode": true
+    },
+    {
+      "fixtureId": "recruiting-week",
+      "catalogMember": "primary.sqlite.gz",
+      "relativePath": "recruiting-week/primary.sqlite.gz",
+      "bytes": 8106090,
+      "sha256": "72e6b5341628218d96e6caf1f59e6b20cf980fcc74cf54644742626c338c46bf",
+      "sourceSha256": "f6cbec50c799e7ff464130f9b3431fda2fe514f8ab172ca3f8da0c785e169a81",
+      "format": "gzip",
+      "exactDecode": true
+    },
+    {
+      "fixtureId": "postseason-offseason",
+      "catalogMember": "postseason-game.sqlite.gz",
+      "relativePath": "postseason-offseason/postseason-game.sqlite.gz",
+      "bytes": 2684962,
+      "sha256": "5fcfc5864d4b441ef8f7d22a3ae0dbe464830f0477ad7ec6f43338d036c45f08",
+      "sourceSha256": "e6d0772ebf8c7213443c9117a05d2d93d460b81596b832852be7b302bd173990",
+      "format": "gzip",
+      "exactDecode": true
+    },
+    {
+      "fixtureId": "postseason-offseason",
+      "catalogMember": "offseason-review.sqlite.gz",
+      "relativePath": "postseason-offseason/offseason-review.sqlite.gz",
+      "bytes": 7481439,
+      "sha256": "5ba8c4b479a2a705c35a8b7eadaa58c2d937f06a74823b920bebeb7243980d7e",
+      "sourceSha256": "ed00263ec225ce63c58cfa53fb444454704e8405c18578b40d690393ed1f2577",
+      "format": "gzip",
+      "exactDecode": true
+    },
+    {
+      "fixtureId": "postseason-offseason",
+      "catalogMember": "careers-window.sqlite.gz",
+      "relativePath": "postseason-offseason/careers-window.sqlite.gz",
+      "bytes": 4918001,
+      "sha256": "8fd1d3a11b04d29540a65b764e308e9097a9b74540471a622a5f2ff4b99caa83",
+      "sourceSha256": "b3e1a2d17a797b8e707d152cd03c7db575bce9ed0cd74ec97b376f41454c485b",
+      "format": "gzip",
+      "exactDecode": true
+    },
+    {
+      "fixtureId": "postseason-offseason",
+      "catalogMember": "coach-career-offer-window.sqlite.gz",
+      "relativePath": "postseason-offseason/coach-career-offer-window.sqlite.gz",
+      "bytes": 4918565,
+      "sha256": "c577dd37dff181735770ab9eea0c66dda66617d34c76b3fda3cea8945390c04c",
+      "sourceSha256": "043f6d1110eaf4de91b0dd7869b3f98036bf2f3a698aab7c1407ef260a3088c4",
+      "format": "gzip",
+      "exactDecode": true
+    },
+    {
+      "fixtureId": "corrupted-recovery",
+      "catalogMember": "damaged-primary.bin.gz",
+      "relativePath": "corrupted-recovery/damaged-primary.bin.gz",
+      "bytes": 89,
+      "sha256": "ab589db3532493d4ae85ae24f0bca37e08212c47bb3277e90b98be69cafca334",
+      "sourceSha256": "da86633678bc8cbd76516c7cf1748ec57ca4427b43310c4f6a6cdce0d0dec690",
+      "format": "gzip",
+      "exactDecode": true
+    },
+    {
+      "fixtureId": "corrupted-recovery",
+      "catalogMember": "recovery-root.v1.tar.gz",
+      "relativePath": "corrupted-recovery/recovery-root.v1.tar.gz",
+      "bytes": 1106466,
+      "sha256": "308860c632a500c310423b5fea2473a09c6dc4de2b99f759555e34e2d839aab7",
+      "sourceSha256": "308860c632a500c310423b5fea2473a09c6dc4de2b99f759555e34e2d839aab7",
+      "format": "ustar+gzip",
+      "exactDecode": true,
+      "archive": {
+        "entryCount": 5,
+        "fileCount": 3,
+        "directoryCount": 2,
+        "decodedTreeExactEqual": true,
+        "decodedRecoveryWorkflowPassed": true
+      }
+    },
+    {
+      "fixtureId": "long-name-max-data",
+      "catalogMember": "primary.sqlite.gz",
+      "relativePath": "long-name-max-data/primary.sqlite.gz",
+      "bytes": 2946735,
+      "sha256": "9171973bedc6b7a12a7167651b861183c89542fac27851ef438c274a406ad8a5",
+      "sourceSha256": "67a8e6144480f77e935a0608424ae017e6a9fb74fecf50b04a09205eaa53b156",
+      "format": "gzip",
+      "exactDecode": true
+    }
+  ]
+}

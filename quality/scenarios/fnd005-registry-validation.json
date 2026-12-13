@@ -1,0 +1,41 @@
+{
+  "schemaVersion": 2,
+  "scenarioId": "fnd005-registry-validation-v1",
+  "taskId": "FND-005",
+  "inputMode": "non-ui-command",
+  "directMutationCallsAllowed": 0,
+  "steps": [
+    {
+      "id": "validate-registry-state-ledger",
+      "command": "npm run quality:validate",
+      "expected": "All five schemas, the 87-task acyclic registry, exact state set, immutable ledger hashes, exact dependencies, currency, one accepted plus twenty rejected samples, and accepted FND-001–004 evidence validate."
+    },
+    {
+      "id": "validate-three-identities",
+      "command": "npm run quality:fingerprint",
+      "expected": "Distinct source, build, and evidence SHA-256 identities are emitted with their complete input descriptions."
+    },
+    {
+      "id": "resume-active-work",
+      "command": "npm run quality:resume",
+      "expected": "IN_PROGRESS/INTERRUPTED tasks are audited before unrelated dependency-ready work."
+    }
+  ],
+  "expectedReasonCodes": [
+    "QEV_REQUIRED_EVIDENCE_MISSING",
+    "QEV_SCHEMA_VALIDATION_FAILED",
+    "QEV_DEPENDENCY_MANIFEST_MISSING",
+    "QEV_DEPENDENCY_MANIFEST_UNSATISFIED",
+    "QEV_DEPENDENCY_MANIFEST_CONFLICT",
+    "QEV_EVIDENCE_LEDGER_INVALID",
+    "QEV_MANIFEST_PATH_INVALID",
+    "QEV_FINGERPRINT_MISMATCH",
+    "QEV_EVIDENCE_STALE",
+    "QEV_SCOPE_INVALIDATED",
+    "QEV_PACKAGE_DIGEST_MISSING",
+    "QEV_ACCEPTANCE_FAILED",
+    "QEV_DIRECT_MUTATION_SHORTCUT",
+    "QEV_SCREENSHOT_NOT_APPROVED",
+    "QEV_REVIEWER_NOT_INDEPENDENT"
+  ]
+}

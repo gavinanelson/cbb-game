@@ -1,0 +1,16 @@
+name: Feature
+description: Suggest a coaching or management improvement
+labels: ["work:feature"]
+body:
+  - type: textarea
+    id: need
+    attributes:
+      label: Coaching decision or user need
+    validations:
+      required: true
+  - type: textarea
+    id: outcome
+    attributes:
+      label: Desired behavior and acceptance criteria
+    validations:
+      required: true

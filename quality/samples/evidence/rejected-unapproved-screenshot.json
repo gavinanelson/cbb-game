@@ -1,0 +1,162 @@
+{
+  "acceptance": [
+    {
+      "evidence": ["commands.json"],
+      "expected": "Every declared positive sample passes and every negative sample returns its exact reason code.",
+      "observed": "All expectations matched.",
+      "result": "PASS",
+      "step": "Validate the canonical registry and accepted/rejected samples."
+    }
+  ],
+  "build": {
+    "buildFingerprint": "f8aed19979347ee51f901a8e82b1d2d91797e361ccab7eabef021190f549322d",
+    "builtAt": "2026-08-04T09:00:00Z",
+    "evidenceFingerprint": "394db1742c3246c95d7c6bde6d303cc55c57be0e76c052dae860a1e66395a6e1",
+    "fingerprintInputs": {
+      "environment": {
+        "evidenceSchemaVersion": 2,
+        "inputMode": "non-ui-command",
+        "viewport": "non-ui"
+      },
+      "fixture": {
+        "path": "quality/fixtures/catalog-pointer.json",
+        "sha256": "8888888888888888888888888888888888888888888888888888888888888888"
+      },
+      "outputs": [
+        {
+          "kind": "tree-sha256",
+          "path": "tools/quality",
+          "sha256": "9999999999999999999999999999999999999999999999999999999999999999"
+        }
+      ],
+      "scenario": {
+        "path": "quality/scenarios/fnd005-registry-validation.json",
+        "sha256": "7777777777777777777777777777777777777777777777777777777777777777"
+      },
+      "toolchain": {
+        "cargo": "1.97.1",
+        "node": "v24.18.0",
+        "npm": "11.16.0",
+        "platform": "darwin-arm64",
+        "rustc": "1.97.1"
+      }
+    },
+    "package": {
+      "digestKind": "tree-sha256",
+      "path": "tools/quality",
+      "sha256": "9999999999999999999999999999999999999999999999999999999999999999"
+    },
+    "platform": "darwin-arm64",
+    "sourceFingerprint": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+  },
+  "commands": [
+    {
+      "command": "npm run quality:samples",
+      "exitCode": 0
+    }
+  ],
+  "console": {
+    "errors": [],
+    "failedRequests": [],
+    "pageErrors": []
+  },
+  "dependencyManifests": [
+    {
+      "ledgerId": "fnd001-current-acceptance",
+      "manifestSha256": "08ba0207772ccd8ec114d988dc056786a5175b3b0f1ee0cbdec890f9afca31e1",
+      "taskId": "FND-001"
+    },
+    {
+      "ledgerId": "fnd002-current-acceptance",
+      "manifestSha256": "a19e74098908c8ccd96283812c148e33f93fa94a04ee4395fd37e601318f64e0",
+      "taskId": "FND-002"
+    },
+    {
+      "ledgerId": "fnd003-current-acceptance",
+      "manifestSha256": "1c06d699536e2078ea305361421baf5c2f6af3c7d5f7957b193562365fa27a67",
+      "taskId": "FND-003"
+    },
+    {
+      "ledgerId": "fnd004-current-acceptance",
+      "manifestSha256": "d5fd3ae42e85c24e6101db1ad8472a4f6197deae1623ca3a37915dc31cdc038c",
+      "taskId": "FND-004"
+    }
+  ],
+  "evidence": {
+    "A": [
+      {
+        "path": "commands.json",
+        "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      }
+    ],
+    "F": [
+      {
+        "path": "fingerprint.json",
+        "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+      }
+    ],
+    "M": [
+      {
+        "path": "review.json",
+        "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+      }
+    ]
+  },
+  "evidenceCurrency": "CURRENT",
+  "firstFailure": null,
+  "processLifecycle": {
+    "launched": [],
+    "remaining": [],
+    "terminated": []
+  },
+  "remainingFailures": [],
+  "requiredEvidence": ["A", "F", "M"],
+  "retryHistory": [],
+  "retryOfRunId": null,
+  "review": {
+    "implementer": "/root/fnd005_registry_validator",
+    "independentReviewer": "/root/fnd005_independent_review",
+    "issues": [],
+    "notes": "Deliberately valid schema-v2 sample.",
+    "reviewedAt": "2026-08-04T09:00:00Z"
+  },
+  "runId": "rejected-unapproved-screenshot",
+  "save": {
+    "afterDigest": "8888888888888888888888888888888888888888888888888888888888888888",
+    "beforeDigest": "8888888888888888888888888888888888888888888888888888888888888888",
+    "fixture": "quality-registry-static-inputs",
+    "notApplicableReason": "FND-005 is a non-mutating machine-readable validation task.",
+    "relaunchDigest": "8888888888888888888888888888888888888888888888888888888888888888",
+    "seed": "not-applicable-static-validation",
+    "sourceSha256": "8888888888888888888888888888888888888888888888888888888888888888"
+  },
+  "schemaVersion": 2,
+  "scope": {
+    "dependent": [
+      "task://FND-001",
+      "task://FND-002",
+      "task://FND-003",
+      "task://FND-004"
+    ],
+    "invalidatedBy": [],
+    "owned": ["task://FND-005"]
+  },
+  "screenshots": [
+    {
+      "captureStatus": "COMPLETE",
+      "path": "captured.png",
+      "reviewStatus": "CAPTURED",
+      "reviewer": "/root/fnd005_independent_review",
+      "reviewerVerdict": "NOT_REVIEWED",
+      "sha256": "7777777777777777777777777777777777777777777777777777777777777777"
+    }
+  ],
+  "taskId": "FND-005",
+  "uiActionTrace": {
+    "directMutationCalls": 0,
+    "directStateInjections": 0,
+    "inputMode": "non-ui-command",
+    "path": "commands.json"
+  },
+  "verdict": "PASS"
+}

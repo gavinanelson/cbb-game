@@ -1,0 +1,6 @@
+{
+  "subject": "manifest",
+  "mutation": "failed-command",
+  "expectValid": false,
+  "expectedReasonCodes": ["QEV_ACCEPTANCE_FAILED"]
+}

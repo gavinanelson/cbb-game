@@ -1,0 +1,23 @@
+name: Agent task
+description: One bounded change for a T3 worktree and PR
+labels: ["work:build"]
+body:
+  - type: textarea
+    id: outcome
+    attributes:
+      label: Expected outcome
+      description: What should a coach or developer be able to do?
+    validations:
+      required: true
+  - type: textarea
+    id: scope
+    attributes:
+      label: Scope and dependencies
+      description: Include worklist IDs, relevant paths and exclusions.
+  - type: textarea
+    id: checks
+    attributes:
+      label: Acceptance and evidence
+      description: Include the save, steps, expected result, relevant tests and screenshots.
+    validations:
+      required: true

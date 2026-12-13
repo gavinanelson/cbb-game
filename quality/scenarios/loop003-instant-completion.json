@@ -1,0 +1,109 @@
+{
+  "schemaVersion": 1,
+  "scenarioId": "loop003-instant-one-play-completion",
+  "taskId": "LOOP-003",
+  "purpose": "Prove one visible Instant Start or Play action simulates the exact selected due game once, persists one official final, opens that game's recap and box score, and survives a full packaged-process relaunch without duplicate work or UI overwrite.",
+  "authoritativeRuntime": "fresh-frozen-packaged-electron",
+  "scopeBoundary": "Instant vertical slice only: exact Home and Schedule entry, one visible action, one start request, one finish request, exact final/recap identity, persistence, record/result count +1, full-process relaunch, rapid repeated activation, diagnostics, and teardown. Watch, Live Coach, and broader downstream reconciliation remain outside LOOP-003.",
+  "executionModes": {
+    "preflight": {
+      "purpose": "Disposable development feedback after focused implementation and harness contracts are green but before source freeze.",
+      "outputRule": "Write only preflight-summary.json beneath an explicit disposable scratch root. Never create artifacts/acceptance, manifest.json, or a work-status retry entry."
+    },
+    "certification": {
+      "purpose": "Immutable producer or independent-review evidence against one already-frozen package reused byte-for-byte.",
+      "prerequisites": [
+        "Root declared source frozen for LOOP-003.",
+        "The repo-contained package tree SHA-256 and canonical source, build, and evidence fingerprints are supplied.",
+        "Focused implementation, scenario, semantic locator, harness contract, persistence, and duplicate-activation checks are green.",
+        "The immutable run directory does not already exist."
+      ],
+      "outputRule": "Write immutable hashed supporting files plus one strict schema-v2 manifest at artifacts/acceptance/LOOP-003/<evidence-fingerprint>/<immutable-run-id>/manifest.json and never overwrite any run file."
+    }
+  },
+  "fixture": {
+    "goldenManifest": "packages/test-fixtures/golden/v1/manifest.json",
+    "goldenMember": "regular-season-due-game/mode-instant.sqlite.gz",
+    "immutableSourceRule": "Every case decodes its own golden member into an isolated profile. Golden files are read-only and are never mutated in place.",
+    "persistenceWitnessRule": "Read-only logical SQLite witnesses are captured only while the packaged process is stopped: before launch, after the visible final, and after a full relaunch. No harness database write is permitted.",
+    "runtimeMutationRule": "All game and navigation mutations occur through visible packaged controls. The harness never invokes the preload/native API, replaces browser storage, or edits the database while Electron is running."
+  },
+  "observabilityContract": {
+    "selectedGameId": "Read from the closest rendered Schedule item li[data-game-id] before activating its semantically located preview control. A Home case maps its accessible Day/opponent action to exactly one Schedule item before returning to Home.",
+    "requestedGameId": "Read data-game-id from the visible enabled Start Instant or Play Instant control immediately before activation.",
+    "sessionGameId": "Read data-session-game-id from the authoritative live-game root after the persisted recap is visible.",
+    "analyticsGameId": "Read data-analytics-game-id and the final scoreboard data-game-id from the authoritative live-game root after the box score is visible.",
+    "boundaryCounts": "The authoritative live-game root must expose data-start-request-count=1 and data-finish-request-count=1 for the journey. Counts reset when the exact matchup is opened.",
+    "storedDestination": "The authoritative live-game root must expose data-stored-game-destination=recap:<seasonId>:<gameId> after persistence and before the first process exits.",
+    "exactIdentityRule": "selectedGameId, requestedGameId, sessionGameId, analyticsGameId, finalScoreboardGameId, and the gameId encoded in the stored recap destination must all be non-empty and exactly equal.",
+    "locatorRule": "Use accessible roles/names and visible DOM state for navigation, mode selection, activation, recap reopen, and return. data-* values are assertion signals and never click locators.",
+    "rapidActivationRule": "The rapid case focuses the one visible action and sends two immediate keyboard activations. It records two activation attempts but still requires exactly one start request, one finish request, one persisted result, one record increment, and a successful recap rather than a late error overwrite."
+  },
+  "cases": [
+    {
+      "caseId": "due-home-instant-one-play",
+      "entry": "Home",
+      "target": "due",
+      "mode": "instant",
+      "activation": "single-pointer",
+      "goldenMember": "regular-season-due-game/mode-instant.sqlite.gz",
+      "expected": "Home opens the exact due game; one visible Instant action performs one start and one finish, persists one official final, and opens that exact box score."
+    },
+    {
+      "caseId": "due-schedule-instant-one-play",
+      "entry": "Schedule",
+      "target": "due",
+      "mode": "instant",
+      "activation": "single-pointer",
+      "goldenMember": "regular-season-due-game/mode-instant.sqlite.gz",
+      "expected": "Schedule opens the exact due game; one visible Instant action performs one start and one finish, persists one official final, and opens that exact box score."
+    },
+    {
+      "caseId": "due-home-instant-rapid-repeat",
+      "entry": "Home",
+      "target": "due",
+      "mode": "instant",
+      "activation": "rapid-keyboard-repeat",
+      "goldenMember": "regular-season-due-game/mode-instant.sqlite.gz",
+      "expected": "Two immediate keyboard activation attempts on the one visible Instant action still produce one start, one finish, one final row, one record increment, one recap, and no late error overwrite."
+    }
+  ],
+  "persistenceContract": {
+    "before": "The selected game is scheduled, has no detailed_game_results row, and the controlled record reflects the pregame standing.",
+    "after": "After the first process exits, detailed_game_results total count and the controlled record each increase by exactly one; the selected game is Final with one exact detailed result and complete analytics digests.",
+    "relaunch": "After a fresh packaged process reopens the same isolated profile, Schedule shows one exact final and opens its exact box score through a visible control. The stopped-process logical witness exactly equals the after witness.",
+    "digestRule": "beforeDigest, afterDigest, and relaunchDigest are SHA-256 values over canonical logical persistence witnesses. before must differ; after must equal relaunch."
+  },
+  "requiredDiagnostics": [
+    "consoleMessages",
+    "pageErrors",
+    "failedRequests",
+    "errorResponses",
+    "crashes"
+  ],
+  "cleanupContract": {
+    "process": "Both the initial and relaunch owned Electron processes exit; SIGKILL is recorded and fails the case if bounded SIGTERM cleanup was insufficient.",
+    "port": "Every owned remote-debugging port is closed before the case returns.",
+    "profile": "Every case profile remains beneath the run's disposable profile root.",
+    "forwarding": "The harness never launches a forwarding or tunnel process."
+  },
+  "assertionPolicy": {
+    "taskCandidatePassCondition": "All three isolated packaged cases pass exact identity, one-start/one-finish, official final/box score, stored recap destination, schedule final, logical before/after/relaunch persistence, record/result count +1, diagnostics, and teardown on one frozen package fingerprint.",
+    "oneVisibleActionRule": "A separate Save final control must never be required or visible after Instant activation; one Start Instant or Play Instant activation owns completion and persistence.",
+    "duplicateRule": "Activation attempts may be repeated, but startRequestCount=1, finishRequestCount=1, selectedResultRows=1, totalResultCount delta=1, recordGames delta=1, and no later failure state are mandatory.",
+    "failureRule": "Missing identity/count/destination observability, a second start or finish, a separate Save final, a missing/dirty persistence witness, wrong recap, incomplete schedule final, dirty diagnostics, a forced process, an open port, or a profile escape fails the run."
+  },
+  "prohibitedShortcuts": [
+    "window.cbb, preview HTTP, preload bridge, or native API calls for an asserted user-flow step",
+    "direct React, localStorage, sessionStorage, or preload state injection",
+    "direct native command or database mutation",
+    "database access while the packaged process is running",
+    "fixture or golden-save mutation in place",
+    "force-clicking, coordinate clicking, or source-order-only control selection",
+    "development-server or T3 preview evidence as packaged acceptance",
+    "building or changing source after certification starts",
+    "writing a preflight result beneath artifacts/acceptance",
+    "overwriting or reusing an immutable certification run directory"
+  ],
+  "requiredEvidence": ["R", "P", "A", "C", "F", "M"]
+}

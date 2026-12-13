@@ -1,0 +1,273 @@
+{
+  "schemaVersion": 1,
+  "catalogVersion": 1,
+  "generatorVersion": "fnd003-native-utility-v1",
+  "versions": {
+    "contract": 1,
+    "schema": 21,
+    "simulation": "0.1.0",
+    "rng": "chacha8-v1",
+    "ruleset": "ruleset-v1",
+    "generation": "generator-v1",
+    "dataPackSchema": 1
+  },
+  "packaging": {
+    "schemaVersion": 1,
+    "fileCompression": {
+      "format": "gzip",
+      "encoder": "node:zlib.gzipSync",
+      "level": 9,
+      "mtime": 0,
+      "os": 255,
+      "decodeContract": "exact-source-bytes"
+    },
+    "directoryArchive": {
+      "format": "ustar+gzip",
+      "version": 1,
+      "encoder": "cbb-deterministic-ustar-v1+node:zlib.gzipSync",
+      "entryOrder": "ascending-code-unit-relative-path",
+      "fileMode": 420,
+      "directoryMode": 493,
+      "uid": 0,
+      "gid": 0,
+      "mtime": 0,
+      "gzipLevel": 9,
+      "gzipOs": 255,
+      "decodeContract": "exact-path-type-file-bytes"
+    },
+    "determinism": {
+      "withinRunModeCopiesByteIdentical": true,
+      "crossRunAuthorityContract": "semantic",
+      "rawSqliteOrArchiveCrossRunEqualityRequired": false
+    }
+  },
+  "fixtures": [
+    {
+      "id": "new-dynasty",
+      "version": 1,
+      "seed": "3003001",
+      "scale": "full-world",
+      "purpose": "A generated world at the first real control-selection decision, before a career is configured.",
+      "provenance": "Created through DynastyClient.createDynasty in Coach mode over the staged Electron utility process.",
+      "sourceKind": "native-generated",
+      "outputMembers": ["primary.sqlite.gz"],
+      "requiredInvariants": ["control.configured=false", "season.day=0", "program.count=364", "schema.loadable=true"],
+      "supports": ["FND-003", "SYS-SET", "PAGE-008A"]
+    },
+    {
+      "id": "reported-play-failure",
+      "version": 1,
+      "seed": "8675309",
+      "scale": "full-world",
+      "purpose": "A safe immutable copy of the exact schema-20 save bytes used by FND-001 to reproduce the reported Play-path failure.",
+      "provenance": "Copied from artifacts/acceptance/FND-001/0de90cc778c3b18cf1606464905ef9bafd66f97fb8b9570b3d78cdf4eb81d0a2/packaged-baseline-retry-20260803T205425Z/mode-instant/user-data/save-data/cbb-dynasty.sqlite, SHA-256 8bca1807e5db4b53458c632ef79cd7fa26425a5ce85c3481b5a107174720a71b. It is the FND-001 acceptance copy, not the user's original save bytes.",
+      "sourceKind": "safe-acceptance-copy",
+      "outputMembers": ["primary.sqlite.gz"],
+      "requiredInvariants": ["source.sha256=8bca1807e5db4b53458c632ef79cd7fa26425a5ce85c3481b5a107174720a71b", "season.day=160", "control.configured=true", "user-original-provenance=false"],
+      "supports": ["FND-003", "FND-004", "LOOP-001", "P0-GAME-START"]
+    },
+    {
+      "id": "regular-season-due-game",
+      "version": 1,
+      "seed": "3003003",
+      "scale": "full-world",
+      "purpose": "One exact controlled-program regular-season game is due and immediately startable.",
+      "provenance": "Generated and advanced only through DynastyClient over the staged utility process.",
+      "sourceKind": "native-generated",
+      "outputMembers": ["primary.sqlite.gz", "mode-instant.sqlite.gz", "mode-watch.sqlite.gz", "mode-live-coach.sqlite.gz"],
+      "requiredInvariants": ["dashboard.advanceBlockedByGameId=dashboard.nextGame.gameId", "nextGame.status=scheduled", "within-run-mode-copy-raw-sha256-equal=true", "within-run-mode-copy-gzip-sha256-equal=true", "cross-run-determinism=semantic-not-raw-bytes", "source-immutable=true"],
+      "supports": ["FND-003", "FND-004", "LOOP-002", "LOOP-003", "LOOP-004", "LOOP-005"]
+    },
+    {
+      "id": "active-game",
+      "version": 1,
+      "seed": "3003003",
+      "scale": "full-world",
+      "purpose": "The exact due game has a persisted resumable Live Coach session that is not final.",
+      "provenance": "Copied from regular-season-due-game into a fresh destination, then started through LiveGameClient over the staged utility process.",
+      "sourceKind": "native-generated",
+      "outputMembers": ["primary.sqlite.gz"],
+      "requiredInvariants": ["liveSession.mode=liveCoach", "liveSession.persisted=true", "liveSession.status!=complete", "relaunch.resumable=true"],
+      "supports": ["FND-003", "LOOP-005", "LOOP-007"]
+    },
+    {
+      "id": "completed-game",
+      "version": 1,
+      "seed": "3003003",
+      "scale": "full-world",
+      "purpose": "The due game is finalized exactly once with complete persisted analytics and reconciled schedule, record, standings, statistics, and history witnesses.",
+      "provenance": "Copied from regular-season-due-game, then started, finished, persisted, and closed through LiveGameClient over the staged utility process.",
+      "sourceKind": "native-generated",
+      "outputMembers": ["primary.sqlite.gz"],
+      "requiredInvariants": ["detailedGameResults.count=1", "schedule.finalizedGames.delta=1", "legacySimpleGameResults.count=0", "final.score.reconciles=true", "dashboard.record.delta=1", "relaunch.digest-equal=true"],
+      "supports": ["FND-003", "LOOP-006", "LOOP-008", "PAGE-002"]
+    },
+    {
+      "id": "recruiting-week",
+      "version": 1,
+      "seed": "3003006",
+      "scale": "full-world",
+      "purpose": "A controlled recruiting board with budget, board membership, attention, an offer, a scheduled visit, and a resolvable checkpoint.",
+      "provenance": "Generated and mutated through RecruitingClient and EconomyClient over the staged utility process.",
+      "sourceKind": "native-generated",
+      "outputMembers": ["primary.sqlite.gz"],
+      "requiredInvariants": ["recruiting.prospectCount>=96", "recruiting.boarded>=1", "recruiting.offers>=1", "recruiting.visits>=1", "recruiting.attentionRemaining>=0", "relaunch.digest-equal=true"],
+      "supports": ["FND-003", "REC-001", "REC-002", "REC-003", "REC-004", "PAGE-004"]
+    },
+    {
+      "id": "postseason-offseason",
+      "version": 1,
+      "seed": "3003007",
+      "scale": "full-world",
+      "purpose": "A paired authoritative scenario containing a controlled postseason-game stop and its same-season durable offseason-review decision stop, plus a separately generated exact day-10 offseason authority window for isolated domain recipes.",
+      "provenance": "The postseason-game and offseason-review members are generated from one source world by repeatedly advancing and resolving controlled games through DynastyClient and LiveGameClient, and are immutable branch points from that same season lineage. The Program-mode careers-window member is separately generated from seed 3003007, advanced to exact offseason day 10, and initialized through Recruiting, Economy, Development, Careers, and Programs authority. The Coach-Career offer-window member is separately generated from seed 3003010, advanced to exact offseason day 10, initialized through public management authorities, then deterministically shaped through sim-programs domain actions and authoritative Programs persistence into one funded open destination offer before public reopen validation.",
+      "sourceKind": "native-generated",
+      "outputMembers": ["postseason-game.sqlite.gz", "offseason-review.sqlite.gz", "careers-window.sqlite.gz", "coach-career-offer-window.sqlite.gz"],
+      "requiredInvariants": ["postseason.stoppedFor=postseason-game", "postseason.pendingGame.controlled=true", "offseason.stoppedFor=offseason-review", "offseason.readyToCommit=true", "offseason.persistedDomainRefs.present=true", "careersWindow.day=10", "careersWindow.phase=offseason", "careersWindow.domainRefs.present=true", "coachCareerOfferWindow.day=10", "coachCareerOfferWindow.authorityMode=coach-career", "coachCareerOfferWindow.offer.status=open", "coachCareerOfferWindow.destination.vacant=true"],
+      "supports": ["FND-003", "POST-001", "POST-003", "POST-004", "PAGE-008B"]
+    },
+    {
+      "id": "corrupted-recovery",
+      "version": 1,
+      "seed": "3003008",
+      "scale": "full-world",
+      "purpose": "An intentionally damaged primary save paired with a valid native-created backup and a proven recovery scan/restore path.",
+      "provenance": "The valid save and verified backup are created through the utility boundary; only the test-owned primary is intentionally damaged. The complete corrupt-primary plus verified-backup root is encoded as deterministic versioned USTAR with sorted paths and normalized uid/gid/mode/mtime, compressed by Node zlib gzip level 9 with mtime 0 and OS 255, decoded into a fresh root, byte-compared by path/type/file contents, and exercised through public scan, preview, restore, and reopen.",
+      "sourceKind": "native-generated",
+      "outputMembers": ["damaged-primary.bin.gz", "recovery-root.v1.tar.gz"],
+      "requiredInvariants": ["primary.status=invalid", "fallbackBackup.verified=true", "restore.required=true", "archive.format=ustar+gzip", "archive.version=1", "archive.entry-order=ascending-code-unit-relative-path", "archive.normalized-metadata=true", "archive.decoded-tree-exact-equal=true", "archive.decoded-recovery-workflow-passed=true", "restored.authoritativeDigest=backup.authoritativeDigest", "cross-run-determinism=semantic-not-raw-bytes"],
+      "supports": ["FND-003", "SYS-SET", "PAGE-008C", "NFR-003"]
+    },
+    {
+      "id": "long-name-max-data",
+      "version": 1,
+      "seed": "3003009",
+      "scale": "full-world",
+      "purpose": "A real full-world save shaped only in a fresh generator copy for long program/player/coach identities, dense rows, warnings, unavailable players, and maximum realistic route data.",
+      "provenance": "Generated through the utility boundary, then generator-only stress fields are deterministically shaped in the copied SQLite save and the result is reopened through the real native/utility load boundary.",
+      "sourceKind": "native-generated",
+      "outputMembers": ["primary.sqlite.gz"],
+      "requiredInvariants": ["program.name.length>=40", "player.name.length>=30", "coach.name.length>=30", "program.count=364", "activePlayers>=4732", "prospects>=1000", "warnings>=1", "unavailablePlayers>=1", "native-reopen=true"],
+      "supports": ["FND-003", "UX-002", "NFR-001", "NFR-002", "REL-005"]
+    }
+  ],
+  "recipes": [
+    {
+      "id": "strategy",
+      "version": 1,
+      "startingFixture": "regular-season-due-game",
+      "startingMember": "primary.sqlite",
+      "visiblePrerequisite": "The exact due opponent is visible and a season game plan exists.",
+      "isolatedOutput": "Copy primary.sqlite to a unique run directory before executing; never write the canonical source.",
+      "steps": [{"order":1,"boundary":"native-utility","command":"LiveGameClient.loadGamePlan then LiveGameClient.saveGamePlan with expected revision and changed pace","expected":"The exact-game plan revision advances once and preserves the changed public strategy fields."}],
+      "beforeInvariants": ["gamePlan.loaded=true", "dueGame.id.stable=true"],
+      "afterInvariants": ["gamePlan.revision.delta=1", "gamePlan.pace.changed=true"],
+      "relaunchInvariants": ["gamePlan.public-fields.equal-after-reopen=true"],
+      "supports": ["SYS-STRAT"]
+    },
+    {
+      "id": "practice",
+      "version": 1,
+      "startingFixture": "recruiting-week",
+      "startingMember": "primary.sqlite",
+      "visiblePrerequisite": "Development authority is initialized and at least one eligible controlled player is available.",
+      "isolatedOutput": "Run against a unique copied save and preserve the source digest.",
+      "steps": [{"order":1,"boundary":"native-utility","command":"DevelopmentClient.setTrainingPlan with an exact selected player and a valid team/player allocation","expected":"The weekly plan revision advances exactly once."}],
+      "beforeInvariants": ["development.players>=1", "selectedPlayer.eligible=true"],
+      "afterInvariants": ["development.revision.delta=1", "trainingPlan.selectedPlayer.persisted=true"],
+      "relaunchInvariants": ["development.digest.equal-after-reopen=true"],
+      "supports": ["SYS-PRACT"]
+    },
+    {
+      "id": "development",
+      "version": 1,
+      "startingFixture": "recruiting-week",
+      "startingMember": "primary.sqlite",
+      "visiblePrerequisite": "Development authority is initialized in recruiting-week and an exact available, academically eligible controlled player is selectable.",
+      "isolatedOutput": "Copy recruiting-week/primary.sqlite into a unique run directory; this recipe is independent from the practice recipe output.",
+      "steps": [{"order":1,"boundary":"native-utility","command":"DevelopmentClient.runCheckpoint using current revision/digest/checkpoint guards and the exact selected player","expected":"The checkpoint advances exactly once, changes its digest, and persists the exact selected player outcome."}],
+      "beforeInvariants": ["development.players>=1", "selectedPlayer.available=true", "selectedPlayer.academics.eligible=true"],
+      "afterInvariants": ["development.revision.delta=1", "development.checkpoint.sequence.delta=1", "development.digest.changed=true", "development.checkpoint.digest.changed=true", "selectedPlayer.latestDevelopment.present=true"],
+      "relaunchInvariants": ["development.authority.equal-after-reopen=true", "player.outcome.equal-after-reopen=true"],
+      "supports": ["DEV-001", "DEV-002", "DEV-003"]
+    },
+    {
+      "id": "staff-vacancy-offer",
+      "version": 1,
+      "startingFixture": "postseason-offseason",
+      "startingMember": "coach-career-offer-window.sqlite",
+      "visiblePrerequisite": "Use coach-career-offer-window.sqlite; the controlled coach has an active source contract, the exact destination is vacant, and one funded open offer targets that coach.",
+      "isolatedOutput": "Copy coach-career-offer-window.sqlite into a unique run directory.",
+      "steps": [{"order":1,"boundary":"native-utility","command":"ProgramsClient.applyInstitutionalAction accept-funded-job-offer with exact Programs/Economy/checkpoint guards, then replay the identical request and guards","expected":"Programs, Economy, orchestration, and dynasty control move atomically once; the identical request replays without a second mutation."}],
+      "beforeInvariants": ["programs.mode=coach-career", "offer.status=open", "destination.vacant=true", "controlledCoach.sourceContract.active=true", "economy.destination-affordable=true"],
+      "afterInvariants": ["programs.revision.delta=1", "economy.revision.delta=1", "checkpoint.sequence.delta=1", "offer.status=accepted", "programs.controlledProgram=destination", "economy.program=destination", "dynastyControl.program=destination", "idempotentReplay.exactEqual=true", "knownGap.careersRemainsSourceBound=true", "knownGap.basketballCoachAssignmentsRemainSourceBound=true", "knownGap.ownedBy=STAFF-004+POST-004", "output.diagnostic-only=true"],
+      "relaunchInvariants": ["programs.assignment.equal-after-reopen=true", "economy.program.equal-after-reopen=true", "dynastyControl.equal-after-reopen=true", "knownGap.persists-after-reopen=true"],
+      "supports": ["STAFF-001", "STAFF-002", "STAFF-003", "STAFF-004"]
+    },
+    {
+      "id": "facility-project",
+      "version": 1,
+      "startingFixture": "recruiting-week",
+      "startingMember": "primary.sqlite",
+      "visiblePrerequisite": "Programs and Economy authorities are initialized and a valid facility category has no active project.",
+      "isolatedOutput": "Run only on a copied save.",
+      "steps": [{"order":1,"boundary":"native-utility","command":"ProgramsClient.applyInstitutionalAction start-funded-facility-project with exact authorization/project/program/category IDs","expected":"Funding and project creation commit atomically."}],
+      "beforeInvariants": ["facility.category.available=true", "economy.funds.sufficient=true"],
+      "afterInvariants": ["facility.project.stage=planning", "programs.revision.delta=1", "economy.revision.delta=1"],
+      "relaunchInvariants": ["facility.project.equal-after-reopen=true"],
+      "supports": ["SYS-FAC"]
+    },
+    {
+      "id": "finance-transaction",
+      "version": 1,
+      "startingFixture": "recruiting-week",
+      "startingMember": "primary.sqlite",
+      "visiblePrerequisite": "Economy authority has sufficient deterministic institutional and collective balances.",
+      "isolatedOutput": "Run on a unique copied save.",
+      "steps": [{"order":1,"boundary":"native-utility","command":"EconomyClient.signAgreement with exact player/agreement terms and revision/digest/checkpoint guards","expected":"One agreement and its ledger entries commit atomically."}],
+      "beforeInvariants": ["economy.loaded=true", "agreement.id.absent=true"],
+      "afterInvariants": ["economy.revision.delta=1", "agreement.id.present=true", "ledger.reconciles=true"],
+      "relaunchInvariants": ["economy.digest.equal-after-reopen=true"],
+      "supports": ["SYS-FIN"]
+    },
+    {
+      "id": "retention",
+      "version": 1,
+      "startingFixture": "postseason-offseason",
+      "startingMember": "careers-window.sqlite",
+      "visiblePrerequisite": "Use the careers-window member; Careers authority is initialized and an exact controlled player has an actionable risk projection.",
+      "isolatedOutput": "Copy the careers-window member into a unique run directory.",
+      "steps": [{"order":1,"boundary":"native-utility","command":"CareersClient.applyAction apply-retention with exact player/action/revision IDs","expected":"Retention attention and player history update once."}],
+      "beforeInvariants": ["careers.player.actionable=true", "retention.receipt.absent=true"],
+      "afterInvariants": ["careers.revision.delta=1", "retention.receipt.present=true"],
+      "relaunchInvariants": ["careers.player.equal-after-reopen=true"],
+      "supports": ["RET-001"]
+    },
+    {
+      "id": "portal",
+      "version": 1,
+      "startingFixture": "postseason-offseason",
+      "startingMember": "careers-window.sqlite",
+      "visiblePrerequisite": "Use the careers-window member; the portal is open and an eligible exact player is not already in the portal.",
+      "isolatedOutput": "Copy the careers-window member into a unique run directory.",
+      "steps": [{"order":1,"boundary":"native-utility","command":"CareersClient.applyAction enter-portal for an exact viable controlled player using current index/player revisions","expected":"The exact player enters the portal once without changing a different player."}],
+      "beforeInvariants": ["portal.open=true", "player.portal.state=not-in-portal"],
+      "afterInvariants": ["player.portal.state=entered", "careers.revision.delta=1"],
+      "relaunchInvariants": ["player.portal.equal-after-reopen=true"],
+      "supports": ["RET-002"]
+    },
+    {
+      "id": "draft",
+      "version": 1,
+      "startingFixture": "postseason-offseason",
+      "startingMember": "careers-window.sqlite",
+      "visiblePrerequisite": "Use the careers-window member; an exact eligible player is before the draft declaration deadline.",
+      "isolatedOutput": "Copy the careers-window member into a unique run directory.",
+      "steps": [{"order":1,"boundary":"native-utility","command":"CareersClient.applyAction declare-for-draft with preserve_eligibility=true for the selected exact player","expected":"The exact player enters the testing state once and remains on the roster."}],
+      "beforeInvariants": ["player.draft.state=college-eligible", "player.eligibility.draft-test-return-available=true"],
+      "afterInvariants": ["player.draft.state=testing", "careers.revision.delta=1", "player.revision.delta=1", "roster.player.present=true"],
+      "relaunchInvariants": ["player.draft.testing.equal-after-reopen=true", "roster.player.present-after-reopen=true"],
+      "supports": ["RET-003"]
+    }
+  ]
+}

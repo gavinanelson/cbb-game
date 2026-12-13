@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "samples": [
+    "manifest-duplicate-dependency.json",
+    "manifest-direct-input-mode.json",
+    "manifest-contradictory-environment-input-mode.json",
+    "manifest-failed-command.json",
+    "manifest-unsupported-package-digest.json",
+    "manifest-noncurrent-source.json",
+    "manifest-outside-package.json",
+    "ledger-unsupported-digest.json",
+    "ledger-weakened-dependencies.json",
+    "ledger-outside-package.json"
+  ]
+}

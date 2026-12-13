@@ -1,0 +1,47 @@
+# Dependencies and package-manager state
+node_modules/
+.pnpm-store/
+
+# Build, packaging, test, and benchmark outputs
+dist/
+dist-electron/
+build/
+out/
+release/
+coverage/
+playwright-report/
+test-results/
+target/
+criterion/
+apps/desktop/public/program-marks/
+
+# Local runtime and persistence artifacts
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+*.sqlite-shm
+*.sqlite-wal
+*.log
+*.pid
+
+# Environment and local overrides
+.env
+.env.*
+!.env.example
+*.local
+
+# Editor and operating-system files
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# Local dynasties, browser sessions and generated evidence
+.cbb-preview/
+.playwright-cli/
+artifacts/
+output/
+*.sqlite.backup.pending

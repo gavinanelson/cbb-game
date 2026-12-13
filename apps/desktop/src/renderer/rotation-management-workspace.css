@@ -1,0 +1,1179 @@
+.ia-shell:has(.rotation-workspace) {
+  --rotation-canvas: oklch(12.5% 0.008 70);
+  --rotation-surface: oklch(16% 0.009 70);
+  --rotation-surface-raised: oklch(19% 0.01 70);
+  --rotation-track: oklch(21% 0.008 70);
+  --rotation-ink: oklch(94% 0.012 80);
+  --rotation-secondary: oklch(72% 0.012 80);
+  --rotation-muted: oklch(55% 0.012 80);
+  --rotation-rule: oklch(92% 0.01 80 / 0.09);
+  --rotation-rule-strong: oklch(92% 0.01 80 / 0.15);
+  --rotation-bench-light: oklch(63% 0.14 45);
+  --rotation-bench-wash: oklch(63% 0.14 45 / 0.14);
+  --rotation-good: oklch(72% 0.1 135);
+  --rotation-warn: oklch(78% 0.12 82);
+  --rotation-danger: oklch(66% 0.14 28);
+  --rotation-control-radius: 8px;
+  --rotation-surface-radius: 14px;
+  --rotation-ease: cubic-bezier(0.25, 1, 0.5, 1);
+}
+
+.ia-shell:has(.rotation-workspace) .workboard {
+  background: var(--surface-app);
+}
+
+.ia-shell:has(.rotation-workspace) .page-header {
+  border-bottom-color: var(--rotation-rule);
+}
+
+.ia-shell:has(.rotation-workspace) .page-header__title h1 {
+  font-family: "Source Sans 3", system-ui, sans-serif;
+  font-size: 1.55rem;
+  font-weight: 600;
+  letter-spacing: -0.025em;
+  line-height: 1.08;
+  text-transform: none;
+}
+
+.ia-shell:has(.rotation-workspace) .page-header__title p {
+  max-width: 760px;
+  font-family: "Source Sans 3", system-ui, sans-serif;
+}
+
+.ia-shell:has(.rotation-workspace) .pregame-funnel {
+  margin-bottom: 12px;
+  overflow: visible;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+}
+
+.ia-shell:has(.rotation-workspace) .pregame-funnel__matchup,
+.ia-shell:has(.rotation-workspace) .pregame-funnel__boundary {
+  display: none;
+}
+
+.ia-shell:has(.rotation-workspace) .pregame-funnel__steps {
+  gap: 4px;
+  min-height: 42px;
+  padding: 3px 0;
+  background: transparent;
+  border-block: 1px solid var(--rotation-rule);
+}
+
+.ia-shell:has(.rotation-workspace) .pregame-step {
+  min-height: 42px;
+  padding: 5px 10px;
+  background: transparent;
+  border: 0;
+  border-radius: 8px;
+}
+
+.ia-shell:has(.rotation-workspace) .pregame-step:hover,
+.ia-shell:has(.rotation-workspace) .pregame-step[aria-current="step"] {
+  background: var(--rotation-surface);
+}
+
+.ia-shell:has(.rotation-workspace) .sidebar-link {
+  border-radius: 8px;
+}
+
+.ia-shell:has(.rotation-workspace) .advance-button,
+.ia-shell:has(.rotation-workspace) .page-header__actions button {
+  border-radius: 8px;
+}
+
+.ia-shell:has(.rotation-workspace) .pregame-step__icon {
+  width: 18px;
+  height: 18px;
+}
+
+.ia-shell:has(.rotation-workspace) .pregame-step__copy {
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: baseline;
+  gap: 0 6px;
+}
+
+.ia-shell:has(.rotation-workspace) .pregame-step__copy small {
+  grid-column: 1;
+  grid-row: 1;
+}
+
+.ia-shell:has(.rotation-workspace) .pregame-step__copy strong {
+  grid-column: 2;
+  grid-row: 1;
+}
+
+.ia-shell:has(.rotation-workspace) .pregame-step__copy b {
+  grid-column: 1 / -1;
+  grid-row: 2;
+  font-size: 0.7rem;
+}
+
+.ia-shell .rotation-workspace,
+.ia-shell .rotation-workspace * {
+  box-sizing: border-box;
+}
+
+.ia-shell .rotation-workspace {
+  min-width: 0;
+  color: var(--rotation-ink);
+  font-family: "Source Sans 3", system-ui, sans-serif;
+  font-size: 14px;
+}
+
+.ia-shell .rotation-workspace button,
+.ia-shell .rotation-workspace input {
+  font: inherit;
+}
+
+.ia-shell .rotation-workspace button {
+  color: inherit;
+}
+
+.ia-shell .rotation-workspace__commandbar {
+  display: grid;
+  grid-template-columns: minmax(210px, 0.75fr) minmax(420px, 1.5fr) auto;
+  align-items: center;
+  gap: 24px;
+  padding: 10px 0 18px;
+  border-bottom: 1px solid var(--rotation-rule);
+}
+
+.ia-shell .rotation-workspace__question {
+  display: grid;
+  gap: 2px;
+}
+
+.ia-shell .rotation-workspace__question span,
+.ia-shell .rotation-section-heading span,
+.ia-shell .rotation-context__identity > div > span,
+.ia-shell .rotation-context__stint header span {
+  color: var(--rotation-muted);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.ia-shell .rotation-workspace__question strong {
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.ia-shell .rotation-workspace__totals {
+  display: flex;
+  align-items: center;
+  gap: 0;
+  margin: 0;
+}
+
+.ia-shell .rotation-workspace__totals > div {
+  min-width: 112px;
+  padding: 1px 20px;
+  border-left: 1px solid var(--rotation-rule);
+}
+
+.ia-shell .rotation-workspace__totals dt {
+  color: var(--rotation-muted);
+  font-size: 0.7rem;
+  letter-spacing: 0.04em;
+}
+
+.ia-shell .rotation-workspace__totals dd {
+  margin: 2px 0 0;
+  color: var(--rotation-ink);
+  font-size: 1.04rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.ia-shell .rotation-workspace__totals dd small {
+  margin-left: 2px;
+  color: var(--rotation-muted);
+  font-size: 0.75rem;
+  font-weight: 500;
+}
+
+.ia-shell .rotation-workspace :is(.is-clear) {
+  color: var(--rotation-good);
+}
+
+.ia-shell .rotation-workspace :is(.is-warning) {
+  color: var(--rotation-warn);
+}
+
+.ia-shell .rotation-workspace__actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.ia-shell .rotation-workspace__actions button,
+.ia-shell .rotation-context__stint-actions button,
+.ia-shell .rotation-context__teammates header button {
+  min-height: 34px;
+  padding: 7px 11px;
+  color: var(--rotation-secondary);
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--rotation-control-radius);
+  cursor: pointer;
+  transition: 150ms var(--rotation-ease);
+}
+
+.ia-shell .rotation-workspace__actions button:hover:not(:disabled),
+.ia-shell .rotation-context__stint-actions button:hover:not(:disabled) {
+  color: var(--rotation-ink);
+  background: var(--rotation-surface-raised);
+}
+
+.ia-shell .rotation-workspace__actions button:disabled,
+.ia-shell .rotation-context__stint-actions button:disabled {
+  color: var(--rotation-muted);
+  cursor: not-allowed;
+  opacity: 0.46;
+}
+
+.ia-shell .rotation-workspace__actions .rotation-workspace__save {
+  min-width: 102px;
+  color: #fff;
+  background: var(--rotation-bench-light);
+  border-color: transparent;
+  font-weight: 600;
+}
+
+.ia-shell
+  .rotation-workspace__actions
+  .rotation-workspace__save:hover:not(:disabled) {
+  color: #fff;
+  background: color-mix(in oklch, var(--rotation-bench-light), white 8%);
+}
+
+.ia-shell .rotation-workspace__actions .rotation-workspace__save:disabled {
+  color: var(--rotation-muted);
+  background: var(--rotation-surface);
+}
+
+.ia-shell .rotation-workspace__views {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  width: max-content;
+  margin: 14px 0 8px;
+  padding: 4px;
+  background: var(--rotation-surface);
+  border-radius: 11px;
+}
+
+.ia-shell .rotation-workspace__views button {
+  padding: 7px 13px;
+  color: var(--rotation-muted);
+  background: transparent;
+  border: 0;
+  border-radius: 8px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: 150ms var(--rotation-ease);
+}
+
+.ia-shell .rotation-workspace__views button:hover {
+  color: var(--rotation-secondary);
+}
+
+.ia-shell .rotation-workspace__views button.is-active {
+  color: var(--rotation-ink);
+  background: var(--rotation-surface-raised);
+}
+
+.ia-shell .rotation-workspace__notice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 34px;
+  margin-bottom: 12px;
+  padding: 6px 10px;
+  color: var(--rotation-secondary);
+  border: 1px solid var(--rotation-rule-strong);
+  border-radius: 4px;
+  font-size: 0.78rem;
+}
+
+.ia-shell .rotation-workspace__notice strong {
+  color: var(--rotation-warn);
+  font-weight: 500;
+}
+
+.ia-shell .rotation-workspace__notice.is-success {
+  background: color-mix(in srgb, var(--rotation-good) 7%, transparent);
+}
+
+.ia-shell .rotation-workspace__notice.is-warning {
+  background: color-mix(in srgb, var(--rotation-warn) 7%, transparent);
+}
+
+.ia-shell .rotation-workspace__body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 300px;
+  gap: 0;
+  min-height: 565px;
+  overflow: hidden;
+  background: var(--rotation-surface);
+  border-radius: var(--rotation-surface-radius);
+}
+
+.ia-shell .rotation-workspace__primary {
+  min-width: 0;
+  padding: 22px 24px 24px;
+}
+
+.ia-shell .rotation-context {
+  min-width: 0;
+  padding: 22px 20px;
+  background: color-mix(in oklch, var(--rotation-surface), white 1.8%);
+  border-left: 1px solid var(--rotation-rule);
+}
+
+.ia-shell .rotation-section-heading {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: 24px;
+  margin-bottom: 20px;
+}
+
+.ia-shell .rotation-section-heading h2 {
+  margin: 3px 0 0;
+  color: var(--rotation-ink);
+  font-family: "Source Sans 3", system-ui, sans-serif;
+  font-size: 1.18rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.ia-shell .rotation-section-heading p {
+  max-width: 430px;
+  margin: 0;
+  color: var(--rotation-muted);
+  font-size: 0.76rem;
+  text-align: right;
+}
+
+.ia-shell .rotation-timeline__ruler {
+  position: relative;
+  display: grid;
+  grid-template-columns: 60px minmax(0, 1fr);
+  height: 20px;
+  margin-bottom: 3px;
+  padding-left: 60px;
+}
+
+.ia-shell .rotation-timeline__ruler b {
+  position: absolute;
+  bottom: 0;
+  color: var(--rotation-muted);
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 0.7rem;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  transform: translateX(-50%);
+}
+
+.ia-shell .rotation-timeline__lanes {
+  display: grid;
+  gap: 10px;
+}
+
+.ia-shell .rotation-timeline__lane {
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+}
+
+.ia-shell .rotation-timeline__position {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px;
+}
+
+.ia-shell .rotation-timeline__position strong {
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.ia-shell .rotation-timeline__position span {
+  color: var(--rotation-muted);
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 0.7rem;
+}
+
+.ia-shell .rotation-timeline__track {
+  position: relative;
+  height: 58px;
+  overflow: visible;
+  background:
+    repeating-linear-gradient(
+      90deg,
+      transparent 0,
+      transparent calc(12.5% - 1px),
+      var(--rotation-rule) calc(12.5% - 1px),
+      var(--rotation-rule) 12.5%
+    ),
+    var(--rotation-track) !important;
+  border-radius: 12px;
+}
+
+.ia-shell .rotation-timeline__stint {
+  position: absolute;
+  inset-block: 4px;
+  min-width: 20px;
+  padding-inline: 2px;
+}
+
+.ia-shell .rotation-timeline__stint > button:first-child {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  padding: 7px 9px;
+  overflow: hidden;
+  color: var(--rotation-secondary);
+  background: color-mix(in oklch, var(--rotation-surface-raised), white 2%);
+  border: 1px solid var(--rotation-rule);
+  border-radius: 9px;
+  cursor: pointer;
+  transition: 150ms var(--rotation-ease);
+}
+
+.ia-shell .rotation-timeline__stint > button:first-child:hover {
+  color: var(--rotation-ink);
+  background: color-mix(in oklch, var(--rotation-surface-raised), white 6%);
+}
+
+.ia-shell .rotation-timeline__stint.is-player-selected > button:first-child {
+  color: var(--rotation-ink);
+  background: color-mix(
+    in oklch,
+    var(--rotation-surface-raised),
+    var(--rotation-bench-light) 9%
+  );
+}
+
+.ia-shell .rotation-timeline__stint.is-selected > button:first-child {
+  color: #fff;
+  background: color-mix(
+    in oklch,
+    var(--rotation-surface-raised),
+    var(--rotation-bench-light) 18%
+  );
+  border-color: color-mix(
+    in oklch,
+    var(--rotation-bench-light),
+    transparent 55%
+  );
+}
+
+.ia-shell .rotation-timeline__stint strong {
+  overflow: hidden;
+  font-size: 0.77rem;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ia-shell .rotation-timeline__stint span {
+  flex: 0 0 auto;
+  color: var(--rotation-muted);
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 0.7rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.ia-shell .rotation-timeline__boundary {
+  position: absolute;
+  z-index: 4;
+  top: 50%;
+  width: 16px;
+  height: 34px;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  cursor: ew-resize;
+  touch-action: none;
+  transform: translate(-8px, -50%);
+}
+
+.ia-shell .rotation-timeline__boundary span {
+  display: block;
+  width: 7px;
+  height: 22px;
+  margin: auto;
+  background: var(--rotation-ink);
+  border: 2px solid var(--rotation-track);
+  border-radius: 999px;
+  opacity: 0.62;
+  transition: 150ms var(--rotation-ease);
+}
+
+.ia-shell .rotation-timeline__boundary:hover span,
+.ia-shell .rotation-timeline__boundary:focus-visible span {
+  background: var(--rotation-bench-light);
+  opacity: 1;
+  transform: scaleY(1.14);
+}
+
+.ia-shell .rotation-timeline__closing {
+  display: grid;
+  grid-template-columns: 170px minmax(0, 1fr);
+  align-items: center;
+  gap: 16px;
+  margin-top: 22px;
+  padding-top: 16px;
+  border-top: 1px solid var(--rotation-rule);
+}
+
+.ia-shell .rotation-timeline__closing > span {
+  color: var(--rotation-secondary);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.ia-shell .rotation-timeline__closing ol {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ia-shell .rotation-timeline__closing li {
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+  min-width: 0;
+}
+
+.ia-shell .rotation-timeline__closing small {
+  color: var(--rotation-muted);
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 0.7rem;
+}
+
+.ia-shell .rotation-timeline__closing strong {
+  overflow: hidden;
+  font-size: 0.74rem;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ia-shell .rotation-context__identity {
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 11px;
+  padding-bottom: 18px;
+  border-bottom: 1px solid var(--rotation-rule);
+}
+
+.ia-shell .rotation-player-mark {
+  display: inline-grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 36px;
+  height: 36px;
+  color: var(--rotation-secondary);
+  background: var(--rotation-track);
+  border-radius: 50%;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.ia-shell .rotation-context__identity > .rotation-context__portrait {
+  width: 48px;
+  height: 56px;
+}
+
+.ia-shell .rotation-context__identity h2 {
+  margin: 2px 0 1px;
+  color: var(--rotation-ink);
+  font-family: "Source Sans 3", system-ui, sans-serif;
+  font-size: 1.08rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.ia-shell .rotation-context__identity p {
+  margin: 0;
+  overflow: hidden;
+  color: var(--rotation-secondary);
+  font-size: 0.72rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ia-shell .rotation-context__identity > strong {
+  display: grid;
+  justify-items: end;
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 1.25rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.ia-shell .rotation-context__identity > .rating-badge {
+  justify-self: end;
+}
+
+.ia-shell .rotation-context__identity > strong small {
+  color: var(--rotation-muted);
+  font-size: 0.7rem;
+  font-weight: 500;
+}
+
+.ia-shell .rotation-context__minute-line {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 10px 14px;
+  padding: 18px 0;
+  border-bottom: 1px solid var(--rotation-rule);
+}
+
+.ia-shell .rotation-context__minute-line > div:first-child {
+  display: grid;
+  grid-template-columns: auto auto;
+  align-items: baseline;
+  column-gap: 5px;
+}
+
+.ia-shell .rotation-context__minute-line > div:first-child span {
+  grid-column: 1 / -1;
+  color: var(--rotation-muted);
+  font-size: 0.7rem;
+}
+
+.ia-shell .rotation-context__minute-line > div:first-child strong {
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 1.65rem;
+  font-weight: 500;
+  line-height: 1;
+}
+
+.ia-shell .rotation-context__minute-line > div:first-child small,
+.ia-shell .rotation-context__minute-line > span {
+  color: var(--rotation-muted);
+  font-size: 0.7rem;
+}
+
+.ia-shell .rotation-context__minute-line > span {
+  grid-column: 1 / -1;
+}
+
+.ia-shell .rotation-context__minute-line > span.is-changed {
+  color: var(--rotation-warn);
+}
+
+.ia-shell .rotation-minute-stepper {
+  display: inline-grid;
+  grid-template-columns: 30px 42px 30px;
+  align-items: center;
+  justify-self: end;
+  overflow: hidden;
+  background: var(--rotation-track);
+  border-radius: 9px;
+}
+
+.ia-shell .rotation-minute-stepper button,
+.ia-shell .rotation-minute-stepper input {
+  width: 100%;
+  height: 30px;
+  margin: 0;
+  color: var(--rotation-secondary);
+  background: transparent;
+  border: 0;
+  text-align: center;
+}
+
+.ia-shell .rotation-minute-stepper button {
+  cursor: pointer;
+}
+
+.ia-shell .rotation-minute-stepper button:hover:not(:disabled) {
+  color: var(--rotation-ink);
+  background: var(--rotation-surface-raised);
+}
+
+.ia-shell .rotation-minute-stepper button:disabled {
+  cursor: not-allowed;
+  opacity: 0.32;
+}
+
+.ia-shell .rotation-minute-stepper input {
+  appearance: textfield;
+  color: var(--rotation-ink);
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 0.77rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.ia-shell .rotation-minute-stepper input::-webkit-inner-spin-button,
+.ia-shell .rotation-minute-stepper input::-webkit-outer-spin-button {
+  appearance: none;
+  margin: 0;
+}
+
+.ia-shell .rotation-context__consequences {
+  display: grid;
+  gap: 0;
+  margin: 0;
+}
+
+.ia-shell .rotation-context__consequences > div {
+  display: grid;
+  grid-template-columns: 88px minmax(0, 1fr);
+  gap: 10px;
+  padding: 11px 0;
+  border-bottom: 1px solid var(--rotation-rule);
+}
+
+.ia-shell .rotation-context__consequences dt {
+  color: var(--rotation-muted);
+  font-size: 0.7rem;
+}
+
+.ia-shell .rotation-context__consequences dd {
+  margin: 0;
+  color: var(--rotation-ink);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.ia-shell .rotation-context__consequences dd small {
+  display: block;
+  margin-top: 2px;
+  color: var(--rotation-muted);
+  font-size: 0.7rem;
+  font-weight: 400;
+  line-height: 1.25;
+}
+
+.ia-shell .rotation-context__teammates,
+.ia-shell .rotation-context__stint {
+  padding-top: 16px;
+}
+
+.ia-shell .rotation-context__teammates header,
+.ia-shell .rotation-context__stint > header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.ia-shell .rotation-context__teammates h3,
+.ia-shell .rotation-context__stint h3 {
+  margin: 0;
+  color: var(--rotation-secondary);
+  font-family: "Source Sans 3", system-ui, sans-serif;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.ia-shell .rotation-context__teammates header button {
+  min-height: 0;
+  padding: 2px 0;
+  color: var(--rotation-bench-light);
+  font-size: 0.7rem;
+}
+
+.ia-shell .rotation-context__teammates ol,
+.ia-shell .rotation-context__teammates li {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ia-shell .rotation-context__teammates li > button {
+  display: grid;
+  grid-template-columns: 30px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  padding: 6px 0;
+  color: inherit;
+  background: transparent;
+  border: 0;
+  border-radius: 8px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.ia-shell .rotation-context__teammates li > button:hover {
+  background: var(--rotation-track);
+}
+
+.ia-shell .rotation-context__teammates .rotation-player-mark {
+  width: 30px;
+  height: 30px;
+  font-size: 0.7rem;
+}
+
+.ia-shell .rotation-context__teammates li span:nth-child(2) {
+  display: grid;
+}
+
+.ia-shell .rotation-context__teammates li strong,
+.ia-shell .rotation-context__teammates li b {
+  font-size: 0.72rem;
+  font-weight: 600;
+}
+
+.ia-shell .rotation-context__teammates li small {
+  color: var(--rotation-muted);
+  font-size: 0.7rem;
+}
+
+.ia-shell .rotation-context__teammates li b {
+  color: var(--rotation-secondary);
+  font-family: "IBM Plex Mono", monospace;
+}
+
+.ia-shell .rotation-context__stint {
+  position: relative;
+  margin-top: 14px;
+  border-top: 1px solid var(--rotation-rule);
+}
+
+.ia-shell .rotation-context__stint > header > strong {
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 0.76rem;
+}
+
+.ia-shell .rotation-context__stint-actions {
+  display: flex;
+  gap: 4px;
+}
+
+.ia-shell .rotation-context__stint-actions button {
+  min-height: 30px;
+  padding: 5px 8px;
+  background: var(--rotation-track);
+  font-size: 0.7rem;
+}
+
+.ia-shell .rotation-player-picker {
+  position: absolute;
+  z-index: 12;
+  right: 0;
+  left: 0;
+  display: grid;
+  gap: 2px;
+  max-height: 230px;
+  margin-top: 6px;
+  padding: 6px;
+  overflow: auto;
+  background: color-mix(in oklch, var(--rotation-surface-raised), black 12%);
+  border: 1px solid var(--rotation-rule-strong);
+  border-radius: 12px;
+}
+
+.ia-shell .rotation-player-picker button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px;
+  color: var(--rotation-secondary);
+  background: transparent;
+  border: 0;
+  border-radius: 8px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.ia-shell .rotation-player-picker button:hover:not(:disabled) {
+  color: var(--rotation-ink);
+  background: var(--rotation-track);
+}
+
+.ia-shell .rotation-player-picker button:disabled {
+  cursor: not-allowed;
+  opacity: 0.38;
+}
+
+.ia-shell .rotation-player-picker button span {
+  display: grid;
+}
+
+.ia-shell .rotation-player-picker button strong,
+.ia-shell .rotation-player-picker button b {
+  font-size: 0.72rem;
+  font-weight: 600;
+}
+
+.ia-shell .rotation-player-picker button small {
+  color: var(--rotation-muted);
+  font-size: 0.7rem;
+}
+
+.ia-shell .rotation-player-picker button b {
+  font-family: "IBM Plex Mono", monospace;
+}
+
+.ia-shell .rotation-ledger__head,
+.ia-shell .rotation-ledger__rows > li {
+  display: grid;
+  grid-template-columns: minmax(220px, 1.25fr) 110px minmax(
+      120px,
+      0.8fr
+    ) 110px 112px;
+  align-items: center;
+  gap: 14px;
+}
+
+.ia-shell .rotation-ledger__head {
+  padding: 0 10px 8px;
+  color: var(--rotation-muted);
+  border-bottom: 1px solid var(--rotation-rule);
+  font-size: 0.7rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.ia-shell .rotation-ledger__rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ia-shell .rotation-ledger__rows > li {
+  min-height: 54px;
+  padding: 7px 10px;
+  border-bottom: 1px solid var(--rotation-rule);
+  border-radius: 9px;
+}
+
+.ia-shell .rotation-ledger__rows > li:hover,
+.ia-shell .rotation-ledger__rows > li.is-selected {
+  background: var(--rotation-track);
+}
+
+.ia-shell .rotation-ledger__rows > li.is-selected {
+  color: var(--rotation-ink);
+}
+
+.ia-shell .rotation-ledger__identity {
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+  padding: 0;
+  color: inherit;
+  background: transparent;
+  border: 0;
+  text-align: left;
+  cursor: pointer;
+}
+
+.ia-shell .rotation-ledger__identity .rating-badge {
+  min-width: 40px;
+  min-height: 32px;
+  padding: 3px 5px;
+}
+
+.ia-shell .rotation-ledger__identity .rotation-player-mark {
+  width: 34px;
+  height: 34px;
+  font-size: 0.7rem;
+}
+
+.ia-shell .rotation-ledger__identity > span:last-child,
+.ia-shell .rotation-ledger__rows > li > span {
+  display: grid;
+  min-width: 0;
+}
+
+.ia-shell .rotation-ledger__identity strong,
+.ia-shell .rotation-ledger__rows > li > span {
+  color: var(--rotation-secondary);
+  font-size: 0.74rem;
+}
+
+.ia-shell .rotation-ledger__identity strong {
+  overflow: hidden;
+  color: var(--rotation-ink);
+  font-size: 0.78rem;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ia-shell .rotation-ledger__identity small,
+.ia-shell .rotation-ledger__rows > li > span small {
+  color: var(--rotation-muted);
+  font-size: 0.7rem;
+}
+
+.ia-shell .rotation-lineups__list {
+  display: grid;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ia-shell .rotation-lineups__list > li {
+  display: grid;
+  grid-template-columns: 48px minmax(420px, 1fr) minmax(270px, 0.7fr);
+  align-items: center;
+  gap: 16px;
+  min-height: 62px;
+  padding: 8px 6px;
+  border-bottom: 1px solid var(--rotation-rule);
+  border-radius: 10px;
+}
+
+.ia-shell .rotation-lineups__list > li:hover {
+  background: var(--rotation-track);
+}
+
+.ia-shell .rotation-lineups__rank {
+  display: grid;
+}
+
+.ia-shell .rotation-lineups__rank span {
+  color: var(--rotation-muted);
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 0.7rem;
+}
+
+.ia-shell .rotation-lineups__rank strong {
+  color: var(--rotation-secondary);
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 0.78rem;
+}
+
+.ia-shell .rotation-lineups__players {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 4px;
+}
+
+.ia-shell .rotation-lineups__players button {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+  padding: 5px 7px;
+  color: var(--rotation-secondary);
+  background: transparent;
+  border: 0;
+  border-radius: 7px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.ia-shell .rotation-lineups__players button:hover {
+  color: var(--rotation-ink);
+  background: var(--rotation-surface-raised);
+}
+
+.ia-shell .rotation-lineups__players small {
+  color: var(--rotation-muted);
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 0.7rem;
+}
+
+.ia-shell .rotation-lineups__players strong {
+  overflow: hidden;
+  font-size: 0.7rem;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ia-shell .rotation-lineups__list dl {
+  display: grid;
+  grid-template-columns: 1.35fr repeat(3, 0.65fr);
+  gap: 8px;
+  margin: 0;
+}
+
+.ia-shell .rotation-lineups__list dl div {
+  display: grid;
+  align-content: center;
+}
+
+.ia-shell .rotation-lineups__list dl .rating-badge {
+  min-width: 40px;
+  min-height: 32px;
+  padding: 3px 5px;
+}
+
+.ia-shell .rotation-lineups__list dt {
+  color: var(--rotation-muted);
+  font-size: 0.7rem;
+}
+
+.ia-shell .rotation-lineups__list dd {
+  margin: 0;
+  color: var(--rotation-secondary);
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 0.7rem;
+}
+
+@media (max-width: 1280px) {
+  .ia-shell .rotation-workspace__commandbar {
+    grid-template-columns: minmax(180px, 0.7fr) minmax(360px, 1.3fr) auto;
+    gap: 12px;
+  }
+
+  .ia-shell .rotation-workspace__totals > div {
+    min-width: 92px;
+    padding-inline: 12px;
+  }
+
+  .ia-shell .rotation-workspace__body {
+    grid-template-columns: minmax(0, 1fr) 270px;
+  }
+
+  .ia-shell .rotation-workspace__primary {
+    padding-inline: 18px;
+  }
+}
+
+@media (max-width: 1120px) {
+  .ia-shell .rotation-workspace__commandbar {
+    grid-template-columns: 1fr auto;
+  }
+
+  .ia-shell .rotation-workspace__totals {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+
+  .ia-shell .rotation-workspace__body {
+    grid-template-columns: 1fr;
+  }
+
+  .ia-shell .rotation-context {
+    border-top: 1px solid var(--rotation-rule);
+    border-left: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ia-shell .rotation-workspace * {
+    transition-duration: 0.01ms !important;
+  }
+}

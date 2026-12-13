@@ -1,0 +1,54 @@
+[workspace]
+resolver = "2"
+members = [
+  "crates/sim-models",
+  "crates/sim-core",
+  "crates/sim-world",
+  "crates/sim-storage",
+  "crates/sim-recruiting",
+  "crates/sim-economy",
+  "crates/sim-careers",
+  "crates/sim-development",
+  "crates/sim-programs",
+  "crates/sim-ai",
+  "crates/sim-postseason",
+  "crates/sim-editor",
+  "crates/sim-orchestrator",
+  "crates/sim-bindings",
+  "crates/sim-benchmarks",
+  "crates/sim-soak",
+  "crates/sim-packs",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+license = "UNLICENSED"
+rust-version = "1.97"
+
+[workspace.dependencies]
+base64 = "0.22.1"
+blake3 = "1.8.2"
+criterion = "0.7.0"
+napi = { version = "=3.12.0", default-features = false, features = ["dyn-symbols", "napi8"] }
+napi-build = "=2.4.0"
+napi-derive = "=3.6.1"
+rand = "0.9.2"
+rand_chacha = "0.9.0"
+rusqlite = { version = "0.37.0", features = ["bundled"] }
+serde = { version = "1.0.228", features = ["derive"] }
+serde_json = "1.0.145"
+sha2 = "0.10.9"
+tempfile = "3.23.0"
+thiserror = "2.0.17"
+zstd = "=0.13.3"
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+strip = "symbols"
+
+[profile.native-dev]
+inherits = "dev"
+opt-level = 2
+debug = 1

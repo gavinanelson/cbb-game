@@ -1,0 +1,143 @@
+{
+  "schemaVersion": 1,
+  "scenarioId": "loop002-exact-pregame-launch",
+  "taskId": "LOOP-002",
+  "purpose": "Prove the exact selected scheduled game can enter Instant, Watch, or Live Coach through visible Home and Schedule controls, while non-playable and stale selections remain blocked with an adjacent actionable explanation and never fall back to another game.",
+  "authoritativeRuntime": "fresh-frozen-packaged-electron",
+  "scopeBoundary": "Start-session only. Completion, finalization, box scores, standings, statistics, history, and relaunch persistence after a final belong to later game-loop tasks.",
+  "executionModes": {
+    "preflight": {
+      "purpose": "Disposable development feedback before the source/package freeze.",
+      "outputRule": "Write only a preflight-summary.json beneath an explicit disposable scratch root. Never create artifacts/acceptance, manifest.json, or a work-status retry entry."
+    },
+    "certification": {
+      "purpose": "Immutable producer or independent-review evidence against one already-frozen package.",
+      "prerequisites": [
+        "Root declared source frozen for LOOP-002.",
+        "The repo-contained package tree SHA-256 plus canonical source, build, and evidence fingerprints are supplied.",
+        "The scenario and harness contract tests are green on that fingerprint.",
+        "The immutable run directory does not already exist."
+      ],
+      "outputRule": "Write immutable hashed supporting files plus one strict schema-v2 manifest at artifacts/acceptance/LOOP-002/<evidence-fingerprint>/<immutable-run-id>/manifest.json and never overwrite any run file."
+    }
+  },
+  "fixture": {
+    "goldenManifest": "packages/test-fixtures/golden/v1/manifest.json",
+    "immutableSourceRule": "Every case decodes its own golden member into an isolated disposable profile. Golden files are read-only and are never mutated in place.",
+    "runtimeMutationRule": "No database or browser-state mutation is allowed while Electron is running. The packaged matrix does not inject browser storage or replace a save to manufacture stale state."
+  },
+  "observabilityContract": {
+    "selectedGameId": "Read from the closest rendered Schedule item li[data-game-id] before activating its semantically located game-preview button. A Home-entry case first maps the unique visible Day/opponent accessible name to that Schedule item, then returns to Home and activates the same exact accessible name from the next-game action surface.",
+    "requestedGameId": "Read data-game-id from the visible enabled Start button immediately before its single visible click.",
+    "sessionGameId": "Read data-game-id from .game-scoreboard[data-game-id] after the returned session becomes visible.",
+    "exactIdentityRule": "For a started case, selectedGameId, requestedGameId, and sessionGameId must all be non-empty and exactly equal, and exactly one visible Start click is allowed.",
+    "locatorRule": "Use accessible roles/names and current visible DOM state to navigate, choose a matchup, select a mode, and press Start. data-game-id is an assertion signal, never the click locator."
+  },
+  "cases": [
+    {
+      "caseId": "due-home-instant",
+      "kind": "start",
+      "entry": "Home",
+      "target": "due",
+      "mode": "instant",
+      "modeLabel": "Instant",
+      "goldenMember": "regular-season-due-game/mode-instant.sqlite.gz",
+      "expected": "The exact due game opens from Home, Start Instant is enabled, one click starts a scoreboard/session, and all three observable game IDs match."
+    },
+    {
+      "caseId": "due-schedule-watch",
+      "kind": "start",
+      "entry": "Schedule",
+      "target": "due",
+      "mode": "watch",
+      "modeLabel": "Watch",
+      "goldenMember": "regular-season-due-game/mode-watch.sqlite.gz",
+      "expected": "The exact due game opens from Schedule, Start Watch is enabled, one click starts a scoreboard/session, and all three observable game IDs match."
+    },
+    {
+      "caseId": "due-home-live-coach",
+      "kind": "start",
+      "entry": "Home",
+      "target": "due",
+      "mode": "liveCoach",
+      "modeLabel": "Live Coach",
+      "goldenMember": "regular-season-due-game/mode-live-coach.sqlite.gz",
+      "expected": "The exact due game opens from Home, Start Live coach is enabled, one click starts a scoreboard/session, and all three observable game IDs match."
+    },
+    {
+      "caseId": "future-home-no-blocker",
+      "kind": "blocked",
+      "entry": "Home",
+      "target": "first-scheduled",
+      "goldenMember": "reported-play-failure/primary.sqlite.gz",
+      "reasonContract": "The disabled control is adjacent to its aria-describedby target, names the selected opponent, gives an advance-to-day action, and no Start click/session occurs.",
+      "requiredReasonPatterns": [
+        "scheduled for day",
+        "Advance the calendar to day"
+      ]
+    },
+    {
+      "caseId": "later-schedule-while-due",
+      "kind": "blocked",
+      "entry": "Schedule",
+      "target": "later-than-due",
+      "goldenMember": "regular-season-due-game/primary.sqlite.gz",
+      "reasonContract": "The disabled control is adjacent to its aria-describedby target, names both the selected opponent and the currently due opponent, directs the player to Home or Schedule, and no Start click/session occurs.",
+      "requiredReasonPatterns": [
+        "is not the matchup at tipoff",
+        "from Home or Schedule",
+        "currently due"
+      ]
+    },
+    {
+      "caseId": "stale-schedule-selection",
+      "kind": "contract",
+      "entry": "Schedule",
+      "runtimeReachableWithoutInjection": false,
+      "evidenceClasses": ["A", "M"],
+      "reasonContract": "Fingerprint-bound automated coverage proves an explicit missing selected ID never falls back to nextGame and has no playable game ID. Independent manual review confirms the stale reason, return path, and zero-start contract without claiming packaged R.",
+      "automatedChecks": [
+        "explicit-stale-selection-does-not-fallback-to-next-game",
+        "stale-selection-has-no-playable-game-id",
+        "stale-selection-gives-return-to-home-or-schedule-reason"
+      ],
+      "manualChecks": [
+        "noFallbackToNextGame",
+        "adjacentDescribedReason",
+        "returnPath",
+        "zeroStartRequests"
+      ]
+    }
+  ],
+  "requiredDiagnostics": [
+    "consoleMessages",
+    "pageErrors",
+    "failedRequests",
+    "errorResponses",
+    "crashes"
+  ],
+  "cleanupContract": {
+    "process": "Every owned Electron process exits; SIGKILL is recorded if bounded SIGTERM cleanup fails.",
+    "port": "Every owned remote-debugging port is closed before the case returns.",
+    "profile": "Every case profile remains beneath the run's disposable profile root.",
+    "forwarding": "The harness never launches a forwarding or tunnel process."
+  },
+  "assertionPolicy": {
+    "taskCandidatePassCondition": "All five reachable packaged cases pass their exact assertions on one frozen package fingerprint, the stale A+M proof matches that fingerprint, every required diagnostic array is present, and cleanup passes for every owned process and port.",
+    "blockedZeroStartRule": "Blocked and stale cases must record startClickCount=0, sessionStarted=false, and no scoreboard session identity.",
+    "noFallbackRule": "A stale selected ID must not be replaced by the dashboard nextGame or any other scheduled game.",
+    "failureRule": "Missing observability attributes, an ambiguous accessible locator, a readiness timeout, a mismatched ID, a non-adjacent or generic reason, a crash/error, or incomplete cleanup fails the run."
+  },
+  "prohibitedShortcuts": [
+    "window.cbb or preview HTTP/native API calls for an asserted user-flow step",
+    "direct state injection into React, localStorage, sessionStorage, or the preload bridge",
+    "direct native command or database mutation while the app process is running",
+    "fixture or golden-save mutation in place",
+    "force-clicking, coordinate clicking, or source-order-only control selection",
+    "development-server or T3 preview evidence as packaged acceptance",
+    "building or changing source after certification starts",
+    "writing a preflight result beneath artifacts/acceptance",
+    "overwriting or reusing an immutable certification run directory"
+  ],
+  "requiredEvidence": ["R", "A", "C", "M", "F"]
+}

@@ -1,0 +1,6 @@
+{
+  "subject": "manifest",
+  "mutation": "duplicate-dependency",
+  "expectValid": false,
+  "expectedReasonCodes": ["QEV_DEPENDENCY_MANIFEST_CONFLICT"]
+}

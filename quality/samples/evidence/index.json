@@ -1,0 +1,60 @@
+{
+  "samples": [
+    {
+      "expectValid": true,
+      "expectedReasonCodes": [],
+      "file": "accepted-complete.json"
+    },
+    {
+      "expectValid": false,
+      "expectedReasonCodes": ["QEV_PACKAGE_DIGEST_MISSING"],
+      "file": "rejected-missing-package-digest.json"
+    },
+    {
+      "expectValid": false,
+      "expectedReasonCodes": ["QEV_REVIEWER_NOT_INDEPENDENT"],
+      "file": "rejected-self-review.json"
+    },
+    {
+      "expectValid": false,
+      "expectedReasonCodes": ["QEV_DEPENDENCY_MANIFEST_MISSING"],
+      "file": "rejected-missing-dependency.json"
+    },
+    {
+      "expectValid": false,
+      "expectedReasonCodes": ["QEV_DEPENDENCY_MANIFEST_UNSATISFIED"],
+      "file": "rejected-unsatisfied-dependency.json"
+    },
+    {
+      "expectValid": false,
+      "expectedReasonCodes": ["QEV_DIRECT_MUTATION_SHORTCUT"],
+      "file": "rejected-direct-mutation.json"
+    },
+    {
+      "expectValid": false,
+      "expectedReasonCodes": ["QEV_EVIDENCE_STALE", "QEV_SCOPE_INVALIDATED"],
+      "file": "rejected-stale-scope.json"
+    },
+    {
+      "expectValid": false,
+      "expectedReasonCodes": ["QEV_SCREENSHOT_NOT_APPROVED"],
+      "file": "rejected-unapproved-screenshot.json"
+    },
+    {
+      "expectValid": false,
+      "expectedReasonCodes": ["QEV_REQUIRED_EVIDENCE_MISSING"],
+      "file": "rejected-required-evidence.json"
+    },
+    {
+      "expectValid": false,
+      "expectedReasonCodes": ["QEV_ACCEPTANCE_FAILED"],
+      "file": "rejected-acceptance-failure.json"
+    },
+    {
+      "expectValid": false,
+      "expectedReasonCodes": ["QEV_FINGERPRINT_MISMATCH"],
+      "file": "rejected-fingerprint-mismatch.json"
+    }
+  ],
+  "schemaVersion": 1
+}

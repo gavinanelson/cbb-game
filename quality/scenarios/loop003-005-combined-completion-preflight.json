@@ -1,0 +1,225 @@
+{
+  "schemaVersion": 1,
+  "scenarioId": "loop003-005-combined-mode-completion-preflight",
+  "taskIds": ["LOOP-003", "LOOP-004", "LOOP-005"],
+  "purpose": "Provide one bounded disposable packaged-Electron development preflight for all three game experiences. Each mode uses visible controls, an isolated copy of the same canonical due-game family, the same prebuilt package digest, real persistence, full process relaunch, downstream season witnesses, clean diagnostics, and complete cleanup.",
+  "stage": "development-preflight-only",
+  "acceptanceClaim": false,
+  "scopeBoundary": "This coordinator can produce only a disposable PASS_CANDIDATE or FAIL summary. It never builds or copies a package, never writes artifacts/acceptance, never supplies independent manual review, never moves a task state, and never declares LOOP-003, LOOP-004, LOOP-005, LOOP-006, or the product P0 PASS.",
+  "executionContract": {
+    "onePackageRule": "The operator supplies one already-built repository-contained package and its tree SHA-256. The coordinator hashes it once and every lane must report that exact path and digest.",
+    "buildInvocationCount": 0,
+    "packageCopyCount": 0,
+    "packageDigestComputationCount": 1,
+    "laneScheduling": "Instant, Watch, and Live Coach launch concurrently because their profiles, fixture copies, process IDs, and debugging ports are disjoint. Each lane may sequence its own initial launch, relaunch, and Live Coach baseline/tactical branches.",
+    "outputRule": "Write exactly one combined-preflight-summary.json beneath an explicit disposable scratch root. Never create manifest.json or any file beneath artifacts/acceptance.",
+    "failureRule": "Wait for every lane to settle, retain each failure, attempt owned-process cleanup, and return FAIL if any product, identity, persistence, downstream, diagnostic, shortcut, visual-routing, package, or cleanup assertion fails."
+  },
+  "fixtureContract": {
+    "goldenManifest": "packages/test-fixtures/golden/v1/manifest.json",
+    "immutableSourceRule": "Every lane decodes its declared immutable golden member into a unique isolated profile beneath the combined run root. Golden members are never mutated in place.",
+    "modes": {
+      "instant": "regular-season-due-game/mode-instant.sqlite.gz",
+      "watch": "regular-season-due-game/mode-watch.sqlite.gz",
+      "liveCoach": "regular-season-due-game/mode-live-coach.sqlite.gz"
+    },
+    "liveCoachCloneRule": "Live Coach baseline and tactical branches decode byte-identical source members into distinct profiles before either process launches.",
+    "runtimeMutationRule": "After Electron starts, all navigation and mutations use accessible visible controls. The coordinator and lane harnesses may hash closed save trees but may not invoke the preload/native bridge, inject application/browser state, or write SQLite directly."
+  },
+  "sharedIdentityContract": {
+    "requiredIds": [
+      "selectedGameId",
+      "requestedGameId",
+      "sessionGameId",
+      "finalGameId",
+      "boxScoreGameId",
+      "scheduleGameId",
+      "historyGameId",
+      "relaunchGameId"
+    ],
+    "rule": "Every required ID is non-empty and exactly equal within a completed branch. IDs are read as visible-state assertion witnesses; accessible roles and names, never data attributes or source order, locate controls.",
+    "finalRule": "The visible recap is complete, has one non-tied official score, exactly two team box-score surfaces, visible player box-score rows, and the score equals Schedule, history, and relaunch.",
+    "persistenceRule": "The complete closed save-tree digest changes from before to after, then after equals relaunch. No digest is read until every process using that profile has exited."
+  },
+  "modeContracts": {
+    "instant": {
+      "taskId": "LOOP-003",
+      "entries": ["Home", "Schedule"],
+      "completionRule": "One visible Start Instant or Play Instant activation starts once, finishes once, persists once, and opens the exact recap without a separate Save final action.",
+      "rapidActivation": {
+        "action": "Start Instant or Play Instant",
+        "attempts": 2,
+        "acceptedStarts": 1,
+        "acceptedFinishes": 1,
+        "duplicateFinals": 0,
+        "lateErrorOverwrite": false
+      }
+    },
+    "watch": {
+      "taskId": "LOOP-004",
+      "entries": ["Home", "Schedule"],
+      "segmentRule": "Use Reveal next segment twice. Period/clock progress advances strictly on each accepted transition; scores and possessions never decrease; and the visible play log advances while exact game identity remains stable.",
+      "finishRule": "Use the visible Sim to final control and reach one persisted exact recap.",
+      "rapidActivation": [
+        {
+          "action": "Reveal next segment",
+          "attempts": 2,
+          "acceptedTransitions": 1,
+          "lateErrorOverwrite": false
+        },
+        {
+          "action": "Sim to final",
+          "attempts": 2,
+          "acceptedFinishes": 1,
+          "duplicateFinals": 0,
+          "lateErrorOverwrite": false
+        }
+      ]
+    },
+    "liveCoach": {
+      "taskId": "LOOP-005",
+      "branches": ["baseline", "tactical"],
+      "checkpointRule": "Both byte-identical branches reach the same awaitingCommand checkpoint with equal exact game identity, revealed prefix, score/clock, visible strategy, command count, event count, and deterministic checkpoint witness.",
+      "tacticRule": "The tactical branch activates visible Change tempo. The returned session remains exact, the snapshot and visible strategy change, command count increases once, the already revealed prefix remains byte-equivalent, and an applied-status message is visible.",
+      "effectRule": "Both branches then activate visible Next checkpoint from the matched state. Command rows are excluded; the revealed tactical and baseline non-command suffixes must both be non-empty and have different digests.",
+      "rapidActivation": [
+        {
+          "action": "Start Live coach",
+          "attempts": 2,
+          "acceptedStarts": 1,
+          "lateErrorOverwrite": false
+        },
+        {
+          "action": "Next checkpoint",
+          "attempts": 2,
+          "acceptedTransitions": 1,
+          "lateErrorOverwrite": false
+        },
+        {
+          "action": "Change tempo",
+          "attempts": 2,
+          "acceptedCommands": 1,
+          "lateErrorOverwrite": false
+        },
+        {
+          "action": "Sim to final",
+          "attempts": 2,
+          "acceptedFinishes": 1,
+          "duplicateFinals": 0,
+          "lateErrorOverwrite": false
+        }
+      ]
+    }
+  },
+  "downstreamContract": {
+    "appliesTo": [
+      "instant",
+      "watch",
+      "liveCoach.baseline",
+      "liveCoach.tactical"
+    ],
+    "visibleControlRule": "After the final, use normal visible navigation to inspect the exact recap/box score, Schedule, controlled-program record, Standings, team Statistics, player Statistics, and History. Direct database/native/API queries cannot substitute for any route witness.",
+    "requiredSurfaces": [
+      "recap",
+      "boxScore",
+      "schedule",
+      "record",
+      "standings",
+      "teamStatistics",
+      "playerStatistics",
+      "history"
+    ],
+    "mutationRules": {
+      "schedule": "The exact game changes from due to one final row with the same score.",
+      "record": "Controlled-program games played increases by exactly one; exactly one of wins or losses increases by one; the other remains unchanged; after equals relaunch.",
+      "standings": "The exact controlled-program row shows the same games-played and win/loss deltas as record; after equals relaunch.",
+      "teamStatistics": "The exact controlled-program current-season row increases games by exactly one, retains nondecreasing aggregate totals, and after equals relaunch.",
+      "playerStatistics": "The exact controlled-program current-season player rows include the game's participants, increase aggregate games/production consistently with the box score, and after equals relaunch.",
+      "history": "The controlled-program current-season history exposes the exact completed game and score once; after equals relaunch."
+    },
+    "reconciliationRule": "Recap, box score, Schedule, record, Standings, team Statistics, player Statistics, History, and full-process relaunch all agree on exact game identity, score, and one-game deltas."
+  },
+  "diagnosticContract": {
+    "requiredChannels": [
+      "consoleMessages",
+      "pageErrors",
+      "failedRequests",
+      "errorResponses",
+      "crashes"
+    ],
+    "rule": "Every initial, interaction, downstream-navigation, and relaunch phase records all channels. Console error messages and every other channel must be empty."
+  },
+  "shortcutContract": {
+    "inputMode": "playwright-visible-control-over-packaged-electron-cdp",
+    "directMutationCalls": 0,
+    "directStateInjections": 0,
+    "directNativeCommandCalls": 0,
+    "directBridgeCalls": 0,
+    "shortcutCalls": 0,
+    "databaseMutationsWhileRunning": 0,
+    "browserStorageInjections": 0
+  },
+  "visualCaptureRouting": {
+    "preflightRule": "Capture only one 1280x800 at 100% sentinel for each routed state needed to prove the capture hook and exact route identity. These are automated diagnostics with reviewStatus pending-independent-review, manualAcceptance false, and evidenceCode null.",
+    "certificationRule": "After product preflight passes and source is frozen, route the same named states to the task certification harness at every required viewport and zoom, plus keyboard focus and reduced motion. A different human/agent must manually inspect and approve them before they can supply V or M.",
+    "viewports": [
+      { "width": 1280, "height": 720 },
+      { "width": 1280, "height": 800 },
+      { "width": 1440, "height": 900 },
+      { "width": 1680, "height": 1050 },
+      { "width": 1920, "height": 1080 }
+    ],
+    "zoomPercents": [100, 125, 150, 200],
+    "modeStates": {
+      "instant": [
+        "instant-final-recap",
+        "instant-schedule-final",
+        "instant-relaunch-recap"
+      ],
+      "watch": [
+        "watch-started",
+        "watch-after-segment",
+        "watch-final-recap",
+        "watch-relaunch-recap"
+      ],
+      "liveCoach": [
+        "ready-disabled",
+        "checkpoint-enabled",
+        "tactic-applied",
+        "subsequent-play",
+        "final-recap",
+        "schedule-final",
+        "relaunch-recap"
+      ]
+    },
+    "additionalStates": ["keyboard-focus", "reduced-motion"],
+    "prohibitedPreflightClaims": [
+      "reviewStatus=approved",
+      "reviewerVerdict=PASS",
+      "manualAcceptance=true",
+      "evidenceCode=V",
+      "evidenceCode=M",
+      "certificationClaim=true"
+    ]
+  },
+  "cleanupContract": {
+    "processRule": "Every owned initial, relaunch, baseline, and tactical Electron process exits. A forced termination, surviving process, or missing lifecycle witness fails.",
+    "portRule": "Every allocated debugging port closes and an end-of-run probe confirms no listener.",
+    "profileRule": "Every lane/branch profile is unique and is contained beneath the combined disposable run root.",
+    "forwardingRule": "No forwarding or tunnel process starts.",
+    "aggregateRule": "The coordinator waits for all lanes, records every process ID and port, then confirms zero owned processes and zero owned open ports before returning."
+  },
+  "requiredContractRejections": [
+    "package build/copy request, package digest mismatch, duplicate package paths, or more than one package digest computation",
+    "profile overlap, fixture mutation, or non-identical Live Coach clone source",
+    "direct bridge/native/state/database/browser-storage shortcut",
+    "wrong or missing exact game identity, final, team/player box score, or relaunch recap",
+    "missing Instant one-action completion or duplicate start/finish/final",
+    "fewer than two monotonic Watch segment advances or missing visible sim-to-final",
+    "Live Coach checkpoint mismatch, unchanged tactic, rewritten prefix, or unchanged/empty subsequent non-command branch",
+    "missing Schedule, record, Standings, team/player Statistics, or History witness for any completed branch",
+    "nonzero rapid-activation duplicate, stale/later error overwrite, or control that never settles",
+    "dirty diagnostics, forced exit, running process, open port, forwarding process, or profile outside the run root",
+    "automated preflight capture presented as V, M, approved manual review, certification, PASS, or task-state evidence"
+  ]
+}

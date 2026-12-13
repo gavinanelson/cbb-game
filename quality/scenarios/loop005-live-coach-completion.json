@@ -1,0 +1,169 @@
+{
+  "schemaVersion": 1,
+  "scenarioId": "loop005-live-coach-completion",
+  "taskId": "LOOP-005",
+  "purpose": "Prove through visible packaged controls that the exact selected game enters Live Coach, reaches the same declared checkpoint in two isolated copies of one immutable due-game save, accepts a visible tactical decision, visibly changes the active strategy without rewriting revealed history, changes subsequent non-command play, completes, persists, and reopens as the exact final after a full process relaunch.",
+  "authoritativeRuntime": "fresh-frozen-packaged-electron",
+  "scopeBoundary": "Live Coach mode only. LOOP-005 owns decision enablement, visible tactical state, subsequent-play effect, completion, exact recap, and mode-level persistence. Cross-mode exact-once reconciliation and broader season finalization remain LOOP-006; active-session and arbitrary-route resume remain LOOP-007.",
+  "executionModes": {
+    "preflight": {
+      "purpose": "Disposable development feedback before source freeze and package certification.",
+      "outputRule": "Write only loop005-preflight-summary.json under an explicit disposable scratch root. Never write artifacts/acceptance, manifest.json, or a status-ledger retry entry."
+    },
+    "certification": {
+      "purpose": "Future immutable producer and independent-review evidence after focused tests, semantic readiness review, source freeze, and one fresh hashed package.",
+      "prerequisites": [
+        "The LOOP-002 dependency ledger entry is CURRENT and hash-valid.",
+        "Root declared the source frozen and supplied the one repository-contained package tree digest.",
+        "This scenario and its harness contract tests pass on the frozen source.",
+        "Producer and reviewer reuse the exact same package and immutable due-game source member."
+      ],
+      "outputRule": "A future certification invocation writes a strict schema-v2 manifest plus hashed R/P/A/C/V/F/M supporting files beneath artifacts/acceptance/LOOP-005/<evidence-fingerprint>/<immutable-run-id>/ without overwriting prior runs."
+    }
+  },
+  "fixture": {
+    "goldenManifest": "packages/test-fixtures/golden/v1/manifest.json",
+    "goldenMember": "regular-season-due-game/mode-live-coach.sqlite.gz",
+    "branches": [
+      {
+        "branchId": "baseline",
+        "profileRule": "Decode the immutable golden member into its own isolated profile. Make no tactical command at the matched checkpoint."
+      },
+      {
+        "branchId": "tactical",
+        "profileRule": "Decode the same immutable golden member into a different isolated profile. Use only visible Live Coach controls and apply the declared tempo choice at the matched checkpoint."
+      }
+    ],
+    "immutableSourceRule": "Both branch databases must decode from the same compressed member and have exactly equal source SHA-256 and byte length. The golden member is never mutated in place.",
+    "runtimeMutationRule": "The harness may mutate only each branch's copied save through visible packaged application controls. It never calls a native command directly, injects application state, edits browser storage, or replaces a database while Electron is running."
+  },
+  "entry": {
+    "route": "Home",
+    "target": "due",
+    "mode": "liveCoach",
+    "modeLabel": "Live Coach",
+    "startLabel": "Start Live coach",
+    "identityRule": "For both branches, selected Schedule item data-game-id, visible Start data-game-id, returned scoreboard data-game-id, and every later recap/schedule game identity must be the same non-empty ID."
+  },
+  "checkpointContract": {
+    "readyState": {
+      "expectedGameState": "ready",
+      "expectedEnabled": ["Next checkpoint", "Sim to final", "Cancel session"],
+      "expectedDisabled": ["Change coverage", "Change tempo", "Substitute"],
+      "reasonRule": "The adjacent playback state names Awaiting playback and the enabled Next checkpoint is the satisfiable path to coaching decisions."
+    },
+    "matchedCheckpoint": {
+      "expectedGameState": "awaitingCommand",
+      "expectedEnabled": [
+        "Substitute",
+        "Change coverage",
+        "Change tempo",
+        "Next checkpoint",
+        "Sim to final"
+      ],
+      "equivalenceRule": "Before any tactic, baseline and tactical branches must have equal game ID, session ID, snapshot digest, revealed-event count, command count, checkpoint text, visible strategy, score/clock, and visible revealed-prefix digest."
+    }
+  },
+  "tacticContract": {
+    "buttonName": "Change tempo",
+    "targetVisiblePace": "Fast",
+    "maximumClicks": 2,
+    "requestWitness": "The clicked tactic button must expose data-session-id and data-expected-snapshot-digest exactly equal to the authoritative live-game root immediately before each click.",
+    "resultWitness": "After the persisted command returns, the authoritative root retains the same session ID, exposes a different snapshot digest, increments data-command-count by one per click, preserves data-revealed-event-count, preserves the visible revealed-prefix digest, visibly changes Pace from Deliberate through Balanced to Fast without altering Offense or Coverage, and reports that the choice was applied.",
+    "effectWitness": "After both branches visibly select Next checkpoint from the matched state, hash visible non-command play rows only. The tactical branch must reveal non-command play and its digest must differ from the baseline branch; a command-log row alone cannot satisfy this criterion."
+  },
+  "completionContract": {
+    "visibleAction": "Sim to final",
+    "recapSignals": [
+      "Official result",
+      "Final saved to schedule",
+      "Official game book",
+      "Box score"
+    ],
+    "exactRecapRule": "The recap scoreboard data-game-id equals the selected game and both team box-score surfaces, including the sum of each team’s player points, reconcile to the displayed non-tied final.",
+    "scheduleRule": "After the recap is closed through its visible return action, Schedule contains the same li[data-game-id] as a final with one visible exact box-score action.",
+    "downstreamRule": "For each branch compare the pregame record with the saved final and full relaunch. Navigate visibly through the exact box score, Schedule, standings, team statistics, player statistics and History. Require one game, exact score, reconciled player and team production and the same exact History recap after relaunch.",
+    "relaunchRule": "Terminate Electron completely, hash the closed save, relaunch the same profile, open Schedule through visible navigation, open the exact game's visible box-score action, and reproduce the same exact final/recap. Terminate again and require the closed-save digest to be unchanged."
+  },
+  "observabilityContract": {
+    "locatorRule": "All navigation and mutation clicks use accessible roles and exact names. data-* attributes are assertion witnesses only and are never click locators.",
+    "homeReentryLocator": "After Home -> Schedule proves the exact accessible-name/game-ID mapping and navigation returns to Home, resolve that exact accessible-name button only inside .next-game-panel__actions. A page-wide getByRole lookup is invalid because another visible button may share the same accessible name.",
+    "selectedGameId": "Read from the unique Schedule li[data-game-id] matched to the visible Home next-game accessible name before returning to Home and opening that exact game.",
+    "requestedGameId": "Read data-game-id from the visible enabled Start Live coach button immediately before its one click.",
+    "sessionGameId": "Read data-game-id from .game-scoreboard after the session is visible.",
+    "sessionWitness": "Read data-session-id, data-snapshot-digest, data-command-count, and data-revealed-event-count from the authoritative live-game root.",
+    "tacticRequestWitness": "Read data-session-id and data-expected-snapshot-digest from the visible Change tempo button immediately before clicking it.",
+    "strategyWitness": "Read the Pace, Offense, and Coverage terms from the region labelled Current controlled-team strategy.",
+    "revealedPrefixWitness": "Hash normalized visible play-by-play rows before and after a tactic; they must remain equal.",
+    "subsequentPlayWitness": "Select only the newly revealed suffix using the event-count delta and latest-first row order. Hash normalized visible play-by-play rows with command-labelled rows removed; baseline and tactical digests must differ."
+  },
+  "persistenceContract": {
+    "before": "Record the immutable decoded database digest and a closed-save bundle digest before first launch.",
+    "after": "After visible completion, recap close, Schedule final confirmation, and full process exit, record the closed-save bundle digest.",
+    "relaunch": "After relaunch and exact recap reproduction, exit again and record the closed-save bundle digest.",
+    "equalityRule": "Before differs from After; After equals Relaunch; exact game ID, final score, recap identity, and box-score witness equal before and after relaunch for both branches."
+  },
+  "visualContract": {
+    "viewports": [
+      { "width": 1280, "height": 720 },
+      { "width": 1280, "height": 800 },
+      { "width": 1440, "height": 900 },
+      { "width": 1680, "height": 1050 },
+      { "width": 1920, "height": 1080 }
+    ],
+    "zoomPercents": [100, 125, 150, 200],
+    "requiredStates": [
+      "ready-disabled",
+      "checkpoint-enabled",
+      "tactic-applied",
+      "subsequent-play",
+      "final-recap",
+      "schedule-final",
+      "relaunch-recap"
+    ],
+    "stateHooks": {
+      "ready-disabled": "Ready state with disabled tactics and enabled Next checkpoint.",
+      "checkpoint-enabled": "Matched awaitingCommand checkpoint before a tactic.",
+      "tactic-applied": "Same checkpoint after the visible strategy and command status change.",
+      "subsequent-play": "Next revealed non-command play after the tactic.",
+      "final-recap": "Persisted final with exact score and two team box-score surfaces.",
+      "schedule-final": "Exact completed Schedule row and box-score action.",
+      "relaunch-recap": "Exact persisted recap reopened after full process relaunch."
+    },
+    "additionalStates": ["keyboard-focus", "reduced-motion"],
+    "reviewRule": "Every required state/viewpoint/zoom capture records full-page completion, overflow measurements, exact route/game identity, SHA-256, capture time, reduced-motion/input state, and independent review status. A producer capture remains pending; only a different reviewer may approve V."
+  },
+  "requiredEvidence": ["R", "P", "A", "C", "V", "F", "M"],
+  "requiredDiagnostics": [
+    "consoleMessages",
+    "pageErrors",
+    "failedRequests",
+    "errorResponses",
+    "crashes"
+  ],
+  "teardownContract": {
+    "processRule": "Every owned Electron process exits before its branch or relaunch result is accepted; forced termination is recorded and fails certification.",
+    "portRule": "Every owned debugging port closes and lsof/fetch-style probes find no listener.",
+    "profileRule": "Every profile remains inside the explicit disposable run root; no forwarding process is started."
+  },
+  "shortcutPolicy": {
+    "inputMode": "playwright-visible-control-over-packaged-electron-cdp",
+    "directMutationCalls": 0,
+    "directStateInjections": 0,
+    "directNativeCommandCalls": 0,
+    "shortcutCalls": 0,
+    "databaseMutationsWhileRunning": 0,
+    "browserStorageInjections": 0
+  },
+  "requiredContractRejections": [
+    "unscoped page-wide Home re-entry lookup after the exact Schedule identity check",
+    "branch identity mismatch or non-isolated/same-profile execution",
+    "checkpoint session/snapshot/state/prefix mismatch",
+    "tactic request witness mismatch, unchanged strategy, missing status, rewritten prefix, or missing command increment",
+    "no changed subsequent non-command play",
+    "missing final/box score/Schedule/relaunch witness or persistence digest mismatch",
+    "missing or inconsistent downstream record, standings, team statistics, player statistics or History on either branch",
+    "incomplete viewport/zoom/state visual matrix or unapproved certification V",
+    "nonzero direct shortcut, dirty diagnostics, running process, open port, forced exit, or profile outside run root"
+  ]
+}

@@ -1,0 +1,148 @@
+/*
+ * Broadcast blue answers “where is my team?” with a complete surface tint.
+ * It deliberately avoids the old single-edge accent treatment: affiliation
+ * must read as row state, not decoration.
+ */
+
+:root {
+  --your-team-ink: #8bd7f7;
+  --your-team-stripe: #48b9e8;
+  --your-team-surface: rgba(72, 185, 232, 0.1);
+  --your-team-surface-strong: rgba(72, 185, 232, 0.16);
+}
+
+.ia-shell .user-affiliation-legend {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin-top: 8px;
+  color: var(--your-team-ink);
+  font: 700 0.7rem/1 var(--font-interface);
+  letter-spacing: 0.02em;
+}
+
+.ia-shell .user-affiliation-legend i {
+  width: 12px;
+  height: 12px;
+  background: var(--your-team-surface-strong);
+  border: 1px solid var(--your-team-stripe);
+  border-radius: 2px;
+}
+
+.ia-shell
+  :is(.league-table, .team-statistics__table, .player-statistics__table)
+  tr.is-user-affiliated
+  > * {
+  background: var(--your-team-surface) !important;
+}
+
+.ia-shell
+  :is(.league-table, .team-statistics__table, .player-statistics__table)
+  tr.is-user-affiliated
+  small {
+  color: var(--your-team-ink) !important;
+}
+
+/* Affiliation belongs to the row and identity label; statistics stay neutral. */
+.ia-shell
+  .player-statistics__table
+  tr.is-user-affiliated
+  :is(.player-statistics__rate, .player-statistics__shooting)
+  small {
+  color: var(--text-tertiary) !important;
+}
+
+.ia-shell
+  .player-statistics__table
+  tbody
+  tr.is-user-affiliated.is-selected
+  > * {
+  background: var(--your-team-surface-strong) !important;
+}
+
+.ia-shell .player-statistics__table tbody tr.is-user-affiliated.is-selected {
+  box-shadow: inset 0 0 0 1px var(--your-team-stripe) !important;
+}
+
+.ia-shell .league-memory-scores .league-score-ledger > li.is-user-affiliated {
+  background: var(--your-team-surface) !important;
+  box-shadow: inset 0 0 0 1px
+    color-mix(in srgb, var(--your-team-stripe) 52%, transparent);
+}
+
+.ia-shell
+  .league-memory-scores
+  .league-score-ledger
+  > li.is-user-affiliated:hover {
+  background: var(--your-team-surface-strong) !important;
+}
+
+.ia-shell .league-score-ledger__team.is-user-affiliated :is(strong, small, b) {
+  color: var(--your-team-ink) !important;
+}
+
+.ia-shell .bracket-team.is-user-affiliated {
+  background: var(--your-team-surface-strong) !important;
+  box-shadow: inset 0 0 0 1px
+    color-mix(in srgb, var(--your-team-stripe) 58%, transparent);
+}
+
+.ia-shell .bracket-team.is-user-affiliated :is(strong, small) {
+  color: var(--your-team-ink) !important;
+}
+
+.ia-shell
+  :is(
+    .program-directory-card,
+    .recruiting-schools > li,
+    .resume-board > li,
+    .bracket-round > ol > li,
+    .player-statistics__leaders > ol > li,
+    .ranking-list > li
+  ).is-user-affiliated {
+  background: var(--your-team-surface) !important;
+  box-shadow: inset 0 0 0 1px
+    color-mix(in srgb, var(--your-team-stripe) 52%, transparent);
+}
+
+.ia-shell
+  :is(
+    .program-directory-card,
+    .recruiting-schools > li,
+    .resume-board > li,
+    .bracket-round > ol > li,
+    .player-statistics__leaders > ol > li,
+    .ranking-list > li
+  ).is-user-affiliated
+  :is(.program-directory-card__controlled, small) {
+  color: var(--your-team-ink) !important;
+}
+
+.ia-shell .schedule-row--result {
+  width: 100%;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.ia-shell .schedule-row--result:hover,
+.ia-shell .schedule-row--result:focus-visible {
+  background: var(--your-team-surface) !important;
+  box-shadow: inset 0 0 0 1px
+    color-mix(in srgb, var(--your-team-stripe) 52%, transparent);
+}
+
+.ia-shell .schedule-row--result:focus-visible {
+  outline: 2px solid var(--your-team-stripe);
+  outline-offset: 2px;
+}
+
+.ia-shell .schedule-row--result:disabled {
+  cursor: wait;
+  opacity: 0.72;
+}
+
+.ia-shell .season-week-timeline__game[aria-busy="true"] small {
+  color: var(--your-team-ink);
+}

@@ -1,0 +1,6 @@
+{
+  "subject": "ledger",
+  "mutation": "weakened-dependencies",
+  "expectValid": false,
+  "expectedReasonCodes": ["QEV_DEPENDENCY_MANIFEST_MISSING"]
+}

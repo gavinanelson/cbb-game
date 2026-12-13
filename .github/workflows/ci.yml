@@ -1,0 +1,220 @@
+name: Pull request verification
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: verify-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+  NODE_VERSION: 24.18.0
+  NPM_VERSION: 11.16.0
+  RUST_VERSION: 1.97.1
+
+jobs:
+  labels:
+    name: Apply path labels
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          persist-credentials: false
+      - run: node scripts/github/labels.mjs
+        env:
+          GH_TOKEN: ${{ github.token }}
+
+  changes:
+    name: Check secrets and select validation
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      docs: ${{ steps.scope.outputs.docs }}
+      ui: ${{ steps.scope.outputs.ui }}
+      npm: ${{ steps.scope.outputs.npm }}
+      rust: ${{ steps.scope.outputs.rust }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - run: bash scripts/github/check-secrets.sh
+      - name: Check changed paths against the first parent of the PR merge
+        id: scope
+        env:
+          EVENT: ${{ github.event_name }}
+        run: |
+          set -euo pipefail
+          if [[ "$EVENT" == pull_request ]]; then
+            git diff --check HEAD^1 HEAD
+            git diff --no-renames --name-only HEAD^1 HEAD > "$RUNNER_TEMP/paths"
+            if ! grep -Ev '^(docs/|[^/]+\.md$)' "$RUNNER_TEMP/paths"; then
+              echo "docs=true" >> "$GITHUB_OUTPUT"
+            fi
+            if grep -Eq '^(apps/desktop/|packages/|scripts/agent/screenshots|\.github/workflows/ci|package)' "$RUNNER_TEMP/paths"; then
+              echo "ui=true" >> "$GITHUB_OUTPUT"
+            fi
+            if grep -Eq '(^|/)package(-lock)?\.json$' "$RUNNER_TEMP/paths"; then echo "npm=true" >> "$GITHUB_OUTPUT"; fi
+            if grep -Eq '(^|/)Cargo\.(lock|toml)$' "$RUNNER_TEMP/paths"; then echo "rust=true" >> "$GITHUB_OUTPUT"; fi
+          elif [[ "$EVENT" == push ]]; then
+            echo "ui=true" >> "$GITHUB_OUTPUT"
+          elif [[ "$EVENT" == workflow_dispatch ]]; then
+            printf 'ui=true\nnpm=true\nrust=true\n' >> "$GITHUB_OUTPUT"
+          fi
+
+  audit:
+    name: Dependency audit
+    needs: changes
+    if: needs.changes.outputs.npm == 'true' || needs.changes.outputs.rust == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - name: Check npm advisories
+        if: needs.changes.outputs.npm == 'true'
+        run: |
+          npm install --global npm@${{ env.NPM_VERSION }}
+          npm audit --audit-level=high
+      - name: Check Rust advisories
+        if: always() && needs.changes.outputs.rust == 'true'
+        run: |
+          set -euo pipefail
+          asset=cargo-audit-x86_64-unknown-linux-gnu-v0.22.2
+          curl -fsSL --retry 3 "https://github.com/rustsec/rustsec/releases/download/cargo-audit/v0.22.2/$asset.tgz" -o cargo-audit.tgz
+          echo "ab28a1bdb54db4d5d8ad5981cf1f959410370b3d28250dbd35f6a44248620e39  cargo-audit.tgz" | sha256sum -c -
+          tar -xzf cargo-audit.tgz "$asset/cargo-audit"
+          "./$asset/cargo-audit" audit --file Cargo.lock
+
+  screenshots:
+    name: Electron fixture screenshots
+    needs: changes
+    if: needs.changes.outputs.ui == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - run: npm install --global npm@${{ env.NPM_VERSION }}
+      - run: npm ci
+      - name: Capture Dashboard and Schedule on a virtual display
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends xvfb xauth libgtk-3-0t64 libnss3 libasound2t64
+          xvfb-run -a -s "-screen 0 1920x1080x24" npm run pr:screenshots
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        id: previews
+        with:
+          name: fixture-previews-${{ github.sha }}
+          path: |
+            output/pr-screenshots/premium-dashboard-1680.png
+            output/pr-screenshots/premium-schedule-1680.png
+          if-no-files-found: error
+          retention-days: 3
+      - name: Link screenshots
+        run: echo '[Download Dashboard and Schedule fixture previews](${{ steps.previews.outputs.artifact-url }})' >> "$GITHUB_STEP_SUMMARY"
+
+  verification:
+    needs: changes
+    if: needs.changes.outputs.docs != 'true'
+    name: Linux x64 repository verification
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    env:
+      CBB_TRACEABILITY_OUTPUT_DIR: ${{ github.workspace }}/artifacts/verification/repository/traceability
+      CBB_VERIFICATION_EVIDENCE_DIR: ${{ github.workspace }}/artifacts/verification/repository
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - name: Set up Node
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          check-latest: false
+          node-version: ${{ env.NODE_VERSION }}
+
+      - name: Pin npm
+        run: npm install --global npm@${{ env.NPM_VERSION }}
+
+      - name: Locate npm cache
+        id: npm-cache
+        shell: bash
+        run: echo "dir=$(npm config get cache)" >> "$GITHUB_OUTPUT"
+
+      - name: Cache npm downloads
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          key: npm-Linux-x64-node-${{ env.NODE_VERSION }}-npm-${{ env.NPM_VERSION }}-${{ hashFiles('package-lock.json') }}
+          path: ${{ steps.npm-cache.outputs.dir }}
+          restore-keys: |
+            npm-Linux-x64-node-${{ env.NODE_VERSION }}-npm-${{ env.NPM_VERSION }}-
+
+      - name: Set up Rust
+        uses: dtolnay/rust-toolchain@4cda84d5c5c54efe2404f9d843567869ab1699d4 # stable
+        with:
+          components: rustfmt, clippy
+          toolchain: ${{ env.RUST_VERSION }}
+
+      - name: Cache Cargo
+        uses: Swatinem/rust-cache@42dc69e1aa15d09112580998cf2ef0119e2e91ae # v2
+        with:
+          cache-on-failure: false
+          shared-key: verify-Linux-x64-rust-${{ env.RUST_VERSION }}-node-${{ env.NODE_VERSION }}-npm-${{ env.NPM_VERSION }}
+
+      - name: Install JavaScript dependencies
+        run: npm ci
+
+      - name: Check workflow and release policy
+        run: npm run ci:check
+
+      - name: Ensure Linux virtual display support
+        shell: bash
+        run: |
+          if ! command -v xvfb-run >/dev/null 2>&1; then
+            sudo apt-get update
+            sudo apt-get install --yes --no-install-recommends xvfb
+          fi
+
+      - name: Run repository verification
+        run: npm run verify
+
+      - name: Audit requirements and emit evidence manifest
+        if: always()
+        run: npm run verify:traceability
+
+      - name: Upload verification evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          if-no-files-found: warn
+          name: verification-Linux-x64-${{ github.sha }}
+          path: |
+            artifacts/verification/repository/**
+            apps/desktop/build/native/index.cjs
+            apps/desktop/build/native/*.node
+          retention-days: 14

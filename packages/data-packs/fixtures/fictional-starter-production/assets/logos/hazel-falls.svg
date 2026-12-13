@@ -1,0 +1,7 @@
+<svg id="mark-hazel-falls" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-labelledby="title-hazel-falls desc-hazel-falls" data-mark-family="initials-roundel" data-min-display-size="24">
+  <title id="title-hazel-falls">Hazel Falls collegiate program mark</title>
+  <desc id="desc-hazel-falls">The HF initials inside a circular program roundel in the program&apos;s primary and secondary colors.</desc>
+  <circle cx="64" cy="64" r="55" fill="#1F1C3F" stroke="#EFF7F8" stroke-width="6"/>
+  <circle cx="64" cy="64" r="44" fill="#1F1C3F" stroke="#EFF7F8" stroke-width="4"/>
+  <text x="64" y="78" text-anchor="middle" font-family="Arial Black, Arial, sans-serif" font-size="40" font-weight="900" fill="#EFF7F8">HF</text>
+</svg>

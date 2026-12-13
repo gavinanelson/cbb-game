@@ -1,0 +1,35 @@
+{
+  "name": "@cbb/data-packs",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "files": [
+    "dist",
+    "fixtures"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./starter-metadata": {
+      "types": "./dist/starter-metadata.d.ts",
+      "import": "./dist/starter-metadata.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "check:starter": "npm run build && node dist/generate-starter-pack.js --check",
+    "generate:starter": "npm run build && node dist/generate-starter-pack.js --write",
+    "test": "vitest run",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "zod": "4.4.3"
+  },
+  "devDependencies": {
+    "@types/node": "24.13.3",
+    "typescript": "7.0.2",
+    "vitest": "4.1.10"
+  }
+}

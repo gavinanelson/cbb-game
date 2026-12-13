@@ -1,0 +1,273 @@
+.program-dossier {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  color: var(--text-primary);
+}
+
+.program-dossier__breadcrumb {
+  display: flex;
+  min-height: 36px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  color: var(--text-tertiary);
+  border-bottom: 1px solid var(--border-subtle);
+  font-size: 12px;
+}
+
+.program-dossier__breadcrumb button {
+  display: inline-flex;
+  min-height: 32px;
+  align-items: center;
+  gap: 7px;
+  padding: 0 8px;
+  color: var(--text-secondary);
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  font: inherit;
+}
+
+.program-dossier__breadcrumb button:hover {
+  color: var(--text-primary);
+  background: var(--surface-hover);
+  border-color: var(--border-subtle);
+}
+
+.program-dossier__identity {
+  display: grid;
+  grid-template-columns: 72px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 16px;
+  min-width: 0;
+  padding: 18px;
+  background: var(--surface-main);
+  border: 1px solid var(--border-subtle);
+  border-radius: 6px;
+}
+
+.program-dossier__mark {
+  width: 72px;
+  height: 72px;
+  color: var(--dossier-program-secondary);
+  background: var(--surface-secondary);
+  border: 1px solid var(--border-strong);
+  border-radius: 6px;
+}
+
+.program-dossier__identity h1,
+.program-dossier__identity p,
+.program-dossier__resume h2,
+.program-dossier__resume p,
+.program-dossier__facts h2 {
+  margin: 0;
+}
+
+.program-dossier__identity h1 {
+  margin-top: 3px;
+  font: 700 clamp(28px, 3vw, 42px) / 0.98 var(--font-display);
+  letter-spacing: 0.01em;
+}
+
+.program-dossier__identity p {
+  margin-top: 6px;
+  color: var(--text-secondary);
+  font-size: 13px;
+}
+
+.program-dossier__schedule-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+}
+
+.program-dossier__schedule-action svg {
+  width: 17px;
+  height: 17px;
+}
+
+.program-dossier__coach-strip {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  overflow: hidden;
+  background: var(--surface-secondary);
+  border: 1px solid var(--border-subtle);
+  border-radius: 6px;
+}
+
+.program-dossier__coach-strip > div {
+  display: grid;
+  align-content: center;
+  gap: 4px;
+  min-height: 76px;
+  padding: 11px 14px;
+}
+
+.program-dossier__coach-strip > div + div {
+  border-left: 1px solid var(--border-subtle);
+}
+
+.program-dossier__coach-strip span,
+.program-dossier__coach-strip small,
+.program-dossier__facts dt {
+  color: var(--text-tertiary);
+  font-size: 11px;
+}
+
+.program-dossier__coach-strip span,
+.program-dossier__facts dt {
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.program-dossier__coach-strip strong {
+  font: 700 22px/1 var(--font-data);
+  font-variant-numeric: tabular-nums;
+}
+
+.program-dossier__body {
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(310px, 0.7fr);
+  gap: 12px;
+  min-width: 0;
+}
+
+.program-dossier__resume,
+.program-dossier__facts > section {
+  min-width: 0;
+  background: var(--surface-main);
+  border: 1px solid var(--border-subtle);
+  border-radius: 6px;
+}
+
+.program-dossier__resume > header,
+.program-dossier__facts header {
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.program-dossier__resume h2,
+.program-dossier__facts h2 {
+  margin-top: 3px;
+  font: 700 20px/1 var(--font-display);
+}
+
+.program-dossier__resume p {
+  margin-top: 6px;
+  color: var(--text-secondary);
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.program-dossier__resume table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.program-dossier__resume th,
+.program-dossier__resume td {
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--border-subtle);
+  text-align: right;
+}
+
+.program-dossier__resume th {
+  color: var(--text-tertiary);
+  background: var(--surface-secondary);
+  font-size: 11px;
+  letter-spacing: 0.06em;
+}
+
+.program-dossier__resume td {
+  color: var(--text-primary);
+  font: 700 14px/1 var(--font-data);
+}
+
+.program-dossier__empty {
+  display: grid;
+  gap: 6px;
+  min-height: 140px;
+  align-content: center;
+  padding: 18px;
+  color: var(--text-secondary);
+}
+
+.program-dossier__empty strong {
+  color: var(--text-primary);
+}
+
+.program-dossier__facts {
+  display: grid;
+  align-content: start;
+  gap: 12px;
+}
+
+.program-dossier__facts dl {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin: 0;
+}
+
+.program-dossier__facts dl > div {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+  padding: 11px 13px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.program-dossier__facts dl > div:nth-child(even) {
+  border-left: 1px solid var(--border-subtle);
+}
+
+.program-dossier__facts dd {
+  overflow-wrap: anywhere;
+  margin: 0;
+  color: var(--text-primary);
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.program-dossier__polls dd {
+  font-family: var(--font-data);
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 900px) {
+  .program-dossier__body {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 700px) {
+  .program-dossier__identity {
+    grid-template-columns: 56px minmax(0, 1fr);
+  }
+
+  .program-dossier__mark {
+    width: 56px;
+    height: 56px;
+  }
+
+  .program-dossier__schedule-action {
+    grid-column: 1 / -1;
+    justify-content: center;
+  }
+
+  .program-dossier__coach-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .program-dossier__coach-strip > div:nth-child(3) {
+    border-left: 0;
+    border-top: 1px solid var(--border-subtle);
+  }
+
+  .program-dossier__coach-strip > div:nth-child(4) {
+    border-top: 1px solid var(--border-subtle);
+  }
+}

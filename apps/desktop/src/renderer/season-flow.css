@@ -1,0 +1,1539 @@
+.season-flow-panel {
+  position: relative;
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: minmax(260px, 0.9fr) minmax(420px, 1.45fr) minmax(
+      210px,
+      0.7fr
+    );
+  gap: 24px;
+  align-items: center;
+  min-height: 168px;
+  overflow: hidden;
+  background:
+    radial-gradient(
+      circle at 8% 50%,
+      color-mix(in srgb, var(--program-accent) 18%, transparent),
+      transparent 34%
+    ),
+    linear-gradient(
+      110deg,
+      color-mix(in srgb, var(--surface-secondary) 94%, #101e2a),
+      var(--surface-primary)
+    );
+  border-color: color-mix(
+    in srgb,
+    var(--program-accent) 32%,
+    var(--arena-border)
+  );
+}
+
+.season-flow-panel--demo {
+  background:
+    radial-gradient(
+      circle at 8% 50%,
+      color-mix(in srgb, var(--signal-blue) 18%, transparent),
+      transparent 34%
+    ),
+    linear-gradient(
+      110deg,
+      color-mix(in srgb, var(--surface-secondary) 94%, #101e2a),
+      var(--surface-primary)
+    );
+  border-color: color-mix(in srgb, var(--signal-blue) 32%, var(--arena-border));
+}
+
+.week-dashboard--connected {
+  grid-template-rows:
+    minmax(150px, auto) minmax(242px, auto) minmax(112px, auto)
+    minmax(286px, auto) minmax(142px, auto);
+}
+
+.week-dashboard--connected .season-flow-panel {
+  grid-row: 1;
+}
+
+.week-dashboard--connected .program-brief,
+.week-dashboard--connected .next-game-panel,
+.week-dashboard--connected .checklist-panel {
+  grid-row: 2;
+}
+
+.week-dashboard--connected .status-panel {
+  grid-row: 3;
+}
+
+.week-dashboard--connected .results-panel,
+.week-dashboard--connected .recruiting-panel,
+.week-dashboard--connected .news-panel,
+.week-dashboard--connected .rankings-panel {
+  grid-row: 4;
+}
+
+.week-dashboard--connected .performers-panel {
+  grid-row: 5;
+}
+
+.season-flow-panel::after {
+  position: absolute;
+  inset: 0;
+  border-top: 2px solid
+    color-mix(in srgb, var(--program-accent) 72%, transparent);
+  content: "";
+  pointer-events: none;
+}
+
+.season-flow-panel__copy {
+  position: relative;
+  z-index: 1;
+}
+
+.season-flow-panel__identity {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin-bottom: 8px;
+}
+
+.season-flow-panel__identity .character-avatar {
+  width: 32px;
+  height: 32px;
+  border: 1px solid color-mix(in srgb, var(--program-accent) 42%, #fff);
+  box-shadow: 0 5px 12px rgba(0, 0, 0, 0.24);
+}
+
+.season-flow-panel__identity > span {
+  color: var(--arena-text-secondary);
+  font-family: var(--font-interface);
+  font-size: 0.7rem;
+  font-weight: 650;
+}
+
+.season-flow-panel__copy h2 {
+  max-width: 420px;
+  margin: 6px 0 7px;
+  color: var(--text-primary);
+  font-family: var(--font-display);
+  font-size: clamp(1.25rem, 1.7vw, 1.75rem);
+  line-height: 1;
+}
+
+.season-flow-panel__copy p {
+  max-width: 480px;
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 0.78rem;
+  line-height: 1.45;
+}
+
+.season-flow-steps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 7px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.season-flow-steps li {
+  position: relative;
+  display: grid;
+  grid-template-columns: 30px minmax(0, 1fr);
+  gap: 9px;
+  align-items: center;
+  min-height: 64px;
+  padding: 10px;
+  background: rgba(3, 11, 18, 0.36);
+  border: 1px solid var(--arena-border);
+  border-radius: 9px;
+}
+
+.season-flow-steps li:not(:last-child)::after {
+  position: absolute;
+  z-index: 2;
+  top: 50%;
+  right: -8px;
+  width: 9px;
+  height: 1px;
+  background: var(--arena-border-strong);
+  content: "";
+}
+
+.season-flow-step-icon {
+  position: relative;
+  display: grid;
+  width: 30px;
+  height: 30px;
+  place-items: center;
+  color: var(--arena-text-tertiary);
+  background: var(--surface-secondary);
+  border: 1px solid var(--arena-border-strong);
+  border-radius: 50%;
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+}
+
+.season-flow-step-icon svg {
+  width: 16px;
+  height: 16px;
+}
+
+.season-flow-step-icon > small {
+  position: absolute;
+  right: -4px;
+  bottom: -4px;
+  display: grid !important;
+  width: 17px;
+  height: 17px;
+  place-items: center;
+  margin: 0 !important;
+  overflow: visible !important;
+  color: var(--surface-app) !important;
+  background: var(--arena-text-tertiary);
+  border: 1px solid var(--surface-primary);
+  border-radius: 50%;
+  font-family: var(--font-mono) !important;
+  font-size: 0.7rem !important;
+  line-height: 1;
+}
+
+.season-flow-steps li strong,
+.season-flow-steps li small {
+  display: block;
+}
+
+.season-flow-steps li strong {
+  color: var(--arena-text-secondary);
+  font-size: 0.75rem;
+}
+
+.season-flow-steps li small {
+  margin-top: 3px;
+  overflow: hidden;
+  color: var(--arena-text-tertiary);
+  font-family: var(--font-interface);
+  font-size: 0.7rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.season-flow-steps li.is-current {
+  background: color-mix(
+    in srgb,
+    var(--program-accent) 14%,
+    var(--surface-secondary)
+  );
+  border-color: color-mix(
+    in srgb,
+    var(--program-accent) 56%,
+    var(--arena-border)
+  );
+  box-shadow: inset 0 0 0 1px
+    color-mix(in srgb, var(--program-accent) 12%, transparent);
+}
+
+.season-flow-steps li.is-current > .season-flow-step-icon {
+  color: var(--surface-app);
+  background: var(--interactive);
+  border-color: color-mix(in srgb, var(--interactive) 68%, #fff);
+}
+
+.season-flow-steps li.is-current strong {
+  color: var(--text-primary);
+}
+
+.season-flow-steps li.is-complete > .season-flow-step-icon {
+  color: var(--surface-app);
+  background: var(--signal-success);
+  border-color: color-mix(in srgb, var(--signal-success) 68%, #fff);
+}
+
+.offseason-review-seal {
+  position: relative;
+  z-index: 1;
+  min-width: 0;
+  padding: 12px 14px 11px;
+  background: color-mix(
+    in srgb,
+    var(--signal-gold) 5%,
+    var(--surface-secondary)
+  );
+  border: 1px solid
+    color-mix(in srgb, var(--signal-gold) 28%, var(--arena-border));
+  border-radius: 4px;
+}
+
+.season-flow-panel--offseason-review {
+  min-height: 224px;
+  background:
+    radial-gradient(
+      circle at 52% 44%,
+      color-mix(in srgb, var(--signal-gold) 9%, transparent),
+      transparent 38%
+    ),
+    linear-gradient(
+      110deg,
+      color-mix(in srgb, var(--surface-secondary) 94%, #101e2a),
+      var(--surface-primary)
+    );
+}
+
+.offseason-review-seal header {
+  display: flex;
+  gap: 12px;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: 8px;
+  padding-bottom: 7px;
+  border-bottom: 1px solid var(--arena-border);
+}
+
+.offseason-review-seal header strong {
+  color: var(--signal-gold);
+  font-family: var(--font-data);
+  font-size: 0.7rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.offseason-review-seal__champions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  border-bottom: 1px solid var(--arena-border);
+}
+
+.offseason-review-seal__champions article {
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr);
+  gap: 9px;
+  align-items: center;
+  min-width: 0;
+  padding: 3px 8px 10px 0;
+}
+
+.offseason-review-seal__champions article + article {
+  padding-left: 12px;
+  border-left: 1px solid var(--arena-border);
+}
+
+.offseason-review-seal__mark {
+  width: 34px;
+  height: 34px;
+}
+
+.offseason-review-seal__champions article > div {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.offseason-review-seal__champions span,
+.offseason-review-seal__witness-heading span {
+  color: var(--arena-text-tertiary);
+  font: 700 0.7rem/1 var(--font-interface);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.offseason-review-seal__champions strong {
+  overflow: hidden;
+  color: var(--arena-text);
+  font: 700 0.76rem/1.1 var(--font-interface);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.offseason-review-seal__champions small {
+  overflow: hidden;
+  color: var(--arena-text-tertiary);
+  font: 500 0.7rem/1.1 var(--font-data);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.offseason-review-seal__witness-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 0 6px;
+}
+
+.offseason-review-seal__witness-heading strong {
+  color: var(--arena-text-secondary);
+  font: 600 0.7rem/1 var(--font-data);
+}
+
+.offseason-review-seal dl {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px 14px;
+  margin: 0;
+}
+
+.offseason-review-seal dl > div {
+  min-width: 0;
+}
+
+.offseason-review-seal dt {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  color: var(--arena-text-secondary);
+  font-family: var(--font-interface);
+  font-size: 0.7rem;
+  font-weight: 700;
+}
+
+.offseason-review-seal dt > span {
+  width: 5px;
+  height: 5px;
+  flex: 0 0 auto;
+  background: var(--signal-success);
+  border-radius: 50%;
+}
+
+.offseason-review-seal [data-authority-state="not-initialized"] dt > span {
+  background: transparent;
+  border: 1px solid var(--signal-gold);
+}
+
+.offseason-review-seal dd {
+  margin: 2px 0 0 11px;
+  overflow: hidden;
+  color: var(--arena-text-tertiary);
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.season-flow-panel__action {
+  position: relative;
+  z-index: 1;
+}
+
+.season-transition-banner {
+  position: relative;
+  z-index: 1;
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: auto auto minmax(0, 1fr);
+  gap: 8px 16px;
+  align-items: baseline;
+  padding: 11px 14px;
+  background: color-mix(in srgb, var(--signal-success) 7%, transparent);
+  border-block: 1px solid
+    color-mix(in srgb, var(--signal-success) 36%, var(--arena-border));
+}
+
+.season-transition-banner > span {
+  color: var(--signal-success);
+  font-family: var(--font-interface);
+  font-size: 0.7rem;
+  font-weight: 750;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+}
+
+.season-transition-banner > strong {
+  color: var(--arena-text);
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+}
+
+.season-transition-banner > small {
+  min-width: 0;
+  color: var(--arena-text-secondary);
+  font-size: 0.7rem;
+  line-height: 1.4;
+}
+
+.ia-shell .season-flow-cta {
+  display: flex;
+  width: 100%;
+  min-height: 56px;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  padding-inline: 16px;
+  text-align: left;
+}
+
+.season-flow-cta > span:last-child {
+  margin-top: 2px;
+  font-size: 0.7rem;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  opacity: 0.72;
+  text-transform: none;
+}
+
+.season-flow-cta__label {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin: 0;
+  font-size: inherit;
+  font-weight: inherit;
+  letter-spacing: inherit;
+  opacity: 1;
+  text-transform: uppercase;
+}
+
+.season-flow-cta__label svg,
+.season-games-footer .button svg {
+  width: 16px;
+  height: 16px;
+}
+
+.season-flow-feedback {
+  min-height: 28px;
+  margin: 8px 1px 0;
+  color: var(--arena-text-tertiary);
+  font-size: 0.7rem;
+  line-height: 1.35;
+}
+
+.season-flow-feedback--error {
+  color: #ffb5a6;
+}
+
+.season-games-view {
+  display: grid;
+  gap: 14px;
+}
+
+.season-games-hero,
+.season-latest-result,
+.season-games-columns > section,
+.season-games-footer {
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.022), transparent 48%),
+    var(--surface-primary);
+  border: 1px solid var(--arena-border);
+  border-radius: 11px;
+  box-shadow:
+    inset 0 1px var(--arena-highlight),
+    0 12px 28px rgba(0, 0, 0, 0.13);
+}
+
+.season-games-hero {
+  display: grid;
+  grid-template-columns:
+    74px minmax(0, 1fr) minmax(124px, auto)
+    minmax(210px, auto);
+  gap: 16px;
+  align-items: center;
+  min-height: 116px;
+  padding: 17px 19px;
+  background:
+    linear-gradient(
+      100deg,
+      color-mix(in srgb, var(--program-secondary) 32%, transparent),
+      transparent 48%
+    ),
+    var(--surface-primary);
+}
+
+.season-games-journey-icons {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  justify-content: center;
+  color: var(--arena-text-tertiary);
+}
+
+.season-games-journey-icons svg {
+  width: 22px;
+  height: 22px;
+}
+
+.season-games-journey-icons span {
+  width: 18px;
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    var(--arena-border-strong),
+    var(--program-accent)
+  );
+}
+
+.season-games-hero__mark {
+  width: 68px;
+  height: 68px;
+}
+
+.season-games-hero h2,
+.season-latest-result h2 {
+  margin: 4px 0;
+  color: var(--text-primary);
+  font-family: var(--font-display);
+  font-size: 1.65rem;
+  line-height: 1;
+}
+
+.season-games-hero p {
+  display: flex;
+  gap: 10px;
+  align-items: baseline;
+  margin: 0;
+}
+
+.season-games-hero p strong {
+  color: var(--text-primary);
+  font-family: var(--font-display);
+  font-size: 1.2rem;
+}
+
+.season-games-hero p span,
+.season-games-hero__status small {
+  color: var(--arena-text-tertiary);
+  font-size: 0.74rem;
+}
+
+.season-games-hero__status {
+  display: grid;
+  max-width: 300px;
+  gap: 7px;
+  justify-items: end;
+  text-align: right;
+}
+
+.season-games-hero__status > span {
+  padding: 5px 8px;
+  border: 1px solid;
+  border-radius: 999px;
+  font-family: var(--font-interface);
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.045em;
+  text-transform: uppercase;
+}
+
+.season-games-hero__status > span.is-connected {
+  color: #a6edce;
+  background: rgba(47, 168, 120, 0.1);
+  border-color: rgba(47, 168, 120, 0.34);
+}
+
+.season-games-hero__status > span.is-demo {
+  color: #f1cf78;
+  background: var(--signal-gold-soft);
+  border-color: rgba(223, 184, 87, 0.32);
+}
+
+.season-latest-result {
+  display: grid;
+  grid-template-columns: 58px minmax(0, 1fr) auto minmax(190px, auto);
+  gap: 16px;
+  align-items: center;
+  min-height: 118px;
+  padding: 16px 19px;
+  background:
+    linear-gradient(
+      100deg,
+      color-mix(in srgb, var(--program-accent) 11%, transparent),
+      transparent 46%
+    ),
+    var(--surface-primary);
+  border-color: color-mix(
+    in srgb,
+    var(--program-accent) 28%,
+    var(--arena-border)
+  );
+}
+
+.season-latest-result__mark {
+  width: 54px;
+  height: 54px;
+}
+
+.season-latest-result__copy {
+  min-width: 0;
+}
+
+.season-latest-result p {
+  margin: 0;
+  color: var(--arena-text-tertiary);
+  font-size: 0.74rem;
+}
+
+.season-latest-result__recap {
+  display: grid;
+  grid-template-columns: 26px minmax(0, 1fr) auto;
+  gap: 9px;
+  align-items: center;
+  min-width: 190px;
+  min-height: 52px;
+  text-align: left;
+}
+
+.season-latest-result__recap > svg {
+  width: 24px;
+  height: 24px;
+  padding: 4px;
+  color: var(--interactive);
+  background: var(--signal-orange-soft);
+  border: 1px solid
+    color-mix(in srgb, var(--interactive) 38%, var(--arena-border));
+}
+
+.season-latest-result__recap > span:nth-child(2) {
+  display: grid;
+  gap: 3px;
+}
+
+.season-latest-result__recap strong,
+.season-latest-result__recap small {
+  display: block;
+}
+
+.season-latest-result__recap strong {
+  color: var(--arena-text);
+  font-size: 0.78rem;
+}
+
+.season-latest-result__recap small {
+  color: var(--arena-text-tertiary);
+  font: 500 0.7rem/1.1 var(--font-data);
+}
+
+.season-latest-result__recap > span:last-child {
+  color: var(--interactive);
+}
+
+.season-score-index {
+  display: grid;
+  grid-template-columns: minmax(280px, 0.72fr) minmax(460px, 1.28fr);
+  align-items: end;
+  gap: var(--space-5);
+  padding: var(--space-4);
+  background: var(--surface-main);
+  border-block: 1px solid var(--arena-border);
+}
+
+.season-score-index h2 {
+  margin: 3px 0 4px;
+  color: var(--text-primary);
+  font: 700 1.28rem/1 var(--font-display);
+  text-transform: uppercase;
+}
+
+.season-score-index p {
+  max-width: 640px;
+  margin: 0;
+  color: var(--text-tertiary);
+  font-size: 0.74rem;
+}
+
+.season-score-index__controls {
+  display: grid;
+  grid-template-columns: minmax(210px, 1fr) auto auto;
+  align-items: end;
+  gap: 10px;
+}
+
+.season-score-index__controls > label {
+  display: grid;
+  gap: 5px;
+}
+
+.season-score-index__controls > label > span {
+  color: var(--text-tertiary);
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.season-score-index__controls input {
+  width: 100%;
+  min-height: 36px;
+  padding: 0 11px;
+  color: var(--text-primary);
+  background: var(--surface-app);
+  border: 1px solid var(--arena-border-strong);
+  border-radius: var(--radius-control);
+  font: inherit;
+}
+
+.season-score-index__controls > div {
+  display: flex;
+  gap: 4px;
+}
+
+.season-score-index__controls button {
+  min-height: 36px;
+  padding: 0 9px;
+  color: var(--text-secondary);
+  background: transparent;
+  border: 1px solid var(--arena-border);
+  border-radius: var(--radius-control);
+  font: 700 0.7rem/1 var(--font-interface);
+}
+
+.season-score-index__controls button[aria-pressed="true"] {
+  color: var(--text-primary);
+  background: var(--signal-orange-soft);
+  border-color: color-mix(in srgb, var(--interactive) 52%, var(--arena-border));
+}
+
+.season-score-index__count {
+  display: grid;
+  min-width: 82px;
+  justify-items: end;
+  gap: 2px;
+}
+
+.season-score-index__count strong {
+  color: var(--interactive);
+  font: 700 1.45rem/1 var(--font-display);
+}
+
+.season-score-index__count small {
+  color: var(--text-tertiary);
+  font-size: 0.7rem;
+  white-space: nowrap;
+}
+
+.season-games-columns {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.season-schedule-ledger {
+  min-width: 0;
+  padding: 16px;
+  background: var(--surface-main);
+  border: 1px solid var(--arena-border);
+}
+
+.season-schedule-ledger > header {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: var(--space-4);
+  margin-bottom: 10px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--arena-border);
+}
+
+.season-schedule-ledger h2 {
+  margin: 3px 0 0;
+  color: var(--text-primary);
+  font: 700 1.25rem/1 var(--font-display);
+}
+
+.season-schedule-ledger p {
+  margin: 5px 0 0;
+  color: var(--text-tertiary);
+  font-size: 0.72rem;
+}
+
+.season-schedule-ledger [role="group"] {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: end;
+  gap: 4px;
+}
+
+.season-schedule-ledger [role="group"] button {
+  min-height: 32px;
+  padding: 0 10px;
+  color: var(--text-tertiary);
+  background: var(--surface-secondary);
+  border: 1px solid var(--arena-border);
+  font: 700 0.7rem/1 var(--font-interface);
+}
+
+.season-schedule-ledger [role="group"] button:hover,
+.season-schedule-ledger [role="group"] button:focus-visible {
+  color: var(--text-primary);
+  border-color: var(--arena-border-strong);
+}
+
+.season-schedule-ledger [role="group"] button[aria-pressed="true"] {
+  color: var(--surface-app);
+  background: var(--interactive);
+  border-color: var(--interactive);
+}
+
+.season-schedule-ledger .season-games-list {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px 10px;
+}
+
+.season-games-columns > section {
+  min-width: 0;
+  padding: 16px;
+}
+
+.season-games-columns > section > header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  margin-bottom: 10px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--arena-border);
+}
+
+.season-games-columns h2 {
+  margin: 3px 0 0;
+  color: var(--text-primary);
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+}
+
+.season-games-columns > section > header > span {
+  color: var(--arena-text-tertiary);
+  font-family: var(--font-interface);
+  font-size: 0.7rem;
+}
+
+.season-games-list {
+  display: grid;
+  gap: 5px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.season-games-list li {
+  display: grid;
+  grid-template-columns: 40px 48px minmax(130px, 1fr) auto;
+  grid-template-areas:
+    "mark day opponent score"
+    "mark id id action";
+  gap: 3px 9px;
+  align-items: center;
+  min-height: 63px;
+  padding: 8px;
+  background: rgba(2, 10, 17, 0.28);
+  border: 1px solid transparent;
+  border-radius: 8px;
+  transition:
+    background-color 140ms ease,
+    border-color 140ms ease,
+    transform 140ms ease;
+}
+
+.season-games-list li:hover {
+  background: var(--arena-hover);
+  border-color: var(--arena-border);
+  transform: translateY(-1px);
+}
+
+.season-game-mark {
+  grid-area: mark;
+  width: 38px;
+  height: 38px;
+}
+
+.season-games-list time {
+  grid-area: day;
+  color: var(--arena-text-tertiary);
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+}
+
+.season-game-opponent {
+  grid-area: opponent;
+  min-width: 0;
+}
+
+.season-game-opponent strong,
+.season-game-opponent span {
+  display: block;
+}
+
+.season-game-opponent strong {
+  overflow: hidden;
+  color: var(--arena-text);
+  font-size: 0.78rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.season-game-opponent span {
+  margin-top: 2px;
+  color: var(--arena-text-tertiary);
+  font-size: 0.7rem;
+}
+
+.season-game-score {
+  grid-area: score;
+  color: var(--arena-text-secondary);
+  font-family: var(--font-display);
+  font-size: 0.92rem;
+  white-space: nowrap;
+}
+
+.season-game-score.is-win {
+  color: #7de0b4;
+}
+
+.season-game-score.is-loss {
+  color: #ff9d8b;
+}
+
+.season-game-score--large {
+  font-size: 2rem;
+}
+
+.season-games-list li > small {
+  grid-area: id;
+  overflow: hidden;
+  color: #687b8c;
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.season-game-recap {
+  grid-area: action;
+  display: inline-flex;
+  gap: 5px;
+  align-items: center;
+  justify-self: end;
+  min-height: 28px;
+  padding: 4px 7px;
+  color: var(--arena-text-secondary);
+  font: 700 0.7rem/1 var(--font-interface);
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  background: var(--signal-orange-soft);
+  border: 1px solid
+    color-mix(in srgb, var(--interactive) 30%, var(--arena-border));
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.season-game-recap svg {
+  width: 14px;
+  height: 14px;
+  color: var(--interactive);
+}
+
+.season-game-recap > span:last-child {
+  color: var(--interactive);
+}
+
+.season-game-recap:hover,
+.season-game-recap:focus-visible {
+  color: var(--arena-text);
+  background: color-mix(in srgb, var(--interactive) 20%, var(--surface-hover));
+  border-color: color-mix(in srgb, var(--interactive) 54%, var(--arena-border));
+}
+
+.season-games-empty {
+  min-height: 80px;
+  margin: 0;
+  padding: 24px 12px;
+  color: var(--arena-text-tertiary);
+  font-size: 0.78rem;
+  text-align: center;
+}
+
+.season-games-footer {
+  display: flex;
+  gap: 18px;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 72px;
+  padding: 13px 16px;
+}
+
+.season-games-footer .button {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: center;
+}
+
+.season-flow-cta,
+.season-games-footer .button,
+.season-latest-result .button {
+  transition:
+    border-color 140ms ease,
+    box-shadow 140ms ease,
+    transform 140ms ease;
+}
+
+.season-flow-cta:hover:not(:disabled),
+.season-games-footer .button:hover:not(:disabled),
+.season-latest-result .button:hover:not(:disabled) {
+  transform: translateY(-1px);
+}
+
+.season-flow-cta:focus-visible,
+.season-games-footer .button:focus-visible,
+.season-latest-result .button:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--interactive) 76%, #fff);
+  outline-offset: 3px;
+}
+
+.season-games-footer strong,
+.season-games-footer span {
+  display: block;
+}
+
+.season-games-footer strong {
+  color: var(--arena-text);
+  font-size: 0.78rem;
+}
+
+.season-games-footer span {
+  margin-top: 4px;
+  color: var(--arena-text-tertiary);
+  font-size: 0.7rem;
+}
+
+@media (max-width: 1180px) {
+  .season-schedule-ledger .season-games-list {
+    grid-template-columns: 1fr;
+  }
+
+  .season-score-index {
+    grid-template-columns: 1fr;
+  }
+
+  .week-dashboard--connected {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    grid-template-rows: auto;
+  }
+
+  .week-dashboard--connected .season-flow-panel {
+    grid-column: 1 / -1;
+    grid-row: 1;
+  }
+
+  .week-dashboard--connected .program-brief {
+    grid-column: 1 / span 2;
+    grid-row: 2;
+  }
+
+  .week-dashboard--connected .next-game-panel {
+    grid-column: 3 / span 4;
+    grid-row: 2;
+  }
+
+  .week-dashboard--connected .checklist-panel {
+    grid-column: 1 / -1;
+    grid-row: 3;
+  }
+
+  .week-dashboard--connected .status-panel {
+    grid-row: 4;
+  }
+
+  .week-dashboard--connected .results-panel,
+  .week-dashboard--connected .news-panel {
+    grid-column: 1 / span 3;
+  }
+
+  .week-dashboard--connected .recruiting-panel,
+  .week-dashboard--connected .rankings-panel {
+    grid-column: 4 / span 3;
+  }
+
+  .week-dashboard--connected .results-panel,
+  .week-dashboard--connected .recruiting-panel {
+    grid-row: 5;
+  }
+
+  .week-dashboard--connected .news-panel,
+  .week-dashboard--connected .rankings-panel {
+    grid-row: 6;
+  }
+
+  .week-dashboard--connected .performers-panel {
+    grid-row: 7;
+  }
+
+  .season-flow-panel {
+    grid-template-columns: minmax(250px, 0.85fr) minmax(390px, 1.35fr);
+  }
+
+  .season-flow-panel__action {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: minmax(210px, 0.45fr) minmax(0, 1fr);
+    gap: 14px;
+    align-items: center;
+  }
+
+  .season-flow-feedback {
+    margin: 0;
+  }
+}
+
+@media (max-width: 900px) {
+  .week-dashboard--connected {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto;
+  }
+
+  .week-dashboard--connected .season-flow-panel,
+  .week-dashboard--connected .program-brief,
+  .week-dashboard--connected .next-game-panel,
+  .week-dashboard--connected .checklist-panel,
+  .week-dashboard--connected .status-panel,
+  .week-dashboard--connected .results-panel,
+  .week-dashboard--connected .recruiting-panel,
+  .week-dashboard--connected .news-panel,
+  .week-dashboard--connected .rankings-panel,
+  .week-dashboard--connected .performers-panel {
+    grid-row: auto;
+  }
+
+  .week-dashboard--connected .season-flow-panel,
+  .week-dashboard--connected .program-brief,
+  .week-dashboard--connected .next-game-panel,
+  .week-dashboard--connected .checklist-panel,
+  .week-dashboard--connected .status-panel,
+  .week-dashboard--connected .results-panel,
+  .week-dashboard--connected .recruiting-panel,
+  .week-dashboard--connected .news-panel,
+  .week-dashboard--connected .rankings-panel,
+  .week-dashboard--connected .performers-panel {
+    grid-column: 1;
+  }
+
+  .season-flow-panel,
+  .season-games-columns {
+    grid-template-columns: 1fr;
+  }
+
+  .season-flow-panel__action {
+    grid-template-columns: 1fr;
+  }
+
+  .season-transition-banner {
+    grid-template-columns: 1fr;
+    gap: 3px;
+  }
+
+  .offseason-review-seal dl {
+    grid-template-columns: 1fr;
+  }
+
+  .season-games-hero {
+    grid-template-columns: 58px minmax(0, 1fr);
+  }
+
+  .season-games-hero__mark {
+    width: 54px;
+    height: 54px;
+  }
+
+  .season-games-hero__status {
+    grid-column: 1 / -1;
+    max-width: none;
+    justify-items: start;
+    text-align: left;
+  }
+
+  .season-games-journey-icons {
+    grid-column: 2;
+    justify-content: flex-start;
+  }
+}
+
+@media (max-width: 620px) {
+  .season-score-index__controls {
+    grid-template-columns: 1fr;
+  }
+
+  .season-score-index__controls > div {
+    flex-wrap: wrap;
+  }
+
+  .season-score-index__count {
+    justify-items: start;
+  }
+
+  .season-flow-steps {
+    grid-template-columns: 1fr;
+  }
+
+  .season-flow-steps li:not(:last-child)::after {
+    display: none;
+  }
+
+  .season-latest-result {
+    grid-template-columns: 48px minmax(0, 1fr) auto;
+  }
+
+  .season-latest-result__mark {
+    width: 44px;
+    height: 44px;
+  }
+
+  .season-latest-result .button {
+    grid-column: 1 / -1;
+  }
+
+  .offseason-review-seal__champions {
+    grid-template-columns: 1fr;
+  }
+
+  .offseason-review-seal__champions article + article {
+    padding-left: 0;
+    border-top: 1px solid var(--arena-border);
+    border-left: 0;
+  }
+
+  .season-games-footer {
+    align-items: stretch;
+    flex-direction: column;
+  }
+}
+
+/* Dynasty schedule ledger: compact program context, one obvious season action,
+   and a single chronological table instead of a stack of decorative cards. */
+.season-games-view--schedule {
+  gap: 10px;
+}
+
+.season-games-view--schedule .season-games-hero {
+  grid-template-columns: 44px minmax(0, 1fr) auto;
+  min-height: 64px;
+  gap: 10px;
+  padding: 8px 12px;
+  background: var(--surface-raised, var(--surface-primary));
+  border-color: var(--arena-border-strong);
+  border-radius: 3px;
+  box-shadow: none;
+}
+
+.season-games-view--schedule .season-games-hero__mark {
+  width: 40px;
+  height: 40px;
+}
+
+.season-games-view--schedule .season-games-hero h2 {
+  margin: 2px 0;
+  font-size: 1rem;
+}
+
+.season-games-view--schedule .season-games-hero p {
+  gap: 8px;
+}
+
+.season-games-view--schedule .season-games-hero p strong {
+  font-size: 0.94rem;
+}
+
+.season-games-view--schedule .season-games-hero__status {
+  max-width: none;
+  justify-items: end;
+}
+
+.season-games-view--schedule .season-games-hero__status > span {
+  padding: 3px 6px;
+  border-radius: 2px;
+  font-size: 0.69rem;
+}
+
+.season-games-view--schedule .season-flow-panel {
+  grid-template-columns: minmax(240px, 0.9fr) minmax(390px, 1.3fr) minmax(
+      190px,
+      0.7fr
+    );
+  gap: 14px;
+  min-height: 112px;
+  padding: 12px;
+  overflow: visible;
+  background: var(--surface-main);
+  border: 1px solid var(--arena-border-strong);
+  border-radius: 3px;
+  box-shadow: none;
+}
+
+.season-games-view--schedule .season-flow-panel::after,
+.season-games-view--schedule .season-flow-panel__identity {
+  display: none;
+}
+
+.season-games-view--schedule .season-flow-panel__copy h2 {
+  margin: 3px 0 4px;
+  font-size: 1.05rem;
+}
+
+.season-games-view--schedule .season-flow-panel__copy p {
+  font-size: 0.7rem;
+  line-height: 1.3;
+}
+
+.season-games-view--schedule .season-flow-steps {
+  gap: 0;
+  border: 1px solid var(--arena-border);
+}
+
+.season-games-view--schedule .season-flow-steps li {
+  grid-template-columns: 22px minmax(0, 1fr);
+  min-height: 50px;
+  gap: 7px;
+  padding: 7px;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+}
+
+.season-games-view--schedule .season-flow-steps li + li {
+  border-left: 1px solid var(--arena-border);
+}
+
+.season-games-view--schedule .season-flow-steps li::after {
+  display: none;
+}
+
+.season-games-view--schedule .season-flow-step-icon {
+  width: 22px;
+  height: 22px;
+  border-radius: 2px;
+}
+
+.season-games-view--schedule .season-flow-step-icon > small,
+.season-games-view--schedule .season-flow-steps li small {
+  display: none !important;
+}
+
+.season-games-view--schedule .season-flow-panel__action {
+  gap: 5px;
+}
+
+.season-games-view--schedule .season-flow-cta {
+  min-height: 42px;
+  padding: 8px 10px;
+  border-radius: 2px;
+}
+
+.season-games-view--schedule .season-flow-feedback {
+  padding: 0;
+  background: transparent;
+  border: 0;
+}
+
+.season-games-view--schedule .season-schedule-ledger {
+  padding: 0;
+  overflow: hidden;
+  background: var(--surface-main);
+  border-color: var(--arena-border-strong);
+  border-radius: 3px;
+}
+
+.season-games-view--schedule .season-schedule-ledger > header {
+  min-height: 58px;
+  margin: 0;
+  padding: 9px 12px;
+  background: var(--surface-raised, var(--surface-secondary));
+}
+
+.season-games-view--schedule .season-schedule-ledger h2 {
+  font-size: 0.96rem;
+}
+
+.season-games-view--schedule .season-schedule-ledger p {
+  margin-top: 3px;
+}
+
+.season-games-view--schedule .season-schedule-ledger [role="group"] button {
+  min-height: 28px;
+  padding-inline: 9px;
+  background: transparent;
+  border-radius: 2px;
+}
+
+.season-games-view--schedule
+  .season-schedule-ledger
+  [role="group"]
+  button[aria-pressed="true"] {
+  color: var(--text-primary);
+  background: color-mix(in srgb, var(--interactive) 13%, transparent);
+  border-color: var(--interactive);
+}
+
+.season-games-view--schedule .season-schedule-ledger .season-games-list {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0;
+}
+
+.season-games-view--schedule .season-games-list li {
+  grid-template-columns: 30px 52px minmax(170px, 1fr) auto auto;
+  grid-template-areas: "mark day opponent score action";
+  min-height: 48px;
+  gap: 8px;
+  padding: 5px 10px;
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid var(--arena-border);
+  border-radius: 0;
+}
+
+.season-games-view--schedule .season-games-list li:hover {
+  background: var(--arena-hover);
+  border-color: var(--arena-border);
+  transform: none;
+}
+
+.season-games-view--schedule .season-game-mark {
+  width: 28px;
+  height: 28px;
+}
+
+.season-games-view--schedule .season-games-list li > small {
+  display: none;
+}
+
+.season-games-view--schedule .season-game-recap {
+  min-width: 104px;
+  min-height: 28px;
+  justify-content: space-between;
+  padding-inline: 7px;
+  background: transparent;
+  border-color: var(--arena-border-strong);
+  border-radius: 2px;
+}
+
+.season-games-view--schedule .season-games-footer {
+  min-height: 42px;
+  padding: 7px 10px;
+  background: transparent;
+  border-color: var(--arena-border);
+  border-radius: 3px;
+  box-shadow: none;
+}
+
+@media (max-width: 1040px) {
+  .season-games-view--schedule .season-flow-panel {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .season-games-view--schedule .season-flow-steps {
+    display: none;
+  }
+}
+
+@media (max-width: 700px) {
+  .season-games-view--schedule .season-flow-panel {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .season-games-view--schedule .season-games-hero {
+    grid-template-columns: 38px minmax(0, 1fr);
+  }
+
+  .season-games-view--schedule .season-games-hero__status {
+    display: none;
+  }
+
+  .season-games-view--schedule .season-games-list li {
+    grid-template-columns: 28px 44px minmax(0, 1fr) auto;
+    grid-template-areas:
+      "mark day opponent score"
+      "mark action action action";
+  }
+}

@@ -1,0 +1,1932 @@
+import type {
+  GameAnalyticsView,
+  GameExperienceMode,
+  LiveGameEventView,
+  LiveGameSessionView,
+  WeekDashboard
+} from "@cbb/contracts";
+import { useRef, useState } from "react";
+
+import {
+  CommandConfirmationDialog,
+  CommandStatus,
+  type CommandStatusState
+} from "./command-state.js";
+import {
+  CharacterAvatar,
+  CoachIdentity,
+  PlayerIdentity,
+  type CharacterColors
+} from "./identity-system.js";
+import { ProgramMark } from "./program-mark.js";
+import type { RouteId } from "./preview-model.js";
+
+const previewLineup = [
+  ["Marcus Cole", "03"],
+  ["Andrés Reyes", "01"],
+  ["Tariq Benton", "12"],
+  ["Noah Ford", "31"],
+  ["Jalen Okafor", "24"]
+] as const;
+
+export interface LiveGameRuntimeState {
+  status: "demo" | "idle" | "busy" | "active" | "complete" | "error";
+  mode: GameExperienceMode;
+  events: LiveGameEventView[];
+  session?: LiveGameSessionView | undefined;
+  analytics?: GameAnalyticsView | undefined;
+  analyticsRequest?:
+    | {
+        gameId: string;
+        seasonId: string;
+        returnRoute: RouteId;
+      }
+    | undefined;
+  message: string;
+}
+
+export function beginGameAnalyticsRequest(
+  current: LiveGameRuntimeState,
+  request: NonNullable<LiveGameRuntimeState["analyticsRequest"]>
+): LiveGameRuntimeState {
+  return {
+    ...current,
+    status: "busy",
+    events: [],
+    session: undefined,
+    analytics: undefined,
+    analyticsRequest: request,
+    message: "Loading the selected saved-game recap…"
+  };
+}
+
+export function resolveLiveGameReturnRoute(
+  sourceRoute?: RouteId | undefined,
+  analyticsRequest?: LiveGameRuntimeState["analyticsRequest"] | undefined
+): RouteId {
+  return analyticsRequest?.returnRoute ?? sourceRoute ?? "week-dashboard";
+}
+
+interface LiveGameCoachView {
+  colors?: CharacterColors | undefined;
+  gameManagement: number;
+  identityKey: string;
+  preferredStyle: string;
+}
+
+interface LiveGameViewProps {
+  analyticsGameIdWitness?: string | undefined;
+  coach?: LiveGameCoachView | undefined;
+  runtime?: LiveGameRuntimeState;
+  dueGameId?: string | undefined;
+  launchBlockReason?: string | undefined;
+  previewGame?: WeekDashboard["upcomingGames"][number] | undefined;
+  returnRoute?: RouteId | undefined;
+  latestCompletedGameId?: string | undefined;
+  finishRequestCount?: number | undefined;
+  onModeChange?: (mode: GameExperienceMode) => void;
+  onStart?: () => Promise<void>;
+  onAdvance?: () => Promise<void>;
+  onSubstitute?: () => Promise<void>;
+  onChangeCoverage?: () => Promise<void>;
+  onChangeTempo?: () => Promise<void>;
+  onFinish?: () => Promise<void>;
+  onClose?: () => Promise<void>;
+  onOpenLatestAnalytics?: () => Promise<void>;
+  onRetryAnalytics?: () => Promise<void>;
+  sessionGameIdWitness?: string | undefined;
+  startRequestCount?: number | undefined;
+  storedGameDestinationWitness?: string | undefined;
+}
+
+function formatClock(seconds: number): string {
+  const minutes = Math.floor(seconds / 60);
+  return `${minutes}:${String(seconds % 60).padStart(2, "0")}`;
+}
+
+function formatMinutes(seconds: number): string {
+  const minutes = Math.floor(seconds / 60);
+  const remainingSeconds = seconds % 60;
+  return remainingSeconds === 0
+    ? String(minutes)
+    : `${minutes}:${String(remainingSeconds).padStart(2, "0")}`;
+}
+
+function formatPermille(value: number): string {
+  return `${(value / 10).toFixed(1)}%`;
+}
+
+function formatRatingMilli(value: number, signed = false): string {
+  const rating = value / 1_000;
+  return `${signed && rating > 0 ? "+" : ""}${rating.toFixed(1)}`;
+}
+
+function formatPlusMinus(value: number): string {
+  return value > 0 ? `+${value}` : String(value);
+}
+
+function formatCoachStyle(value: string): string {
+  const [pace, offense, defense] = value.split(":");
+  if (pace === undefined || offense === undefined || defense === undefined) {
+    return value;
+  }
+  const paceLabel: Record<string, string> = {
+    deliberate: "Deliberate tempo",
+    balanced: "Balanced tempo",
+    fast: "Fast tempo"
+  };
+  const offenseLabel: Record<string, string> = {
+    balanced: "Balanced offense",
+    motion: "Motion offense",
+    "five-out": "Five-out offense",
+    "four-out-one-in": "Four-out offense",
+    "pick-and-roll-heavy": "Pick-and-roll offense"
+  };
+  const defenseLabel: Record<string, string> = {
+    "three-two-zone": "3–2 zone",
+    "two-three-zone": "2–3 zone",
+    "standard-man": "Man defense",
+    "switch-heavy-man": "Switching man",
+    "pack-line": "Pack-line defense"
+  };
+  const readable = (token: string): string =>
+    token
+      .split("-")
+      .map((part) => `${part.charAt(0).toUpperCase()}${part.slice(1)}`)
+      .join(" ");
+  return [
+    paceLabel[pace] ?? `${readable(pace)} tempo`,
+    offenseLabel[offense] ?? `${readable(offense)} offense`,
+    defenseLabel[defense] ?? readable(defense)
+  ].join(" · ");
+}
+
+const eventTermLabels: Readonly<Record<string, string>> = {
+  TransitionRimAttack: "transition rim attack",
+  TransitionThree: "transition three",
+  EarlyDragScreen: "early drag screen",
+  HighPickAndRoll: "high pick-and-roll",
+  SidePickAndRoll: "side pick-and-roll",
+  PickAndPop: "pick-and-pop",
+  Handoff: "handoff",
+  DriveAndKick: "drive-and-kick",
+  PostUp: "post-up",
+  Isolation: "isolation",
+  OffScreenShot: "off-screen action",
+  Cut: "cut",
+  Motion: "motion action",
+  PrincetonAction: "Princeton action",
+  LateClockCreation: "late-clock action",
+  BadPass: "bad-pass",
+  LostHandle: "lost-handle",
+  OffensiveFoul: "offensive-foul",
+  ShotClockViolation: "shot-clock violation",
+  Travel: "traveling",
+  ThreePoint: "three-point",
+  Midrange: "midrange",
+  Rim: "rim"
+};
+
+function formatGameEventDescription(
+  description: string,
+  game: GameAnalyticsView["game"] | undefined,
+  playerNames: ReadonlyMap<string, string>
+): string {
+  let formatted = description;
+  const identities: [string, string][] = [
+    ...(game === undefined
+      ? []
+      : ([
+          [game.home.id, game.home.shortName],
+          [game.away.id, game.away.shortName]
+        ] satisfies [string, string][])),
+    ...playerNames.entries()
+  ];
+
+  for (const [identity, label] of identities.toSorted(
+    ([left], [right]) => right.length - left.length
+  )) {
+    formatted = formatted.replaceAll(identity, label);
+  }
+  for (const [term, label] of Object.entries(eventTermLabels)) {
+    formatted = formatted.replaceAll(term, label);
+  }
+
+  return formatted
+    .replace(/\bprg_[A-Za-z0-9_-]+\b/g, "A team")
+    .replace(/\b(?:ply|player)_[A-Za-z0-9_-]+\b/g, "A player")
+    .replace(/a 3-point three-point shot/g, "a three-point shot")
+    .replace(/a 2-point rim shot/g, "a shot at the rim")
+    .replace(/a 2-point midrange shot/g, "a midrange shot");
+}
+
+function courtPosition(value: number, maximum: number): string {
+  const normalized = Math.max(0, Math.min(maximum, value)) / maximum;
+  return `${normalized * 100}%`;
+}
+
+export type LiveGameFlowStep = "pregame" | "live" | "recap";
+
+export function liveGameFlowStep(
+  runtime: LiveGameRuntimeState
+): LiveGameFlowStep {
+  if (runtime.analytics !== undefined) return "recap";
+  if (runtime.session !== undefined) return "live";
+  return "pregame";
+}
+
+export function liveGameCommandState(
+  runtime: LiveGameRuntimeState
+): CommandStatusState {
+  if (runtime.status === "busy") return "pending";
+  if (runtime.status === "error") return "error";
+  if (runtime.analytics !== undefined || runtime.session?.persisted === true) {
+    return "saved";
+  }
+  return "neutral";
+}
+
+export function completedLiveGameRecapState(
+  current: LiveGameRuntimeState,
+  analytics: GameAnalyticsView
+): LiveGameRuntimeState {
+  return {
+    status: "complete",
+    mode: current.mode,
+    events: [],
+    session: undefined,
+    analytics,
+    message:
+      "Final saved. Review the official box score, then continue from Scores or Schedule."
+  };
+}
+
+function formatMode(mode: GameExperienceMode): string {
+  return mode === "liveCoach"
+    ? "Live coach"
+    : mode.slice(0, 1).toUpperCase() + mode.slice(1);
+}
+
+function formatVenue(
+  venue: WeekDashboard["upcomingGames"][number]["venue"]
+): string {
+  return venue === "home" ? "Home" : venue === "away" ? "Away" : "Neutral";
+}
+
+function recapReturnLabel(route: RouteId | undefined): string {
+  const destinations: Partial<Record<RouteId, string>> = {
+    "inbox-news": "Inbox",
+    leaderboards: "Records",
+    "live-game": "game mode",
+    "national-tournament": "Tournament",
+    "program-detail": "Program",
+    rankings: "Rankings",
+    schedule: "Schedule",
+    scores: "Scores",
+    standings: "Standings",
+    statistics: "Statistics",
+    history: "History",
+    "week-dashboard": "Home"
+  };
+  return `Return to ${destinations[route ?? "week-dashboard"] ?? "previous page"}`;
+}
+
+const gameModePresentation: Record<
+  GameExperienceMode,
+  { emblem: string; eyebrow: string; description: string; behavior: string }
+> = {
+  instant: {
+    emblem: "↯",
+    eyebrow: "Fastest",
+    description: "Resolve the complete deterministic game in one step.",
+    behavior: "Final score immediately"
+  },
+  watch: {
+    emblem: "▶",
+    eyebrow: "Broadcast",
+    description: "Reveal the game in paced segments with live context.",
+    behavior: "Segment-by-segment"
+  },
+  liveCoach: {
+    emblem: "HC",
+    eyebrow: "Most control",
+    description: "Pause at declared checkpoints to make tactical calls.",
+    behavior: "Interactive checkpoints"
+  }
+};
+
+function GameModePicker({
+  disabled,
+  mode,
+  onModeChange
+}: {
+  disabled: boolean;
+  mode: GameExperienceMode;
+  onModeChange?: ((mode: GameExperienceMode) => void) | undefined;
+}): React.JSX.Element {
+  return (
+    <fieldset className="live-game-mode-picker">
+      <legend>Choose your game experience</legend>
+      {(["instant", "watch", "liveCoach"] as const).map((option) => {
+        const presentation = gameModePresentation[option];
+        const selected = mode === option;
+        return (
+          <label
+            data-mode={option}
+            data-selected={selected ? "true" : "false"}
+            key={option}
+          >
+            <input
+              aria-describedby={`live-game-mode-${option}-description`}
+              checked={selected}
+              disabled={disabled}
+              name="live-game-mode"
+              onChange={() => onModeChange?.(option)}
+              type="radio"
+              value={option}
+            />
+            <span className="game-mode-card__topline">
+              <i aria-hidden="true">{presentation.emblem}</i>
+              <small>{presentation.eyebrow}</small>
+              {selected && <b>Selected</b>}
+            </span>
+            <span className="game-mode-card__copy">
+              <strong>{formatMode(option)}</strong>
+              <small id={`live-game-mode-${option}-description`}>
+                {presentation.description}
+              </small>
+            </span>
+            <span className="game-mode-card__behavior">
+              {presentation.behavior}
+            </span>
+          </label>
+        );
+      })}
+    </fieldset>
+  );
+}
+
+function formatSystem(system: string): string {
+  return system
+    .replaceAll(/([A-Z])/g, " $1")
+    .replace(/^./, (letter) => letter.toUpperCase());
+}
+
+function liveTeamTotals(
+  analytics: GameAnalyticsView | undefined,
+  side: "home" | "away"
+): { fieldGoals: string; rebounds: number; turnovers: number } | undefined {
+  const team = analytics?.[side];
+  if (team === undefined) {
+    return undefined;
+  }
+  const fieldGoalsMade = team.players.reduce(
+    (total, player) => total + player.fieldGoalsMade,
+    0
+  );
+  const fieldGoalsAttempted = team.players.reduce(
+    (total, player) => total + player.fieldGoalsAttempted,
+    0
+  );
+  return {
+    fieldGoals: `${fieldGoalsMade}–${fieldGoalsAttempted}`,
+    rebounds: team.players.reduce(
+      (total, player) =>
+        total + player.offensiveRebounds + player.defensiveRebounds,
+      0
+    ),
+    turnovers: team.players.reduce(
+      (total, player) => total + player.turnovers,
+      0
+    )
+  };
+}
+
+interface LiveGameShotPoint {
+  made: boolean;
+  sequence: number;
+  teamId: string | null | undefined;
+  xTenths: number;
+  yTenths: number;
+}
+
+function HalfCourtShotMap({
+  game,
+  possessionTeamId,
+  shots
+}: {
+  game: GameAnalyticsView["game"];
+  possessionTeamId: string | null | undefined;
+  shots: LiveGameShotPoint[];
+}): React.JSX.Element {
+  const homeMakes = shots.filter(
+    (shot) => shot.teamId === game.home.id && shot.made
+  ).length;
+  const homeAttempts = shots.filter(
+    (shot) => shot.teamId === game.home.id
+  ).length;
+  const awayMakes = shots.filter(
+    (shot) => shot.teamId === game.away.id && shot.made
+  ).length;
+  const awayAttempts = shots.filter(
+    (shot) => shot.teamId === game.away.id
+  ).length;
+
+  return (
+    <figure className="live-game-shot-map">
+      <div
+        aria-label={`Normalized attacking half court with ${shots.length} shot location${
+          shots.length === 1 ? "" : "s"
+        }; ${homeMakes} of ${homeAttempts} for ${game.home.shortName} and ${awayMakes} of ${awayAttempts} for ${game.away.shortName}`}
+        className="preview-court preview-court--half"
+        data-possession-side={
+          possessionTeamId === game.home.id
+            ? "home"
+            : possessionTeamId === game.away.id
+              ? "away"
+              : undefined
+        }
+        role="img"
+        style={
+          {
+            "--court-away-primary": game.away.primaryColor,
+            "--court-away-secondary": game.away.secondaryColor,
+            "--court-home-primary": game.home.primaryColor,
+            "--court-home-secondary": game.home.secondaryColor
+          } as React.CSSProperties
+        }
+      >
+        <svg
+          aria-hidden="true"
+          className="half-court-linework"
+          preserveAspectRatio="none"
+          viewBox="0 0 500 470"
+        >
+          <rect height="464" rx="5" width="494" x="3" y="3" />
+          <line x1="3" x2="497" y1="4" y2="4" />
+          <rect height="186" width="120" x="190" y="3" />
+          <line x1="190" x2="310" y1="189" y2="189" />
+          <circle cx="250" cy="189" r="60" />
+          <line x1="220" x2="280" y1="42" y2="42" />
+          <circle className="half-court-linework__rim" cx="250" cy="54" r="8" />
+          <path d="M 210 54 A 40 40 0 0 0 290 54" />
+          <line x1="30" x2="30" y1="3" y2="80" />
+          <line x1="470" x2="470" y1="3" y2="80" />
+          <path d="M 30 80 A 221.5 221.5 0 0 0 470 80" />
+          <path d="M 190 467 A 60 60 0 0 1 310 467" />
+        </svg>
+        <span aria-hidden="true" className="half-court-basket-label">
+          Attacking basket
+        </span>
+        {shots.length === 0 ? (
+          <span className="court-empty-state">
+            Tip off to reveal shot locations
+          </span>
+        ) : (
+          shots.map((shot) => (
+            <i
+              aria-hidden="true"
+              className={`court-shot-marker${
+                shot.teamId === game.home.id ? " is-home" : " is-away"
+              }${shot.made ? " is-made" : " is-missed"}`}
+              key={shot.sequence}
+              style={{
+                left: courtPosition(shot.xTenths + 250, 500),
+                top: courtPosition(shot.yTenths, 470)
+              }}
+            />
+          ))
+        )}
+      </div>
+      <figcaption className="live-game-shot-legend">
+        <span>
+          <i className="court-shot-marker is-home is-made" />
+          <b>{game.home.shortName}</b>
+          <small>
+            {homeMakes}/{homeAttempts}
+          </small>
+        </span>
+        <span>
+          <i className="court-shot-marker is-away is-made" />
+          <b>{game.away.shortName}</b>
+          <small>
+            {awayMakes}/{awayAttempts}
+          </small>
+        </span>
+        <em>Filled = make · × = miss · locations share one attacking basket</em>
+      </figcaption>
+    </figure>
+  );
+}
+
+function TeamBoxScore({
+  program,
+  team,
+  winner
+}: {
+  program: GameAnalyticsView["game"]["home"];
+  team: GameAnalyticsView["home"];
+  winner: boolean;
+}): React.JSX.Element {
+  const players = team.players.toSorted(
+    (left, right) =>
+      right.minutesSeconds - left.minutesSeconds ||
+      right.points - left.points ||
+      left.displayName.localeCompare(right.displayName)
+  );
+  const totals = players.reduce(
+    (current, player) => ({
+      assists: current.assists + player.assists,
+      defensiveRebounds: current.defensiveRebounds + player.defensiveRebounds,
+      fieldGoalsAttempted:
+        current.fieldGoalsAttempted + player.fieldGoalsAttempted,
+      fieldGoalsMade: current.fieldGoalsMade + player.fieldGoalsMade,
+      freeThrowsAttempted:
+        current.freeThrowsAttempted + player.freeThrowsAttempted,
+      freeThrowsMade: current.freeThrowsMade + player.freeThrowsMade,
+      offensiveRebounds: current.offensiveRebounds + player.offensiveRebounds,
+      personalFouls: current.personalFouls + player.personalFouls,
+      points: current.points + player.points,
+      threePointersAttempted:
+        current.threePointersAttempted + player.threePointersAttempted,
+      threePointersMade: current.threePointersMade + player.threePointersMade,
+      turnovers: current.turnovers + player.turnovers
+    }),
+    {
+      assists: 0,
+      defensiveRebounds: 0,
+      fieldGoalsAttempted: 0,
+      fieldGoalsMade: 0,
+      freeThrowsAttempted: 0,
+      freeThrowsMade: 0,
+      offensiveRebounds: 0,
+      personalFouls: 0,
+      points: 0,
+      threePointersAttempted: 0,
+      threePointersMade: 0,
+      turnovers: 0
+    }
+  );
+
+  return (
+    <section
+      data-program-id={program.id}
+      className={`live-game-team-box${winner ? " is-winner" : ""}`}
+      style={
+        {
+          "--box-program-primary": program.primaryColor,
+          "--box-program-secondary": program.secondaryColor
+        } as React.CSSProperties
+      }
+    >
+      <header>
+        <ProgramMark
+          className="live-game-team-box__mark"
+          decorative
+          displayName={program.displayName}
+          programId={program.id}
+        />
+        <span>
+          <small>{winner ? "Winner" : "Final"}</small>
+          <strong>{program.shortName}</strong>
+        </span>
+        <b>{team.points}</b>
+        <dl aria-label={`${program.shortName} team efficiency`}>
+          <div>
+            <dt>eFG</dt>
+            <dd>{formatPermille(team.effectiveFieldGoalPermille)}</dd>
+          </div>
+          <div>
+            <dt>TS</dt>
+            <dd>{formatPermille(team.trueShootingPermille)}</dd>
+          </div>
+          <div>
+            <dt>ORtg</dt>
+            <dd>{formatRatingMilli(team.offensiveRatingMilli)}</dd>
+          </div>
+          <div>
+            <dt>Net</dt>
+            <dd>{formatRatingMilli(team.netRatingMilli, true)}</dd>
+          </div>
+        </dl>
+      </header>
+      <div className="live-game-team-box__table-scroll" tabIndex={0}>
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Player</th>
+              <th scope="col">MIN</th>
+              <th scope="col">PTS</th>
+              <th scope="col">FG</th>
+              <th scope="col">3PT</th>
+              <th scope="col">FT</th>
+              <th scope="col">REB</th>
+              <th scope="col">AST</th>
+              <th scope="col">TO</th>
+              <th scope="col">PF</th>
+              <th scope="col">+/-</th>
+            </tr>
+          </thead>
+          <tbody>
+            {players.map((player) => (
+              <tr data-player-id={player.playerId} key={player.playerId}>
+                <th scope="row">{player.displayName}</th>
+                <td>{formatMinutes(player.minutesSeconds)}</td>
+                <td className="is-points">{player.points}</td>
+                <td>
+                  {player.fieldGoalsMade}-{player.fieldGoalsAttempted}
+                </td>
+                <td>
+                  {player.threePointersMade}-{player.threePointersAttempted}
+                </td>
+                <td>
+                  {player.freeThrowsMade}-{player.freeThrowsAttempted}
+                </td>
+                <td>{player.offensiveRebounds + player.defensiveRebounds}</td>
+                <td>{player.assists}</td>
+                <td>{player.turnovers}</td>
+                <td>{player.personalFouls}</td>
+                <td>{formatPlusMinus(player.plusMinus)}</td>
+              </tr>
+            ))}
+          </tbody>
+          <tfoot>
+            <tr>
+              <th scope="row">Team</th>
+              <td>
+                {formatMinutes(
+                  players.reduce(
+                    (seconds, player) => seconds + player.minutesSeconds,
+                    0
+                  )
+                )}
+              </td>
+              <td className="is-points">{totals.points}</td>
+              <td>
+                {totals.fieldGoalsMade}-{totals.fieldGoalsAttempted}
+              </td>
+              <td>
+                {totals.threePointersMade}-{totals.threePointersAttempted}
+              </td>
+              <td>
+                {totals.freeThrowsMade}-{totals.freeThrowsAttempted}
+              </td>
+              <td>{totals.offensiveRebounds + totals.defensiveRebounds}</td>
+              <td>{totals.assists}</td>
+              <td>{totals.turnovers}</td>
+              <td>{totals.personalFouls}</td>
+              <td>—</td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+    </section>
+  );
+}
+
+function GameBoxScore({
+  analytics
+}: {
+  analytics: GameAnalyticsView;
+}): React.JSX.Element {
+  return (
+    <section
+      aria-labelledby="game-box-score-title"
+      className="game-box-score"
+      id="game-box-score"
+      tabIndex={-1}
+      data-game-id={analytics.game.gameId}
+    >
+      <header className="live-game-panel-heading game-box-score__heading">
+        <div>
+          <span className="section-kicker">Official game book</span>
+          <h2 id="game-box-score-title">Box score</h2>
+        </div>
+        <small>
+          {analytics.game.arenaName} · {analytics.home.possessions} possessions
+        </small>
+      </header>
+      <div className="game-box-score__teams">
+        <TeamBoxScore
+          program={analytics.game.home}
+          team={analytics.home}
+          winner={analytics.recap.winnerId === analytics.game.home.id}
+        />
+        <TeamBoxScore
+          program={analytics.game.away}
+          team={analytics.away}
+          winner={analytics.recap.winnerId === analytics.game.away.id}
+        />
+      </div>
+    </section>
+  );
+}
+
+function LiveGameFlowSpine({
+  currentStep,
+  latestPlay,
+  possessionLabel,
+  stateDetail
+}: {
+  currentStep: LiveGameFlowStep;
+  latestPlay: string;
+  possessionLabel: string;
+  stateDetail: string;
+}): React.JSX.Element {
+  const steps: Array<{
+    detail: string;
+    id: LiveGameFlowStep;
+    label: string;
+  }> = [
+    {
+      detail: "Game-day setup",
+      id: "pregame",
+      label: "Pregame"
+    },
+    {
+      detail: "Coach decision",
+      id: "live",
+      label: "Live game"
+    },
+    {
+      detail: "Saved final",
+      id: "recap",
+      label: "Recap"
+    }
+  ];
+  const currentIndex = steps.findIndex((step) => step.id === currentStep);
+
+  return (
+    <section
+      aria-label="Game-day flow and current possession"
+      className="live-game-possession-spine"
+      data-flow-step={currentStep}
+    >
+      <ol aria-label="Game-day progress" className="live-game-flow-track">
+        {steps.map((step, index) => (
+          <li
+            aria-current={step.id === currentStep ? "step" : undefined}
+            className={
+              index < currentIndex
+                ? "is-complete"
+                : step.id === currentStep
+                  ? "is-current"
+                  : "is-upcoming"
+            }
+            key={step.id}
+          >
+            <i aria-hidden="true">{index + 1}</i>
+            <span>
+              <strong>{step.label}</strong>
+              <small>{step.detail}</small>
+            </span>
+          </li>
+        ))}
+      </ol>
+      <div className="live-game-possession-callout">
+        <span className="section-kicker">{possessionLabel}</span>
+        <strong>{latestPlay}</strong>
+        <small>{stateDetail}</small>
+      </div>
+    </section>
+  );
+}
+
+function DemoLiveGameView({
+  mode,
+  onModeChange
+}: {
+  mode: GameExperienceMode;
+  onModeChange?: ((mode: GameExperienceMode) => void) | undefined;
+}): React.JSX.Element {
+  return (
+    <div className="live-game-skeleton">
+      <section className="game-panel live-game-launch live-game-launch--demo">
+        <div className="live-game-launch__intro">
+          <CharacterAvatar
+            className="live-game-launch__coach"
+            label="Coach Avery Price"
+            name="Coach Avery Price"
+            role="coach"
+            size="md"
+          />
+          <div>
+            <span className="section-kicker">Game-day control</span>
+            <h2>Choose your game-day seat</h2>
+            <p>
+              Preview all three ways to experience the same deterministic game.
+              The browser can switch modes visually, but it cannot start or save
+              a session.
+            </p>
+          </div>
+          <span className="live-game-demo-badge">
+            Interactive preview · not saved
+          </span>
+        </div>
+        <GameModePicker
+          disabled={onModeChange === undefined}
+          mode={mode}
+          onModeChange={onModeChange}
+        />
+        <div className="live-game-launch__actions">
+          <button
+            className="button button--secondary live-game-runtime-lock"
+            disabled
+            type="button"
+          >
+            Start {formatMode(mode)} · desktop required
+          </button>
+          <p className="live-game-demo-note" role="status">
+            Select a mode to compare the experience. Open the desktop game to
+            play and save the result.
+          </p>
+        </div>
+      </section>
+      <section
+        aria-label="Live game preview score"
+        className="game-scoreboard"
+        role="status"
+      >
+        <div>
+          <ProgramMark
+            className="game-scoreboard__mark"
+            decorative
+            displayName="North Harbor"
+          />
+          <span>North Harbor</span>
+          <strong>42</strong>
+        </div>
+        <div>
+          <span>2nd half · preview</span>
+          <strong>11:38</strong>
+          <small>Possession: Lakehurst</small>
+        </div>
+        <div>
+          <ProgramMark
+            className="game-scoreboard__mark"
+            decorative
+            displayName="Lakehurst Tech"
+            monogram="LT"
+          />
+          <span>Lakehurst Tech</span>
+          <strong>39</strong>
+        </div>
+      </section>
+      <section className="game-panel play-by-play-preview">
+        <span className="section-kicker">Play-by-play</span>
+        <h2>Recent possessions</h2>
+        <ol>
+          <li>
+            <time>11:52</time>
+            <p>Cole makes pull-up jumper from the right elbow.</p>
+            <b>42–37</b>
+          </li>
+          <li>
+            <time>11:38</time>
+            <p>Lakehurst timeout. Future events will come from Rust.</p>
+            <b>42–39</b>
+          </li>
+          <li>
+            <time>—</time>
+            <p>No live session is connected.</p>
+            <b>Preview</b>
+          </li>
+        </ol>
+      </section>
+      <section className="game-panel gamecast-preview">
+        <span className="section-kicker">Court / gamecast</span>
+        <h2>Possession view</h2>
+        <div
+          aria-label="Static half-court preview with North Harbor and Lakehurst Tech"
+          className="preview-court"
+          role="img"
+        >
+          <span>NH</span>
+          <i />
+          <b>LT</b>
+        </div>
+        <dl>
+          <div>
+            <dt>FG</dt>
+            <dd>16–31 / 14–33</dd>
+          </div>
+          <div>
+            <dt>Turnovers</dt>
+            <dd>6 / 8</dd>
+          </div>
+          <div>
+            <dt>Rebounds</dt>
+            <dd>19 / 17</dd>
+          </div>
+        </dl>
+      </section>
+      <aside className="game-panel game-context-preview">
+        <span className="section-kicker">On floor / tactics</span>
+        <h2>Coaching context</h2>
+        <div aria-hidden="true" className="on-floor-portraits">
+          {previewLineup.map(([name, number]) => (
+            <PlayerIdentity
+              badge={number}
+              key={name}
+              name={name}
+              variant="row"
+            />
+          ))}
+        </div>
+        <ul>
+          <li>
+            <strong>Cole · Reyes · Benton</strong>
+            <span>Guards</span>
+          </li>
+          <li>
+            <strong>Ford · Okafor</strong>
+            <span>Frontcourt</span>
+          </li>
+          <li>
+            <strong>Team fouls</strong>
+            <span>NH 4 · LT 5</span>
+          </li>
+          <li>
+            <strong>Win probability</strong>
+            <span>NH 61% preview</span>
+          </li>
+        </ul>
+      </aside>
+      <footer className="game-controls-preview">
+        <span>
+          No game is running. Substitutions, coverage, and simulation controls
+          appear after tipoff.
+        </span>
+      </footer>
+    </div>
+  );
+}
+
+export function LiveGameSkeletonView({
+  analyticsGameIdWitness,
+  coach,
+  runtime,
+  dueGameId,
+  launchBlockReason,
+  previewGame,
+  latestCompletedGameId,
+  finishRequestCount = 0,
+  onModeChange,
+  onStart,
+  onAdvance,
+  onSubstitute,
+  onChangeCoverage,
+  onChangeTempo,
+  onFinish,
+  onClose,
+  onOpenLatestAnalytics,
+  onRetryAnalytics,
+  sessionGameIdWitness,
+  startRequestCount = 0,
+  storedGameDestinationWitness,
+  returnRoute
+}: LiveGameViewProps = {}): React.JSX.Element {
+  const [discardRequested, setDiscardRequested] = useState(false);
+  const discardTriggerRef = useRef<HTMLButtonElement | null>(null);
+
+  if (runtime === undefined || runtime.status === "demo") {
+    return (
+      <DemoLiveGameView
+        mode={runtime?.mode ?? "liveCoach"}
+        onModeChange={onModeChange}
+      />
+    );
+  }
+
+  const session = runtime.session;
+  const analytics = runtime.analytics;
+  const game = session?.game ?? analytics?.game;
+  const homeScore = session?.home.points ?? analytics?.home.points ?? 0;
+  const awayScore = session?.away.points ?? analytics?.away.points ?? 0;
+  const homeTotals = liveTeamTotals(analytics, "home");
+  const awayTotals = liveTeamTotals(analytics, "away");
+  const isBusy = runtime.status === "busy";
+  const startUnavailableReason =
+    dueGameId === undefined
+      ? (launchBlockReason ??
+        "Choose a current scheduled matchup from Home or Schedule before starting a game.")
+      : onStart === undefined
+        ? "Starting this game is unavailable because no playable dynasty command is connected."
+        : undefined;
+  const isGameFinal = session?.status === "complete" || analytics !== undefined;
+  const isPersistedFinal =
+    analytics !== undefined || session?.persisted === true;
+  const isSimulationComplete = isGameFinal && !isPersistedFinal;
+  const commandStatusMessage =
+    isSimulationComplete && runtime.status !== "error"
+      ? isBusy
+        ? "Simulation complete. Saving the final to the authoritative schedule…"
+        : "Simulation complete. The final still needs to be saved to the authoritative schedule."
+      : runtime.message;
+  const canCoach =
+    session?.mode === "liveCoach" &&
+    session.status === "awaitingCommand" &&
+    !isBusy;
+  const playerNames = new Map<string, string>([
+    ...(session?.players ?? []).map(
+      (player) => [player.playerId, player.displayName] as const
+    ),
+    ...(analytics?.home.players ?? []).map(
+      (player) => [player.playerId, player.displayName] as const
+    ),
+    ...(analytics?.away.players ?? []).map(
+      (player) => [player.playerId, player.displayName] as const
+    )
+  ]);
+  const playByPlay =
+    analytics === undefined && runtime.events.length > 0
+      ? runtime.events
+          .toSorted((left, right) => right.sequence - left.sequence)
+          .map((event) => ({
+            key: `event-${event.sequence}`,
+            clock: formatClock(event.gameClockSeconds),
+            description: formatGameEventDescription(
+              event.description,
+              game,
+              playerNames
+            ),
+            label: formatSystem(event.kind),
+            period: event.period
+          }))
+      : (analytics?.playByPlay ?? [])
+          .toSorted((left, right) => right.eventSequence - left.eventSequence)
+          .map((entry) => ({
+            key: `analytics-${entry.eventSequence}`,
+            clock: formatClock(entry.gameClockSeconds),
+            description: formatGameEventDescription(
+              entry.description,
+              game,
+              playerNames
+            ),
+            label: undefined,
+            period: entry.period
+          }));
+  const shots =
+    analytics === undefined && runtime.events.length > 0
+      ? runtime.events
+          .filter(
+            (event) =>
+              event.xTenths !== null &&
+              event.xTenths !== undefined &&
+              event.yTenths !== null &&
+              event.yTenths !== undefined
+          )
+          .map((event) => ({
+            sequence: event.sequence,
+            xTenths: event.xTenths ?? 0,
+            yTenths: event.yTenths ?? 0,
+            made: event.made === true,
+            teamId: event.teamId
+          }))
+      : (analytics?.shotChart ?? []).map((shot) => ({
+          sequence: shot.eventSequence,
+          xTenths: shot.xTenths,
+          yTenths: shot.yTenths,
+          made: shot.made,
+          teamId: shot.teamId
+        }));
+  const onFloor = session?.players.filter((player) => player.onFloor) ?? [];
+  const controlledPlayers =
+    session?.players.filter(
+      (player) => player.programId === session.controlledProgramId
+    ) ?? [];
+  const substitutionOut = controlledPlayers
+    .filter((player) => player.onFloor)
+    .toSorted((left, right) => right.fatigue - left.fatigue)[0];
+  const substitutionIn = controlledPlayers
+    .filter((player) => !player.onFloor && player.personalFouls < 5)
+    .toSorted((left, right) => left.fatigue - right.fatigue)[0];
+  const controlledTeam =
+    session?.home.programId === session?.controlledProgramId
+      ? session?.home
+      : session?.away;
+  const controlledProgramId = session?.controlledProgramId;
+  const currentFlowStep = liveGameFlowStep(runtime);
+  const possessionTeam =
+    game === undefined
+      ? undefined
+      : session?.possessionTeamId === game.home.id
+        ? game.home
+        : session?.possessionTeamId === game.away.id
+          ? game.away
+          : undefined;
+  const currentCheckpoint =
+    session?.checkpoint?.kind === "periodBreak"
+      ? `Halftime / period ${session.checkpoint.completedPeriod} break`
+      : session?.checkpoint?.kind === "afterPossession"
+        ? `Possession ${session.checkpoint.possessionId} checkpoint`
+        : undefined;
+  const latestPlay =
+    playByPlay[0]?.description ??
+    (currentFlowStep === "recap"
+      ? `Top scorer: ${analytics?.recap.topScorerName ?? "Unavailable"} · ${
+          analytics?.recap.topScorerPoints ?? 0
+        } points.`
+      : "Awaiting the opening possession.");
+  const flowStateDetail =
+    currentFlowStep === "recap"
+      ? `Final saved · ${game?.arenaName ?? "Venue unavailable"}`
+      : (currentCheckpoint ??
+        `${formatMode(session?.mode ?? runtime.mode)} · ${
+          game?.arenaName ?? "Venue unavailable"
+        }`);
+
+  if (game === undefined && runtime.analyticsRequest !== undefined) {
+    return (
+      <div className="live-game-skeleton live-game-skeleton--empty">
+        <section
+          aria-busy={isBusy}
+          aria-live="polite"
+          className="game-panel live-game-launch"
+        >
+          <div className="live-game-launch__intro">
+            <div>
+              <span className="section-kicker">Saved game recap</span>
+              <h2>
+                {isBusy ? "Loading selected game" : "Game recap unavailable"}
+              </h2>
+              <p>{runtime.message}</p>
+            </div>
+          </div>
+          {runtime.status === "error" && onRetryAnalytics !== undefined ? (
+            <div className="live-game-launch__actions">
+              <button
+                className="button button--primary"
+                onClick={() => void onRetryAnalytics()}
+                type="button"
+              >
+                Retry selected recap
+              </button>
+            </div>
+          ) : null}
+        </section>
+      </div>
+    );
+  }
+
+  if (game === undefined) {
+    return (
+      <div className="live-game-skeleton live-game-skeleton--empty">
+        <section className="game-panel live-game-launch">
+          <div className="live-game-launch__intro">
+            {coach === undefined ? (
+              <CharacterAvatar
+                className="live-game-launch__coach"
+                label="Head coach"
+                name="Head Coach"
+                role="coach"
+                size="md"
+              />
+            ) : (
+              <CoachIdentity
+                badge="HC"
+                className="live-game-launch__coach-identity"
+                colors={coach.colors}
+                detail={formatCoachStyle(coach.preferredStyle)}
+                identityKey={coach.identityKey}
+                roleLabel="Head coach"
+                status={`Game management ${coach.gameManagement}`}
+                variant="credential"
+              />
+            )}
+            <div>
+              <span className="section-kicker">Game day</span>
+              <h2>
+                {previewGame === undefined
+                  ? "Advance to your next scheduled game"
+                  : dueGameId === previewGame.gameId
+                    ? `${previewGame.opponentName} is ready for tipoff`
+                    : `Preview ${previewGame.opponentName}`}
+              </h2>
+              <p>
+                {previewGame === undefined
+                  ? "Choose whether to watch, coach possession by possession, or simulate instantly once the calendar reaches tipoff."
+                  : dueGameId === previewGame.gameId
+                    ? `Day ${previewGame.day} is at the calendar gate. Choose whether to watch, coach possession by possession, or simulate instantly.`
+                    : `Day ${previewGame.day} · ${formatVenue(previewGame.venue)}. Review the matchup now; advance the calendar before choosing a playable mode.`}
+              </p>
+            </div>
+            <span className="live-game-demo-badge is-connected">
+              Connected game
+            </span>
+          </div>
+          <GameModePicker
+            disabled={isBusy || onModeChange === undefined}
+            mode={runtime.mode}
+            onModeChange={onModeChange}
+          />
+          <div className="live-game-launch__actions">
+            <button
+              aria-describedby={
+                !isBusy && startUnavailableReason !== undefined
+                  ? "live-game-launch-block-reason"
+                  : undefined
+              }
+              className="button button--primary"
+              data-game-id={dueGameId}
+              disabled={
+                dueGameId === undefined || onStart === undefined || isBusy
+              }
+              onClick={() => void onStart?.()}
+              type="button"
+            >
+              {isBusy
+                ? "Starting session…"
+                : dueGameId === undefined
+                  ? "Advance calendar to play"
+                  : `Start ${formatMode(runtime.mode)}`}
+            </button>
+            {!isBusy && startUnavailableReason !== undefined ? (
+              <p
+                className="live-game-launch__reason"
+                id="live-game-launch-block-reason"
+              >
+                {startUnavailableReason}
+              </p>
+            ) : null}
+            {latestCompletedGameId !== undefined && (
+              <button
+                className="button button--secondary"
+                disabled={isBusy}
+                onClick={() => void onOpenLatestAnalytics?.()}
+                type="button"
+              >
+                Open latest recap
+              </button>
+            )}
+            {onClose !== undefined && (
+              <button
+                className="button button--secondary"
+                disabled={isBusy}
+                onClick={() => void onClose()}
+                type="button"
+              >
+                {recapReturnLabel(
+                  resolveLiveGameReturnRoute(
+                    returnRoute,
+                    runtime.analyticsRequest
+                  )
+                )}
+              </button>
+            )}
+          </div>
+          <CommandStatus
+            label={
+              runtime.status === "error"
+                ? "Live game action failed"
+                : isBusy
+                  ? "Preparing game session"
+                  : "Session state"
+            }
+            message={runtime.message}
+            state={liveGameCommandState(runtime)}
+          />
+        </section>
+      </div>
+    );
+  }
+
+  return (
+    <>
+      <div
+        aria-hidden={discardRequested ? true : undefined}
+        aria-busy={isBusy}
+        className="live-game-skeleton"
+        data-view={currentFlowStep}
+        data-analytics-game-id={
+          analyticsGameIdWitness ?? analytics?.game.gameId
+        }
+        data-command-count={session?.commandCount}
+        data-finish-request-count={finishRequestCount}
+        data-revealed-event-count={session?.revealedEventCount}
+        data-session-game-id={sessionGameIdWitness ?? session?.game.gameId}
+        data-session-id={session?.sessionId}
+        data-snapshot-digest={session?.snapshotDigest}
+        data-start-request-count={startRequestCount}
+        data-stored-game-destination={storedGameDestinationWitness}
+        inert={discardRequested ? true : undefined}
+      >
+        <section
+          aria-atomic="true"
+          aria-label="Game score"
+          aria-live="polite"
+          className="game-scoreboard"
+          data-game-id={game.gameId}
+          data-game-state={
+            isPersistedFinal
+              ? "persisted"
+              : isSimulationComplete
+                ? "complete-unpersisted"
+                : (session?.status ?? runtime.status)
+          }
+          role="status"
+        >
+          <div
+            className={`game-scoreboard__team${
+              controlledProgramId === game.home.id ? " is-controlled" : ""
+            }${
+              session?.possessionTeamId === game.home.id
+                ? " has-possession"
+                : ""
+            }`}
+            data-possession={
+              session?.possessionTeamId === game.home.id ? "true" : undefined
+            }
+          >
+            <span className="game-scoreboard__identity">
+              <ProgramMark
+                className="game-scoreboard__mark"
+                decorative
+                displayName={game.home.locationName}
+                programId={game.home.id}
+              />
+              <span>
+                <strong>{game.home.shortName}</strong>
+                <small>
+                  Home
+                  {controlledProgramId === game.home.id ? " · Your team" : ""}
+                </small>
+                {session?.possessionTeamId === game.home.id && (
+                  <em aria-label={`${game.home.shortName} has possession`}>
+                    Ball
+                  </em>
+                )}
+                {analytics?.recap.winnerId === game.home.id && (
+                  <em className="game-scoreboard__winner">Winner</em>
+                )}
+              </span>
+            </span>
+            <strong>{homeScore}</strong>
+          </div>
+          <div className="game-scoreboard__clock">
+            <span className="game-scoreboard__phase">
+              {isGameFinal
+                ? `Final${analytics?.overtimePeriods ? ` · ${analytics.overtimePeriods} OT` : ""}`
+                : session?.period === 0
+                  ? "Ready"
+                  : `Period ${session?.period}`}
+            </span>
+            <strong>
+              {isGameFinal
+                ? "00:00"
+                : formatClock(session?.gameClockSeconds ?? 0)}
+            </strong>
+            {session !== undefined && !isGameFinal && (
+              <span className="game-scoreboard__shot-clock">
+                <small>Shot</small>
+                <b>{session.shotClockSeconds}</b>
+              </span>
+            )}
+            <small className="game-scoreboard__state">
+              {isPersistedFinal
+                ? game.arenaName
+                : (currentCheckpoint ??
+                  (session?.possessionTeamId === game.home.id
+                    ? `Possession: ${game.home.shortName}`
+                    : session?.possessionTeamId === game.away.id
+                      ? `Possession: ${game.away.shortName}`
+                      : `${formatMode(session?.mode ?? runtime.mode)} · ${game.arenaName}`))}
+            </small>
+          </div>
+          <div
+            className={`game-scoreboard__team${
+              controlledProgramId === game.away.id ? " is-controlled" : ""
+            }${
+              session?.possessionTeamId === game.away.id
+                ? " has-possession"
+                : ""
+            }`}
+            data-possession={
+              session?.possessionTeamId === game.away.id ? "true" : undefined
+            }
+          >
+            <span className="game-scoreboard__identity">
+              <ProgramMark
+                className="game-scoreboard__mark"
+                decorative
+                displayName={game.away.locationName}
+                programId={game.away.id}
+              />
+              <span>
+                <strong>{game.away.shortName}</strong>
+                <small>
+                  Away
+                  {controlledProgramId === game.away.id ? " · Your team" : ""}
+                </small>
+                {session?.possessionTeamId === game.away.id && (
+                  <em aria-label={`${game.away.shortName} has possession`}>
+                    Ball
+                  </em>
+                )}
+                {analytics?.recap.winnerId === game.away.id && (
+                  <em className="game-scoreboard__winner">Winner</em>
+                )}
+              </span>
+            </span>
+            <strong>{awayScore}</strong>
+          </div>
+        </section>
+
+        <LiveGameFlowSpine
+          currentStep={currentFlowStep}
+          latestPlay={latestPlay}
+          possessionLabel={
+            currentFlowStep === "recap"
+              ? "Final sequence"
+              : possessionTeam === undefined
+                ? "Game state"
+                : `${possessionTeam.shortName} possession`
+          }
+          stateDetail={flowStateDetail}
+        />
+
+        <section className="game-panel play-by-play-preview">
+          <header className="live-game-panel-heading">
+            <div>
+              <span className="section-kicker">Play-by-play</span>
+              <h2>Play-by-play</h2>
+            </div>
+            <small>{playByPlay.length} shown · latest first</small>
+          </header>
+          {playByPlay.length === 0 ? (
+            <p className="fixture-disclaimer">
+              Start the game to reveal each possession.
+            </p>
+          ) : (
+            <>
+              <p
+                aria-atomic="true"
+                aria-live="polite"
+                className="sr-only"
+                role="status"
+              >
+                Latest play: {playByPlay[0]?.clock},{" "}
+                {playByPlay[0]?.description}
+              </p>
+              <ol
+                aria-label="Recent play-by-play, latest first"
+                tabIndex={playByPlay.length > 4 ? 0 : undefined}
+              >
+                {playByPlay.map((entry, index) => (
+                  <li
+                    aria-current={index === 0 ? "true" : undefined}
+                    className={index === 0 ? "is-latest" : undefined}
+                    key={entry.key}
+                  >
+                    <span className="play-by-play-preview__clock">
+                      <time>{entry.clock}</time>
+                      <small>P{entry.period}</small>
+                    </span>
+                    <p>
+                      {index === 0 && <strong>Latest</strong>}
+                      <span>{entry.description}</span>
+                    </p>
+                    {entry.label && <b>{entry.label}</b>}
+                  </li>
+                ))}
+              </ol>
+            </>
+          )}
+        </section>
+
+        <section className="game-panel gamecast-preview">
+          <header className="live-game-panel-heading">
+            <div>
+              <span className="section-kicker">Court / gamecast</span>
+              <h2>{isGameFinal ? "Shot chart" : "Live shot chart"}</h2>
+            </div>
+            <small>
+              {shots.filter((shot) => shot.made).length}/{shots.length} made
+            </small>
+          </header>
+          <HalfCourtShotMap
+            game={game}
+            possessionTeamId={session?.possessionTeamId}
+            shots={shots}
+          />
+          <dl>
+            <div>
+              <dt>{analytics === undefined ? "Possessions" : "FG"}</dt>
+              <dd>
+                {analytics === undefined
+                  ? `${session?.home.possessions ?? 0} / ${session?.away.possessions ?? 0}`
+                  : `${homeTotals?.fieldGoals} / ${awayTotals?.fieldGoals}`}
+              </dd>
+            </div>
+            <div>
+              <dt>{analytics === undefined ? "Team fouls" : "Turnovers"}</dt>
+              <dd>
+                {analytics === undefined
+                  ? `${session?.home.currentPeriodFouls ?? 0} / ${session?.away.currentPeriodFouls ?? 0}`
+                  : `${homeTotals?.turnovers} / ${awayTotals?.turnovers}`}
+              </dd>
+            </div>
+            <div>
+              <dt>{analytics === undefined ? "Shot clock" : "Rebounds"}</dt>
+              <dd>
+                {analytics === undefined
+                  ? `${session?.shotClockSeconds ?? 0}s`
+                  : `${homeTotals?.rebounds} / ${awayTotals?.rebounds}`}
+              </dd>
+            </div>
+          </dl>
+        </section>
+
+        <aside className="game-panel game-context-preview">
+          <header className="live-game-panel-heading">
+            <div>
+              <span className="section-kicker">
+                {session === undefined ? "Final stats" : "On floor / tactics"}
+              </span>
+              <h2>
+                {session === undefined ? "Game recap" : "Coaching context"}
+              </h2>
+            </div>
+            <small>
+              {session === undefined
+                ? "Saved final"
+                : `${onFloor.length} active`}
+            </small>
+          </header>
+          {session === undefined ? (
+            <section
+              aria-label="Final game recap"
+              className="live-game-recap-summary"
+            >
+              <header>
+                <ProgramMark
+                  className="live-game-recap-summary__mark"
+                  decorative
+                  displayName={
+                    analytics?.recap.winnerId === game.home.id
+                      ? game.home.locationName
+                      : game.away.locationName
+                  }
+                  programId={analytics?.recap.winnerId}
+                />
+                <span>
+                  <small>Winner</small>
+                  <strong>
+                    {analytics?.recap.winnerId === game.home.id
+                      ? game.home.shortName
+                      : game.away.shortName}
+                  </strong>
+                  <em>
+                    {analytics?.recap.homeScore}–{analytics?.recap.awayScore}
+                  </em>
+                </span>
+              </header>
+              {analytics !== undefined && (
+                <PlayerIdentity
+                  detail="Top scorer"
+                  identityKey={analytics.recap.topScorerId}
+                  name={analytics.recap.topScorerName}
+                  status={`${analytics.recap.topScorerPoints} points`}
+                  variant="card"
+                />
+              )}
+              <dl>
+                <div>
+                  <dt>Lead changes</dt>
+                  <dd>{analytics?.recap.leadChanges}</dd>
+                </div>
+                <div>
+                  <dt>Largest leads</dt>
+                  <dd>
+                    {game.home.shortName} {analytics?.recap.largestHomeLead} ·{" "}
+                    {game.away.shortName} {analytics?.recap.largestAwayLead}
+                  </dd>
+                </div>
+                <div>
+                  <dt>Possessions</dt>
+                  <dd>{analytics?.home.possessions ?? "—"}</dd>
+                </div>
+              </dl>
+            </section>
+          ) : (
+            <>
+              <div className="live-game-lineup-groups">
+                {(
+                  [
+                    {
+                      program: game.home,
+                      players: onFloor.filter(
+                        (player) => player.programId === game.home.id
+                      )
+                    },
+                    {
+                      program: game.away,
+                      players: onFloor.filter(
+                        (player) => player.programId === game.away.id
+                      )
+                    }
+                  ] as const
+                ).map(({ players, program }) => (
+                  <section
+                    className={
+                      program.id === session.controlledProgramId
+                        ? "is-controlled"
+                        : undefined
+                    }
+                    key={program.id}
+                  >
+                    <header>
+                      <ProgramMark
+                        className="live-game-lineup-groups__mark"
+                        decorative
+                        displayName={program.locationName}
+                        programId={program.id}
+                      />
+                      <span>
+                        <strong>{program.shortName}</strong>
+                        <small>
+                          {program.id === session.controlledProgramId
+                            ? "Your five"
+                            : "Opponent five"}
+                          {program.id === session.possessionTeamId
+                            ? " · Ball"
+                            : ""}
+                        </small>
+                      </span>
+                    </header>
+                    <ul className="on-floor-list">
+                      {players.map((player) => (
+                        <li
+                          className={
+                            player.programId === session.controlledProgramId
+                              ? "is-controlled"
+                              : undefined
+                          }
+                          key={player.playerId}
+                        >
+                          <PlayerIdentity
+                            badge={player.jerseyNumber}
+                            colors={{
+                              primary: program.primaryColor,
+                              secondary: program.secondaryColor
+                            }}
+                            detail={program.shortName}
+                            identityKey={player.playerId}
+                            name={player.displayName}
+                            status={`${player.personalFouls} F · ${player.fatigue}% fatigue`}
+                            variant="row"
+                          />
+                        </li>
+                      ))}
+                    </ul>
+                  </section>
+                ))}
+              </div>
+              <dl
+                aria-label="Current controlled-team strategy"
+                className="live-game-strategy"
+              >
+                <div>
+                  <dt>Pace</dt>
+                  <dd>{formatSystem(controlledTeam?.strategy.pace ?? "")}</dd>
+                </div>
+                <div>
+                  <dt>Offense</dt>
+                  <dd>
+                    {formatSystem(controlledTeam?.strategy.offense ?? "")}
+                  </dd>
+                </div>
+                <div>
+                  <dt>Coverage</dt>
+                  <dd>
+                    {formatSystem(controlledTeam?.strategy.defense ?? "")}
+                  </dd>
+                </div>
+              </dl>
+              {substitutionOut !== undefined &&
+                substitutionIn !== undefined && (
+                  <section
+                    aria-label="Next fatigue-based substitution"
+                    className="substitution-identity"
+                  >
+                    <span className="section-kicker">
+                      Next fatigue-based change
+                    </span>
+                    <div>
+                      <PlayerIdentity
+                        badge={substitutionOut.jerseyNumber}
+                        detail="Out"
+                        identityKey={substitutionOut.playerId}
+                        name={substitutionOut.displayName}
+                        status={`${substitutionOut.fatigue}% fatigue`}
+                        variant="row"
+                      />
+                      <b aria-hidden="true">→</b>
+                      <PlayerIdentity
+                        badge={substitutionIn.jerseyNumber}
+                        detail="In"
+                        identityKey={substitutionIn.playerId}
+                        name={substitutionIn.displayName}
+                        status={`${substitutionIn.fatigue}% fatigue`}
+                        variant="row"
+                      />
+                    </div>
+                  </section>
+                )}
+            </>
+          )}
+        </aside>
+
+        {analytics !== undefined && <GameBoxScore analytics={analytics} />}
+
+        <footer
+          className="game-controls-preview"
+          data-game-complete={isPersistedFinal ? "true" : "false"}
+          data-game-final={isGameFinal ? "true" : "false"}
+          data-has-coach={coach === undefined ? "false" : "true"}
+        >
+          {coach !== undefined &&
+            session?.mode === "liveCoach" &&
+            !isGameFinal && (
+              <CoachIdentity
+                badge="HC"
+                className="live-game-coach-identity"
+                colors={coach.colors}
+                detail={
+                  controlledTeam
+                    ? `${formatSystem(controlledTeam.strategy.pace)} tempo · ${formatSystem(controlledTeam.strategy.defense)}`
+                    : formatCoachStyle(coach.preferredStyle)
+                }
+                identityKey={coach.identityKey}
+                roleLabel="Head coach"
+                status={`Game management ${coach.gameManagement}`}
+              />
+            )}
+          <div className="game-controls-preview__state">
+            <span className="section-kicker">
+              {isPersistedFinal
+                ? "Official result"
+                : isSimulationComplete
+                  ? "Simulation complete"
+                  : canCoach
+                    ? "Coach decision"
+                    : "Playback state"}
+            </span>
+            <strong>
+              {isPersistedFinal
+                ? "Final saved to schedule"
+                : isSimulationComplete
+                  ? isBusy
+                    ? "Saving final to schedule"
+                    : "Final ready to save"
+                  : canCoach
+                    ? "Checkpoint open"
+                    : isBusy
+                      ? "Applying choice"
+                      : "Awaiting playback"}
+            </strong>
+            {analytics === undefined && (
+              <small id="live-action-guidance">
+                {currentCheckpoint ??
+                  (session?.mode === "liveCoach" && !isGameFinal
+                    ? "Use Next checkpoint to reach a coaching decision."
+                    : `${formatMode(session?.mode ?? runtime.mode)} game`)}
+              </small>
+            )}
+          </div>
+          <div className="game-controls-preview__actions">
+            {analytics !== undefined && <a href="#game-box-score">Box score</a>}
+            {session !== undefined && !session.persisted && (
+              <>
+                {session.mode === "liveCoach" && !isGameFinal && (
+                  <>
+                    <button
+                      data-expected-snapshot-digest={session.snapshotDigest}
+                      data-session-id={session.sessionId}
+                      aria-describedby={
+                        !canCoach ? "live-action-guidance" : undefined
+                      }
+                      disabled={!canCoach || onSubstitute === undefined}
+                      onClick={() => void onSubstitute?.()}
+                      type="button"
+                    >
+                      {substitutionOut !== undefined &&
+                      substitutionIn !== undefined
+                        ? `Sub ${substitutionIn.displayName} for ${substitutionOut.displayName}`
+                        : "Substitute"}
+                    </button>
+                    <button
+                      data-expected-snapshot-digest={session.snapshotDigest}
+                      data-session-id={session.sessionId}
+                      aria-describedby={
+                        !canCoach ? "live-action-guidance" : undefined
+                      }
+                      disabled={!canCoach || onChangeCoverage === undefined}
+                      onClick={() => void onChangeCoverage?.()}
+                      type="button"
+                    >
+                      Change coverage
+                    </button>
+                    <button
+                      data-expected-snapshot-digest={session.snapshotDigest}
+                      data-session-id={session.sessionId}
+                      aria-describedby={
+                        !canCoach ? "live-action-guidance" : undefined
+                      }
+                      disabled={!canCoach || onChangeTempo === undefined}
+                      onClick={() => void onChangeTempo?.()}
+                      type="button"
+                    >
+                      Change tempo
+                    </button>
+                  </>
+                )}
+                {session.mode !== "instant" && !isGameFinal && (
+                  <button
+                    className="live-game-control-primary"
+                    data-expected-snapshot-digest={session.snapshotDigest}
+                    data-session-id={session.sessionId}
+                    disabled={isBusy || onAdvance === undefined}
+                    onClick={() => void onAdvance?.()}
+                    type="button"
+                  >
+                    {session.mode === "watch"
+                      ? "Reveal next segment"
+                      : "Next checkpoint"}
+                  </button>
+                )}
+                <button
+                  data-expected-snapshot-digest={session.snapshotDigest}
+                  data-session-id={session.sessionId}
+                  disabled={isBusy || onFinish === undefined}
+                  onClick={() => void onFinish?.()}
+                  type="button"
+                >
+                  {session.status === "complete"
+                    ? session.mode === "instant"
+                      ? "Retry save final"
+                      : "Save final"
+                    : "Sim to final"}
+                </button>
+              </>
+            )}
+            <button
+              disabled={isBusy}
+              onClick={() => {
+                if (session !== undefined && !session.persisted) {
+                  setDiscardRequested(true);
+                } else {
+                  void onClose?.();
+                }
+              }}
+              ref={discardTriggerRef}
+              type="button"
+            >
+              {session?.persisted || session === undefined
+                ? analytics === undefined
+                  ? "Close"
+                  : recapReturnLabel(
+                      resolveLiveGameReturnRoute(
+                        returnRoute,
+                        runtime.analyticsRequest
+                      )
+                    )
+                : "Cancel session"}
+            </button>
+          </div>
+          {!isPersistedFinal && (
+            <CommandStatus
+              className="live-game-command-status"
+              label={
+                runtime.status === "error"
+                  ? "Game action failed"
+                  : isBusy
+                    ? "Game action"
+                    : "Session state"
+              }
+              message={commandStatusMessage}
+              state={liveGameCommandState(runtime)}
+            />
+          )}
+        </footer>
+      </div>
+      {discardRequested && (
+        <CommandConfirmationDialog
+          busy={isBusy}
+          cancelLabel="Keep session"
+          confirmLabel="Discard session"
+          description="The in-progress game and its unsaved coaching decisions will be cancelled. No final result will be added to the schedule."
+          onCancel={() => setDiscardRequested(false)}
+          onConfirm={() => {
+            void Promise.resolve(onClose?.()).finally(() =>
+              setDiscardRequested(false)
+            );
+          }}
+          returnFocusRef={discardTriggerRef}
+          subject="live-game-session"
+          title="Discard this live game session?"
+        />
+      )}
+    </>
+  );
+}

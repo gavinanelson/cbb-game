@@ -1,0 +1,866 @@
+/*
+ * Dynasty transitions use one compact operations grammar: numbered steps,
+ * ledger rows, and a single unmistakable action. Color communicates state;
+ * surfaces and separators provide the rest of the hierarchy.
+ */
+
+.ia-shell:has(.setup-layout) .page-header,
+.ia-shell:has(.dynasty-program-picker) .page-header,
+.ia-shell:has(.recovery-settings) .page-header {
+  gap: 4px 16px;
+  margin-bottom: 12px;
+}
+
+.ia-shell:has(.setup-layout) .page-header h1,
+.ia-shell:has(.dynasty-program-picker) .page-header h1,
+.ia-shell:has(.recovery-settings) .page-header h1 {
+  font-size: 1.65rem;
+  line-height: 1.05;
+}
+
+.ia-shell:has(.setup-layout) .page-header p,
+.ia-shell:has(.dynasty-program-picker) .page-header p,
+.ia-shell:has(.recovery-settings) .page-header p {
+  margin-top: 2px;
+  font-size: 0.82rem;
+  line-height: 1.35;
+}
+
+.ia-shell:has(.setup-layout) .sidebar-program__record span,
+.ia-shell:has(.dynasty-program-picker) .sidebar-program__record span {
+  flex: 0 0 auto;
+  overflow: visible;
+}
+
+/* First-run progression: a quiet status rail, not a banner. */
+.ia-shell :is(.setup-layout, .dynasty-program-picker) .first-run-progress {
+  background: var(--dynasty-scouting-desk);
+  border: 1px solid var(--dynasty-rule-soft);
+  border-radius: 2px;
+}
+
+.ia-shell :is(.setup-layout, .dynasty-program-picker) .first-run-progress li {
+  grid-template-columns: 22px minmax(0, 1fr);
+  gap: 8px;
+  min-height: 38px;
+  padding: 6px 11px;
+}
+
+.ia-shell :is(.setup-layout, .dynasty-program-picker) .first-run-progress span {
+  width: 20px;
+  height: 20px;
+  border-radius: 2px;
+  font-size: 0.6875rem;
+}
+
+.ia-shell
+  :is(.setup-layout, .dynasty-program-picker)
+  .first-run-progress
+  .is-current {
+  color: var(--dynasty-chalk);
+  background: color-mix(
+    in srgb,
+    var(--dynasty-current-week) 9%,
+    var(--dynasty-scouting-desk)
+  );
+  box-shadow: inset 0 -2px var(--dynasty-current-week);
+}
+
+.ia-shell
+  :is(.setup-layout, .dynasty-program-picker)
+  .first-run-progress
+  .is-current
+  span {
+  color: var(--dynasty-film-room);
+  background: var(--dynasty-current-week);
+  border-color: var(--dynasty-current-week);
+}
+
+/* New dynasty: one form beside one league summary. */
+.ia-shell .setup-layout {
+  grid-template-columns: minmax(350px, 0.78fr) minmax(430px, 1.22fr);
+  gap: 12px;
+  align-items: start;
+}
+
+.ia-shell .setup-layout > .first-run-progress {
+  margin-bottom: 0;
+}
+
+.ia-shell .setup-layout :is(.setup-form, .universe-blueprint, .rules-ledger) {
+  padding: 12px 14px;
+  background: var(--dynasty-scouting-desk);
+  border: 1px solid var(--dynasty-rule-soft);
+  border-radius: 2px;
+  box-shadow: none;
+}
+
+.ia-shell .setup-layout .setup-form {
+  grid-row: 2 / span 2;
+}
+
+.ia-shell .setup-layout .universe-blueprint {
+  grid-column: 2;
+  grid-row: 2;
+}
+
+.ia-shell .setup-layout .rules-ledger {
+  grid-column: 2;
+  grid-row: 3;
+}
+
+.ia-shell .setup-layout .panel-heading {
+  min-height: 44px;
+  margin: 0 0 8px;
+  padding: 0 0 8px;
+}
+
+.ia-shell .setup-layout .panel-heading h2 {
+  margin-top: 2px;
+  font-size: 1.1rem;
+}
+
+.ia-shell .setup-layout .setup-form__identity {
+  display: none;
+}
+
+.ia-shell .setup-layout .mode-fieldset {
+  margin: 0;
+}
+
+.ia-shell .setup-layout .mode-option {
+  grid-template-columns: 18px minmax(0, 1fr);
+  gap: 6px 10px;
+  min-height: 68px;
+  padding: 8px 9px;
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid var(--dynasty-rule-soft);
+  border-radius: 0;
+}
+
+.ia-shell .setup-layout .mode-option--selected {
+  background: color-mix(in srgb, var(--dynasty-current-week) 8%, transparent);
+  border-color: var(--dynasty-rule-soft);
+  box-shadow: inset 0 0 0 1px
+    color-mix(in srgb, var(--dynasty-current-week) 54%, transparent);
+}
+
+.ia-shell .setup-layout .mode-option__identity {
+  grid-template-columns: 28px minmax(0, 1fr);
+  gap: 8px;
+}
+
+.ia-shell .setup-layout .mode-option__credential {
+  width: 26px;
+  height: 26px;
+  border-radius: 2px;
+}
+
+.ia-shell .setup-layout .mode-option__consequence {
+  grid-column: 2;
+  padding: 0;
+  border: 0;
+}
+
+.ia-shell .setup-layout .mode-option__consequence small {
+  display: none;
+}
+
+.ia-shell .setup-layout .mode-option strong {
+  font-size: 0.94rem;
+  text-transform: none;
+}
+
+.ia-shell .setup-layout .mode-option small,
+.ia-shell .setup-layout .mode-option__consequence strong,
+.ia-shell .setup-layout .form-field small {
+  font-size: 0.6875rem;
+  line-height: 1.25;
+}
+
+.ia-shell .setup-layout .form-field {
+  gap: 5px;
+  margin-top: 12px;
+}
+
+.ia-shell .setup-layout .seed-input-row {
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 7px;
+}
+
+.ia-shell .setup-layout .seed-input-row input,
+.ia-shell .setup-layout .seed-input-row .button {
+  min-height: 36px;
+}
+
+.ia-shell .setup-layout .seed-input-row .button--primary {
+  min-width: 84px;
+  padding-inline: 12px;
+  color: var(--dynasty-chalk);
+  background: var(--dynasty-clipboard);
+  border: 1px solid var(--dynasty-rule);
+  border-radius: 2px;
+}
+
+.ia-shell .setup-layout .setup-actions {
+  margin-top: 12px;
+  padding-top: 12px;
+}
+
+.ia-shell .setup-layout .setup-actions > .button--primary {
+  width: 100%;
+  min-height: 38px;
+}
+
+.ia-shell .setup-layout .association-tally {
+  margin: 2px 0 7px;
+}
+
+.ia-shell .setup-layout .association-tally > div {
+  padding: 8px 10px;
+}
+
+.ia-shell .setup-layout .association-tally strong {
+  font-size: 1.4rem;
+}
+
+.ia-shell .setup-layout .region-row {
+  grid-template-columns: 74px 34px minmax(80px, 1fr) minmax(130px, 0.8fr);
+  min-height: 34px;
+  padding: 5px 8px;
+}
+
+.ia-shell .setup-layout .fixture-disclaimer {
+  margin-top: 8px;
+  padding: 7px 9px;
+  border: 1px solid var(--dynasty-rule-soft);
+  border-radius: 2px;
+  font-size: 0.6875rem;
+}
+
+.ia-shell .setup-layout .rules-ledger dl {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.ia-shell .setup-layout .rules-ledger dl > div {
+  min-height: 47px;
+  padding: 7px 9px;
+}
+
+.ia-shell .setup-layout .rules-ledger dd {
+  font-size: 0.75rem;
+}
+
+/* Appointment: programs are a sortable-feeling ledger, not a tile gallery. */
+.ia-shell .dynasty-program-picker {
+  gap: 10px;
+}
+
+.ia-shell .dynasty-program-picker__hero,
+.ia-shell .dynasty-program-picker__controls,
+.ia-shell .dynasty-program-picker__commit {
+  background: var(--dynasty-scouting-desk);
+  border: 1px solid var(--dynasty-rule-soft);
+  border-radius: 2px;
+  box-shadow: none;
+}
+
+.ia-shell .dynasty-program-picker__hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(240px, 0.42fr);
+  gap: 18px;
+  min-height: 76px;
+  padding: 10px 14px;
+  background-image: none;
+}
+
+.ia-shell .dynasty-program-picker__hero h2 {
+  margin: 2px 0 3px;
+  font-size: 1.22rem;
+  line-height: 1.08;
+  text-transform: none;
+}
+
+.ia-shell .dynasty-program-picker__hero p {
+  max-width: 72ch;
+  font-size: 0.76rem;
+  line-height: 1.3;
+}
+
+.ia-shell .dynasty-program-picker__hero-context {
+  gap: 10px;
+  min-width: 0;
+  padding-left: 14px;
+}
+
+.ia-shell .dynasty-program-picker__role-dossier > small {
+  display: none;
+}
+
+.ia-shell .dynasty-program-picker__count {
+  min-width: 58px;
+}
+
+.ia-shell .dynasty-program-picker__count strong {
+  color: var(--dynasty-chalk);
+  font-size: 1.65rem;
+}
+
+.ia-shell .dynasty-program-picker__count span {
+  font-size: 0.6875rem;
+}
+
+.ia-shell .dynasty-program-picker__controls {
+  grid-template-columns: auto minmax(240px, 1fr) auto;
+  gap: 10px;
+  min-height: 46px;
+  padding: 6px 10px;
+}
+
+.ia-shell .dynasty-program-picker__controls input {
+  min-height: 34px;
+}
+
+.ia-shell .dynasty-program-picker__search-meta {
+  grid-auto-flow: column;
+  gap: 10px;
+  align-items: center;
+}
+
+.ia-shell .dynasty-program-picker__grid {
+  display: block;
+  max-height: min(48vh, 420px);
+  padding: 0;
+  overflow: auto;
+  background: var(--dynasty-input);
+  border: 1px solid var(--dynasty-rule-soft);
+  border-radius: 2px;
+}
+
+.ia-shell .dynasty-program-card {
+  grid-template-columns: 34px minmax(190px, 1.2fr) minmax(180px, 0.9fr) 76px;
+  gap: 10px;
+  width: 100%;
+  min-height: 52px;
+  padding: 6px 10px;
+  color: var(--dynasty-chalk);
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid var(--dynasty-rule-soft);
+  border-radius: 0;
+}
+
+.ia-shell .dynasty-program-card:hover {
+  background: var(--dynasty-row-hover);
+  border-color: var(--dynasty-rule-soft);
+  transform: none;
+}
+
+.ia-shell .dynasty-program-card--selected {
+  background: color-mix(in srgb, var(--dynasty-current-week) 9%, transparent);
+  box-shadow: inset 0 0 0 1px
+    color-mix(in srgb, var(--dynasty-current-week) 54%, transparent);
+}
+
+.ia-shell .dynasty-program-card__mark {
+  grid-row: 1;
+  width: 32px;
+  height: 32px;
+}
+
+.ia-shell .dynasty-program-card__identity {
+  grid-column: 2;
+}
+
+.ia-shell .dynasty-program-card__identity strong {
+  overflow: hidden;
+  font-size: 0.82rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ia-shell .dynasty-program-card__identity small,
+.ia-shell .dynasty-program-card__arena,
+.ia-shell .dynasty-program-card__arena small {
+  font-size: 0.6875rem;
+}
+
+.ia-shell .dynasty-program-card__arena {
+  grid-column: 3;
+  display: grid;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ia-shell .dynasty-program-card__arena small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ia-shell .dynasty-program-card__selection {
+  grid-column: 4;
+  align-self: center;
+  min-width: 0;
+  color: var(--dynasty-current-week);
+  font-size: 0.6875rem !important;
+}
+
+.ia-shell .dynasty-program-picker__commit {
+  position: sticky;
+  bottom: 0;
+  gap: 12px;
+  min-height: 70px;
+  padding: 8px 10px;
+  border-top: 2px solid var(--dynasty-current-week);
+}
+
+.ia-shell .dynasty-program-picker__appointment {
+  grid-template-columns: minmax(260px, 0.9fr) minmax(190px, 0.62fr) minmax(
+      220px,
+      0.72fr
+    );
+  gap: 10px;
+}
+
+.ia-shell .dynasty-program-picker__appointment-link {
+  grid-template-columns: minmax(115px, 0.68fr) 14px minmax(160px, 1fr);
+  gap: 7px;
+}
+
+.ia-shell .dynasty-program-picker__role-badge {
+  border-radius: 2px;
+}
+
+.ia-shell .dynasty-program-picker__program-credential {
+  grid-template-columns: 34px minmax(0, 1fr);
+  gap: 7px;
+}
+
+.ia-shell
+  :is(
+    .dynasty-program-picker__selected-mark,
+    .dynasty-program-picker__program-placeholder
+  ) {
+  width: 32px;
+  height: 32px;
+}
+
+.ia-shell .dynasty-program-picker__appointment .command-status,
+.ia-shell .dynasty-program-picker__handoff {
+  min-height: 44px;
+  padding: 5px 9px;
+  background: transparent;
+  border: 0;
+  border-left: 1px solid var(--dynasty-rule-soft);
+  border-radius: 0;
+}
+
+.ia-shell .dynasty-program-picker__handoff span,
+.ia-shell .dynasty-program-picker__handoff small {
+  font-size: 0.6875rem;
+}
+
+.ia-shell .dynasty-program-picker__commit > .button {
+  min-width: 170px;
+  min-height: 38px;
+}
+
+/* Offseason: the rail is navigation; the review is a compact ledger. */
+.ia-shell .offseason-decision-rail {
+  margin-bottom: 10px;
+  background: var(--dynasty-input);
+  border-color: var(--dynasty-rule-soft);
+  border-radius: 2px;
+}
+
+.ia-shell .offseason-decision-rail li {
+  gap: 8px;
+  min-height: 42px;
+  padding: 6px 10px;
+}
+
+.ia-shell .offseason-decision-rail li > span {
+  width: 22px;
+  height: 22px;
+  border-radius: 2px;
+}
+
+.ia-shell .offseason-decision-rail li[data-step-state="current"] {
+  background: color-mix(
+    in srgb,
+    var(--dynasty-current-week) 8%,
+    var(--dynasty-input)
+  );
+  box-shadow: inset 0 -2px var(--dynasty-current-week);
+}
+
+.ia-shell .offseason-decision-rail li[data-step-state="current"] > span {
+  color: var(--dynasty-film-room);
+  background: var(--dynasty-current-week);
+  border-color: var(--dynasty-current-week);
+}
+
+.ia-shell .offseason-decision-rail__return {
+  min-width: 206px;
+  padding: 7px 10px;
+  background: var(--dynasty-scouting-desk);
+  border-color: var(--dynasty-rule-soft);
+}
+
+.ia-shell .season-flow-panel--offseason-review {
+  grid-template-columns: minmax(270px, 0.78fr) minmax(430px, 1.32fr) minmax(
+      220px,
+      0.62fr
+    );
+  gap: 14px;
+  min-height: 188px;
+  padding: 14px 16px;
+  overflow: visible;
+  background: var(--dynasty-scouting-desk);
+  border: 1px solid var(--dynasty-rule-soft);
+  border-radius: 2px;
+  box-shadow: none;
+}
+
+.ia-shell .season-flow-panel--offseason-review::after {
+  display: none;
+}
+
+.ia-shell .season-flow-panel--offseason-review .season-flow-panel__identity {
+  margin-bottom: 5px;
+}
+
+.ia-shell .season-flow-panel--offseason-review .season-flow-panel__copy h2 {
+  margin: 3px 0 5px;
+  font-size: 1.25rem;
+}
+
+.ia-shell .season-flow-panel--offseason-review .season-flow-panel__copy p {
+  font-size: 0.74rem;
+  line-height: 1.35;
+}
+
+.ia-shell .offseason-review-seal {
+  padding: 9px 11px;
+  background: var(--dynasty-input);
+  border-color: var(--dynasty-rule-soft);
+  border-radius: 2px;
+}
+
+.ia-shell .offseason-review-seal header {
+  margin-bottom: 6px;
+  padding-bottom: 5px;
+}
+
+.ia-shell .offseason-review-seal__champions article {
+  grid-template-columns: 30px minmax(0, 1fr);
+  padding: 2px 7px 7px 0;
+}
+
+.ia-shell .offseason-review-seal__mark {
+  width: 28px;
+  height: 28px;
+}
+
+.ia-shell .offseason-review-seal__witness-heading {
+  padding: 6px 0 4px;
+}
+
+.ia-shell .offseason-review-seal dl {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px 10px;
+}
+
+.ia-shell .offseason-review-seal dd {
+  margin-left: 11px;
+  font-family: var(--dynasty-font-data);
+}
+
+.ia-shell .season-flow-panel--offseason-review .season-flow-cta {
+  min-height: 44px;
+  padding: 8px 11px;
+}
+
+.ia-shell .season-flow-panel--offseason-review .season-flow-feedback {
+  margin-top: 5px;
+}
+
+/* Recovery: keep the table primary and the destructive action contained. */
+.ia-shell .recovery-settings {
+  gap: 10px;
+}
+
+.ia-shell .recovery-settings__content {
+  gap: 10px;
+}
+
+.ia-shell .recovery-hero,
+.ia-shell .recovery-scan,
+.ia-shell .recovery-card {
+  background: var(--dynasty-scouting-desk);
+  border: 1px solid var(--dynasty-rule-soft);
+  border-radius: 2px;
+  box-shadow: none;
+}
+
+.ia-shell .recovery-settings .recovery-hero {
+  grid-template-columns: minmax(280px, 0.74fr) minmax(0, 1.26fr);
+  gap: 0;
+  min-height: 82px;
+  padding: 0;
+  overflow: hidden;
+  background: var(--dynasty-scouting-desk);
+  border: 1px solid var(--dynasty-rule-soft);
+}
+
+.ia-shell .recovery-settings .recovery-hero__identity {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0;
+  padding: 10px 14px;
+}
+
+.ia-shell .recovery-shield {
+  display: none;
+}
+
+.ia-shell .recovery-settings .recovery-hero__identity h2 {
+  margin: 2px 0;
+  font-size: 1.12rem;
+}
+
+.ia-shell .recovery-settings .recovery-hero__identity p {
+  max-width: 56ch;
+  font-size: 0.72rem;
+  line-height: 1.3;
+}
+
+.ia-shell .recovery-settings .recovery-hero__metrics > div {
+  min-height: 80px;
+  padding: 9px 11px;
+}
+
+.ia-shell .recovery-settings .recovery-hero__metrics dd {
+  font-size: 0.95rem;
+}
+
+.ia-shell .recovery-scan {
+  min-height: 46px;
+  padding: 7px 12px;
+}
+
+.ia-shell .recovery-scan > span {
+  width: 20px;
+  height: 20px;
+  border-radius: 2px;
+}
+
+.ia-shell .recovery-scan p {
+  margin-top: 1px;
+  font-size: 0.7rem;
+}
+
+.ia-shell .recovery-command-grid {
+  grid-template-columns: minmax(0, 1.55fr) minmax(280px, 0.62fr);
+  gap: 10px;
+}
+
+.ia-shell .recovery-card__header {
+  min-height: 50px;
+  padding: 8px 11px;
+}
+
+.ia-shell .recovery-card__header h2 {
+  margin-top: 2px;
+  font-size: 1.02rem;
+}
+
+.ia-shell .recovery-card__actions .button {
+  min-height: 32px;
+  padding: 5px 10px;
+}
+
+.ia-shell .recovery-table :is(th, td) {
+  height: 44px;
+  padding: 6px 10px;
+}
+
+.ia-shell .recovery-catalog-footer {
+  gap: 10px;
+  min-height: 48px;
+  padding: 7px 11px;
+}
+
+.ia-shell .recovery-catalog-footer p {
+  font-size: 0.7rem;
+  line-height: 1.3;
+}
+
+.ia-shell .recovery-selected__number,
+.ia-shell .recovery-replacement-candidate,
+.ia-shell .recovery-restore-policy {
+  border-radius: 2px;
+}
+
+.ia-shell .recovery-selected__number {
+  padding: 9px 10px;
+}
+
+.ia-shell .recovery-selected dl > div {
+  min-height: 50px;
+  padding: 7px 9px;
+}
+
+.ia-shell .recovery-replacement-candidate,
+.ia-shell .recovery-restore-policy {
+  margin: 10px;
+  padding: 8px 10px;
+}
+
+.ia-shell .recovery-restore-button {
+  min-height: 36px;
+  margin: 0 10px;
+}
+
+.ia-shell .recovery-restore-caption {
+  margin-inline: 10px;
+}
+
+@media (max-width: 1180px) {
+  .ia-shell:has(.setup-layout) .sidebar-program__record {
+    display: none;
+  }
+
+  .ia-shell .setup-layout {
+    grid-template-columns: minmax(330px, 0.78fr) minmax(390px, 1.22fr);
+  }
+
+  .ia-shell .setup-layout .rules-ledger dl {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .ia-shell .dynasty-program-picker__hero {
+    grid-template-columns: minmax(0, 1fr) 220px;
+  }
+
+  .ia-shell .dynasty-program-picker__appointment {
+    grid-template-columns: minmax(190px, 0.9fr) minmax(170px, 0.82fr) minmax(
+        180px,
+        1fr
+      );
+  }
+
+  .ia-shell .dynasty-program-picker__appointment-link {
+    grid-template-columns: 1fr;
+  }
+
+  .ia-shell
+    .dynasty-program-picker__appointment-link
+    .dynasty-program-picker__role-credential,
+  .ia-shell .dynasty-program-picker__appointment-arrow {
+    display: none;
+  }
+
+  .ia-shell .offseason-decision-rail {
+    grid-template-columns: 1fr;
+  }
+
+  .ia-shell .offseason-decision-rail__return {
+    min-width: 0;
+    border-top: 1px solid var(--dynasty-rule-soft);
+    border-left: 0;
+  }
+
+  .ia-shell .season-flow-panel--offseason-review {
+    grid-template-columns: minmax(230px, 0.68fr) minmax(380px, 1.32fr);
+  }
+
+  .ia-shell .offseason-review-seal dl {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .ia-shell .season-flow-panel--offseason-review .season-flow-panel__action {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: minmax(220px, auto) minmax(0, 1fr);
+    gap: 10px;
+    align-items: center;
+  }
+
+  .ia-shell .season-flow-panel--offseason-review .season-flow-feedback {
+    margin: 0;
+  }
+
+  .ia-shell .recovery-command-grid {
+    grid-template-columns: minmax(0, 1.42fr) minmax(250px, 0.72fr);
+  }
+
+  .ia-shell .recovery-selected dl {
+    grid-template-columns: 1fr;
+  }
+
+  .ia-shell .recovery-table thead th {
+    font-size: 0.6875rem;
+    letter-spacing: 0.035em;
+    white-space: nowrap;
+  }
+}
+
+@media (max-width: 900px) {
+  .ia-shell .setup-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .ia-shell .setup-layout .setup-form,
+  .ia-shell .setup-layout .universe-blueprint,
+  .ia-shell .setup-layout .rules-ledger {
+    grid-column: 1;
+    grid-row: auto;
+  }
+
+  .ia-shell .dynasty-program-picker__hero,
+  .ia-shell .recovery-hero {
+    grid-template-columns: 1fr;
+  }
+
+  .ia-shell .dynasty-program-picker__hero-context {
+    display: none;
+  }
+
+  .ia-shell .dynasty-program-picker__controls {
+    grid-template-columns: 1fr;
+  }
+
+  .ia-shell .dynasty-program-picker__search-meta {
+    justify-items: start;
+  }
+
+  .ia-shell .dynasty-program-card {
+    grid-template-columns: 32px minmax(150px, 1fr) minmax(150px, 0.8fr) 70px;
+  }
+
+  .ia-shell .dynasty-program-picker__appointment {
+    grid-template-columns: 1fr;
+  }
+
+  .ia-shell .dynasty-program-picker__appointment .command-status,
+  .ia-shell .dynasty-program-picker__handoff {
+    display: none;
+  }
+
+  .ia-shell .offseason-decision-rail {
+    grid-template-columns: 1fr;
+  }
+
+  .ia-shell .offseason-decision-rail__return {
+    border-top: 1px solid var(--dynasty-rule-soft);
+    border-left: 0;
+  }
+
+  .ia-shell .season-flow-panel--offseason-review,
+  .ia-shell .recovery-command-grid {
+    grid-template-columns: 1fr;
+  }
+}

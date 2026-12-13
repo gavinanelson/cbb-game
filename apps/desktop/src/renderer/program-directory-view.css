@@ -1,0 +1,724 @@
+.program-directory {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+
+/* The directory is a scouting ledger: compare hundreds of programs without
+   opening and closing a mosaic of oversized cards. */
+.ia-shell .program-directory .program-directory__header {
+  padding: 18px 20px;
+  overflow: hidden;
+  background: #101b22 !important;
+  background-image: none !important;
+  border-radius: 7px;
+  box-shadow: none;
+}
+
+.ia-shell .program-directory .program-directory__header h2 {
+  margin: 4px 0 5px;
+  font-size: 1.8rem;
+  line-height: 1;
+}
+
+.ia-shell .program-directory .program-directory__summary {
+  grid-template-columns: auto auto;
+  align-items: baseline;
+  gap: 5px;
+  min-width: 160px;
+}
+
+.ia-shell .program-directory .program-directory__summary strong {
+  font-size: 1.55rem;
+}
+
+.ia-shell .program-directory .program-directory__summary small {
+  grid-column: 1 / -1;
+}
+
+.ia-shell .program-directory .program-directory__filters {
+  padding: 12px 14px;
+  background: #101b22;
+  border-radius: 6px;
+}
+
+.ia-shell .program-directory .program-directory__field input,
+.ia-shell .program-directory .program-directory__field select,
+.ia-shell .program-directory .program-directory__clear {
+  min-height: 36px;
+}
+
+.ia-shell .program-directory .program-directory__result-status {
+  margin-top: -6px;
+  font-size: 0.69rem;
+}
+
+.ia-shell .program-directory__ledger {
+  min-width: 0;
+  overflow: hidden;
+  background: #101b22;
+  border: 1px solid var(--border-subtle);
+  border-radius: 7px;
+}
+
+.ia-shell .program-directory__columns,
+.ia-shell .program-directory .program-directory-card > article {
+  display: grid;
+  grid-template-columns:
+    minmax(230px, 1.35fr)
+    minmax(135px, 0.8fr)
+    minmax(175px, 1fr)
+    76px
+    76px
+    64px;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.ia-shell .program-directory__columns {
+  min-height: 34px;
+  padding: 0 13px;
+  color: #718792;
+  background: #0b151b;
+  border-bottom: 1px solid var(--border-subtle);
+  font: 700 0.69rem/1 var(--font-interface);
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+}
+
+.ia-shell .program-directory__columns > span:nth-child(4),
+.ia-shell .program-directory__columns > span:nth-child(5) {
+  text-align: right;
+}
+
+.ia-shell .program-directory .program-directory__grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ia-shell .program-directory .program-directory-card {
+  min-width: 0;
+  background: #101b22 !important;
+  background-image: none !important;
+  border: 0 !important;
+  border-bottom: 1px solid var(--border-subtle) !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+
+.ia-shell .program-directory .program-directory-card:last-child {
+  border-bottom: 0 !important;
+}
+
+.ia-shell .program-directory .program-directory-card:hover {
+  background: #132129 !important;
+}
+
+.ia-shell .program-directory .program-directory-card--controlled {
+  background: color-mix(in srgb, var(--interactive) 10%, #101b22) !important;
+  box-shadow: none !important;
+}
+
+.ia-shell .program-directory .program-directory-card > article {
+  width: 100%;
+  min-height: 58px;
+  padding: 8px 13px;
+}
+
+.ia-shell .program-directory .program-directory-card__identity {
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+}
+
+.ia-shell .program-directory .program-directory-card__identity--link {
+  width: 100%;
+  padding: 4px;
+  border: 0;
+  border-radius: 4px;
+  color: inherit;
+  background: transparent;
+  cursor: pointer;
+  font: inherit;
+  text-align: left;
+}
+
+.ia-shell .program-directory .program-directory-card__identity--link:hover {
+  background: rgba(108, 168, 206, 0.08);
+}
+
+.ia-shell
+  .program-directory
+  .program-directory-card__identity--link:focus-visible {
+  outline: 2px solid var(--interactive);
+  outline-offset: 2px;
+}
+
+.ia-shell .program-directory .program-directory-card__mark {
+  width: 32px;
+  height: 32px;
+  border-radius: 6px;
+}
+
+.ia-shell .program-directory .program-directory-card__identity-copy {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+
+.ia-shell .program-directory .program-directory-card__identity-copy strong {
+  overflow: hidden;
+  margin: 0;
+  color: #e9eef1;
+  font: 700 0.79rem/1.12 var(--font-interface);
+  text-overflow: ellipsis;
+  text-transform: none;
+  white-space: nowrap;
+}
+
+.ia-shell .program-directory .program-directory-card__identity-copy small {
+  overflow: hidden;
+  margin: 0;
+  color: #718792;
+  font: 600 0.69rem/1.1 var(--font-interface);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ia-shell .program-directory .program-directory-card__controlled {
+  align-self: center;
+  padding: 0;
+  color: #91c8e8;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  font: 700 0.6rem/1 var(--font-interface);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.ia-shell .program-directory-card__conference,
+.ia-shell .program-directory-card__arena,
+.ia-shell .program-directory-card__number {
+  min-width: 0;
+}
+
+.ia-shell .program-directory-card__conference {
+  overflow: hidden;
+  color: #a8b8c0;
+  font: 600 0.7rem/1.1 var(--font-interface);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ia-shell .program-directory-card__arena {
+  display: grid;
+  gap: 2px;
+}
+
+.ia-shell .program-directory-card__arena strong,
+.ia-shell .program-directory-card__arena small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ia-shell .program-directory-card__arena strong {
+  color: #cbd6dc;
+  font: 600 0.7rem/1.1 var(--font-interface);
+}
+
+.ia-shell .program-directory-card__arena small {
+  color: #647a86;
+  font: 600 0.69rem/1.1 var(--font-interface);
+}
+
+.ia-shell .program-directory-card__number {
+  color: #cbd6dc;
+  font: 600 0.7rem/1 var(--font-data);
+  text-align: right;
+  white-space: nowrap;
+}
+
+.ia-shell .program-directory .program-directory-card__colors {
+  display: flex;
+  align-items: center;
+  justify-content: start;
+  gap: 5px;
+  min-width: 0;
+}
+
+.ia-shell .program-directory .program-directory-card__colors code {
+  color: #718792;
+  font-size: 0.6rem;
+}
+
+.ia-shell .program-directory .program-directory-card__swatch {
+  display: block;
+  width: 12px;
+  height: 12px;
+  flex: 0 0 auto;
+  border-radius: 2px;
+}
+
+.ia-shell .program-directory .program-directory-card__action {
+  justify-self: end;
+  min-height: 0;
+  padding: 0;
+  color: #8ebbd3;
+  background: transparent;
+  border: 0;
+  font-size: 0.69rem;
+}
+
+.ia-shell .program-directory-card__action-unavailable {
+  justify-self: end;
+  color: #536974;
+  font: 600 0.7rem/1 var(--font-data);
+}
+
+@media (max-width: 1080px) {
+  .ia-shell .program-directory__columns,
+  .ia-shell .program-directory .program-directory-card > article {
+    grid-template-columns:
+      minmax(210px, 1.3fr)
+      minmax(125px, 0.8fr)
+      minmax(165px, 1fr)
+      72px
+      72px
+      60px;
+  }
+}
+
+@media (max-width: 760px) {
+  .ia-shell .program-directory__columns {
+    display: none;
+  }
+
+  .ia-shell .program-directory .program-directory-card > article {
+    grid-template-columns: minmax(190px, 1fr) minmax(120px, 0.8fr) 62px;
+  }
+
+  .ia-shell .program-directory-card__arena,
+  .ia-shell .program-directory .program-directory-card__number {
+    display: none;
+  }
+}
+
+.program-directory__header {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: 28px;
+  padding: 26px;
+  border: 1px solid var(--border-subtle);
+  background:
+    linear-gradient(
+      128deg,
+      color-mix(in srgb, var(--program-accent) 10%, transparent),
+      transparent 44%
+    ),
+    var(--surface-raised);
+}
+
+.program-directory__kicker,
+.program-directory__field label,
+.program-directory-card__eyebrow,
+.program-directory-card__facts dt {
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.program-directory__kicker {
+  color: var(--program-accent);
+}
+
+.program-directory__header h2 {
+  margin: 5px 0 7px;
+  font-family: "Barlow Condensed", sans-serif;
+  font-size: clamp(2rem, 4vw, 3.4rem);
+  line-height: 0.94;
+  text-transform: uppercase;
+}
+
+.program-directory__header p {
+  max-width: 700px;
+  margin: 0;
+  color: var(--text-secondary);
+}
+
+.program-directory__summary {
+  display: grid;
+  min-width: 190px;
+  padding-left: 24px;
+  border-left: 1px solid var(--border-subtle);
+}
+
+.program-directory__summary strong {
+  color: var(--program-accent);
+  font-family: "Barlow Condensed", sans-serif;
+  font-size: 3rem;
+  line-height: 0.9;
+}
+
+.program-directory__summary span {
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.program-directory__summary small {
+  margin-top: 6px;
+  color: var(--text-secondary);
+}
+
+.program-directory__filters {
+  display: grid;
+  grid-template-columns: minmax(240px, 1fr) minmax(220px, 0.45fr) auto;
+  align-items: end;
+  gap: 12px;
+  padding: 15px;
+  border: 1px solid var(--border-subtle);
+  background: var(--surface-raised);
+}
+
+.program-directory__field {
+  display: grid;
+  gap: 7px;
+}
+
+.program-directory__field label {
+  color: var(--text-secondary);
+}
+
+.program-directory__field input,
+.program-directory__field select,
+.program-directory__clear,
+.program-directory__empty button {
+  min-height: 44px;
+  border: 1px solid var(--border-strong);
+  border-radius: 3px;
+  background: var(--hud-panel);
+  color: var(--text-primary);
+  font: inherit;
+}
+
+.program-directory__field input,
+.program-directory__field select {
+  width: 100%;
+  padding: 0 12px;
+}
+
+.program-directory__clear,
+.program-directory__empty button {
+  padding: 0 16px;
+  cursor: pointer;
+  font-weight: 700;
+}
+
+.program-directory__clear:hover,
+.program-directory__empty button:hover {
+  border-color: var(--program-accent);
+}
+
+.program-directory__field input:focus-visible,
+.program-directory__field select:focus-visible,
+.program-directory__clear:focus-visible,
+.program-directory__empty button:focus-visible,
+.program-directory-card__action:focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--program-accent) 55%, white);
+  outline-offset: 2px;
+}
+
+.program-directory__result-status {
+  margin: 0;
+  color: var(--text-secondary);
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 0.74rem;
+  text-align: right;
+  text-transform: uppercase;
+}
+
+.program-directory__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 410px), 1fr));
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.program-directory-card {
+  min-width: 0;
+  border: 1px solid var(--border-subtle);
+  border-top: 3px solid var(--program-directory-primary);
+  background:
+    linear-gradient(
+      145deg,
+      color-mix(in srgb, var(--program-directory-primary) 10%, transparent),
+      transparent 52%
+    ),
+    var(--hud-panel);
+}
+
+.program-directory-card > article {
+  display: grid;
+  gap: 16px;
+  width: 100%;
+  min-height: 100%;
+  padding: 17px;
+}
+
+.program-directory-card--controlled {
+  border-color: var(--program-directory-primary);
+  box-shadow: none;
+}
+
+.program-directory-card__identity {
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 13px;
+  min-width: 0;
+}
+
+.program-directory-card__mark {
+  width: 52px;
+  height: 52px;
+}
+
+.program-directory-card__identity > div {
+  min-width: 0;
+}
+
+.program-directory-card__eyebrow {
+  display: block;
+  overflow: hidden;
+  color: var(--program-directory-secondary);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.program-directory-card h3 {
+  overflow: hidden;
+  margin: 2px 0;
+  font-family: "Barlow Condensed", sans-serif;
+  font-size: 1.45rem;
+  line-height: 1;
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.program-directory-card__identity p {
+  overflow: hidden;
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 0.78rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.program-directory-card__controlled {
+  align-self: start;
+  padding: 5px 7px;
+  border: 1px solid var(--program-directory-primary);
+  background: color-mix(
+    in srgb,
+    var(--program-directory-primary) 18%,
+    var(--hud-panel)
+  );
+  color: var(--text-primary);
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 0.69rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.program-directory-card__facts {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) repeat(2, minmax(70px, 0.65fr));
+  margin: 0;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.program-directory-card__facts > div {
+  display: grid;
+  align-content: start;
+  gap: 4px;
+  min-width: 0;
+  padding: 12px 10px 0;
+  border-left: 1px solid var(--border-subtle);
+}
+
+.program-directory-card__facts > div:first-child {
+  padding-left: 0;
+  border-left: 0;
+}
+
+.program-directory-card__facts > div:last-child {
+  grid-column: 1 / -1;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  margin-top: 12px;
+  padding: 11px 0 0;
+  border-top: 1px solid var(--border-subtle);
+  border-left: 0;
+}
+
+.program-directory-card__facts dt {
+  color: var(--text-tertiary);
+}
+
+.program-directory-card__facts dd {
+  min-width: 0;
+  margin: 0;
+  font-weight: 700;
+}
+
+.program-directory-card__facts dd strong,
+.program-directory-card__facts dd span {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.program-directory-card__facts dd span {
+  color: var(--text-secondary);
+  font-size: 0.72rem;
+  font-weight: 400;
+}
+
+.program-directory-card__colors {
+  display: flex;
+  align-items: center;
+  justify-content: end;
+  gap: 7px;
+}
+
+.program-directory-card__colors code {
+  color: var(--text-secondary);
+  font-size: 0.69rem;
+}
+
+.program-directory-card__swatch {
+  width: 15px;
+  height: 15px;
+  border: 1px solid rgb(255 255 255 / 35%);
+}
+
+.program-directory-card__swatch--primary {
+  background: var(--program-directory-primary);
+}
+
+.program-directory-card__swatch--secondary {
+  background: var(--program-directory-secondary);
+}
+
+.program-directory-card__action {
+  min-height: 38px;
+  border: 1px solid
+    color-mix(
+      in srgb,
+      var(--program-directory-primary) 65%,
+      var(--border-strong)
+    );
+  border-radius: 3px;
+  background: color-mix(
+    in srgb,
+    var(--program-directory-primary) 12%,
+    var(--hud-panel)
+  );
+  color: var(--text-primary);
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.program-directory-card__action:hover {
+  background: color-mix(
+    in srgb,
+    var(--program-directory-primary) 22%,
+    var(--hud-panel)
+  );
+}
+
+.program-directory__empty {
+  display: grid;
+  justify-items: start;
+  gap: 6px;
+  padding: 32px;
+  border: 1px dashed var(--border-strong);
+  background: var(--surface-raised);
+}
+
+.program-directory__empty strong {
+  font-family: "Barlow Condensed", sans-serif;
+  font-size: 1.5rem;
+  text-transform: uppercase;
+}
+
+.program-directory__empty span {
+  color: var(--text-secondary);
+}
+
+.program-directory__empty button {
+  margin-top: 10px;
+}
+
+@media (max-width: 760px) {
+  .program-directory__header {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .program-directory__summary {
+    padding: 16px 0 0;
+    border-top: 1px solid var(--border-subtle);
+    border-left: 0;
+  }
+
+  .program-directory__filters {
+    grid-template-columns: 1fr;
+  }
+
+  .program-directory__result-status {
+    text-align: left;
+  }
+
+  .program-directory-card__identity {
+    grid-template-columns: 46px minmax(0, 1fr);
+  }
+
+  .program-directory-card__mark {
+    width: 46px;
+    height: 46px;
+  }
+
+  .program-directory-card__controlled {
+    grid-column: 1 / -1;
+    justify-self: start;
+  }
+
+  .program-directory-card__facts {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .program-directory-card__facts > div:nth-child(3) {
+    padding-left: 0;
+    border-left: 0;
+  }
+}

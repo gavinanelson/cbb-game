@@ -1,0 +1,6 @@
+{
+  "subject": "manifest",
+  "mutation": "noncurrent-source",
+  "expectValid": false,
+  "expectedReasonCodes": ["QEV_FINGERPRINT_MISMATCH", "QEV_EVIDENCE_STALE"]
+}

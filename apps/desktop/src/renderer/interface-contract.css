@@ -1,0 +1,330 @@
+/*
+ * Release UI contract
+ *
+ * This is the final normalization layer for the production renderer. It keeps
+ * the legacy page styles from reintroducing one-off geometry, controls, or
+ * single-edge accent marks. Page styles may choose layout; this file owns the
+ * shared visual grammar.
+ */
+
+:root {
+  --interface-control-height: 34px;
+  --interface-action-height: 36px;
+  --interface-radius-control: 2px;
+  --interface-radius-panel: 2px;
+  --interface-radius-dialog: 4px;
+  --interface-panel-padding: 14px;
+}
+
+/* Full work surfaces: one complete edge, one shape, no decorative shadow. */
+.ia-shell
+  :where(
+    .dashboard-panel,
+    .game-panel,
+    .arena-card,
+    .route-state,
+    .pregame-funnel,
+    .recruiting-scorebar,
+    .recruiting-board-funnel,
+    .recruiting-class-construction,
+    .recruiting-ledger,
+    .recruiting-inspector,
+    .rotation-workspace,
+    .rotation-context,
+    .strategy-panel,
+    .strategy-matchup,
+    .strategy-command-deck,
+    .league-table-card,
+    .league-status-card,
+    .team-statistics__table-card,
+    .player-statistics__table-shell,
+    .program-directory__summary,
+    .connected-season-panel,
+    .recovery-card,
+    .settings-section,
+    .editor-pack-hero,
+    .editor-pack-input-card,
+    .editor-pack-review,
+    .programs-operations__panel,
+    .programs-section,
+    .economy-workbench,
+    .economy-ledger-section,
+    .careers-profile,
+    .careers-roster,
+    .development-profile,
+    .development-roster,
+    .league-hero,
+    .connected-season-hero,
+    .player-statistics__hero,
+    .program-directory__header,
+    .programs-operations__hero,
+    .economy-workbench__hero,
+    .careers-hero,
+    .development-hero,
+    .recovery-hero,
+    .program-overview__hero,
+    .offseason-decision-rail,
+    .capital-planning-loop
+  ) {
+  border: 1px solid var(--dynasty-rule, rgba(176, 194, 208, 0.24)) !important;
+  border-radius: var(--interface-radius-panel) !important;
+  box-shadow: none !important;
+}
+
+/* Inset groups are subordinate to panels and use the tighter control radius. */
+.ia-shell
+  :where(
+    .compact-metrics,
+    .team-metric-strip,
+    .recruiting-window-summary,
+    .recruiting-decision-dossier,
+    .recruiting-detail-section,
+    .lineup-group,
+    .player-drawer,
+    .rotation-ledger,
+    .rotation-lineups,
+    .strategy-read,
+    .strategy-source-ledger,
+    .strategy-emphasis,
+    .live-game-strategy,
+    .game-controls-preview,
+    .league-feature-card,
+    .connected-feed,
+    .program-directory-card,
+    .recovery-command-grid,
+    .editor-pack-authority,
+    .programs-decision-strip,
+    .programs-contract,
+    .economy-authority-rail,
+    .economy-proposal,
+    .careers-decision-dossier,
+    .careers-risk-panel,
+    .development-plan,
+    .development-latest,
+    .recovery-custody,
+    .recovery-restore-policy,
+    .recovery-preview-result
+  ) {
+  border-radius: var(--interface-radius-control) !important;
+  box-shadow: none !important;
+}
+
+/* Navigation and controls. Pills are reserved for compact status tokens. */
+.ia-shell :where(.page-tabs, .settings-tabs, .connected-season-tabs) {
+  border-radius: var(--interface-radius-panel) !important;
+}
+
+.ia-shell
+  :where(
+    button,
+    .button,
+    .text-button,
+    .icon-button,
+    .header-action,
+    .sidebar-link,
+    .page-tabs button,
+    .settings-tabs button,
+    .connected-season-tabs button
+  ) {
+  border-radius: var(--interface-radius-control) !important;
+}
+
+.ia-shell :where(.button, .header-action, .icon-button) {
+  min-height: var(--interface-action-height);
+}
+
+.ia-shell :where(.text-button, .decision-list button) {
+  min-height: 34px;
+  padding: 0 10px;
+}
+
+.ia-shell :where(input, select) {
+  min-height: var(--interface-control-height) !important;
+  border-radius: var(--interface-radius-control) !important;
+}
+
+.ia-shell textarea {
+  border-radius: var(--interface-radius-control) !important;
+}
+
+.ia-shell :where(.status-flag, .preview-flag, .notification-badge) {
+  border-radius: 999px !important;
+}
+
+.ia-shell
+  :where(
+    .inline-notice,
+    .fixture-disclaimer,
+    .empty-state,
+    .loading-state,
+    .validation-strip,
+    .recovery-notice,
+    .recruiting-notice,
+    .command-status,
+    .recruiting-command-status,
+    .live-game-command-status,
+    .economy-command-status,
+    .careers-state,
+    .development-state,
+    .advance-explainer,
+    .audit-note,
+    .inspector-note,
+    .rotation-workspace__notice,
+    .development-live-region
+  ) {
+  border: 1px solid var(--dynasty-rule-soft, rgba(176, 194, 208, 0.14)) !important;
+  border-radius: var(--interface-radius-control) !important;
+  box-shadow: none !important;
+}
+
+/* Tables are ledgers: square rows inside one rounded scrolling frame. */
+.ia-shell
+  :where(
+    .table-scroll,
+    .recruiting-table-wrap,
+    .careers-table-scroll,
+    .recovery-table-scroll,
+    .editor-pack-table-scroll,
+    .team-statistics__table-card,
+    .player-statistics__table-shell
+  ) {
+  border-radius: var(--interface-radius-panel) !important;
+}
+
+.ia-shell :where(table, thead, tbody, tr, th, td) {
+  border-radius: 0 !important;
+  font-variant-numeric: tabular-nums;
+}
+
+.ia-shell :where(table) > thead > tr > :where(th, td) {
+  padding: 8px 10px;
+}
+
+.ia-shell :where(table) > tbody > tr > :where(th, td) {
+  padding: 8px 10px;
+}
+
+/*
+ * Single-edge accents are prohibited. State is communicated with a complete
+ * border or a full-surface tint so it remains legible at either reading edge.
+ */
+.ia-shell :where(.sidebar-link, .sidebar-settings) {
+  border: 1px solid transparent !important;
+  box-shadow: none !important;
+}
+
+.ia-shell
+  :where(
+    .route-heading,
+    .possession-ribbon,
+    .decision-list > li,
+    .decision-list__required,
+    .season-flow-steps li,
+    .drawer-development,
+    .prospect-inspector > section,
+    .player-drawer__read,
+    .profile-read,
+    .development-read,
+    .lineup-group__empty,
+    .minute-change-notice,
+    .player-drawer__status,
+    .team-command-actions__impact,
+    .development-checkpoint-order,
+    .development-decision-list li,
+    .development-latest,
+    .development-live-region,
+    .economy-proposal__availability,
+    .economy-proposal__blocked,
+    .economy-proposal__error,
+    .editor-pack-diagnostics li,
+    .dynasty-program-picker__handoff,
+    .recruiting-budget-gate,
+    .recruiting-offer-authority,
+    .recruiting-state,
+    .programs-booster-list aside,
+    .programs-booster-review blockquote,
+    .programs-coach-search,
+    .programs-capital-authorization,
+    .programs-decision-strip--danger,
+    .programs-offer-detail,
+    .recovery-dialog__error,
+    .recovery-preview-result,
+    .recovery-replacement-candidate,
+    .recovery-scan,
+    .recovery-selected__number,
+    .team-statistics__status,
+    .statistics-season-switcher,
+    .route-workspace__switcher
+  ) {
+  border: 1px solid var(--dynasty-rule-soft, rgba(176, 194, 208, 0.14)) !important;
+  border-radius: var(--interface-radius-control) !important;
+  box-shadow: none !important;
+}
+
+.ia-shell
+  :where(
+    .data-table tr.is-selected,
+    .data-table tr.has-error,
+    .my-team-table tr.is-selected,
+    .league-table tr.is-active-program,
+    .team-statistics__table tr.is-active-program,
+    .recruiting-board-table tr.is-selected,
+    .careers-table tr.is-selected,
+    .development-table tr.is-selected,
+    .recovery-table tr.is-selected,
+    .rotation-ledger__rows > li.is-selected,
+    .development-player-list li > button,
+    .league-memory-feed__item,
+    .connected-feed button,
+    .connected-action-list button,
+    .rotation-player-card,
+    .ranking-list li.is-team,
+    .bracket-round > ol > li.is-controlled,
+    .resume-board li.is-controlled,
+    .program-directory-card--controlled,
+    .dynasty-program-card--selected,
+    .mode-option--selected
+  ) {
+  border-left: 0 !important;
+  box-shadow: inset 0 0 0 1px
+    color-mix(in srgb, var(--dynasty-info, #79a4ef) 44%, transparent) !important;
+}
+
+.ia-shell :where(.confirmation-dialog, .recovery-dialog, [role="dialog"]) {
+  border-radius: var(--interface-radius-dialog) !important;
+}
+
+/* The active destination is a complete control, never a decorative left stripe. */
+.ia-shell :where(.sidebar-link--active, .sidebar-link--active:hover) {
+  border: 1px solid
+    color-mix(in srgb, var(--dynasty-current-week) 34%, var(--dynasty-rule)) !important;
+  box-shadow: inset 0 0 0 1px
+    color-mix(in srgb, var(--dynasty-current-week) 7%, transparent) !important;
+}
+
+@media (min-width: 1121px) {
+  .ia-shell .sidebar-program {
+    align-items: center;
+    flex-basis: 140px;
+    min-height: 140px;
+  }
+}
+
+.ia-shell .sidebar-program__coach .coach-identity__copy span {
+  font-size: 0.75rem;
+}
+
+/* Segmented controls share edges intentionally; individual pills would lie. */
+.ia-shell .settings-segmented-control > button {
+  border-radius: 0 !important;
+}
+
+.ia-shell .settings-segmented-control > button:first-child {
+  border-radius: var(--interface-radius-control) 0 0
+    var(--interface-radius-control) !important;
+}
+
+.ia-shell .settings-segmented-control > button:last-child {
+  border-radius: 0 var(--interface-radius-control)
+    var(--interface-radius-control) 0 !important;
+}

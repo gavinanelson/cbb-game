@@ -1,0 +1,138 @@
+{
+  "schemaVersion": 1,
+  "scenarioId": "loop004-watch-completion",
+  "taskId": "LOOP-004",
+  "purpose": "Prove that the exact selected due game enters Watch through visible Home and Schedule controls, advances through visible segment controls, safely rejects rapid repeated activation, reaches an exact persisted final through the visible finish control, and survives a full process relaunch.",
+  "authoritativeRuntime": "fresh-frozen-packaged-electron",
+  "scopeBoundary": "Watch-mode completion and persistence only. Cross-domain exact-once reconciliation remains LOOP-006; interrupted-session resume remains LOOP-007; broad page redesign remains PAGE-002.",
+  "executionModes": {
+    "preflight": {
+      "purpose": "Disposable development feedback before source/package freeze.",
+      "outputRule": "Write only loop004-preflight-summary.json beneath an explicit disposable scratch root. Never create artifacts/acceptance, manifest.json, or a status-ledger retry entry."
+    },
+    "certification": {
+      "purpose": "Immutable producer or independent-review evidence against one already-frozen package.",
+      "prerequisites": [
+        "The bounded Watch implementation, renderer/native regressions, and this harness contract suite are green.",
+        "Root declared source frozen and supplied one repository-contained package with canonical source, build, evidence, and package digests.",
+        "A different reviewer manually approved every required visual witness on the same package and evidence fingerprint.",
+        "The immutable run directory does not already exist."
+      ],
+      "outputRule": "Write immutable hashed R/P/A/C/V/M/F supporting files plus one strict schema-v2 manifest at artifacts/acceptance/LOOP-004/<evidence-fingerprint>/<immutable-run-id>/manifest.json and never overwrite any run file."
+    }
+  },
+  "fixture": {
+    "goldenManifest": "packages/test-fixtures/golden/v1/manifest.json",
+    "goldenMember": "regular-season-due-game/mode-watch.sqlite.gz",
+    "immutableSourceRule": "Decode one immutable canonical Watch due-game member into one isolated disposable Electron profile. Never mutate the golden source in place.",
+    "runtimeMutationRule": "After Electron starts, mutate the save only through visible application controls. Read-only file hashing may witness persistence only after the owned process has fully exited."
+  },
+  "journey": [
+    {
+      "stepId": "home-exact-preview",
+      "action": "From Home, activate the unique visible exact-game preview control.",
+      "expected": "The selected Schedule-row game ID equals the visible Start Watch data-game-id. Return to Home without starting."
+    },
+    {
+      "stepId": "schedule-exact-watch-start",
+      "action": "From Schedule, activate the same exact matchup, choose Watch, and press Start Watch once.",
+      "expected": "Home selection, Schedule selection, Start request, and returned scoreboard session IDs are non-empty and identical."
+    },
+    {
+      "stepId": "watch-segment-one",
+      "action": "Press Reveal next segment through the visible enabled button.",
+      "expected": "The exact game remains open; period/clock progress increases, scores and possessions never decrease, and the visible play log advances."
+    },
+    {
+      "stepId": "watch-segment-rapid-repeat",
+      "action": "Rapidly repeat physical pointer activation on Reveal next segment.",
+      "expected": "Exactly one additional accepted segment transition is observed, no stale/conflict error replaces success, and the same monotonic visible-state rules hold."
+    },
+    {
+      "stepId": "watch-finish",
+      "action": "Double-activate visible Sim to final and observe exactly one finish request. If the canonical UI stops at an unsaved complete state, press visible Save final once.",
+      "expected": "The exact game opens its recap and box score with one official non-tied final."
+    },
+    {
+      "stepId": "schedule-exact-final",
+      "action": "Return to Schedule and activate the exact final's accessible Open box score control.",
+      "expected": "The Schedule row and reopened recap carry the original selected game ID and exact final score. Inspect the controlled record, standings, team and player statistics and open the same result in History."
+    },
+    {
+      "stepId": "full-process-relaunch",
+      "action": "Fully terminate Electron, hash the closed save tree, relaunch the same isolated profile, and reopen/confirm the exact final through visible controls.",
+      "expected": "The final, recap identity, score, record, standings, team and player statistics, History and closed save-tree digest persist after relaunch; the process and debugging port close cleanly again."
+    }
+  ],
+  "observabilityContract": {
+    "locatorRule": "Use accessible roles/names and visible controls for Home, Schedule, mode, Start, Reveal, Sim/Save, return, and box-score actions. data-game-id is an assertion signal and never the click locator.",
+    "exactGameIdentity": "The Home Schedule-counterpart row, Home Start control, Schedule row, Schedule Start control, live scoreboard, Schedule final row, reopened recap, and relaunched recap must carry one identical non-empty game ID.",
+    "segmentState": "Opening Ready at 0:00 is the period-zero pre-tip state. Each segment witness records period, visible clock, both scores, both possessions, play-log count, latest visible play, game ID, and visible error state before and after activation.",
+    "monotonicRule": "Period/clock progress must increase strictly; scores and possessions must not decrease; the play log must change through a new latest play or increased count; the exact game ID must remain unchanged.",
+    "rapidActivationRule": "A visible multi-click gesture records one accepted segment transition, no duplicate persisted mutation, no conflict/error UI, and a re-enabled Reveal control after settlement.",
+    "watchControlRule": "Watch exposes Reveal next segment, Sim to final or Save final, and Cancel session as applicable. Substitute, Change coverage, Change tempo, and Next checkpoint are absent rather than permanently disabled.",
+    "finalRule": "The recap has data-flow-step=recap, data-game-state=persisted, the exact terminal play, two visible team box-score surfaces with reconciling player totals, an exact non-tied score, and an accessible return to Schedule.",
+    "persistenceRule": "Hash the complete isolated save-data tree before launch, after the first complete process shutdown, and after the relaunched process shuts down. Before must differ from after; after must exactly equal afterRelaunch."
+  },
+  "visualMatrix": {
+    "viewports": [
+      { "width": 1280, "height": 720 },
+      { "width": 1280, "height": 800 },
+      { "width": 1440, "height": 900 },
+      { "width": 1680, "height": 1050 },
+      { "width": 1920, "height": 1080 }
+    ],
+    "zoomPercents": [100, 125, 150, 200],
+    "states": [
+      "watch-started",
+      "watch-after-segment",
+      "watch-final-recap",
+      "watch-relaunch-final"
+    ],
+    "requiredPerWitness": [
+      "path",
+      "sha256",
+      "state",
+      "viewport",
+      "zoomPercent",
+      "fullPage",
+      "captureStatus",
+      "reviewStatus",
+      "reviewer",
+      "reviewerVerdict",
+      "issues"
+    ],
+    "zoomRule": "Emulate browser zoom using a reduced CSS viewport and proportional device scale. Confirm effective viewport and pixel ratio before full-page capture. Never certify duplicate images for different zoom levels of the same viewport and state.",
+    "approvalRule": "Every certification screenshot is complete and manually approved PASS by a named reviewer different from the implementer on the same evidence fingerprint."
+  },
+  "requiredDiagnostics": [
+    "consoleMessages",
+    "pageErrors",
+    "failedRequests",
+    "errorResponses",
+    "crashes"
+  ],
+  "cleanupContract": {
+    "process": "Both owned Electron launches exit; forced termination is recorded and fails certification.",
+    "port": "Both owned remote-debugging ports are closed before the run returns.",
+    "profile": "The isolated profile remains beneath the run's disposable profile root.",
+    "forwarding": "The harness never launches a forwarding or tunnel process."
+  },
+  "assertionPolicy": {
+    "taskCandidatePassCondition": "Every visible journey step, exact identity, two segment transitions, rapid-activation safety check, final/box-score check, closed-save persistence witness, visual matrix approval, diagnostic gate, and process/port teardown passes on one package/evidence fingerprint.",
+    "failureRule": "Missing or mismatched identity, absent segment delta, score/possession regression, dirty diagnostics, an inapplicable Watch coaching control, missing P or V witness, any shortcut count, ambiguous locator, incomplete teardown, forced termination, or failed relaunch fails the run.",
+    "certificationRule": "Producer remains IN_REVIEW. Only a distinct independent-review run may declare PASS, and both runs reuse the exact package path and digest."
+  },
+  "prohibitedShortcuts": [
+    "window.cbb or preview HTTP/native API calls for an asserted user-flow step",
+    "direct React, localStorage, sessionStorage, preload, browser-state, native-command, or database mutation injection",
+    "direct database reads as a substitute for visible final/recap assertions",
+    "fixture or golden-save mutation in place",
+    "force-clicking or source-order-only control selection",
+    "development-server, fixture-render, or T3 preview evidence as packaged acceptance",
+    "building or changing source after certification starts",
+    "writing a preflight result beneath artifacts/acceptance",
+    "overwriting or reusing an immutable certification run directory"
+  ],
+  "requiredEvidence": ["R", "P", "A", "C", "V", "F", "M"]
+}

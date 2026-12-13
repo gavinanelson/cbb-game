@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" role="img" aria-label="CBB Dynasty basketball framed by tournament bracket rails and a crown arc">
+
+  <rect width="1024" height="1024" rx="196" fill="#07111C"/>
+  <path d="M40 744 744 40h240v240L280 984H40Z" fill="#102A3A" opacity=".42"/>
+  <rect x="34" y="34" width="956" height="956" rx="166" fill="none" stroke="#F3F6F8" stroke-opacity=".12" stroke-width="12"/>
+  <polyline points="382,218 288,218 220,306 220,718 288,806 382,806" fill="none" stroke="#F06418" stroke-width="46" stroke-linecap="round" stroke-linejoin="round"/>
+  <polyline points="642,218 736,218 804,306 804,718 736,806 642,806" fill="none" stroke="#F06418" stroke-width="46" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="512" cy="512" r="258" fill="#F3F6F8"/>
+  <circle cx="512" cy="512" r="229" fill="#F06418"/>
+  <g fill="none" stroke="#07111C" stroke-width="26" stroke-linecap="round">
+    <path d="M284 512h456"/>
+    <path d="M512 284v456"/>
+    <path d="M512 284c-112 58-166 132-166 228s54 170 166 228"/>
+    <path d="M512 284c112 58 166 132 166 228s-54 170-166 228"/>
+  </g>
+  <polygon points="442,368 512,286 582,368 552,390 512,344 472,390" fill="#F3F6F8"/>
+</svg>

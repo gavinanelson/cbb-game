@@ -1,0 +1,91 @@
+{
+  "colors": {
+    "background": "#07111C",
+    "backgroundAccent": "#102A3A",
+    "foreground": "#F3F6F8",
+    "orange": "#F06418"
+  },
+  "files": {
+    "assets/brand/source/app-icon.svg": {
+      "bytes": 1226,
+      "sha256": "c2aec323bb66a36a8e6a94886be39a69d54c13f1d5cb5ac447805b33779e0486"
+    },
+    "assets/brand/source/mark-on-dark.svg": {
+      "bytes": 922,
+      "sha256": "919621bc6300a6dd3442e6189f35a95b591b11e3d04402f06e65a4ac8afef97c"
+    },
+    "assets/brand/source/mark-on-light.svg": {
+      "bytes": 923,
+      "sha256": "e5b3031335c77fbff5c72be5a31031ce607b7784dd1c812bc820494a6b322ed1"
+    },
+    "public/brand/app-mark.svg": {
+      "bytes": 1184,
+      "sha256": "1baa09cb8514d74c2563a603cf060aba453674e03944c2811a6ba3829a7f47a9"
+    },
+    "assets/brand/platform/linux/16x16.png": {
+      "bytes": 429,
+      "dimensions": "16x16",
+      "sha256": "7e18e8264c5e5fb4972d349ccb5691a8a7f670cf8d3043d5be8c75db3eeefd58"
+    },
+    "assets/brand/platform/linux/24x24.png": {
+      "bytes": 643,
+      "dimensions": "24x24",
+      "sha256": "91c9c5486d938c138e9bc0b8b2ed70952d42c804c1b69ddcfcb287ea4d95c266"
+    },
+    "assets/brand/platform/linux/32x32.png": {
+      "bytes": 897,
+      "dimensions": "32x32",
+      "sha256": "c713359ddcafec05880049310ee74dd809a419b41882e3a29ce08f08cb27df11"
+    },
+    "assets/brand/platform/linux/48x48.png": {
+      "bytes": 1410,
+      "dimensions": "48x48",
+      "sha256": "9eb1de181b7cdbfaa2e8790ca00487db5b10d98a167951ddc974140eaa7bf1b5"
+    },
+    "assets/brand/platform/linux/64x64.png": {
+      "bytes": 1860,
+      "dimensions": "64x64",
+      "sha256": "b902bc7ac226004c68cd24b002d2725cc6c357a4939ec902ea9b0019e7ffd444"
+    },
+    "assets/brand/platform/linux/128x128.png": {
+      "bytes": 3846,
+      "dimensions": "128x128",
+      "sha256": "e23bae58ccd6b23027396ab2e46d55141c1e187e954c6eda18da62256cd9684b"
+    },
+    "assets/brand/platform/linux/256x256.png": {
+      "bytes": 8242,
+      "dimensions": "256x256",
+      "sha256": "804d449546a81022dd3e417f2a0ecc900760dc9a51dd6fbcd39e162e044ec92a"
+    },
+    "assets/brand/platform/linux/512x512.png": {
+      "bytes": 11305,
+      "dimensions": "512x512",
+      "sha256": "c166fec2da9332309c084bb7d9fb409ca5ba66d44b7ef1622ddbfde6b0ba3667"
+    },
+    "assets/brand/platform/linux/1024x1024.png": {
+      "bytes": 26156,
+      "dimensions": "1024x1024",
+      "sha256": "fa5704eab00dd66ef5e7674a4c804fd1a974c9403af0ffdfadf2e0e420b1558a"
+    },
+    "assets/brand/platform/windows/icon.ico": {
+      "bytes": 17445,
+      "sha256": "0fbdb1efd872a4094cacd93bd6426e0ec6e414981ae67b27331b268a9c62ee32"
+    },
+    "assets/brand/platform/mac/icon.icns": {
+      "bytes": 52799,
+      "sha256": "63250ff5182cc7df1b6ed11a3ab4e1e9c8aed206b5c54d00bf3877d44a9d9abe"
+    },
+    "assets/brand/evidence/contact-sheet.png": {
+      "bytes": 49848,
+      "sha256": "bbc37108264f07a5e28045c121c450dcfc0d444b1d75c02fca86d5fc9035efc6"
+    }
+  },
+  "generator": "scripts/brand-assets.mjs",
+  "generatorVersion": 1,
+  "notes": [
+    "Original system-generated vector identity; not artist-reviewed.",
+    "No Auburn, NCAA, conference, or third-party sports marks are used.",
+    "Binary assets are deterministic outputs of the pinned Node toolchain."
+  ],
+  "schemaVersion": 1
+}

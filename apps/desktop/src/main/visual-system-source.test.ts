@@ -1,0 +1,336 @@
+import { existsSync, readFileSync } from "node:fs";
+
+import { describe, expect, it } from "vitest";
+
+const rendererEntryUrl = new URL("../renderer/main.tsx", import.meta.url);
+const rendererEntry = readFileSync(rendererEntryUrl, "utf8");
+const arenaNightUrl = new URL("../renderer/arena-night.css", import.meta.url);
+const arenaNight = readFileSync(arenaNightUrl, "utf8");
+const recruitingUrl = new URL("../renderer/recruiting.css", import.meta.url);
+const recruiting = readFileSync(recruitingUrl, "utf8");
+const careersSource = readFileSync(
+  new URL("../renderer/careers-view.tsx", import.meta.url),
+  "utf8"
+);
+const careersStyles = readFileSync(
+  new URL("../renderer/careers.css", import.meta.url),
+  "utf8"
+);
+const editorialStyles = readFileSync(
+  new URL("../renderer/editorial-ui.css", import.meta.url),
+  "utf8"
+);
+const accessibility = readFileSync(
+  new URL("../renderer/accessibility.css", import.meta.url),
+  "utf8"
+);
+const identitySystem = readFileSync(
+  new URL("../renderer/identity-system.css", import.meta.url),
+  "utf8"
+);
+const people = readFileSync(
+  new URL("../renderer/people.css", import.meta.url),
+  "utf8"
+);
+const leagueStyles = readFileSync(
+  new URL("../renderer/league.css", import.meta.url),
+  "utf8"
+);
+const teamStatisticsStyles = readFileSync(
+  new URL("../renderer/team-statistics.css", import.meta.url),
+  "utf8"
+);
+const playerStatisticsStyles = readFileSync(
+  new URL("../renderer/player-season-statistics-view.css", import.meta.url),
+  "utf8"
+);
+const routeWorkspaceStyles = readFileSync(
+  new URL("../renderer/route-workspaces.css", import.meta.url),
+  "utf8"
+);
+const finalComponentStyles = {
+  "arena-night.css": arenaNight,
+  "recruiting.css": recruiting
+};
+
+function cssImportIndex(fileName: string): number {
+  return rendererEntry.indexOf(`import "./${fileName}"`);
+}
+
+describe("Arena Night visual-system contract", () => {
+  it("keeps the dark theme as the final visual layer", () => {
+    const structural = ["styles.css", "control-room.css", "ia-shell.css"].map(
+      cssImportIndex
+    );
+    const recoveryIndex = cssImportIndex("recovery-settings.css");
+    const arenaIndex = cssImportIndex("arena-night.css");
+    const accessibilityIndex = cssImportIndex("accessibility.css");
+    const peopleIndex = cssImportIndex("people.css");
+    const recruitingIndex = cssImportIndex("recruiting.css");
+
+    expect(structural.every((index) => index >= 0)).toBe(true);
+    expect(structural.every((index) => index < arenaIndex)).toBe(true);
+    expect(recoveryIndex).toBeGreaterThan(Math.max(...structural));
+    expect(recoveryIndex).toBeLessThan(arenaIndex);
+    expect(arenaIndex).toBeGreaterThan(-1);
+    expect(recruitingIndex).toBeGreaterThan(-1);
+    expect(recruitingIndex).toBeLessThan(arenaIndex);
+    expect(accessibilityIndex).toBeGreaterThan(arenaIndex);
+    expect(peopleIndex).toBeGreaterThan(accessibilityIndex);
+    expect(rendererEntry).not.toContain("visual-polish.css");
+    expect(
+      existsSync(new URL("../renderer/visual-polish.css", import.meta.url))
+    ).toBe(false);
+
+    expect(arenaNight).toMatch(/:root\s*\{[\s\S]*?color-scheme:\s*dark;/);
+    expect(accessibility).not.toMatch(/color-scheme\s*:/);
+    expect(accessibility).not.toMatch(
+      /--surface-(?:app|shell|main|elevated|secondary|hover)\s*:/
+    );
+  });
+
+  it("keeps procedural people visible after every theme layer", () => {
+    expect(people).toMatch(
+      /\.ia-shell \.character-avatar > svg\s*\{[\s\S]*?display:\s*block !important;/
+    );
+    expect(people).toMatch(
+      /\.ia-shell \.character-avatar::before\s*\{[\s\S]*?content:\s*none !important;/
+    );
+    expect(people).toMatch(
+      /\.ia-shell \.character-avatar\s*\{[\s\S]*?border:\s*0 !important;[\s\S]*?border-radius:\s*0 !important;[\s\S]*?background:\s*transparent !important;[\s\S]*?box-shadow:\s*none !important;/
+    );
+  });
+
+  it("keeps program marks scaled to their ledger and row contexts", () => {
+    for (const styles of [
+      leagueStyles,
+      teamStatisticsStyles,
+      playerStatisticsStyles
+    ]) {
+      expect(styles).not.toMatch(
+        /\.(?:league-feature-card|league-program|team-statistics__leaders|team-statistics__program|player-statistics__leaders|player-statistics__program) \.program-mark/
+      );
+    }
+
+    expect(leagueStyles).toMatch(
+      /\.league-program \.team-mark\s*\{[\s\S]*?width:\s*24px;[\s\S]*?height:\s*24px;/
+    );
+    expect(teamStatisticsStyles).toMatch(
+      /\.team-statistics__leaders \.team-mark\s*\{[\s\S]*?width:\s*38px;[\s\S]*?height:\s*38px;/
+    );
+    expect(teamStatisticsStyles).toMatch(
+      /\.team-statistics__program \.team-mark\s*\{[\s\S]*?width:\s*28px;[\s\S]*?height:\s*28px;/
+    );
+    expect(playerStatisticsStyles).toMatch(
+      /\.player-statistics__leaders \.team-mark\s*\{[\s\S]*?width:\s*32px;[\s\S]*?height:\s*32px;/
+    );
+    expect(playerStatisticsStyles).toMatch(
+      /\.player-statistics__program \.team-mark\s*\{[\s\S]*?width:\s*26px;[\s\S]*?height:\s*26px;/
+    );
+  });
+
+  it("keeps route workspaces responsive without changing DOM focus order", () => {
+    expect(routeWorkspaceStyles).toContain("@media (max-width: 1100px)");
+    expect(routeWorkspaceStyles).toContain("@media (max-width: 700px)");
+    expect(routeWorkspaceStyles).not.toMatch(/\border\s*:/);
+    expect(routeWorkspaceStyles).not.toMatch(
+      /flex-direction\s*:\s*row-reverse/
+    );
+  });
+
+  it("lets the shared player identity own Recruiting name and metadata layout", () => {
+    expect(identitySystem).toMatch(
+      /\.recruiting-prospect-identity > \.player-identity\s*\{[\s\S]*?width:\s*100%;[\s\S]*?flex:\s*1 1 auto;/
+    );
+    expect(identitySystem).toMatch(
+      /\.player-identity__copy\s*\{[\s\S]*?display:\s*grid;/
+    );
+    expect(identitySystem).not.toContain(
+      ".recruiting-prospect-identity > span:last-child"
+    );
+  });
+
+  it("keeps selected roster identities readable instead of tinting names with a dark program color", () => {
+    const selectedIdentityRule = people.match(
+      /\.ia-shell\s+:is\(\s*\.rotation-player-card\.is-selected,[\s\S]*?\.recruiting-board-table tr\.is-selected[\s\S]*?strong\s*\{[^}]*\}/
+    )?.[0];
+
+    expect(selectedIdentityRule).toBeDefined();
+    expect(selectedIdentityRule).toContain("color: var(--text-primary)");
+    expect(selectedIdentityRule).not.toContain("var(--program-accent)");
+  });
+
+  it("keeps Careers identities stable and out of the legacy portrait-only track", () => {
+    expect(careersSource).toContain("identityKey={candidate.id}");
+    expect(careersSource).toContain("identityKey={selectedRoster.id}");
+    expect(careersStyles).toMatch(
+      /\.careers-table-scroll\s*\{[\s\S]*?overflow-x:\s*hidden;[\s\S]*?overflow-y:\s*auto;/
+    );
+    expect(careersStyles).toMatch(
+      /\.careers-table\s*\{[\s\S]*?table-layout:\s*fixed;/
+    );
+    expect(careersStyles).not.toContain(
+      ".careers-player-button > span:last-child"
+    );
+    expect(editorialStyles).toMatch(
+      /\.ia-shell \.careers-player-button > \.player-identity\s*\{[\s\S]*?width:\s*100%;[\s\S]*?grid-template-columns:\s*auto minmax\(0, 1fr\) auto;/
+    );
+    expect(editorialStyles).toMatch(
+      /\.careers-player-button[\s\S]*?\.player-identity__copy[\s\S]*?:is\(strong, small\)\s*\{[\s\S]*?overflow-wrap:\s*normal;[\s\S]*?white-space:\s*nowrap;/
+    );
+  });
+
+  it("pins the approved deep-navy palette and restrained semantic signals", () => {
+    const expectedTokens = [
+      "--surface-app: #050b12",
+      "--surface-shell: #07111c",
+      "--surface-main: #081522",
+      "--surface-elevated: #0c1b29",
+      "--surface-secondary: #102231",
+      "--surface-hover: #142a3a",
+      "--text-primary: #f3f6f8",
+      "--text-secondary: #9baaba",
+      "--text-tertiary: #627587",
+      "--interactive: #f06418",
+      "--signal-success: #45bf83",
+      "--signal-danger: #e26964",
+      "--signal-info: #5ca6d1",
+      "--signal-warning: #dfb857"
+    ];
+
+    for (const token of expectedTokens) {
+      expect(arenaNight).toContain(token);
+    }
+
+    expect(arenaNight).not.toMatch(
+      /--surface-(?:app|main|elevated|secondary|hover):\s*(?:#fff(?:fff)?|white)\b/i
+    );
+  });
+
+  it("covers shared shell, data, route, state, and program-brand surfaces", () => {
+    const requiredSelectors = [
+      ".command-rail",
+      ".season-strip",
+      ".advance-button",
+      ".page-header",
+      ".page-tabs",
+      ".dashboard-panel",
+      ".next-game-panel",
+      ".data-table",
+      ".my-team-table",
+      ".recruiting-table",
+      ".player-drawer",
+      ".prospect-inspector",
+      ".game-scoreboard",
+      ".setup-form",
+      ".directory-board",
+      ".rotation-editor",
+      ".live-game-mode-picker",
+      ".empty-state",
+      ".loading-state",
+      '[role="dialog"]',
+      "@media (max-width: 1120px)",
+      "@media (max-width: 820px)",
+      "@media (prefers-reduced-motion: reduce)",
+      "@media (forced-colors: active)"
+    ];
+
+    for (const selector of requiredSelectors) {
+      expect(arenaNight).toContain(selector);
+    }
+
+    expect(arenaNight).toMatch(
+      /\.sidebar-link--active[\s\S]*?var\(--program-accent\)/
+    );
+    expect(arenaNight).toMatch(
+      /\.button--primary[\s\S]*?var\(--program-accent\)/
+    );
+    expect(arenaNight).toMatch(
+      /\.data-table tr\.is-selected[\s\S]*?var\(--program-accent\)/
+    );
+  });
+
+  it("does not reintroduce tiny type or light surfaces in final component CSS", () => {
+    for (const [fileName, source] of Object.entries(finalComponentStyles)) {
+      const remSizes = [
+        ...source.matchAll(/(?:font-size|font):[^;\n]*?(\d*\.?\d+)rem/g)
+      ].map((match) => Number(match[1]));
+      const pixelSizes = [
+        ...source.matchAll(/(?:font-size|font):[^;\n]*?(\d*\.?\d+)px/g)
+      ].map((match) => Number(match[1]));
+
+      expect(
+        remSizes.filter((size) => size < 0.6875 && size !== 0),
+        `${fileName} contains authored type below 11px`
+      ).toHaveLength(0);
+      expect(
+        pixelSizes.filter((size) => size < 11 && size !== 0),
+        `${fileName} contains authored type below 11px`
+      ).toHaveLength(0);
+      expect(
+        source,
+        `${fileName} must not opt into a light scheme`
+      ).not.toMatch(/color-scheme\s*:\s*light/i);
+      expect(
+        source,
+        `${fileName} must not author a white component surface`
+      ).not.toMatch(/background(?:-color)?\s*:\s*(?:#fff(?:fff)?|white)\s*;/i);
+    }
+  });
+
+  it("keeps deterministic character portraits visible in the final visual layer", () => {
+    expect(people).toMatch(
+      /\.ia-shell \.character-avatar > svg\s*\{[\s\S]*?visibility:\s*visible !important;[\s\S]*?opacity:\s*1 !important;/
+    );
+    expect(people).toMatch(
+      /\.ia-shell \.character-avatar\.character-avatar--row,[\s\S]*?width:\s*32px !important;[\s\S]*?height:\s*38px !important;/
+    );
+    expect(people).toMatch(
+      /\.ia-shell \.character-avatar\.character-avatar--card,[\s\S]*?width:\s*48px !important;[\s\S]*?height:\s*56px !important;/
+    );
+    expect(people).toMatch(
+      /\.ia-shell \.character-avatar\.character-avatar--profile,[\s\S]*?width:\s*80px !important;[\s\S]*?height:\s*96px !important;/
+    );
+    expect(people).toMatch(
+      /\.ia-shell \.character-avatar\.character-avatar--hero\s*\{[\s\S]*?width:\s*112px !important;[\s\S]*?height:\s*132px !important;/
+    );
+    expect(people).not.toContain("visibility: hidden !important");
+    expect(people).not.toContain("opacity: 0 !important");
+  });
+
+  it("keeps the Recruiting board readable, layered, and responsive", () => {
+    expect(recruiting).toMatch(
+      /\.recruiting-layout\s*\{[\s\S]*?grid-template-columns:\s*minmax\(0, 58fr\) minmax\(330px, 42fr\);/
+    );
+    expect(recruiting).toMatch(
+      /\.recruiting-board-table\s*\{[\s\S]*?font-size:\s*13px;[\s\S]*?font-variant-numeric:\s*tabular-nums;/
+    );
+    expect(recruiting).toMatch(
+      /\.recruiting-board-table th,[\s\S]*?height:\s*48px;/
+    );
+    expect(recruiting).toMatch(
+      /\.recruiting-controls input,[\s\S]*?min-height:\s*36px;[\s\S]*?font-size:\s*14px;/
+    );
+    expect(recruiting).toMatch(
+      /\.recruiting-board-table tbody tr\.is-selected[\s\S]*?var\(--recruiting-accent\)/
+    );
+    expect(recruiting).toContain("position: sticky;");
+    expect(recruiting).toContain("@media (max-width: 900px)");
+    expect(recruiting).toContain("@media (prefers-reduced-motion: reduce)");
+  });
+
+  it("keeps the collapsed rail footer separate from the vertical nav scroller", () => {
+    expect(arenaNight).toMatch(
+      /\.ia-shell \.command-rail\s*\{[\s\S]*?height:\s*100vh;[\s\S]*?min-height:\s*0;/
+    );
+    expect(arenaNight).toMatch(
+      /\.ia-shell \.command-rail nav\s*\{[\s\S]*?flex:\s*1 1 0;[\s\S]*?min-height:\s*0;[\s\S]*?overflow-x:\s*hidden;[\s\S]*?overflow-y:\s*auto;/
+    );
+    expect(arenaNight).toMatch(
+      /\.sidebar-settings\s*\{[\s\S]*?flex:\s*0 0 auto;[\s\S]*?width:\s*calc\(100% - \(var\(--space-2\) \* 2\)\);/
+    );
+    expect(arenaNight).toMatch(
+      /@media \(max-width: 1120px\)\s*\{[\s\S]*?\.ia-shell \.command-rail > \.sidebar-settings\s*\{[\s\S]*?margin:\s*var\(--space-1\);[\s\S]*?\.ia-shell \.rail-status\s*\{[\s\S]*?display:\s*flex;[\s\S]*?flex-basis:\s*32px;/
+    );
+  });
+});

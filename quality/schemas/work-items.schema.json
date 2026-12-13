@@ -1,0 +1,91 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://cbb-dynasty.local/quality/work-items.schema.json",
+  "title": "CBB Dynasty canonical work-item registry",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "registryId",
+    "canonicalTaskCount",
+    "authority",
+    "workItems"
+  ],
+  "properties": {
+    "schemaVersion": { "const": 2 },
+    "registryId": { "type": "string", "minLength": 1 },
+    "canonicalTaskCount": { "const": 87 },
+    "authority": { "type": "object" },
+    "workItems": {
+      "type": "array",
+      "minItems": 87,
+      "maxItems": 87,
+      "items": { "$ref": "#/$defs/workItem" }
+    }
+  },
+  "$defs": {
+    "evidenceCode": { "enum": ["R", "P", "V", "A", "C", "M", "F", "T"] },
+    "workItem": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "title",
+        "priority",
+        "dependencies",
+        "scope",
+        "acceptanceScenarios",
+        "requiredEvidence"
+      ],
+      "properties": {
+        "id": { "type": "string", "pattern": "^[A-Z][A-Z0-9-]+$" },
+        "title": { "type": "string", "minLength": 1 },
+        "priority": { "enum": ["P0", "P1"] },
+        "dependencies": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "type": "string", "pattern": "^[A-Z][A-Z0-9-]+$" }
+        },
+        "scope": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["owned", "dependent"],
+          "properties": {
+            "owned": {
+              "type": "array",
+              "minItems": 1,
+              "uniqueItems": true,
+              "items": { "type": "string" }
+            },
+            "dependent": {
+              "type": "array",
+              "uniqueItems": true,
+              "items": { "type": "string" }
+            }
+          }
+        },
+        "acceptanceScenarios": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "description", "source"],
+            "properties": {
+              "id": { "type": "string", "minLength": 1 },
+              "description": { "type": "string", "minLength": 1 },
+              "source": { "type": "string", "minLength": 1 }
+            }
+          }
+        },
+        "requiredEvidence": {
+          "type": "array",
+          "minItems": 2,
+          "uniqueItems": true,
+          "contains": { "const": "F" },
+          "items": { "$ref": "#/$defs/evidenceCode" }
+        }
+      }
+    }
+  }
+}

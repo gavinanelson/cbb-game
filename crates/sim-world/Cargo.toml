@@ -1,0 +1,31 @@
+[package]
+name = "sim-world"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+base64.workspace = true
+blake3.workspace = true
+rand.workspace = true
+rand_chacha.workspace = true
+rusqlite.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+sim-core = { path = "../sim-core" }
+sim-ai = { path = "../sim-ai" }
+sim-careers = { path = "../sim-careers" }
+sim-economy = { path = "../sim-economy" }
+sim-development = { path = "../sim-development" }
+sim-editor = { path = "../sim-editor" }
+sim-models = { path = "../sim-models" }
+sim-packs = { path = "../sim-packs" }
+sim-programs = { path = "../sim-programs" }
+sim-recruiting = { path = "../sim-recruiting" }
+sim-storage = { path = "../sim-storage" }
+thiserror.workspace = true
+zstd.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true

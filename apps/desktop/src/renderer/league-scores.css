@@ -1,0 +1,871 @@
+/* League scorebook: a flat weekly ledger with one stable column grammar. */
+
+.ia-shell .league-memory-scores {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--text-primary);
+  background: var(--surface-main);
+  border: 1px solid var(--border-subtle);
+  border-radius: 3px;
+  font-variant-numeric: tabular-nums;
+}
+
+.ia-shell .league-memory-scores .league-memory-scores__header,
+.ia-shell .league-memory-inbox .league-memory-scores__header {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: stretch;
+  min-width: 0;
+  padding: 0;
+  background: var(--surface-elevated);
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.ia-shell .league-memory-scores__identity {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-width: 0;
+  padding: 12px 14px;
+}
+
+.ia-shell .league-memory-scores__identity > .section-kicker {
+  flex: 0 0 auto;
+  min-width: 116px;
+  padding-right: 14px;
+  border-right: 1px solid var(--border-subtle);
+}
+
+.ia-shell .league-memory-scores__identity > div {
+  min-width: 0;
+}
+
+.ia-shell .league-memory-scores__header h2 {
+  margin: 0;
+  color: var(--text-primary);
+  font: 700 1.26rem/1 var(--font-display);
+  letter-spacing: 0;
+}
+
+.ia-shell .league-memory-scores__header p {
+  margin: 4px 0 0;
+  color: var(--text-secondary);
+  font-size: 0.72rem;
+}
+
+.ia-shell .league-score-summary {
+  display: grid;
+  grid-auto-columns: minmax(78px, auto);
+  grid-auto-flow: column;
+  align-self: stretch;
+  margin: 0;
+}
+
+.ia-shell .league-score-summary > div {
+  display: grid;
+  align-content: center;
+  gap: 4px;
+  padding: 8px 12px;
+  border-left: 1px solid var(--border-subtle);
+}
+
+.ia-shell .league-score-summary dt {
+  color: var(--text-tertiary);
+  font: 700 0.69rem/1 var(--font-interface);
+  letter-spacing: 0.075em;
+  text-transform: uppercase;
+}
+
+.ia-shell .league-score-summary dd {
+  margin: 0;
+  color: var(--text-primary);
+  font: 700 0.76rem/1 var(--font-data);
+}
+
+.ia-shell .league-score-controlled-key {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 30px;
+  padding: 5px 12px;
+  color: var(--text-secondary);
+  background: color-mix(in srgb, var(--interactive) 7%, var(--surface-main));
+  border-bottom: 1px solid var(--border-subtle);
+  font: 600 0.69rem/1.2 var(--font-interface);
+}
+
+.ia-shell .league-score-controlled-key > span {
+  display: inline-grid;
+  min-width: 31px;
+  height: 18px;
+  place-items: center;
+  color: var(--surface-app);
+  background: var(--interactive);
+  border-radius: 2px;
+  font: 800 0.69rem/1 var(--font-data);
+  letter-spacing: 0.05em;
+}
+
+.ia-shell .league-score-weekrail {
+  display: grid;
+  grid-template-columns: 92px minmax(250px, 1fr) 92px;
+  align-items: stretch;
+  min-width: 0;
+  min-height: 49px;
+  background: var(--surface-main);
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.ia-shell .league-score-weekrail > button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 48px;
+  padding: 0 9px;
+  color: var(--text-secondary);
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  font: 700 0.69rem/1 var(--font-interface);
+  cursor: pointer;
+}
+
+.ia-shell .league-score-weekrail > button:first-child {
+  border-right: 1px solid var(--border-subtle);
+}
+
+.ia-shell .league-score-weekrail > button:last-child {
+  border-left: 1px solid var(--border-subtle);
+}
+
+.ia-shell .league-score-weekrail > button:hover:not(:disabled),
+.ia-shell .league-score-weekrail > button:focus-visible {
+  color: var(--text-primary);
+  background: var(--surface-hover);
+}
+
+.ia-shell .league-score-weekrail > button:focus-visible {
+  outline: 2px solid var(--interactive);
+  outline-offset: -2px;
+}
+
+.ia-shell .league-score-weekrail > button:disabled {
+  color: var(--text-tertiary);
+  cursor: not-allowed;
+  opacity: 0.48;
+}
+
+.ia-shell .league-score-weekrail > label {
+  display: grid;
+  grid-template-columns: minmax(160px, auto) minmax(130px, 1fr);
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+  padding: 7px 12px;
+}
+
+.ia-shell .league-score-weekrail > label > span {
+  display: grid;
+  gap: 3px;
+}
+
+.ia-shell .league-score-weekrail > label strong {
+  color: var(--text-primary);
+  font: 700 0.78rem/1 var(--font-data);
+}
+
+.ia-shell .league-score-weekrail > label small {
+  color: var(--text-tertiary);
+  font: 600 0.69rem/1 var(--font-interface);
+}
+
+.ia-shell .league-score-weekrail input[type="range"] {
+  width: 100%;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--interactive);
+  cursor: pointer;
+}
+
+.ia-shell .league-score-weekrail input[type="range"]:disabled {
+  cursor: default;
+  opacity: 0.4;
+}
+
+.ia-shell .league-score-filters {
+  display: grid;
+  grid-template-columns:
+    minmax(125px, 0.75fr)
+    minmax(145px, 1fr)
+    minmax(145px, 1fr)
+    minmax(125px, 0.8fr)
+    auto;
+  align-items: end;
+  gap: 8px;
+  min-width: 0;
+  padding: 9px 10px;
+  background: var(--surface-elevated);
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.ia-shell .league-score-filters > label,
+.ia-shell .league-score-filters .league-memory-season-select {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  color: var(--text-tertiary);
+  font: 700 0.69rem/1 var(--font-interface);
+  letter-spacing: 0.075em;
+  text-transform: uppercase;
+}
+
+.ia-shell .league-score-filters select,
+.ia-shell .league-score-filters .league-memory-season-select select {
+  width: 100%;
+  min-width: 0;
+  min-height: 31px;
+  padding: 0 28px 0 8px;
+  overflow: hidden;
+  color: var(--text-primary);
+  background: var(--surface-main);
+  border: 1px solid var(--border-strong);
+  border-radius: 3px;
+  font: 650 0.69rem/1 var(--font-interface);
+  text-overflow: ellipsis;
+}
+
+.ia-shell .league-score-filters select:hover,
+.ia-shell .league-score-filters select:focus-visible {
+  border-color: var(--interactive);
+}
+
+.ia-shell .league-score-filters select:disabled {
+  color: var(--text-tertiary);
+  cursor: not-allowed;
+  opacity: 0.58;
+}
+
+.ia-shell .league-score-filter-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  min-height: 31px;
+  white-space: nowrap;
+}
+
+.ia-shell .league-score-filter-actions .text-button {
+  min-height: 29px;
+  padding-inline: 6px;
+  font-size: 0.69rem;
+}
+
+.ia-shell .league-score-days {
+  display: grid;
+  min-width: 0;
+}
+
+.ia-shell .league-score-ledger__columns,
+.ia-shell .league-score-ledger__game {
+  display: grid;
+  grid-template-columns:
+    44px
+    minmax(170px, 1fr)
+    20px
+    minmax(170px, 1fr)
+    minmax(78px, auto);
+  align-items: center;
+  gap: 10px;
+}
+
+.ia-shell .league-score-ledger__columns {
+  min-height: 28px;
+  padding: 0 12px;
+  color: var(--text-tertiary);
+  background: var(--surface-secondary);
+  border-bottom: 1px solid var(--border-subtle);
+  font: 700 0.69rem/1 var(--font-interface);
+  letter-spacing: 0.075em;
+  text-transform: uppercase;
+}
+
+.ia-shell .league-score-ledger__columns span:last-child {
+  text-align: right;
+}
+
+.ia-shell .league-score-day + .league-score-day {
+  border-top: 1px solid var(--border-strong);
+}
+
+.ia-shell .league-score-day > header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 28px;
+  padding: 0 12px;
+  color: var(--text-tertiary);
+  background: var(--surface-elevated);
+  border-bottom: 1px solid var(--border-subtle);
+  font: 700 0.69rem/1 var(--font-interface);
+  letter-spacing: 0.075em;
+  text-transform: uppercase;
+}
+
+.ia-shell .league-score-day > header time {
+  color: var(--text-secondary);
+  font-family: var(--font-data);
+}
+
+.ia-shell .league-memory-scores .league-score-ledger {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ia-shell .league-memory-scores .league-score-ledger > li {
+  min-width: 0;
+  background: var(--surface-main) !important;
+  border: 0;
+  border-bottom: 1px solid var(--border-subtle);
+  border-radius: 0;
+}
+
+.ia-shell .league-memory-scores .league-score-ledger > li:nth-child(even) {
+  background: color-mix(
+    in srgb,
+    var(--surface-secondary) 30%,
+    var(--surface-main)
+  ) !important;
+}
+
+.ia-shell .league-memory-scores .league-score-ledger > li.is-user-affiliated,
+.ia-shell
+  .league-memory-scores
+  .league-score-ledger
+  > li.is-user-affiliated:nth-child(even) {
+  background: color-mix(
+    in srgb,
+    var(--interactive) 12%,
+    var(--surface-secondary)
+  ) !important;
+}
+
+.ia-shell .league-score-ledger__game {
+  width: 100%;
+  min-width: 0;
+  min-height: 45px;
+  padding: 7px 12px;
+  color: inherit;
+  text-align: left;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  cursor: pointer;
+}
+
+.ia-shell .league-memory-scores .league-score-ledger > li:last-child {
+  border-bottom: 0;
+}
+
+.ia-shell .league-memory-scores .league-score-ledger > li:hover,
+.ia-shell .league-memory-scores .league-score-ledger > li:focus-within {
+  background: var(--surface-hover) !important;
+}
+
+.ia-shell
+  .league-memory-scores
+  .league-score-ledger
+  > li.is-user-affiliated:hover,
+.ia-shell
+  .league-memory-scores
+  .league-score-ledger
+  > li.is-user-affiliated:focus-within {
+  background: color-mix(
+    in srgb,
+    var(--interactive) 18%,
+    var(--surface-secondary)
+  ) !important;
+}
+
+.ia-shell .league-score-ledger__game:focus-visible {
+  outline: 2px solid var(--interactive);
+  outline-offset: -2px;
+}
+
+.ia-shell .league-score-ledger__game:disabled {
+  cursor: default;
+  opacity: 1;
+}
+
+.ia-shell .league-score-ledger__status {
+  color: var(--text-tertiary);
+  font: 700 0.69rem/1 var(--font-interface);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.ia-shell .league-memory-scores .league-score-ledger__team {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr) 32px;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+
+.ia-shell .league-memory-scores .league-score-ledger__team .team-mark {
+  width: 23px;
+  height: 23px;
+  border-radius: 50%;
+}
+
+.ia-shell .league-score-ledger__team > span {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.ia-shell .league-memory-scores .league-score-ledger__team strong,
+.ia-shell .league-memory-scores .league-score-ledger__team small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ia-shell .league-memory-scores .league-score-ledger__team strong {
+  color: var(--text-secondary);
+  font: 650 0.71rem/1.05 var(--font-interface);
+}
+
+.ia-shell .league-memory-scores .league-score-ledger__team small {
+  color: var(--text-tertiary);
+  font: 600 0.69rem/1.05 var(--font-interface);
+}
+
+.ia-shell .league-memory-scores .league-score-ledger__team > b {
+  justify-self: end;
+  color: var(--text-secondary);
+  font: 700 0.86rem/1 var(--font-data);
+}
+
+.ia-shell
+  .league-memory-scores
+  .league-score-ledger__team[data-winner="true"]
+  strong,
+.ia-shell
+  .league-memory-scores
+  .league-score-ledger__team[data-winner="true"]
+  > b {
+  color: var(--text-primary);
+}
+
+.ia-shell
+  .league-memory-scores
+  .league-score-ledger__team[data-winner="true"]
+  > b::before {
+  margin-right: 4px;
+  color: var(--signal-success);
+  content: "▸";
+  font-size: 0.69rem;
+}
+
+.ia-shell .league-score-ledger__at {
+  color: var(--text-tertiary);
+  font: 600 0.69rem/1 var(--font-interface);
+  text-align: center;
+  text-transform: uppercase;
+}
+
+.ia-shell .league-score-ledger__recap,
+.ia-shell .league-score-ledger__recap-unavailable {
+  justify-self: end;
+  min-width: 76px;
+  font: 700 0.69rem/1 var(--font-interface);
+  text-align: right;
+}
+
+.ia-shell .league-score-ledger__recap {
+  color: var(--interactive);
+}
+
+.ia-shell .league-score-ledger__game:hover .league-score-ledger__recap,
+.ia-shell .league-score-ledger__game:focus-visible .league-score-ledger__recap {
+  color: var(--text-primary);
+}
+
+.ia-shell .league-score-ledger__recap-unavailable {
+  color: var(--text-tertiary);
+}
+
+.ia-shell .league-score-empty {
+  display: grid;
+  justify-items: start;
+  gap: 6px;
+  min-height: 150px;
+  align-content: center;
+  padding: 20px;
+  color: var(--text-secondary);
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.ia-shell .league-score-empty strong {
+  color: var(--text-primary);
+  font: 700 0.9rem/1.2 var(--font-interface);
+}
+
+.ia-shell .league-score-empty span {
+  font-size: 0.72rem;
+}
+
+.ia-shell .league-score-empty button {
+  min-height: 30px;
+  margin-top: 5px;
+  padding: 0 9px;
+  color: var(--interactive);
+  background: transparent;
+  border: 1px solid var(--border-strong);
+  border-radius: 3px;
+  cursor: pointer;
+}
+
+.ia-shell .league-memory-scores .league-memory-load-more {
+  margin: 10px;
+}
+
+.ia-shell .league-score-recap {
+  position: fixed;
+  z-index: 80;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+}
+
+.ia-shell .league-score-recap__backdrop {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  background: color-mix(in srgb, var(--surface-app) 82%, transparent);
+  border: 0;
+  border-radius: 0;
+  cursor: default;
+}
+
+.ia-shell .league-score-recap__dialog {
+  position: relative;
+  display: grid;
+  width: min(920px, 100%);
+  max-height: min(760px, calc(100vh - 48px));
+  overflow: auto;
+  color: var(--text-primary);
+  background: var(--surface-main);
+  border: 1px solid var(--border-strong);
+  border-radius: 3px;
+  box-shadow: 0 8px 24px rgb(0 0 0 / 22%);
+  font-variant-numeric: tabular-nums;
+}
+
+.ia-shell .league-score-recap__dialog > header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 66px;
+  padding: 10px 14px;
+  background: var(--surface-elevated);
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.ia-shell .league-score-recap__dialog > header > div {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.ia-shell .league-score-recap__dialog h2 {
+  margin: 0;
+  overflow: hidden;
+  font: 720 1rem/1.15 var(--font-interface);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ia-shell .league-score-recap__dialog > header > button {
+  min-height: 30px;
+  padding: 0 10px;
+  color: var(--text-secondary);
+  background: var(--surface-main);
+  border: 1px solid var(--border-strong);
+  border-radius: 3px;
+  font: 700 0.69rem/1 var(--font-interface);
+  cursor: pointer;
+}
+
+.ia-shell .league-score-recap__dialog > header > button:hover,
+.ia-shell .league-score-recap__dialog > header > button:focus-visible {
+  color: var(--text-primary);
+  border-color: var(--interactive);
+}
+
+.ia-shell .league-score-recap__scoreline {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.ia-shell .league-score-recap__scoreline > div {
+  display: grid;
+  grid-template-columns: 30px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+  min-height: 68px;
+  padding: 10px 14px;
+}
+
+.ia-shell .league-score-recap__scoreline > div + div {
+  border-left: 1px solid var(--border-subtle);
+}
+
+.ia-shell .league-score-recap__scoreline .team-mark {
+  width: 29px;
+  height: 29px;
+}
+
+.ia-shell .league-score-recap__scoreline span {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+
+.ia-shell .league-score-recap__scoreline strong,
+.ia-shell .league-score-recap__scoreline small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ia-shell .league-score-recap__scoreline strong {
+  font: 700 0.78rem/1.05 var(--font-interface);
+}
+
+.ia-shell .league-score-recap__scoreline small {
+  color: var(--text-tertiary);
+  font: 650 0.69rem/1 var(--font-interface);
+  text-transform: uppercase;
+}
+
+.ia-shell .league-score-recap__scoreline b {
+  color: var(--text-secondary);
+  font: 760 1.55rem/1 var(--font-data);
+}
+
+.ia-shell .league-score-recap__scoreline [data-winner="true"] b,
+.ia-shell .league-score-recap__scoreline [data-winner="true"] strong {
+  color: var(--text-primary);
+}
+
+.ia-shell .league-score-recap__teams {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  min-width: 0;
+}
+
+.ia-shell .league-score-recap__teams > section {
+  min-width: 0;
+}
+
+.ia-shell .league-score-recap__teams > section + section {
+  border-left: 1px solid var(--border-subtle);
+}
+
+.ia-shell .league-score-recap__teams section > header,
+.ia-shell .league-score-recap__columns,
+.ia-shell .league-score-recap__teams li {
+  display: grid;
+  grid-template-columns: minmax(120px, 1fr) repeat(4, 42px);
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  padding-inline: 12px;
+}
+
+.ia-shell .league-score-recap__teams section > header {
+  grid-template-columns: minmax(0, 1fr) auto;
+  min-height: 34px;
+  background: var(--surface-elevated);
+  border-bottom: 1px solid var(--border-subtle);
+  font: 700 0.71rem/1 var(--font-interface);
+}
+
+.ia-shell .league-score-recap__teams section > header span {
+  color: var(--text-tertiary);
+  font-weight: 650;
+}
+
+.ia-shell .league-score-recap__columns {
+  min-height: 25px;
+  color: var(--text-tertiary);
+  background: var(--surface-secondary);
+  border-bottom: 1px solid var(--border-subtle);
+  font: 700 0.69rem/1 var(--font-interface);
+  text-transform: uppercase;
+}
+
+.ia-shell .league-score-recap__columns span:not(:first-child),
+.ia-shell .league-score-recap__teams li > :not(:first-child) {
+  text-align: right;
+}
+
+.ia-shell .league-score-recap__teams ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ia-shell .league-score-recap__teams li {
+  min-height: 34px;
+  color: var(--text-secondary);
+  border-bottom: 1px solid var(--border-subtle);
+  font: 650 0.69rem/1 var(--font-data);
+}
+
+.ia-shell .league-score-recap__teams li strong {
+  overflow: hidden;
+  color: var(--text-primary);
+  font-family: var(--font-interface);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ia-shell .league-score-recap__teams li b {
+  color: var(--text-primary);
+}
+
+.ia-shell .league-score-recap__dialog > footer {
+  padding: 9px 12px;
+  color: var(--text-tertiary);
+  background: var(--surface-elevated);
+  font: 600 0.69rem/1.2 var(--font-interface);
+}
+
+@media (max-width: 1100px) {
+  .ia-shell .league-score-filters {
+    grid-template-columns: repeat(3, minmax(125px, 1fr));
+  }
+
+  .ia-shell .league-score-filter-actions {
+    grid-column: span 3;
+    justify-content: flex-start;
+  }
+
+  .ia-shell .league-score-ledger__columns,
+  .ia-shell .league-score-ledger__game {
+    grid-template-columns: 40px minmax(145px, 1fr) 16px minmax(145px, 1fr) 70px;
+    gap: 7px;
+  }
+}
+
+@media (max-width: 860px) {
+  .ia-shell .league-score-recap {
+    padding: 12px;
+  }
+
+  .ia-shell .league-score-recap__dialog {
+    max-height: calc(100vh - 24px);
+  }
+
+  .ia-shell .league-score-recap__scoreline,
+  .ia-shell .league-score-recap__teams {
+    grid-template-columns: 1fr;
+  }
+
+  .ia-shell .league-score-recap__scoreline > div + div,
+  .ia-shell .league-score-recap__teams > section + section {
+    border-left: 0;
+    border-top: 1px solid var(--border-subtle);
+  }
+}
+
+@media (max-width: 760px) {
+  .ia-shell .league-memory-scores .league-memory-scores__header,
+  .ia-shell .league-memory-inbox .league-memory-scores__header {
+    grid-template-columns: 1fr;
+  }
+
+  .ia-shell .league-score-summary {
+    grid-auto-columns: 1fr;
+    border-top: 1px solid var(--border-subtle);
+  }
+
+  .ia-shell .league-score-summary > div:first-child {
+    border-left: 0;
+  }
+
+  .ia-shell .league-memory-scores__identity {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 7px;
+  }
+
+  .ia-shell .league-memory-scores__identity > .section-kicker {
+    min-width: 0;
+    padding-right: 0;
+    border-right: 0;
+  }
+
+  .ia-shell .league-score-weekrail {
+    grid-template-columns: 42px minmax(0, 1fr) 42px;
+  }
+
+  .ia-shell .league-score-weekrail > button {
+    padding: 0;
+    font-size: 0;
+  }
+
+  .ia-shell .league-score-weekrail > button span {
+    font-size: 0.8rem;
+  }
+
+  .ia-shell .league-score-weekrail > label {
+    grid-template-columns: 1fr;
+    gap: 5px;
+  }
+
+  .ia-shell .league-score-filters {
+    grid-template-columns: repeat(2, minmax(115px, 1fr));
+  }
+
+  .ia-shell .league-score-filter-actions {
+    grid-column: span 2;
+  }
+
+  .ia-shell .league-score-ledger__columns {
+    display: none;
+  }
+
+  .ia-shell .league-score-ledger__game {
+    grid-template-columns: 36px minmax(0, 1fr) 14px minmax(0, 1fr);
+    padding: 8px 9px;
+  }
+
+  .ia-shell .league-score-ledger__recap,
+  .ia-shell .league-score-ledger__recap-unavailable {
+    grid-column: 2 / -1;
+    justify-self: start;
+    text-align: left;
+  }
+
+  .ia-shell .league-memory-scores .league-score-ledger__team {
+    grid-template-columns: 21px minmax(0, 1fr) 27px;
+    gap: 5px;
+  }
+
+  .ia-shell .league-memory-scores .league-score-ledger__team .team-mark {
+    width: 20px;
+    height: 20px;
+  }
+}

@@ -1,0 +1,23 @@
+[package]
+name = "sim-orchestrator"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+blake3.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+sim-ai = { path = "../sim-ai" }
+sim-careers = { path = "../sim-careers" }
+sim-core = { path = "../sim-core" }
+sim-development = { path = "../sim-development" }
+sim-economy = { path = "../sim-economy" }
+sim-editor = { path = "../sim-editor" }
+sim-models = { path = "../sim-models" }
+sim-postseason = { path = "../sim-postseason" }
+sim-programs = { path = "../sim-programs" }
+sim-recruiting = { path = "../sim-recruiting" }
+sim-world = { path = "../sim-world" }
+thiserror.workspace = true

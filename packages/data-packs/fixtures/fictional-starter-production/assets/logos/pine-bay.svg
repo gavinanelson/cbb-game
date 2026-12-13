@@ -1,0 +1,7 @@
+<svg id="mark-pine-bay" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-labelledby="title-pine-bay desc-pine-bay" data-mark-family="initials-roundel" data-min-display-size="24">
+  <title id="title-pine-bay">Pine Bay collegiate program mark</title>
+  <desc id="desc-pine-bay">The PB initials inside a circular program roundel in the program&apos;s primary and secondary colors.</desc>
+  <circle cx="64" cy="64" r="55" fill="#2D3216" stroke="#FAF4F3" stroke-width="6"/>
+  <circle cx="64" cy="64" r="44" fill="#2D3216" stroke="#FAF4F3" stroke-width="4"/>
+  <text x="64" y="78" text-anchor="middle" font-family="Arial Black, Arial, sans-serif" font-size="40" font-weight="900" fill="#FAF4F3">PB</text>
+</svg>

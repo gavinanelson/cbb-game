@@ -1,0 +1,7 @@
+{
+  "schemaVersion": 1,
+  "ownerTask": "FND-003",
+  "catalogPath": "packages/test-fixtures/scenarios/v1/catalog.json",
+  "goldenManifestPath": "packages/test-fixtures/golden/v1/manifest.json",
+  "mutableSavesAllowed": false
+}

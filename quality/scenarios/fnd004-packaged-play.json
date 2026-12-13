@@ -1,0 +1,86 @@
+{
+  "schemaVersion": 2,
+  "scenarioId": "fnd004-packaged-reported-save-play",
+  "taskId": "FND-004",
+  "purpose": "Prove that one reproducible fresh-package harness catches the current visible saved-dynasty Play failure in Instant, Watch, and Live Coach while a generated due-game positive control proves the harness can observe a real game start.",
+  "authoritativeRuntime": "fresh-packaged-electron",
+  "fastFeedbackOnly": ["development browser", "T3 collaborative preview"],
+  "fixture": {
+    "goldenManifest": "packages/test-fixtures/golden/v1/manifest.json",
+    "generationFingerprint": "4c5b743e1872e09b36764c0307500fe9e63297a6d99bc2a9b692a9f650802c3d",
+    "immutableSourceRule": "Each defect-target mode starts from a separately decoded copy of the exact reported-play-failure/primary.sqlite.gz member. The positive control starts from a separately decoded generated due-game member. No golden member is mutated in place."
+  },
+  "defectTarget": {
+    "family": "reported-play-failure",
+    "goldenMember": "reported-play-failure/primary.sqlite.gz",
+    "modes": [
+      {
+        "mode": "instant",
+        "label": "Instant"
+      },
+      {
+        "mode": "watch",
+        "label": "Watch"
+      },
+      {
+        "mode": "liveCoach",
+        "label": "Live Coach"
+      }
+    ]
+  },
+  "positiveControl": {
+    "family": "regular-season-due-game",
+    "mode": "instant",
+    "label": "Instant",
+    "goldenMember": "regular-season-due-game/mode-instant.sqlite.gz",
+    "expected": "The exact game opens, the visible Instant card becomes checked, the visible enabled Start Instant control is clicked once, and a real game scoreboard/session appears."
+  },
+  "visibleFlow": [
+    {
+      "step": "launch",
+      "action": "Launch the uniquely named packaged Electron executable with one isolated user-data directory containing the decoded case save."
+    },
+    {
+      "step": "home",
+      "action": "Use the visible Home destination and inspect the rendered DOM/accessibility state."
+    },
+    {
+      "step": "open-exact-game",
+      "action": "Click the enabled button whose accessible name identifies the exact Day/opponent game preview. If this is the target's earliest failure, record the visible state and reason."
+    },
+    {
+      "step": "choose-mode",
+      "action": "Click the assigned visible mode label/card and assert its associated accessible radio becomes checked. If this is the target's earliest failure, record the visible state and reason."
+    },
+    {
+      "step": "play",
+      "action": "Inspect the visible primary Start/Play control. Click it once only when enabled, inside the viewport, and unobscured. A valid missing, disabled, or unreachable target control is accepted only with its exact visible reason."
+    },
+    {
+      "step": "observe",
+      "action": "Record whether a real game scoreboard/session appears or the target exposes a visible failure."
+    },
+    {
+      "step": "quit-relaunch",
+      "action": "Terminate the entire packaged process, hash/copy persistence, relaunch the same isolated profile, and inspect state again through visible controls."
+    }
+  ],
+  "assertionPolicy": {
+    "expectedCurrentProductVerdict": "FAIL",
+    "targetPassCondition": "All three reported-play-failure mode copies record the exact earliest visible failure with a visible reason, do not start a game session, and survive full quit/relaunch inspection.",
+    "positiveControlPassCondition": "The generated due-game control reaches and clicks its visible enabled Start Instant control, starts a real game session, and survives full quit/relaunch inspection.",
+    "harnessPassCondition": "Every defect target and the separate positive control passes its own expectation with complete R/P/C/A/F evidence and no owned process or debugging port left open.",
+    "unexpectedTargetSuccess": "If any reported-save mode starts a real game, the harness fails because the documented saved-dynasty defect was not reproduced for that mode.",
+    "unprovedTargetFailure": "A target failure without a captured visible reason is classified as unproved and cannot pass the harness."
+  },
+  "prohibitedShortcuts": [
+    "window.cbb or preview HTTP/native API calls for any asserted user-flow step",
+    "direct native command or database mutation after process launch",
+    "mock preload/bridge fixtures",
+    "development-server behavior as packaged acceptance",
+    "stale default release package selection",
+    "global Playwright lookup or a hard-coded Chrome executable",
+    "force-clicking an obscured input or control"
+  ],
+  "requiredEvidence": ["R", "P", "C", "A", "F"]
+}

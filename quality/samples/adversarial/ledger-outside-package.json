@@ -1,0 +1,6 @@
+{
+  "subject": "ledger",
+  "mutation": "outside-package",
+  "expectValid": false,
+  "expectedReasonCodes": ["QEV_MANIFEST_PATH_INVALID"]
+}

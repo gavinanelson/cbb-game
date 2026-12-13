@@ -1,0 +1,7 @@
+<svg id="mark-zephyr-junction" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-labelledby="title-zephyr-junction desc-zephyr-junction" data-mark-family="initials-roundel" data-min-display-size="24">
+  <title id="title-zephyr-junction">Zephyr Junction collegiate program mark</title>
+  <desc id="desc-zephyr-junction">The ZJ initials inside a circular program roundel in the program&apos;s primary and secondary colors.</desc>
+  <circle cx="64" cy="64" r="55" fill="#423C20" stroke="#F7EFF0" stroke-width="6"/>
+  <circle cx="64" cy="64" r="44" fill="#423C20" stroke="#F7EFF0" stroke-width="4"/>
+  <text x="64" y="78" text-anchor="middle" font-family="Arial Black, Arial, sans-serif" font-size="40" font-weight="900" fill="#F7EFF0">ZJ</text>
+</svg>

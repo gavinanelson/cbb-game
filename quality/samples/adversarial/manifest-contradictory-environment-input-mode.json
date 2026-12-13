@@ -1,0 +1,6 @@
+{
+  "subject": "manifest",
+  "mutation": "contradictory-environment-input-mode",
+  "expectValid": false,
+  "expectedReasonCodes": ["QEV_DIRECT_MUTATION_SHORTCUT"]
+}

@@ -1,0 +1,853 @@
+# CBB Dynasty page-purpose and information-architecture specification
+
+## Status
+
+This document is the implementation contract for reorganizing the game before
+individual screens receive another visual pass. It answers, for every current
+route, why the page exists, what information deserves the first viewport, what
+the player should do there, what data the screen needs, and where it belongs.
+
+The target is an original college-basketball management game informed by the
+interaction philosophy of *Football Coach: College Dynasty* (FC:CD), not a
+literal reproduction of its art, wording, names, or assets.
+
+## Product direction
+
+### Human, job, and feel
+
+- **Human:** a solo dynasty coach at a laptop, usually between games. Five
+  minutes ago they read a result, adjusted the rotation, or compared recruits.
+  Five minutes from now they want to have made a defensible decision and know
+  exactly what advancing the calendar will do.
+- **Core job:** scan the current state, compare evidence, decide, play/watch/sim
+  the next event, inspect the consequence, and build a program whose history is
+  still legible decades later.
+- **Feel:** a dense, calm coaching office and film room. It should feel like a
+  practiced instrument, not a collection of dashboard cards or a broadcast
+  graphic package.
+
+### Domain, color world, signature, and rejected defaults
+
+- **Domain:** scouting report, recruiting board, rotation card, coach clipboard,
+  box score, possession log, shot chart, practice plan, bracket, media guide,
+  record book, booster ledger.
+- **Color world:** lacquered navy, charcoal equipment cases, scoreboard ivory,
+  chalk white, hardwood amber, rim orange, action blue, result red, performance
+  green, ranking gold.
+- **Signature:** every workspace has a compact **coach's strip** between its
+  header and work surface. It names the current phase or opponent, the one
+  unresolved decision, and the exact next-event action. On Game Day the same
+  strip becomes the possession strip. It is the connective tissue between
+  analysis, decision, simulation, and consequence.
+- **Reject generic card mosaics:** replace them with a dominant ledger,
+  comparison board, bracket, court, or timeline shaped by the page's job.
+- **Reject 25 equal sidebar links:** replace them with seven stable workspaces
+  and local tabs.
+- **Reject decorative sports color:** use program color for identity, blue for
+  interaction, and red/orange/green only when they encode status or rating.
+
+The user's direction already confirms this product direction: structure and
+page purpose come before embellishment; statistics and ratings must share a
+consistent grammar; low ratings are red, middling ratings orange, and good
+ratings increasingly green.
+
+## Research translated into product rules
+
+1. The [official FC:CD Steam page](https://store.steampowered.com/app/2151290/Football_Coach_College_Dynasty/)
+   describes one management loop spanning game plans, practice, recruiting,
+   player development, facilities, statistics, league/team history, awards,
+   careers, and records. These are linked views of one saved world, not isolated
+   minigames.
+2. FC:CD's official [weekly dashboard screenshot](https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2151290/ss_170730a5dd0c36e09e3da962920babc70be5539e.1920x1080.jpg),
+   [recruit inspector](https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2151290/ss_d3c157e8cd29925bf0e20542c1cf0368db147b3b.1920x1080.jpg),
+   [live game](https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2151290/ss_9e14276b865d65470a4a37f46d90db899c7bb41e.1920x1080.jpg),
+   [team history](https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2151290/ss_ea3a1b0cefc3c145ee39e1682ba50d53b03dbfc3.1920x1080.jpg),
+   and [league history](https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2151290/ss_967a5f763db0ce889a095984163cc30519305535.1920x1080.jpg)
+   show the useful pattern: persistent program/season context, a small number of
+   stable workspaces, local tabs, comparison-first tables, and drill-down that
+   preserves the list behind it.
+3. The official [OOTP views and filters manual](https://manuals.ootpdevelopments.com/index.php?man=ootp23&page=filters)
+   makes a valuable distinction: a **view** chooses which columns answer the
+   question; a **filter** chooses which people or games are included. CBB
+   Dynasty should apply this distinction to rosters, recruiting, scores, and
+   statistics instead of mixing column toggles and row filters.
+4. Football Manager's official [recruitment revamp](https://www.footballmanager.com/features/recruitment-revamp)
+   starts recruitment with squad planning and future needs, then turns gaps
+   into recruiting focuses. Recruiting here should likewise begin with class
+   need and projected roster holes, not a context-free national list.
+5. The NCAA's official [men's basketball statistics and records hub](https://www.ncaa.org/championships/statistics-and-records/mens-basketball/)
+   separates the current scoreboard/rankings, team-by-season data, archived
+   rankings, records, previous brackets, and box-score forms. That validates a
+   strict separation between current Scores and durable History while keeping
+   one recognizable basketball-stat grammar.
+
+## Audit of the current route structure
+
+The current `RouteId` union contains 28 route names. The sidebar exposes most
+of them as equivalent leaf destinations even though their scope and behavior
+are not equivalent.
+
+### Concrete problems found in the repository
+
+- `my-team` and `roster` both render `MyTeamView`; `roster` is a hidden alias.
+- `my-team` says it owns all 200 minutes while `rotation` separately owns the
+  rotation. The same decision has two homes.
+- `game-plan` and `schemes` both render `StrategyView` with a section flag.
+  They are correctly related, but the rail presents them as unrelated pages.
+- `staff` and `facilities` are sections of `ProgramsOperationsView`; Finance
+  embeds that same component again. They are one Program workspace.
+- connected `scores` uses `LeagueScoresView`, but it only selects a season,
+  presents a flat finals list, and offers no game-recap action. Its event
+  contract also lacks typed game context needed for conference, tournament,
+  date-range, and site filters.
+- when league memory is unavailable, `schedule` and `scores` both fall back to
+  `SeasonGamesView`, erasing the distinction between “my path” and “what
+  happened nationally.”
+- `statistics` and `leaderboards` overlap; the connected route sends both
+  through `StatisticsWorkspace`. Current-season leaderboard presets belong
+  inside Statistics. All-time records belong in History.
+- `league-overview` is the League workspace landing view, not an alias for
+  Scores or Standings. It owns orientation to the current conference race,
+  national polls, and tournament picture before the user drills into one exact
+  board or program.
+- `program-detail` is a contextual exact-entity dossier. It must preserve the
+  source route and list state and return there; it is not an additional primary
+  navigation destination or a generic Programs fallback.
+- `history` mixes the current controlled program, national awards/records,
+  transition receipts, and archived seasons in one flow. The two questions
+  “what has my program done?” and “what happened nationally?” are not separated.
+- `ProgramDirectoryView` supports `onSelectProgram`, but `App.tsx` does not
+  supply it, so the cards cannot open program detail in the connected route.
+- `settings` renders editor-pack controls and the full save/recovery surface
+  sequentially instead of giving each system a stable tab.
+- Game Day and New Dynasty are transient states. They should not occupy normal
+  season-navigation slots.
+- several program-operation commands are intentionally unavailable. The UI may
+  explain missing authority, but unavailable controls cannot be the dominant
+  content of a destination.
+
+## Target navigation
+
+Only seven workspaces remain persistently visible. The current leaf `RouteId`s
+can stay temporarily for migration and tests, but they must be grouped by the
+workspace and local tab shown here.
+
+```text
+HOME
+  Today                       /dashboard
+  Inbox                       /dashboard/inbox
+
+RECRUITING                    /recruiting
+  Board · Class Plan · Visits · Commitments
+
+TEAM                          /team
+  Roster · Rotation · Game Plan · Practice · Playbook
+
+PROGRAM                       /program
+  Overview · Staff & Career · Operations · Schedule
+  Operations: Retention · Facilities · Finance & Boosters
+
+LEAGUE                        /league
+  Overview · Scores · Standings · Rankings · Statistics · Tournament · Programs
+
+HISTORY                       /history
+  My Program · National
+  Each side owns its Seasons · Games · Awards · Records subviews
+
+SETTINGS                      /settings
+  Game · Accessibility · Data Packs · Save & Recovery
+```
+
+### Contextual destinations
+
+- **Live Game:** `/games/:gameId/live`; opened from the coach's strip,
+  Dashboard, Schedule, Scores, or Tournament. It replaces the workspace tabs
+  with Gamecast, Decisions, Play-by-play, Box Score, and Impact.
+- **Game recap:** `/games/:gameId/{summary,box-score,play-by-play,impact}`.
+- **Player:** `/players/:playerId/{overview,stats,game-log,ratings,history}`.
+- **Prospect:** `/prospects/:prospectId/{overview,scouting,recruitment,visits}`.
+- **Program:** `/programs/:programId/{overview,schedule,roster,staff,history}`.
+- **Coach:** `/coaches/:coachId/{overview,skills,contract,career}`.
+- **New Dynasty:** onboarding only; it yields into Home after creation and
+  control selection.
+
+All entity routes use stable IDs. Opening an entity retains the source route,
+filters, sort, selected row, and scroll position. Closing it returns to that
+exact state.
+
+### Persistent frame
+
+```text
+216px command rail | back/forward · season/day/phase · exact next-event action
+                   | page title · context · local tabs · route actions
+                   | coach's strip: last change · blocker/decision · next event
+                   | route-owned work surface      | optional 360px inspector
+```
+
+- The rail width is fixed at 216 px and may collapse to 60 px below the desktop
+  comfort breakpoint. Program/coach text truncates inside its own bounds.
+- The main grid always uses `minmax(0, 1fr)`; every flex/grid child that can
+  contain a table uses `min-width: 0`. Horizontal overflow stays inside the
+  table surface, never on the app shell.
+- Page padding uses only 16 px or 24 px. Surface padding uses 12 px, 16 px, or
+  20 px. Inline gaps use 4/8/12 px. Arbitrary one-off padding is a defect.
+- Data pages may use the full workboard width. Focused forms cap their text
+  measure, not the whole application.
+- No page starts with a grid of equal cards. The dominant content must be a
+  ledger, split pane, court, bracket, timeline, or focused editor selected for
+  the page's decision.
+
+## Shared data grammar
+
+### Ratings and attributes
+
+Every player, recruit, coach, and program attribute uses one `RatingCell`
+contract. Rating color is meaningful and is not reused for ordinary statistics.
+
+| Value | Meaning | Treatment |
+| --- | --- | --- |
+| 90–100 | elite | deepest performance green, highest contrast |
+| 80–89 | excellent | dark green |
+| 70–79 | good | medium green |
+| 60–69 | ordinary / playable | amber |
+| 50–59 | below standard | orange |
+| 0–49 | poor | red; darker as value falls |
+| unknown | not scouted / unavailable | slate `??`, never implied truth |
+
+Requirements:
+
+- The numeric value remains visible; color is redundant communication, not the
+  only communication.
+- All values use the same scale and thresholds everywhere. A recruit's `74`
+  cannot be green on one page and orange on another.
+- Scouting uncertainty renders a range (`62–74`) plus confidence, with the bar
+  spanning the range. A newly revealed direction may use an up/down marker.
+- Potential is labeled separately from current ability and may be a range or
+  grade only if the simulation contract makes that distinction authoritative.
+- Position/role fit is its own value; it does not silently alter displayed
+  overall rating.
+- Compact tables use a tinted cell and 3 px meter. Inspectors may use a longer
+  labeled bar. Both consume the same tokens and accessible label.
+
+### Statistics
+
+Every box score, player table, team table, recap, and history ledger uses one
+`StatCell` and column-definition contract.
+
+- Right-align numbers and use tabular numerals.
+- Put the sample first or keep it pinned: GP and MIN are always available when
+  rates are shown.
+- Default player view: `GP · MIN · PTS · REB · AST · STL · BLK · TOV · FG · 3P · FT`.
+- Default team view: `W-L · PPG · Opp PPG · Margin · Pace · ORtg · DRtg · eFG% · TOV% · ORB% · FTr`.
+- Makes/attempts display together (`5–11`); percentages use one decimal place;
+  per-game rates use one decimal; counting totals use integers.
+- A national or conference rank appears as quiet secondary text (`#12`), not a
+  competing badge. Movement is a signed delta with an arrow.
+- Missing is an em dash, zero is `0`, and “not qualified” is explicitly `NQ`.
+- Team identity is the sticky first column. The selected metric may receive a
+  restrained column tint; the whole row does not become a rainbow.
+- `View` controls columns/presets; `Filter` controls included rows. Sort is a
+  column behavior. These controls stay distinct.
+
+### Common page states
+
+Every page implements `loading`, `empty`, `ready`, `saving/busy`, `saved`,
+`error`, and `unavailable` where applicable. Empty states explain what must
+happen for data to exist. Errors keep prior authoritative data visible when
+safe. A primary action that cannot work is disabled with a specific reason.
+
+## Current-route migration inventory
+
+| Current route | Current rendering | Target owner | Migration decision |
+| --- | --- | --- | --- |
+| `week-dashboard` | `WeekDashboardView` | Home · Today | Keep; make it the only default season landing. |
+| `inbox-news` | `LeagueInboxView` or `InboxNewsView` | Home · Inbox | Move to a Home tab; unread count lives on Home rail item. |
+| `recruiting` | `RecruitingView` | Recruiting · Board | Keep as a primary workspace; add Class Plan, Visits, Commitments tabs. |
+| `live-game` | `LiveGameSkeletonView` | contextual game route | Remove from persistent rail; open only for due/live/latest games. |
+| `my-team` | `MyTeamView` | Team · Roster | Keep as canonical roster route; remove minutes editing from this tab. |
+| `roster` | `MyTeamView` | Team · Roster | Retire as a navigable page; redirect to canonical Team/Roster. |
+| `rotation` | `RotationManagementWorkspace` | Team · Rotation | Sole owner of starting five, lineups, bench order, and 200 minutes. |
+| `game-plan` | `StrategyView` | Team · Game Plan | Keep as opponent/season tactical editor. |
+| `schemes` | `StrategyView` | Team · Playbook | Keep as a local Team tab; distinguish installed system from matchup overrides. |
+| `practice-development` | `DevelopmentViewRoute` | Team · Practice | Keep; separate weekly team preparation from individual development within page. |
+| `staff` | `ProgramsOperationsView` | Program · Staff & Career | Keep content, remove leaf rail item; include coach profile, staff, contract, expectations, jobs. |
+| `nil-retention` | `CareersViewRoute` | Program · Operations · Retention | Move beside Facilities and Finance; connect risk to roster and agreements. |
+| `program-overview` | `ProgramOverviewView` | Program · Overview | Keep as program identity/trend home, not another weekly dashboard. |
+| `facilities` | `ProgramsOperationsView` | Program · Operations · Facilities | Move to nested Operations tab; investment comparison is dominant. |
+| `finances-boosters` | `FinanceWorkspace` + embedded operations | Program · Operations · Finance | Move to nested Operations tab; one auditable ledger, no nested duplicate page chrome. |
+| `schedule` | `SeasonGamesView` | Program · Schedule | Keep for controlled-program path and editable future games. |
+| `league-overview` | `LeagueOverviewView` | League · Overview | Keep as the League landing view for conference races, national polls, and tournament context; drill into exact boards and programs. |
+| `programs` | `ProgramDirectoryView` | League · Programs | Keep; connect `onSelectProgram` to addressable program detail. |
+| `program-detail` | `ProgramDossierView` or scoped unavailable state | contextual Program dossier | Keep contextual only; open the exact identified program and return to the preserved source route/list state. |
+| `scores` | `LeagueScoresView` or `SeasonGamesView` fallback | League · Scores | Rebuild as current-season league score wire with date/week and scope filters. Never fall back to My Schedule. |
+| `standings` | `LeagueView` | League · Standings | Keep; conference race and qualification/tiebreak context only. |
+| `rankings` | `LeagueView` | League · Rankings | Keep; poll/resume comparison, movement, and rationale. |
+| `statistics` | `StatisticsWorkspace` | League · Statistics | Canonical current-season team/player statistics workspace. |
+| `leaderboards` | `StatisticsWorkspace` / `TeamStatisticsView` | League · Statistics or History | Retire page: current presets move to Statistics; all-time records move to History. |
+| `national-tournament` | `NationalTournamentView` | League · Tournament | Keep; bracket/selection/path, with contextual visibility before and during postseason. |
+| `history` | `HistoryView` | History · My Program / National | Split the mixed flow into two explicit top-level tabs. |
+| `settings` | editor pack + recovery views | Settings | Split into Game, Accessibility, Data Packs, Save & Recovery tabs. |
+| `new-dynasty` | `NewDynastyView` / `DynastyProgramPicker` | onboarding | Keep outside the season rail; use resumable steps and one final create/accept action. |
+
+## Page-purpose specifications
+
+The following defines the target pages after consolidation. “Primary
+information” is what owns the first viewport. “Data” lists authoritative inputs,
+not values React should derive as simulation truth.
+
+### Home · Today
+
+- **Purpose:** answer “what requires my attention before the next event?”
+- **Primary information:** exact next event/opponent; last result; required,
+  recommended, and optional tasks; current record/rank; any advance blocker.
+- **Primary action:** the exact safe action: `Play North Harbor`, `Simulate to
+  Day 41`, `Resolve signing day`, or `Start 2028 season`.
+- **Secondary actions:** open Rotation, Game Plan, Practice, Recruiting, latest
+  recap, or Schedule without losing the dashboard context.
+- **Data:** `DynastySummary`, `WeekDashboard`, next-game/opponent summary,
+  roster legality, 200-minute validity, recruiting attention state, practice
+  state, inbox unread count, postseason/offseason blocker receipts.
+- **Location:** Home / Today; default landing after load, creation, game finish,
+  or calendar advance.
+
+### Home · Inbox
+
+- **Purpose:** explain what changed in the saved world and which changes need a
+  response.
+- **Primary information:** unread actionable events grouped by day and source,
+  then results, rankings, recruiting, injuries/eligibility, staff, and program
+  news.
+- **Primary action:** open the source entity or required response.
+- **Secondary actions:** mark read/unread, filter event type, season, program,
+  conference, or “actionable only.”
+- **Data:** league-memory events with typed source route/entity, read state,
+  day/season, program identities, explanations, action requirement, and source
+  digest.
+- **Location:** Home / Inbox. It is not a separate permanent rail link.
+
+### Recruiting · Board
+
+- **Purpose:** decide which prospects deserve scarce scouting, attention,
+  visits, offers, and contingency slots.
+- **Primary information:** class needs pinned above a sortable prospect ledger;
+  selected prospect in a fixed inspector; weekly budget/attention always
+  visible.
+- **Primary action:** commit the selected recruiting action (`Scout`, `Add to
+  board`, `Allocate`, `Schedule visit`, `Offer`) and receive a saved receipt.
+- **Secondary actions:** search/filter by pool, position, class, region, rating
+  range, potential, fit, interest, battle position, and board status; compare
+  prospects; advance recruiting checkpoint only when valid.
+- **Data:** recruiting board/cycle, roster-by-class projection, scholarships or
+  roster slots, weekly attention and visit capacity, scouted rating ranges,
+  confidence/revision, fit, interests, contenders, offer/visit/commit status,
+  economy revision and command receipts.
+- **Location:** standalone Recruiting workspace / Board.
+
+### Recruiting · Class Plan
+
+- **Purpose:** answer “what will next year's roster still be missing if the
+  current class signs?”
+- **Primary information:** position/role matrix for current roster, projected
+  departures, signed commitments, active targets, and remaining need across the
+  next two seasons.
+- **Primary action:** convert a roster gap into a saved board filter/focus.
+- **Secondary actions:** reorder priorities, set contingency depth, compare
+  target against incumbent/projected players, view class quality and balance.
+- **Data:** roster class years/eligibility/transfer/draft risk, commitments,
+  projected roles, positional minutes, board prospects, class limits.
+- **Location:** Recruiting / Class Plan; cross-linked from Team/Roster.
+
+### Recruiting · Visits
+
+- **Purpose:** allocate limited visit dates and pitches without conflicts.
+- **Primary information:** date/availability calendar, scheduled prospects,
+  visit cost, pitch fit, rivalry/home-game leverage, and conflicts.
+- **Primary action:** schedule or reschedule a visit.
+- **Secondary actions:** choose pitch/host, cancel, open prospect, open game.
+- **Data:** recruit availability, program calendar, visit capacity/cost,
+  interests, pitch grades, scheduled games/events, authoritative visit state.
+- **Location:** Recruiting / Visits.
+
+### Recruiting · Commitments
+
+- **Purpose:** understand who has signed, who is soft/firm, and where the class
+  is exposed.
+- **Primary information:** commitment ledger with status, rating/potential
+  range, role, date, conditions, and class-fit consequence.
+- **Primary action:** resolve a required offer/agreement/signing checkpoint.
+- **Secondary actions:** open player, inspect timeline, withdraw where rules
+  allow, compare class nationally.
+- **Data:** commitment/offer/agreement records, signing phase, scholarship/slot
+  counts, class ranking and roster projection.
+- **Location:** Recruiting / Commitments; historical classes move to History.
+
+### Team · Roster
+
+- **Purpose:** answer “who do I have, what can each player do, and who needs
+  attention?”
+- **Primary information:** one dense roster ledger grouped or filtered by role,
+  with eligibility/availability, class, position, OVR/POT, key ratings, season
+  sample, role, morale/retention risk, and current minutes.
+- **Primary action:** open the selected player's persistent inspector/profile.
+- **Secondary actions:** set role, shortlist for development, filter/sort,
+  change view preset, open Rotation or Class Plan.
+- **Data:** `ProgramRosterView`, player identity, eligibility/availability,
+  ratings with provenance, assignments, stats, health/load, morale/chemistry,
+  agreement/transfer/draft signals.
+- **Location:** Team / Roster. It displays minutes but does not edit them.
+
+### Team · Rotation
+
+- **Purpose:** decide who starts, who plays, at which positions, with whom, and
+  for how long.
+- **Primary information:** 200-minute allocation ledger beside a five-position
+  depth/lineup inspector; validity and consequence remain visible.
+- **Primary action:** save an exact valid rotation.
+- **Secondary actions:** adjust minutes, starting five, bench order, position
+  eligibility, situational lineups; preview auto-balance; reset to last save.
+- **Data:** authoritative roster/availability, assignment revision, exactly 200
+  minutes, position/depth constraints, lineup combinations, role promises,
+  fatigue/chemistry projection, save receipt.
+- **Location:** Team / Rotation; sole owner of minutes.
+
+### Team · Game Plan
+
+- **Purpose:** decide how this roster will attack the next opponent.
+- **Primary information:** controlled team vs opponent comparison, opponent
+  tendencies, and the active opponent override relative to season defaults.
+- **Primary action:** save the opponent-specific plan or explicitly use the
+  season default.
+- **Secondary actions:** pace, shot profile, offensive priorities, transition,
+  coverage, pressure, rebounding, matchup assignments, reset/clear override.
+- **Data:** `GamePlanView`, opponent identity/tendencies, rotation state,
+  available roster, staff recommendations, strategy revision/receipt.
+- **Location:** Team / Game Plan; defaults and opponent override are visibly
+  separated.
+
+### Team · Practice
+
+- **Purpose:** spend limited preparation and development capacity before the
+  next event.
+- **Primary information:** weekly team focus and load at top; selected player's
+  individual plan and evidence below/in an inspector.
+- **Primary action:** save the weekly practice plan.
+- **Secondary actions:** individual skill focus, intensity/recovery, chemistry
+  partner, development/recovery checkpoint when due, delegate to staff.
+- **Data:** development authority/revision, next opponent, team/player plans,
+  workload, medical/eligibility, staff ability, confidence and checkpoint
+  receipts.
+- **Location:** Team / Practice.
+
+### Team · Playbook
+
+- **Purpose:** define the actions and coverages the team knows, not the choices
+  for one opponent.
+- **Primary information:** installed offensive and defensive libraries with
+  familiarity, fit, teaching cost, and which items the current Game Plan uses.
+- **Primary action:** install/remove or prioritize a scheme within constraints.
+- **Secondary actions:** filter offense/defense/situation, inspect diagram,
+  compare fit, set season default, send to Game Plan.
+- **Data:** scheme catalog, installed set, familiarity/proficiency, roster fit,
+  practice cost, staff bonuses, game-plan references, revision.
+- **Location:** Team / Playbook.
+
+### Program · Overview
+
+- **Purpose:** answer “what kind of program am I building and how is it
+  trending?”
+- **Primary information:** identity, expectations/job security, prestige,
+  conference context, fan/arena pulse, and multi-year performance/recruiting/
+  development trend.
+- **Primary action:** open the most relevant program decision or My Program
+  History.
+- **Secondary actions:** inspect rival, conference, recent seasons, arena,
+  recruiting outcomes, draft/pro advancement, and milestones.
+- **Data:** program identity, current dashboard/standing, coach expectation,
+  prestige/attributes, facilities, economy summary, multi-year program records.
+- **Location:** Program / Overview. It is strategic and multi-year, not a clone
+  of Home/Today.
+
+### Program · Staff & Career
+
+- **Purpose:** understand staff capability, contracts, expectations, job
+  security, and career opportunities.
+- **Primary information:** current staff table and controlled coach dossier;
+  open vacancy/offer/decision receives priority when present.
+- **Primary action:** resolve the active staff or career decision.
+- **Secondary actions:** inspect coach, responsibilities, abilities, contract,
+  evaluations, candidates, job offers, and career timeline.
+- **Data:** programs operations/careers authority, coach identities/abilities,
+  roles, contracts, expectations/opinion, candidates/offers, command capability
+  and receipts.
+- **Location:** Program / Staff & Career.
+
+### Program · Operations · Retention
+
+- **Purpose:** decide which players are at risk and which promises, roles, or
+  resources can realistically keep them.
+- **Primary information:** retention-risk ledger sorted by urgency with causes,
+  current promises/agreement, projected role/minutes, and available capacity.
+- **Primary action:** make and save a retention action.
+- **Secondary actions:** evaluate risk, compare cost/consequence, open Rotation,
+  transfer ledger, or player profile.
+- **Data:** careers/economy authority, player risk factors, promises,
+  agreements/endorsements, role/minutes, budget, decision deadlines, receipts.
+- **Location:** Program / Operations / Retention.
+
+### Program · Operations · Facilities
+
+- **Purpose:** compare long-horizon capital investments.
+- **Primary information:** facility inventory plus current-vs-next-level rows
+  showing cost, construction time, maintenance, effect, and dependency.
+- **Primary action:** start/advance the selected valid project.
+- **Secondary actions:** compare projects, inspect effect provenance, view
+  finance capacity and prior projects.
+- **Data:** facilities/projects, level/effects, costs/maintenance, quotes,
+  program/economy revision, enabled command capability and receipt.
+- **Location:** Program / Operations / Facilities.
+
+### Program · Operations · Finance & Boosters
+
+- **Purpose:** know what money is available, committed, conditional, or at risk.
+- **Primary information:** auditable current/future ledger grouped by revenue,
+  staff, player agreements, operations, capital projects, and booster sources.
+- **Primary action:** submit or resolve the selected financial/booster decision.
+- **Secondary actions:** inspect line-item provenance, quote future obligation,
+  filter season/category, open associated player/staff/project.
+- **Data:** economy view, capital summary, booster requests/resources,
+  agreements/endorsements, staff costs, project costs, future commitments,
+  revision/digest/receipts.
+- **Location:** Program / Operations / Finance & Boosters.
+
+### Program · Schedule
+
+- **Purpose:** understand the controlled program's competitive path and open
+  the next or prior game.
+- **Primary information:** chronological season ledger with result/status,
+  opponent, site, game type/round, rank snapshot, and team/opponent record.
+- **Primary action:** play/watch/sim the due game, or open the selected final.
+- **Secondary actions:** filter month/game type, open opponent, negotiate future
+  nonconference games when allowed, advance when no game blocks the calendar.
+- **Data:** controlled-program full schedule, game IDs/status/scores/site/type,
+  opponent identities and rank/record snapshots, editable schedule authority,
+  next-event blocker and game receipts.
+- **Location:** Program / Schedule. It never shows an all-league score wire.
+
+### League · Scores
+
+- **Purpose:** answer “what happened across the league on this day or in this
+  week?”
+- **Primary information:** date rail plus compact games grouped by day and game
+  type; selected game opens a recap inspector without losing the list.
+- **Primary action:** open the selected game recap or eligible live game.
+- **Secondary actions:** move day/week/range, filter conference/team/tournament/
+  status, sort by time/upset/margin/rank, favorite a team, jump to bracket.
+- **Data:** typed game ID, season/day/date, status, home/away/neutral, teams,
+  scores, ranks at tip, records, conference IDs, game type/phase/round, start
+  order, classic/upset indicators, recap availability.
+- **Location:** League / Scores for the current season. Archived ranges deep-link
+  to History / National / Games with filters preserved.
+
+### League · Standings
+
+- **Purpose:** show who controls each conference race and why.
+- **Primary information:** selected conference table in official tiebreak order
+  with overall/conference record, streak, games back, qualification line, and
+  controlled program pinned.
+- **Primary action:** open a program or its remaining schedule.
+- **Secondary actions:** change conference/division, inspect tiebreak, compare
+  projected seeds, open conference tournament.
+- **Data:** league snapshot, conferences, ordered entries, tiebreak fields,
+  qualification rules/seeds, program identities, current day.
+- **Location:** League / Standings.
+
+### League · Rankings
+
+- **Purpose:** explain how teams are evaluated and who is moving.
+- **Primary information:** selected poll/committee table with current rank,
+  movement, record, résumé anchors, and controlled program pinned.
+- **Primary action:** open a program résumé.
+- **Secondary actions:** switch poll, compare two programs, inspect movement and
+  rationale, jump to Tournament selection watch.
+- **Data:** all published poll snapshots, prior rank, scores/basis points,
+  résumé metrics and explanations, program identity/record, snapshot day.
+- **Location:** League / Rankings.
+
+### League · Statistics
+
+- **Purpose:** compare current-season performance in the right sample/context.
+- **Primary information:** Player/Team toggle, season/scope controls, then a
+  dense sortable table using the shared stat grammar.
+- **Primary action:** open the selected player/program statistics profile.
+- **Secondary actions:** choose saved view/columns, filter rows, totals/per-game
+  toggle, minimum qualification, conference/team/position, export.
+- **Data:** team and player stats, GP/MIN samples, traditional and advanced
+  metrics, qualification rules, program/player identities, season scope.
+- **Location:** League / Statistics. Current leaderboards are presets here.
+
+### League · Tournament
+
+- **Purpose:** show the current postseason field, selection stakes, and path.
+- **Primary information:** during season, selection/bubble board and program
+  résumé; after reveal, the bracket; selected program path remains available.
+- **Primary action:** open/play the controlled program's next tournament game.
+- **Secondary actions:** inspect seed/rationale, open team/game, switch region/
+  round, open tournament Scores.
+- **Data:** tournament authority, field/seeds, bracket nodes, statuses/scores,
+  selection résumé and explanations, controlled program path, transition
+  receipt.
+- **Location:** League / Tournament; surfaced contextually near postseason.
+
+### League · Programs
+
+- **Purpose:** find any program and enter its persistent entity history.
+- **Primary information:** compact sortable directory, not a card gallery:
+  program, conference, record/rank, prestige, roster/talent, coach, location.
+- **Primary action:** open the selected program.
+- **Secondary actions:** search, conference/region/prestige filter, compare,
+  open schedule/roster/history directly.
+- **Data:** program identities, league standings/rankings, prestige/attributes,
+  controlled marker, coach and roster/talent summary.
+- **Location:** League / Programs.
+
+### History · My Program
+
+- **Purpose:** answer “what have I built here?” without national noise.
+- **Primary information:** season timeline for the controlled program with
+  record, conference finish, postseason finish, final rank, class result,
+  awards, and major program change.
+- **Primary action:** open a selected season dossier.
+- **Secondary actions:** switch Seasons/Games/Awards/Records, open roster,
+  schedule, player, coach, recap, rival matchup, or milestone. In coach mode,
+  toggle `Current program` and `Coaching career`.
+- **Data:** controlled-program year records and games, final standings/rankings,
+  postseason, roster/staff, recruiting classes, transfers/draft outcomes,
+  awards/records, prestige/facility/economy milestones, coach tenures.
+- **Location:** History / My Program. Current season may appear as clearly
+  labeled live context; archived years are immutable.
+
+### History · National
+
+- **Purpose:** answer “what happened in the whole college-basketball world that
+  year?”
+- **Primary information:** season rows/dossiers with national champion,
+  tournament, conference champions, major awards, final top teams, and stat
+  leaders.
+- **Primary action:** open the selected season or durable entity.
+- **Secondary actions:** switch Seasons/Games/Awards/Records, open bracket,
+  final standings/rankings, recruiting classes, coach changes, or game recap.
+- **Data:** complete season archive, champion/bracket, final standings/polls,
+  awards, statistical leaders/records, conference winners, recruiting classes,
+  staff changes, all-game index and stable entity identities.
+- **Location:** History / National. Historical score-range selection lands in
+  National / Games, never in current Scores.
+
+### Settings
+
+- **Purpose:** configure the game and protect the save without mixing system
+  tools into season management.
+- **Primary information:** local tab-specific settings and current save health.
+- **Primary action:** apply a validated setting/import/restore operation.
+- **Secondary actions:** Game rules/preferences; Accessibility; Data Pack
+  preview/apply; Save & Recovery create/verify/restore.
+- **Data:** settings schemas, editor-pack authority/preview, dynasty summary,
+  backup catalog/integrity/restore preview, command receipts.
+- **Location:** Settings at the bottom of the command rail.
+
+### New Dynasty onboarding
+
+- **Purpose:** create one valid saved world and choose who the player controls.
+- **Primary information:** a resumable stepper: world/rules, dynasty mode,
+  program/coach, identity, review.
+- **Primary action:** create the league or accept the appointment at the final
+  step.
+- **Secondary actions:** search/filter programs, inspect program fit and
+  expectations, back/forward without losing selections.
+- **Data:** creation options/seed/rules, program directory and attributes,
+  dynasty mode/control, validation errors, creation/configuration receipts.
+- **Location:** outside the season shell; successful completion lands on Home.
+
+## Scores interaction specification
+
+Scores is the clearest example of why page purpose must drive layout.
+
+```text
+Scores  [Day | Week | Custom]  [<] Aug 17—23 [>] [Today]
+        Sun 17  Mon 18  Tue 19  Wed 20  Thu 21  Fri 22  Sat 23
+          8      12      4       18      9       7       14
+        Scope: All / My conference / My team / Favorites
+        Conference [All]  Team [Any]  Game type [All]  Status [All]
+
+Wed Aug 20 · Conference games
+  Final  #4 Harbor State 78   Pine Tech 71       [Recap]
+  7:00   North Union          Lake City           [Open]
+Wed Aug 20 · National tournament
+  Final  East 2 ...                                [Recap] [Bracket]
+```
+
+Requirements:
+
+1. Default to the calendar's current seven-day window, with the current day
+   selected. Basketball has multiple games per week, so week is a browsing
+   frame, not the simulation step.
+2. The date rail exposes prior/next week buttons, direct day buttons with game
+   counts, Today, and a `Day / Week / Custom` scope. Custom uses an accessible
+   two-handle day-index range or equivalent start/end date controls.
+3. Filters are additive and URL/state-addressable: conference, team, game type
+   (`nonconference`, `conference`, `conference tournament`, `national
+   tournament`), status, ranked-only, favorites.
+4. The sort defaults to chronological. Optional sorts are biggest upset,
+   closest margin, and highest-ranked matchup. Sort never destroys date groups
+   unless the player chooses a non-chronological view.
+5. A row always opens a typed game route. Final opens recap; live opens
+   Gamecast; scheduled opens matchup. No raw game ID appears as user-facing
+   detail.
+6. Tournament filtering stays on Scores for current-season results; Bracket is
+   a parallel visualization under League/Tournament.
+7. Selecting an archived season moves into History/National/Games. The same
+   date/team/game-type filters remain populated so the user does not start over.
+
+### Required contract change for Scores
+
+`LeagueMemoryEvent.kind === "final"` currently supplies `sourceId`, day, two
+program IDs, and scores. Replace or augment this with a typed game projection:
+
+```ts
+interface ScoreWireGame {
+  gameId: string;
+  seasonId: string;
+  seasonYear: number;
+  day: number;
+  status: "scheduled" | "live" | "final";
+  phase:
+    | "nonConference"
+    | "conference"
+    | "conferenceTournament"
+    | "nationalPostseason";
+  roundLabel?: string;
+  conferenceId?: string;
+  neutralSite: boolean;
+  homeProgramId: string;
+  awayProgramId: string;
+  homeScore?: number;
+  awayScore?: number;
+  homeRankAtTip?: number;
+  awayRankAtTip?: number;
+  homeRecordAtTip?: string;
+  awayRecordAtTip?: string;
+  startOrder?: number;
+  recapAvailable: boolean;
+}
+```
+
+The query boundary accepts season, inclusive day range, scope filters, sort,
+cursor, and limit. Filtering thousands of games in React after loading every
+row is not the target.
+
+## History split specification
+
+History has exactly two primary tabs:
+
+1. **My Program** — controlled-program and coaching-career memory. This answers
+   personal dynasty questions.
+2. **National** — the world's season archive. This answers league questions.
+
+Both tabs use the same secondary structure (`Seasons`, `Games`, `Awards`,
+`Records`) so learned navigation transfers. Their data does not mix in the
+same default ledger.
+
+### My Program season dossier
+
+- header: season, coach/program, record, conference finish, final rank,
+  postseason finish;
+- team: roster, rotation leaders, statistical leaders, awards, departures;
+- building: recruiting class, transfers, draft/pro outcomes, staff changes;
+- program: prestige, facility, finance, expectation and rivalry milestones;
+- games: full controlled schedule with linked recaps;
+- records: records set/broken and year-over-year trends.
+
+### National season dossier
+
+- champion and complete bracket;
+- conference champions and final standings;
+- final polls/résumés;
+- national/conference awards;
+- statistical leaders and new records;
+- recruiting classes and transfer movement;
+- coach carousel and major program changes;
+- searchable all-game index.
+
+### Required history contract additions
+
+`HistorySeasonDetail` currently exposes champion IDs, one controlled-program
+record, controlled games, awards, and records. It does not fully support the two
+dossiers. Add versioned projections for:
+
+- final conference standings and polls;
+- tournament bracket/round result references;
+- national/team/player stat leaders with samples;
+- program season roster and staff references;
+- recruiting class and transfer/draft outcomes;
+- coach tenures/changes;
+- program prestige, facility, and finance milestones;
+- a paged all-game archive query;
+- explicit rules/version context for the archived season.
+
+## Entity navigation requirements
+
+The redesigned information architecture fails if names are not links.
+
+- Any program mark/name opens Program detail.
+- Any player name opens Player detail.
+- Any coach name opens Coach detail.
+- Any score or game context opens the correct Game state.
+- Any prospect name opens Prospect detail.
+- Entity headers expose local tabs and back-to-source.
+- Historical entities resolve their archived identity even if a current entity
+  with the same display name exists.
+- Current list filters, sort, column view, selection, and scroll survive the
+  round trip.
+
+## Implementation sequence
+
+1. **Route ownership:** introduce workspace metadata and redirects for
+   `roster` and `leaderboards`; remove transient routes from the persistent
+   rail; implement local tabs.
+2. **Shared grammar:** ship `RatingCell`, `StatCell`, column presets, filter bar,
+   table density, identity links, common page states, and spacing tokens.
+3. **Critical playable loop:** Home → Rotation → Game Plan → game mode → live/
+   instant simulation → recap → Home, with persisted receipts.
+4. **Recruiting loop:** Class Plan → Board action → visit/offer/attention →
+   recruiting checkpoint → updated Board/Commitments.
+5. **Schedule and Scores:** keep controlled schedule and national score wire
+   separate; add typed game navigation and score-wire query.
+6. **Team and Program workspaces:** migrate leaf pages into tabs and remove
+   duplicated nested chrome.
+7. **History split:** deliver My Program first, then National, then complete
+   durable entity links and archived score browsing.
+8. **Route-by-route verification:** keyboard, 1280/1440/1680 widths, loading/
+   empty/error/saving, long names, maximum tables, and one complete multi-week
+   playthrough in the shared T3 preview.
+
+## Acceptance criteria
+
+- The persistent rail has seven workspace entries, not 25 leaf links.
+- No two visible routes claim ownership of the same decision.
+- Every page's first viewport answers its key question and presents no more
+  than one primary action.
+- All rating displays use the same thresholds, accessible label, and semantic
+  gradient.
+- All statistical tables use the same number formatting, sample, sort, missing
+  value, and identity-link rules.
+- Scores can browse day/week/custom ranges, filter league/team/tournament, and
+  open a typed game route.
+- Schedule remains the controlled program's path; Scores remains the league
+  wire.
+- History visibly separates My Program and National before choosing a season.
+- Live Game and New Dynasty are contextual flows, not permanent season links.
+- No program, player, coach, prospect, or game identity ends in a dead label.
+- No raw stable ID is shown as ordinary user-facing copy.
+- Program/coach context never escapes the rail; all work surfaces fit at 1280
+  px without app-level horizontal scrolling or clipped actions.
+- Recruiting and the full game loop are verified through real mutations and
+  reloads, not render-only tests.

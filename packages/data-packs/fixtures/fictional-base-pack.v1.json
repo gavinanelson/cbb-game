@@ -1,0 +1,111 @@
+{
+  "manifest": {
+    "schemaVersion": 1,
+    "packId": "pack-fictional-starter",
+    "packVersion": "0.1.0",
+    "displayName": "Fictional Location Starter",
+    "author": "Project CBB Dynasty",
+    "description": "A small original location-based fixture for data-pack validation.",
+    "compatibleGameVersion": ">=0.1.0 <1.0.0",
+    "kind": "base"
+  },
+  "programs": [
+    {
+      "id": "prg_00000001",
+      "locationName": "Cedar Vale",
+      "displayName": "Cedar Vale",
+      "shortName": "Cedar Vale",
+      "conferenceId": "cnf_00000001",
+      "arenaId": "arn_00000001",
+      "primaryColor": "#315E4A",
+      "secondaryColor": "#D8C48C"
+    },
+    {
+      "id": "prg_00000002",
+      "locationName": "Red Mesa",
+      "displayName": "Red Mesa",
+      "shortName": "Red Mesa",
+      "conferenceId": "cnf_00000002",
+      "arenaId": "arn_00000002",
+      "primaryColor": "#7A3F32",
+      "secondaryColor": "#E4CFA7"
+    },
+    {
+      "id": "prg_00000003",
+      "locationName": "North Harbor",
+      "displayName": "North Harbor",
+      "shortName": "N. Harbor",
+      "conferenceId": "cnf_00000002",
+      "arenaId": "arn_00000003",
+      "primaryColor": "#284B63",
+      "secondaryColor": "#B8D8D8"
+    },
+    {
+      "id": "prg_00000004",
+      "locationName": "Pine Junction",
+      "displayName": "Pine Junction",
+      "shortName": "Pine Jct.",
+      "conferenceId": "cnf_00000001",
+      "arenaId": "arn_00000004",
+      "primaryColor": "#3D5A3A",
+      "secondaryColor": "#C88A54"
+    }
+  ],
+  "conferences": [
+    {
+      "id": "cnf_00000001",
+      "displayName": "Compass Circuit",
+      "shortName": "Compass"
+    },
+    {
+      "id": "cnf_00000002",
+      "displayName": "Meridian Circuit",
+      "shortName": "Meridian"
+    }
+  ],
+  "arenas": [
+    {
+      "id": "arn_00000001",
+      "displayName": "Vale Fieldhouse",
+      "locationName": "Cedar Vale",
+      "capacity": 6200
+    },
+    {
+      "id": "arn_00000002",
+      "displayName": "Mesa Pavilion",
+      "locationName": "Red Mesa",
+      "capacity": 7100
+    },
+    {
+      "id": "arn_00000003",
+      "displayName": "Harbor Hall",
+      "locationName": "North Harbor",
+      "capacity": 5400
+    },
+    {
+      "id": "arn_00000004",
+      "displayName": "Junction Gymnasium",
+      "locationName": "Pine Junction",
+      "capacity": 4800
+    }
+  ],
+  "rivalries": [
+    {
+      "id": "rvl_00000001",
+      "displayName": "Timberline Series",
+      "programIds": [
+        "prg_00000001",
+        "prg_00000004"
+      ]
+    },
+    {
+      "id": "rvl_00000002",
+      "displayName": "Horizon Series",
+      "programIds": [
+        "prg_00000002",
+        "prg_00000003"
+      ]
+    }
+  ],
+  "assets": []
+}

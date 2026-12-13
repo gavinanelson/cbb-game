@@ -1,0 +1,722 @@
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it } from "vitest";
+
+import {
+  beginGameAnalyticsRequest,
+  completedLiveGameRecapState,
+  LiveGameSkeletonView,
+  liveGameCommandState,
+  liveGameFlowStep,
+  resolveLiveGameReturnRoute,
+  type LiveGameRuntimeState
+} from "./live-game-view.js";
+
+const players = Array.from({ length: 14 }, (_, index) => ({
+  playerId: `player-${index}`,
+  programId: index < 7 ? "home-program" : "away-program",
+  displayName: `Player ${index + 1}`,
+  jerseyNumber: String(index + 1).padStart(2, "0"),
+  fatigue: 20 + index,
+  personalFouls: index % 4,
+  onFloor: index < 5 || (index >= 7 && index < 12)
+}));
+
+const activeRuntime = {
+  status: "active",
+  mode: "liveCoach",
+  events: [
+    {
+      sequence: 1,
+      period: 2,
+      gameClockSeconds: 698,
+      kind: "shot",
+      description: "Player 8 makes a pull-up jumper.",
+      teamId: "away-program",
+      playerId: "player-7",
+      points: 2,
+      made: true,
+      xTenths: 120,
+      yTenths: 210
+    }
+  ],
+  session: {
+    sessionId: "session-1",
+    mode: "liveCoach",
+    status: "awaitingCommand",
+    snapshotDigest: "a".repeat(64),
+    revealedEventCount: 1,
+    checkpoint: { kind: "afterPossession", possessionId: 52 },
+    game: {
+      gameId: "game-1",
+      seasonId: "season-2026",
+      seasonYear: 2026,
+      day: 48,
+      arenaName: "Home Arena",
+      home: {
+        id: "home-program",
+        displayName: "Home University",
+        shortName: "Home",
+        locationName: "Home",
+        nickname: "Owls",
+        primaryColor: "#111111",
+        secondaryColor: "#eeeeee",
+        conferenceId: "conference-1",
+        conferenceName: "Conference",
+        arenaId: "arena-1",
+        arenaName: "Home Arena",
+        arenaLocation: "Home",
+        arenaCapacity: 9000,
+        rosterCount: 7,
+        prestige: 70
+      },
+      away: {
+        id: "away-program",
+        displayName: "Away University",
+        shortName: "Away",
+        locationName: "Away",
+        nickname: "Foxes",
+        primaryColor: "#222222",
+        secondaryColor: "#dddddd",
+        conferenceId: "conference-1",
+        conferenceName: "Conference",
+        arenaId: "arena-2",
+        arenaName: "Away Arena",
+        arenaLocation: "Away",
+        arenaCapacity: 8000,
+        rosterCount: 7,
+        prestige: 68
+      }
+    },
+    controlledProgramId: "away-program",
+    period: 2,
+    gameClockSeconds: 698,
+    shotClockSeconds: 24,
+    possessionTeamId: "home-program",
+    home: {
+      programId: "home-program",
+      points: 39,
+      possessions: 51,
+      currentPeriodFouls: 4,
+      lineup: players.slice(0, 5).map((player) => player.playerId),
+      strategy: {
+        pace: "balanced",
+        offense: "motion",
+        defense: "standardMan",
+        threePointEmphasis: 52,
+        rimPressure: 58,
+        defensivePressure: 46
+      }
+    },
+    away: {
+      programId: "away-program",
+      points: 42,
+      possessions: 52,
+      currentPeriodFouls: 5,
+      lineup: players.slice(7, 12).map((player) => player.playerId),
+      strategy: {
+        pace: "balanced",
+        offense: "motion",
+        defense: "standardMan",
+        threePointEmphasis: 52,
+        rimPressure: 58,
+        defensivePressure: 46
+      }
+    },
+    players,
+    commandCount: 0,
+    persisted: false
+  },
+  message: "Checkpoint reached. Live coach tactics are available."
+} as unknown as LiveGameRuntimeState;
+
+const finalBoxScore = (programId: string) =>
+  players
+    .filter((player) => player.programId === programId)
+    .map((player, index) => ({
+      playerId: player.playerId,
+      displayName: player.displayName,
+      minutesSeconds: 1200,
+      points: 18 - index,
+      fieldGoalsMade: 6,
+      fieldGoalsAttempted: 11,
+      threePointersMade: 2,
+      threePointersAttempted: 5,
+      freeThrowsMade: 4,
+      freeThrowsAttempted: 5,
+      offensiveRebounds: 1,
+      defensiveRebounds: 3,
+      assists: 4,
+      turnovers: 2,
+      personalFouls: 2,
+      finalFatigue: 68,
+      effectiveFieldGoalPermille: 545,
+      trueShootingPermille: 578,
+      assistTurnoverRatioMilli: 2000,
+      plusMinus: programId === "away-program" ? 7 : -7
+    }));
+
+const completedRuntime = {
+  status: "complete",
+  mode: "liveCoach",
+  events: [],
+  analytics: {
+    game: activeRuntime.session!.game,
+    gameDigest: "a".repeat(64),
+    packageDigest: "b".repeat(64),
+    overtimePeriods: 0,
+    home: {
+      programId: "home-program",
+      points: 69,
+      possessions: 68,
+      teamFouls: [8, 9],
+      offensiveRatingMilli: 101470,
+      defensiveRatingMilli: 111760,
+      netRatingMilli: -10290,
+      effectiveFieldGoalPermille: 492,
+      trueShootingPermille: 531,
+      turnoverRatePermille: 162,
+      offensiveReboundRatePermille: 278,
+      freeThrowRatePermille: 265,
+      assistRatePermille: 574,
+      players: finalBoxScore("home-program")
+    },
+    away: {
+      programId: "away-program",
+      points: 76,
+      possessions: 68,
+      teamFouls: [7, 8],
+      offensiveRatingMilli: 111760,
+      defensiveRatingMilli: 101470,
+      netRatingMilli: 10290,
+      effectiveFieldGoalPermille: 548,
+      trueShootingPermille: 586,
+      turnoverRatePermille: 132,
+      offensiveReboundRatePermille: 314,
+      freeThrowRatePermille: 294,
+      assistRatePermille: 618,
+      players: finalBoxScore("away-program")
+    },
+    shotChart: [],
+    lineupStatistics: [],
+    playByPlay: [
+      {
+        eventSequence: 196,
+        period: 2,
+        gameClockSeconds: 0,
+        description: "Away closes out a 76–69 road win."
+      }
+    ],
+    playByPlayOffset: 0,
+    playByPlayTotal: 1,
+    recap: {
+      winnerId: "away-program",
+      homeScore: 69,
+      awayScore: 76,
+      overtimePeriods: 0,
+      leadChanges: 9,
+      largestHomeLead: 8,
+      largestAwayLead: 11,
+      topScorerId: "player-7",
+      topScorerName: "Player 8",
+      topScorerPoints: 18
+    },
+    persistedSeasonRevision: 4
+  },
+  message: "Game result saved and persisted."
+} as unknown as LiveGameRuntimeState;
+
+describe("Live game player identity", () => {
+  it("maps authoritative runtime state onto the pregame, live, and recap flow", () => {
+    expect(
+      liveGameFlowStep({
+        status: "idle",
+        mode: "liveCoach",
+        events: [],
+        message: "Game is ready."
+      })
+    ).toBe("pregame");
+    expect(liveGameFlowStep(activeRuntime)).toBe("live");
+    expect(
+      liveGameFlowStep({
+        ...activeRuntime,
+        analytics: {} as LiveGameRuntimeState["analytics"]
+      })
+    ).toBe("recap");
+  });
+
+  it("clears stale game state before loading an exact recap", () => {
+    const pending = beginGameAnalyticsRequest(completedRuntime, {
+      gameId: "different-final",
+      seasonId: "season-2026",
+      returnRoute: "inbox-news"
+    });
+
+    expect(pending.status).toBe("busy");
+    expect(pending.analytics).toBeUndefined();
+    expect(pending.session).toBeUndefined();
+    expect(pending.events).toEqual([]);
+    expect(pending.analyticsRequest).toEqual({
+      gameId: "different-final",
+      seasonId: "season-2026",
+      returnRoute: "inbox-news"
+    });
+  });
+
+  it("uses the shared row identity for the preview lineup", () => {
+    const markup = renderToStaticMarkup(<LiveGameSkeletonView />);
+
+    expect(markup).toContain("on-floor-portraits");
+    expect(markup).toContain("player-identity--row");
+    expect(markup).toContain("Marcus Cole");
+    expect(markup).toContain("character-avatar--row");
+    expect(markup).toContain("controls appear after tipoff");
+    expect(markup).not.toContain("<button disabled");
+  });
+
+  it("keeps the three real mode hooks and exposes the selected experience", () => {
+    const markup = renderToStaticMarkup(
+      <LiveGameSkeletonView
+        dueGameId="game-1"
+        onModeChange={() => undefined}
+        onStart={async () => undefined}
+        runtime={{
+          status: "idle",
+          mode: "liveCoach",
+          events: [],
+          message: "Game is ready."
+        }}
+      />
+    );
+
+    expect(markup.match(/data-mode=/g)).toHaveLength(3);
+    expect(markup).toContain('data-mode="instant"');
+    expect(markup).toContain('data-mode="watch"');
+    expect(markup).toContain('data-mode="liveCoach"');
+    expect(markup.match(/data-selected="true"/g)).toHaveLength(1);
+    expect(markup).toContain('value="liveCoach"');
+    expect(markup).toContain("Interactive checkpoints");
+    expect(markup).toMatch(
+      /<button[^>]*data-game-id="game-1"[^>]*>Start Live coach<\/button>/
+    );
+  });
+
+  it("gives an upcoming-game preview an explicit return to its source page", () => {
+    const markup = renderToStaticMarkup(
+      <LiveGameSkeletonView
+        launchBlockReason="Coastal State is scheduled for day 55. Advance the calendar to day 55 before starting this game."
+        onClose={async () => undefined}
+        previewGame={{
+          day: 55,
+          gameId: "future-game",
+          opponentName: "Coastal State",
+          opponentProgramId: "coastal-state",
+          status: "scheduled",
+          venue: "away"
+        }}
+        returnRoute="scores"
+        runtime={{
+          status: "idle",
+          mode: "liveCoach",
+          events: [],
+          message: "Preview selected from Scores."
+        }}
+      />
+    );
+
+    expect(markup).toContain("Return to Scores");
+    expect(markup).toContain(
+      'aria-describedby="live-game-launch-block-reason"'
+    );
+    expect(markup).toContain(
+      "Coastal State is scheduled for day 55. Advance the calendar to day 55 before starting this game."
+    );
+    expect(resolveLiveGameReturnRoute("history")).toBe("history");
+    expect(
+      resolveLiveGameReturnRoute("scores", {
+        gameId: "archived-final",
+        seasonId: "season-2025",
+        returnRoute: "history"
+      })
+    ).toBe("history");
+  });
+
+  it("never exposes an enabled connected Start control without a handler", () => {
+    const markup = renderToStaticMarkup(
+      <LiveGameSkeletonView
+        dueGameId="future-game"
+        previewGame={{
+          day: 55,
+          gameId: "future-game",
+          opponentName: "Coastal State",
+          opponentProgramId: "coastal-state",
+          status: "scheduled",
+          venue: "away"
+        }}
+        runtime={{
+          status: "idle",
+          mode: "watch",
+          events: [],
+          message: "Ready for tipoff."
+        }}
+      />
+    );
+
+    expect(markup).toContain(
+      'aria-describedby="live-game-launch-block-reason"'
+    );
+    expect(markup).toContain(
+      "Starting this game is unavailable because no playable dynasty command is connected."
+    );
+    expect(markup).toMatch(
+      /<button[^>]*disabled=""[^>]*>Start Watch<\/button>/
+    );
+  });
+
+  it("renders controlled-team context and a real checkpoint control deck", () => {
+    const markup = renderToStaticMarkup(
+      <LiveGameSkeletonView
+        coach={{
+          gameManagement: 86,
+          identityKey: "coach-1",
+          preferredStyle: "fast:balanced:three-two-zone"
+        }}
+        runtime={activeRuntime}
+      />
+    );
+
+    expect(markup).toContain('data-game-state="awaitingCommand"');
+    expect(markup).toContain(
+      'class="game-scoreboard" data-game-id="game-1" data-game-state="awaitingCommand"'
+    );
+    expect(markup.match(/game-scoreboard__team/g)).toHaveLength(2);
+    expect(markup.match(/game-scoreboard__team is-controlled/g)).toHaveLength(
+      1
+    );
+    expect(markup).toContain("Away · Your team");
+    expect(markup).toContain("Current controlled-team strategy");
+    expect(markup).toContain("Standard Man");
+    expect(markup).toContain("Checkpoint open");
+    expect(markup).toContain("live-game-control-primary");
+    expect(markup).toContain("Next checkpoint");
+    expect(markup).toContain("preview-court--half");
+    expect(markup).toContain("Normalized attacking half court");
+    expect(markup).toContain("Filled = make · × = miss");
+    expect(markup).toContain('viewBox="0 0 500 470"');
+    expect(markup).toContain('d="M 30 80 A 221.5 221.5 0 0 0 470 80"');
+    expect(markup).toContain('data-flow-step="live"');
+    expect(markup).toContain('aria-current="step"');
+    expect(markup).toContain("Home possession");
+    expect(markup).toContain("live-game-lineup-groups");
+    expect(markup.match(/class="on-floor-list"/g)).toHaveLength(2);
+    expect(markup).toContain("Head coach");
+    expect(markup).toContain("Game management 86");
+    expect(markup).toContain("Balanced tempo · Standard Man");
+    expect(markup).not.toContain("fast:balanced:three-two-zone");
+    expect(markup).toContain('aria-current="true"');
+    expect(markup).toContain("Latest");
+  });
+
+  it("keeps Watch controls mode-specific and exposes exact session witnesses", () => {
+    const watchRuntime = {
+      ...activeRuntime,
+      mode: "watch",
+      session: {
+        ...activeRuntime.session!,
+        mode: "watch",
+        status: "ready",
+        checkpoint: undefined
+      }
+    } as unknown as LiveGameRuntimeState;
+    const markup = renderToStaticMarkup(
+      <LiveGameSkeletonView
+        finishRequestCount={0}
+        onAdvance={async () => undefined}
+        onFinish={async () => undefined}
+        runtime={watchRuntime}
+        sessionGameIdWitness="game-1"
+        startRequestCount={1}
+        storedGameDestinationWitness="preview:season-2026:game-1"
+      />
+    );
+
+    expect(markup).toContain("Reveal next segment");
+    expect(markup).toContain("Sim to final");
+    expect(markup).not.toMatch(
+      /Substitute|Change coverage|Change tempo|Next checkpoint/
+    );
+    expect(markup).toContain('data-start-request-count="1"');
+    expect(markup).toContain('data-finish-request-count="0"');
+    expect(markup).toContain('data-session-game-id="game-1"');
+    expect(markup).toContain('data-session-id="session-1"');
+    expect(markup).toContain(`data-snapshot-digest="${"a".repeat(64)}"`);
+    expect(markup).toContain('data-command-count="0"');
+    expect(markup).toContain('data-revealed-event-count="1"');
+    expect(markup).toContain(
+      'data-stored-game-destination="preview:season-2026:game-1"'
+    );
+  });
+
+  it("never calls an unpersisted simulated final an official saved result", () => {
+    const simulatedInstant = {
+      ...activeRuntime,
+      status: "complete",
+      mode: "instant",
+      session: {
+        ...activeRuntime.session!,
+        mode: "instant",
+        status: "complete",
+        checkpoint: undefined,
+        persisted: false
+      },
+      message: "Final saved to schedule and persisted."
+    } as unknown as LiveGameRuntimeState;
+    const markup = renderToStaticMarkup(
+      <LiveGameSkeletonView
+        onFinish={async () => undefined}
+        runtime={simulatedInstant}
+      />
+    );
+
+    expect(markup).toContain("Simulation complete");
+    expect(markup).toContain("Final ready to save");
+    expect(markup).toContain("Retry save final");
+    expect(markup).toContain('data-game-final="true"');
+    expect(markup).toContain('data-game-complete="false"');
+    expect(markup).not.toContain("Official result");
+    expect(markup).not.toContain("Final saved to schedule");
+    expect(markup).toContain(
+      "Simulation complete. The final still needs to be saved to the authoritative schedule."
+    );
+    expect(liveGameCommandState(simulatedInstant)).toBe("neutral");
+  });
+
+  it("binds Live Coach tactic controls to the exact visible snapshot", () => {
+    const markup = renderToStaticMarkup(
+      <LiveGameSkeletonView
+        onChangeCoverage={async () => undefined}
+        onChangeTempo={async () => undefined}
+        onSubstitute={async () => undefined}
+        runtime={activeRuntime}
+      />
+    );
+
+    expect(
+      markup.match(/data-session-id="session-1"/g)?.length
+    ).toBeGreaterThan(3);
+    expect(
+      markup.match(
+        new RegExp(`data-expected-snapshot-digest="${"a".repeat(64)}"`, "g")
+      )?.length
+    ).toBeGreaterThan(2);
+    expect(markup).toMatch(/<button[^>]*>Sub [^<]+ for [^<]+<\/button>/);
+    expect(markup).toMatch(/<button[^>]*>Change coverage<\/button>/);
+    expect(markup).toMatch(/<button[^>]*>Change tempo<\/button>/);
+    expect(markup).not.toMatch(
+      /<button[^>]*disabled=""[^>]*>Change coverage<\/button>/
+    );
+    expect(markup).not.toMatch(
+      /<button[^>]*disabled=""[^>]*>Change tempo<\/button>/
+    );
+    expect(markup).not.toContain("watch-coaching-controls-reason");
+    expect(markup).toContain("Checkpoint open");
+  });
+
+  it("disables every live mutation while the single-flight owner is busy", () => {
+    const markup = renderToStaticMarkup(
+      <LiveGameSkeletonView
+        onAdvance={async () => undefined}
+        onChangeCoverage={async () => undefined}
+        onChangeTempo={async () => undefined}
+        onFinish={async () => undefined}
+        onSubstitute={async () => undefined}
+        runtime={{
+          ...activeRuntime,
+          status: "busy",
+          message: "Applying tempo at the declared checkpoint…"
+        }}
+      />
+    );
+
+    expect(markup).toContain('aria-busy="true"');
+    expect(markup).toContain("Applying choice");
+    for (const label of [
+      "Change coverage",
+      "Change tempo",
+      "Next checkpoint",
+      "Sim to final",
+      "Cancel session"
+    ]) {
+      expect(markup).toMatch(
+        new RegExp(`<button[^>]*disabled=""[^>]*>${label}</button>`)
+      );
+    }
+    expect(markup).toMatch(
+      /<button[^>]*disabled=""[^>]*>Sub [^<]+ for [^<]+<\/button>/
+    );
+  });
+
+  it("translates simulation identifiers into coach-facing play text", () => {
+    const markup = renderToStaticMarkup(
+      <LiveGameSkeletonView
+        runtime={{
+          ...activeRuntime,
+          events: [
+            {
+              ...activeRuntime.events[0]!,
+              description: "player-7 initiated OffScreenShot."
+            },
+            {
+              ...activeRuntime.events[0]!,
+              sequence: 2,
+              description: "home-program missed a 3-point ThreePoint shot."
+            }
+          ]
+        }}
+      />
+    );
+
+    expect(markup).toContain("Player 8 initiated off-screen action.");
+    expect(markup).toContain("Home missed a three-point shot.");
+    expect(markup).not.toContain("OffScreenShot");
+    expect(markup).not.toContain("home-program");
+  });
+
+  it("keeps a failed recap attached to the selected game instead of an upcoming preview", () => {
+    const markup = renderToStaticMarkup(
+      <LiveGameSkeletonView
+        onRetryAnalytics={async () => undefined}
+        previewGame={{
+          day: 55,
+          gameId: "unrelated-upcoming-game",
+          opponentName: "Unrelated Opponent",
+          opponentProgramId: "unrelated-program",
+          status: "scheduled",
+          venue: "home"
+        }}
+        runtime={{
+          status: "error",
+          mode: "liveCoach",
+          events: [],
+          analyticsRequest: {
+            gameId: "selected-final",
+            seasonId: "season-2026",
+            returnRoute: "scores"
+          },
+          message: "This saved-game recap could not be loaded."
+        }}
+      />
+    );
+
+    expect(markup).toContain("Saved game recap");
+    expect(markup).toContain("Game recap unavailable");
+    expect(markup).toContain("Retry selected recap");
+    expect(markup).not.toContain("Unrelated Opponent");
+    expect(markup).not.toContain("Advance calendar to play");
+  });
+
+  it("includes every attempt and the entire supplied play log in a final", () => {
+    const analytics = completedRuntime.analytics!;
+    const shotChart = Array.from({ length: 41 }, (_, eventSequence) => ({
+      eventSequence,
+      teamId: analytics.game.home.id,
+      xTenths: 0,
+      yTenths: 54,
+      made: eventSequence % 2 === 0
+    })) as typeof analytics.shotChart;
+    const playByPlay = shotChart.map(({ eventSequence }) => ({
+      ...analytics.playByPlay[0]!,
+      eventSequence,
+      description: `Attempt number ${eventSequence}`
+    }));
+    const markup = renderToStaticMarkup(
+      <LiveGameSkeletonView
+        runtime={{
+          ...completedRuntime,
+          analytics: {
+            ...analytics,
+            shotChart,
+            playByPlay,
+            playByPlayTotal: playByPlay.length
+          }
+        }}
+      />
+    );
+    expect(markup).toContain("21/41 made");
+    expect(markup).toContain("Attempt number 0");
+    expect(markup.indexOf("Attempt number 40")).toBeLessThan(
+      markup.indexOf("Attempt number 0")
+    );
+  });
+
+  it("gives a persisted recap one explicit read-only exit", () => {
+    const markup = renderToStaticMarkup(
+      <LiveGameSkeletonView
+        analyticsGameIdWitness="game-1"
+        finishRequestCount={1}
+        onClose={async () => undefined}
+        runtime={completedRuntime}
+        sessionGameIdWitness="game-1"
+        startRequestCount={1}
+        storedGameDestinationWitness="recap:season-2026:game-1"
+      />
+    );
+
+    expect(markup).toContain('data-flow-step="recap"');
+    expect(markup).toContain("Official result");
+    expect(markup).toContain("Final saved to schedule");
+    expect(markup).toContain('href="#game-box-score"');
+    expect(markup).toContain('id="game-box-score"');
+    expect(markup).not.toContain("Live shot chart");
+    expect(markup).toContain("Official game book");
+    expect(markup).toContain("Box score");
+    expect(
+      markup.match(/class="live-game-team-box(?: is-winner)?"/g)
+    ).toHaveLength(2);
+    expect(markup).toContain("Player 8");
+    expect(markup).toContain("ORtg");
+    expect(markup).toContain("+/-");
+    expect(markup).toContain("Return to Home");
+    expect(markup).toContain('data-session-game-id="game-1"');
+    expect(markup).toContain('data-analytics-game-id="game-1"');
+    expect(markup).toContain('data-start-request-count="1"');
+    expect(markup).toContain('data-finish-request-count="1"');
+    expect(markup).toContain(
+      'data-stored-game-destination="recap:season-2026:game-1"'
+    );
+    expect(markup).not.toContain("Start live coach");
+    expect(markup).not.toContain("Close recap");
+  });
+
+  it("labels the recap exit for the page that opened the selected game", () => {
+    const markup = renderToStaticMarkup(
+      <LiveGameSkeletonView
+        onClose={async () => undefined}
+        runtime={{
+          ...completedRuntime,
+          analyticsRequest: {
+            gameId: "game-1",
+            seasonId: "season-2026",
+            returnRoute: "scores"
+          }
+        }}
+      />
+    );
+
+    expect(markup).toContain("Return to Scores");
+    expect(markup).not.toContain("Return to game mode");
+  });
+
+  it("retains the saved analytics as a reviewable recap", () => {
+    const recap = completedLiveGameRecapState(
+      activeRuntime,
+      completedRuntime.analytics!
+    );
+
+    expect(recap.status).toBe("complete");
+    expect(recap.session).toBeUndefined();
+    expect(recap.analytics).toBe(completedRuntime.analytics);
+    expect(recap.events).toEqual([]);
+    expect(liveGameFlowStep(recap)).toBe("recap");
+    expect(recap.message).toContain("Review the official box score");
+  });
+});
