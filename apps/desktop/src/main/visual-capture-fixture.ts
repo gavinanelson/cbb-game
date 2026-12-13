@@ -2399,7 +2399,7 @@ async function verifyRecapInteraction(
   route: string
 ): Promise<void> {
   const recapSelector = route.startsWith("scores-recaps")
-    ? ".league-score-ledger__game:not(:disabled)"
+    ? "[data-game-id='game-visual-1'] .league-score-ledger__game:not(:disabled)"
     : ".season-game-recap, .history-game-recap";
   const clicked = await evaluate<boolean>(
     window,
@@ -2420,7 +2420,7 @@ async function verifyRecapInteraction(
       window,
       `(() => {
         const scoreboard = document.querySelector(
-          ".game-scoreboard[data-game-state='complete']"
+          ".game-scoreboard[data-game-state='persisted'][data-game-id='game-visual-1']"
         );
         const liveRoute = document.querySelector(
           'aside[aria-label="Application navigation"] .sidebar-link[aria-label^="Home"][aria-current="page"]'
@@ -2549,6 +2549,28 @@ async function verifyOffseasonDecisionReturn(
   console.log(
     `verified ${route}: retained review return and decision re-entry`
   );
+}
+
+// Switching perspectives remounts the archive disclosure. Exercise the
+// visible control before inspecting or focusing its search toolbar.
+async function openArchiveSearch(
+  window: BrowserWindow,
+  route: string
+): Promise<void> {
+  await pollText(window, "Search ", ".book-index > summary");
+  const opened = await evaluate<boolean>(
+    window,
+    `(() => {
+      const details = document.querySelector(".book-index");
+      const summary = details?.querySelector("summary");
+      if (!(details instanceof HTMLDetailsElement) ||
+          !(summary instanceof HTMLElement) || !summary.getClientRects().length) return false;
+      if (!details.open) summary.click();
+      const search = details.querySelector(".archive-record-index input[type='search']");
+      return details.open && !!search?.getClientRects().length;
+    })()`
+  );
+  if (!opened) throw new Error(`${route} archive search did not open`);
 }
 
 async function verifyArchivedHonors(
@@ -2722,6 +2744,7 @@ async function verifyArchivedHonors(
     throw new Error(`${route} could not open My Program archive history`);
   }
   await wait(80);
+  await openArchiveSearch(window, route);
   const gamesSelected = await evaluate<boolean>(
     window,
     `(() => {
@@ -2762,13 +2785,10 @@ async function verifyArchivedHonors(
     `(() => {
       const national = document.querySelector("#history-perspective-tab-national");
       if (national instanceof HTMLButtonElement) national.click();
-      const all = [...document.querySelectorAll(
-        ".archive-record-index [role='toolbar'] button"
-      )].find((button) => button.textContent?.trim() === "All entries");
-      if (all instanceof HTMLButtonElement) all.click();
     })()`
   );
   await wait(80);
+  await openArchiveSearch(window, route);
   await evaluate(
     window,
     `(() => {
@@ -5315,11 +5335,11 @@ function createInitialFixturePreload(
         {
           gameId: "game-visual-1",
           day: 45,
-          opponentProgramId: "prg_00000314",
-          opponentName: "Northstar Mesa",
-          venue: "home",
+          opponentProgramId: opponentProgram.id,
+          opponentName: opponentProgram.shortName,
+          venue: "away",
           status: "final",
-          teamScore: 81,
+          teamScore: 76,
           opponentScore: 69
         }
       ],
@@ -5424,20 +5444,20 @@ function createInitialFixturePreload(
       if (awayIndex === homeIndex) {
         awayIndex = (awayIndex + 1) % leaguePrograms.length;
       }
-      const home = leaguePrograms[homeIndex];
-      const away = leaguePrograms[awayIndex];
+      const home = index === 0 ? opponentProgram : leaguePrograms[homeIndex];
+      const away = index === 0 ? program : leaguePrograms[awayIndex];
       const sourceId = index === 0 ? "game-visual-1" : "game-score-visual-" + String(index + 1).padStart(2, "0");
       return {
         eventId: "lm-score-visual-" + String(index + 1).padStart(2, "0"),
         kind: "final",
         seasonId: summary.seasonId,
         seasonYear: summary.seasonYear,
-        day: 36 + (index % 13),
+        day: index === 0 ? 45 : 36 + (index % 13),
         sourceId,
         primaryProgramId: home.id,
         secondaryProgramId: away.id,
-        homeScore: index === 0 ? 81 : 64 + ((index * 7 + homeIndex) % 24),
-        awayScore: index === 0 ? 69 : 59 + ((index * 9 + awayIndex) % 27),
+        homeScore: index === 0 ? 69 : 64 + ((index * 7 + homeIndex) % 24),
+        awayScore: index === 0 ? 76 : 59 + ((index * 9 + awayIndex) % 27),
         poll: null,
         rank: null,
         scoreBasisPoints: null,
@@ -7049,7 +7069,12 @@ function createInitialFixturePreload(
       getGameAnalytics: async (request) => ({
         contractVersion: 1,
         requestId: request.requestId,
-        analytics: gameAnalytics
+        analytics: request.gameId === "game-visual-1"
+          ? {
+              ...gameAnalytics,
+              game: { ...gameAnalytics.game, gameId: "game-visual-1", day: 45 }
+            }
+          : gameAnalytics
       }),
       loadRecruitingBoard: async (request) => recruitingResult(request),
       initializeEconomy: async (request) => {
@@ -10221,6 +10246,7 @@ async function run(): Promise<void> {
             `${route.route} could not select archived season ${route.selectArchivedSeasonYear}`
           );
         }
+        await openArchiveSearch(window, route.route);
         await pollText(window, "Season awards");
         console.log(`selected archive ${route.selectArchivedSeasonYear}`);
       }

@@ -89,6 +89,41 @@ and typecheck passed in tests2.log and visual-test.log.
 
 ### Dynasty pace and history
 
+[PR 35](https://github.com/gavinanelson/cbb-game/pull/35) merged at
+e24d74e. PAGE-007 and POST-002 remain IN_REVIEW. Follow-up from f991a9d
+announces the selected perspective, page and year. The previously silent
+season summary failed the History fixture. Its recap also asked for
+game-visual-1 and received the live fixture game-visual-2. Fixed the fixture
+matchup, verified the persisted ID in History and Scores and explicitly
+opened archive search on each perspective. Verified 19 view tests,
+three fixture contracts, History and archive at 1024 and 1680, Scores
+and Recruiting at 1680. See output/dynasty/fixtures3 and fixtures5.
+Preflight failures retained in fixtures.log, fixtures2.log and fixtures4.log.
+Combined phone task also needs a TalkBack check on scope, page and year.
+
+Desktop preflight on a040346 (same tree as e24d74e), Electron dev native
+module with bundled renderer and isolated save. 553 desktop, 4 staging,
+120 verification tests passed, build and typecheck passed in desktop.log.
+First launch took longer than the initial five-second locator timeout.
+Retried after startup. No page errors or failed requests recorded in the
+attached renderer log. Closed both processes, no ports or acceptance IDs.
+
+- Alabama five games → 4–1 → last box matched Kennesaw State 100–72.
+  Postseason stop after 27 more games at Texas A&M. Within 5 → Auburn →
+  Back kept the filter. Checked 1280×720 and 800, 1440, 1680 and 1920,
+  and viewport screenshots at 100, 125, 150 and 200% zoom. Full-page
+  capture at non-default zoom cropped the viewport, so reviewed z*.png
+  at actual viewport dimensions. See fiveResult, postStop and close-*.
+- Missed the national field. Viewed bracket, advanced at 11–23, checked
+  2026 honors, titles and records from 2027. Some departed players show
+  Player unavailable in the saved awards. Recheck historical identities
+  before acceptance. Restarted Electron, reopened the archived 86–84
+  Florida final and checked the new recap and headline on narrow Electron.
+  National → More finals → Auburn → Back preserved 200 of 5471 loaded.
+  Watch 8× → Pause → Sim to final in 2027, 92–70. See selection, review,
+  coldArchive, coldFlorida, newStory, watchStep and yr2final in output/dynasty.
+  Narrow Electron does not cover physical Android. No new download.
+
 IN_REVIEW for LOOP-004, LOOP-009A, PAGE-002, PAGE-004, PAGE-007 and POST-002.
 [Gameplay evaluation](campus-hoops-evaluation.md) and
 [control inventory](page-purpose-ia.md#simulation-and-history-control-inventory).
