@@ -20,6 +20,28 @@ stable scope and acceptance criteria. Only the root orchestrator updates task
 states after reviewing evidence. At session start, any existing `IN_PROGRESS`
 or `INTERRUPTED` task must be audited and resumed before unrelated work begins.
 
+### Shorter swipes and draggable phone navigation
+
+UX-004 sensitivity follow-up BLOCKED on shared SSD space from be9354f. Root owns
+phone-navigation.tsx, phone-swipe.ts, phone.css, the touch regression and
+phone navigation guides. Development preflight under output/sensitivity.
+At 1362c99 Chromium drag, reversal, OS motion and priority checks passed
+in motion1.log. 22 focused and 14 visual source tests, lint with warnings
+and typecheck passed in tests2.log and visual-test.log.
+
+- Independent swipe_review, read-only diff against be9354f and rg on
+  1362c99. No edits, processes, ports or runtime runs. Found the in-game
+  reduced motion preference was ignored and a wheel above Performance
+  could move the profile behind it. Both addressed in 596a6f4, including
+  new browser assertions. 22 tests, typecheck and lint with existing
+  warnings passed again (tests3.log). Browser rerun pending.
+- mac-queue build for the signed Android APK exited 1 before packaging
+  on 596a6f4. SSD free 19.6 GiB below 20 GiB reserve (build2.log).
+  No owned processes or ports. No acceptance manifests. After storage
+  recovers, rerun the queued phone-navigation.test.mjs, build the APK,
+  verify touch and drag on the saved dynasty with independent reproduction,
+  then check Electron, publish reviewed screenshots and open the PR.
+
 ### Coaching information hierarchy
 
 UX-001 through UX-006, IN_REVIEW. Root updated the shared renderer, design
