@@ -515,16 +515,25 @@
   }
 }
 @container rotation (max-width:400px) {
+  .ia-shell .rotation-workspace :is(button, select, input, .rp-auto, fieldset label) {
+    min-height: 44px;
+  }
+  .ia-shell .rotation-workspace input:not([type="checkbox"]) {
+    font-size: 16px;
+  }
   .rp-ledger li {
     grid-template-columns: minmax(0, 1fr) auto;
     gap: 4px;
+    padding-bottom: 10px;
   }
-  .rp-delta {
-    display: none;
+  .rp-unavailable {
+    grid-column: 1 / -1;
+    text-align: left;
   }
   .rp-step {
-    grid-column: 1;
+    grid-column: 1 / -1;
     grid-row: 2;
+    grid-template-columns: 1fr 1fr 1fr;
   }
   .rp-columns {
     grid-template-columns: 1fr;
