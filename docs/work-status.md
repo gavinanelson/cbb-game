@@ -22,7 +22,7 @@ or `INTERRUPTED` task must be audited and resumed before unrelated work begins.
 
 ### Position chart and player split options
 
-SYS-ROT and PAGE-003A follow-up IN_PROGRESS on f7469a1. Root owns the
+SYS-ROT and PAGE-003A follow-up IN_REVIEW from f7469a1. Root changed the
 rotation editor, draft logic, styles, tests and control inventory. Verify
 moving minutes to an eligible reserve without changing another position
 and previewing a guard split at the same total. Independent rotation_review
@@ -34,7 +34,28 @@ mac-queue game Node test of phone-navigation.test.mjs passed transfer,
 eligibility, limits, cancel, preset and undo at 340 px in Chromium.
 See output/splits/review-touch.log. No processes or ports left by
 reviewer. Root added a projected comparison and an equal-total regression.
-Next reproduce the lock release through touch controls.
+
+- On 93f6bd5 the queued 340 px Chromium regression traded five PG and
+  SG minutes between Andrés Reyes and Marcus Cole. Both chose Auto split,
+  Save opened the confirmation, Keep editing and four Undos restored the
+  original minutes. Limit, Cancel, 17/17 preview and manual edits passed.
+  See output/splits/guard-touch.log and guard.log (52 focused tests).
+- Chromium fixture review in output/splits/final.log and final-*.png at
+  390, 340 and 320 px, five desktop sizes and four effective zoom widths.
+  No detected overflow in the changed controls or logged console, page
+  or failed request errors. Early preview1.log targeted ineligible Hart.
+  Rechecked with eligible Cole. Initial Electron capture timed out in the
+  queue (fixture.log). npm run pr:screenshots passed on retry for Rotation
+  at 1680 × 909, with the development CSP warning (fixture2.log).
+  Typecheck, lint with existing warnings, 658 Vitest and 120 verification
+  tests passed (suites3.log). No remaining processes or ports for this task.
+- Next on the combined Android build use a disposable dynasty. Open
+  Rotation → Minutes by position, move five minutes to an eligible reserve,
+  check the other four positions, try a guard preset, review teammate
+  deltas and commit. Restart and verify exact shares and 200 minutes.
+  Repeat the released-lock guard swap. Android, packaged desktop, stress
+  states, real save and independent certification remain open. Development
+  preflight only, no acceptance manifests or phone build.
 
 ### Shorter swipes and draggable phone navigation
 
