@@ -17,9 +17,13 @@
   color: var(--dynasty-info);
   font-weight: 700;
 }
-.ia-shell .live-game-skeleton .watch-playback .watch-toggle {
-  background: var(--dynasty-game-plan);
-  color: var(--dynasty-on-action);
+.app-shell.ia-shell
+  .workboard
+  .live-game-skeleton
+  .watch-playback
+  .watch-toggle {
+  background: var(--dynasty-game-plan) !important;
+  color: var(--dynasty-on-action) !important;
   font-weight: 650;
 }
 .ia-shell .live-game-skeleton .watch-playback small {

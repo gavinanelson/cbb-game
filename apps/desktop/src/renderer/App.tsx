@@ -7764,11 +7764,15 @@ export function App({
                       title:
                         liveGameRuntime.mode === "watch"
                           ? "Watch"
-                          : "Live Coach",
+                          : liveGameRuntime.mode === "instant"
+                            ? "Instant"
+                            : "Live Coach",
                       description:
                         liveGameRuntime.mode === "watch"
                           ? "Play at your pace, step through segments or simulate to the final."
-                          : "Advance to a checkpoint to adjust your lineup, coverage or tempo."
+                          : liveGameRuntime.mode === "instant"
+                            ? "Your box score opens when the final is saved."
+                            : "Advance to a checkpoint to adjust your lineup, coverage or tempo."
                     }
                   : state.route === "new-dynasty" &&
                       dynastyRuntime.status === "needs-control"
