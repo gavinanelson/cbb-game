@@ -22,7 +22,7 @@ or `INTERRUPTED` task must be audited and resumed before unrelated work begins.
 
 ### Shorter swipes and draggable phone navigation
 
-UX-004 sensitivity follow-up IN_PROGRESS from be9354f. Storage recovered. Root owns
+UX-004 sensitivity follow-up IN_REVIEW from be9354f. Root changed
 phone-navigation.tsx, phone-swipe.ts, phone.css, the touch regression and
 phone navigation guides. Development preflight under output/sensitivity.
 At 1362c99 Chromium drag, reversal, OS motion and priority checks passed
@@ -38,13 +38,54 @@ and typecheck passed in tests2.log and visual-test.log.
   including the wheel and both motion settings (motion2.log).
 - mac-queue build for the signed Android APK exited 1 before packaging
   on 596a6f4. SSD free 19.6 GiB below 20 GiB reserve (build2.log).
-  Rechecked at 40.4 GiB free. Local diagnostic APK queued to verify
-  mid-drag motion in Android WebView. No acceptance manifests.
+  Rechecked at 40.4 GiB free. Queued local diagnostic APK build on
+  2c054aa passed (build3.log). No acceptance manifests or distribution.
+- Android 15 ARM64 emulator 5596, WebView 124, 0.13.0 local APK SHA-256
+  45d1d1ad444a71522a0465d1fa2e11a9701f7830b116fcfdc45955d07b68c1bc.
+  Reused the matching native library after checking source and binary.
+  First in-place install succeeded. Launcher and media services timed out
+  and UI dump access failed (initial.png, initial.xml, logcat.log).
+  Rebooted the same AVD and captured under android/ with a writable dump
+  path. Alabama A&M, 2026 day 0. At 390 px a 76 px pull canceled, 113.5 px
+  opened Menu and a left drag dismissed it. Reversing past the threshold
+  back to 60 px restored Home. James Graham III to Roster to Home to Menu
+  took three right swipes. Confirmed vertical scroll. Full stop and cold
+  launch at 340 px restored the same dynasty. A 75 px swipe canceled and
+  95 px opened Menu. See android/{commands.log,partial.png,reversed.png,
+  from-player-moving.png,from-player.png,from-roster-moving.png,
+  from-roster.png,after-home.png,scroll.png,cold.png,short340.png,
+  menu340.png,logcat.log}. WebView cache warnings. No game ANR or crash.
+  Emulator closed.
+- Integrated the exact position split checks from e51c8a8, then the Game
+  tab Back priority from 2bb53e6. The test recap initially failed to load
+  after adding ProgramMark without a base URL (motion3.log). Supplied the
+  fixture URL and checked page errors. Queued Chromium passed on b8b0b13,
+  including Shots and team stats to Game, then back from the recap, group
+  draft retention, exact minutes, mouse and touch (motion4.log). Renderer
+  built with existing size warning (renderer.log).
+- Independent swipe_android preflight on 2c054aa. The installed APK
+  digest matched. mac-queue game with reviewer/phone.sh exited 0. On
+  780 physical pixels, 190 canceled and 205 opened Menu. Reversed 380 to
+  90 and restored Home. From Sami Pissis went to Roster, Home and Menu
+  in three swipes. Left drag, vertical scroll and Android Back worked.
+  See reviewer/{fingerprint.log,commands.log,logcat.log,reverse-in-progress,
+  reversed,below,above,step-one-moving,step-one,step-two,step-three} with
+  PNG captures. JavaBinder and disk cache warnings, no game crash, ANR or
+  logged console/network errors. No tracked edits. Emulator 5596 closed.
+- Reviewed Electron exhibition screenshots under desktop-* at five sizes
+  and 100–200% zoom on b8b0b13. Enter opened Menu at 200%. Standalone CSP
+  warning, no failed requests (desktop.log). After integrating e24d74e
+  on 8fa2d7c, Chromium touch passed (motion5.log), 55 focused tests,
+  typecheck and lint passed with existing warnings (tests6.log).
+  Dashboard fixture passed at 1280×800 (fixture.log). No active processes.
 - Combined phone checklist for UX-004. From Home drag right, reverse
   below a quarter of the screen and release. Stay on Home. Repeat past
   a quarter and release to open Menu. Drag Menu left to dismiss. Open
   Roster and a player. Swipe right three times to reach Roster, Home,
-  Menu in order. Verify vertical scrolling and reduced motion.
+  Menu in order. Verify vertical scrolling and reduced motion. After a
+  final, swipe from Shots or team stats to Game before leaving the recap.
+  Repeat on the combined APK with the later recap and season changes.
+  Physical device, packaged desktop and certification checks remain open.
 
 ### Dynasty pace and history
 
