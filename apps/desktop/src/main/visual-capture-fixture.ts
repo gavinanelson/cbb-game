@@ -9018,6 +9018,13 @@ async function setLogicalViewport(
     screenWidth: width,
     width
   });
+  // Xvfb can leave the pointer over a control after resizing. Measure the
+  // resting styles with the virtual pointer in the window's empty corner.
+  await debuggerApi.sendCommand("Input.dispatchMouseEvent", {
+    type: "mouseMoved",
+    x: 0,
+    y: 0
+  });
   await wait(220);
 }
 

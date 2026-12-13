@@ -5246,3 +5246,13 @@ Append one entry per orchestration session. Do not overwrite prior entries.
   and downstream requirements, then rerun the combined preflight. Next design
   work is independent UX-001 and UX-002 review of the remaining route states.
   Do not promote the UI or game-loop proofs from this development run.
+
+- PR #2 fixture follow-up, UX-002/006. The Linux Electron job on 8aad981
+  measured the hover fill of Review game plan as a permanent background.
+  Moving the fixture pointer onto that control reproduced the same RGB
+  value and assertion locally. Resetting the virtual pointer to the empty
+  corner after viewport emulation passed with the forced hover and again
+  with the temporary probe removed. mac-queue game -- npm run pr:screenshots
+  passed for Dashboard and Schedule. Reviewed both 1680×909 fixture images.
+  No renderer or assertion changes. Local capture processes exited. The
+  packaged gameplay and visual acceptance gaps above remain open.
