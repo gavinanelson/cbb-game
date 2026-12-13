@@ -214,13 +214,14 @@ export function tryExchangeRotation(
   if (!available(a) || !available(b) || a.id === b.id) return;
   const x = plan.minutes[a.id]!,
     y = plan.minutes[b.id]!;
+  if (x !== y && (plan.splits?.[a.id] || plan.splits?.[b.id])) return;
   if (x > limit(b) || y > limit(a)) return;
   const next = exchangeRotation(plan, a.id, b.id);
   const { starters } = next.coaching;
   if (x === y && !starters.includes(a.id) && !starters.includes(b.id)) return;
   if (
     !coachingIssue(next, roster.players) &&
-    projectRotationAssignments(roster, next.minutes).ok
+    projectRotationAssignments(roster, next.minutes, next.splits).ok
   )
     return next;
 }

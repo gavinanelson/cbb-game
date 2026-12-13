@@ -1042,3 +1042,106 @@
     border-bottom: 2px solid var(--rotation-bench-light) !important;
   }
 }
+
+.rp-position-chart {
+  padding-block: 4px;
+  border-bottom: 1px solid var(--rotation-rule);
+}
+.rp-position-chart summary {
+  cursor: pointer;
+  padding-block: 12px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.rp-position-line {
+  display: grid;
+  grid-template-columns: 26px minmax(0,1fr);
+  gap: 0 8px;
+  align-items: center;
+  margin-top: 12px;
+  font-size: 13px;
+}
+.rp-position-bar, .rp-position-names {
+  display: flex;
+  gap: 2px;
+}
+.rp-position-bar {
+  overflow: hidden;
+  height: 12px;
+  border-radius: var(--rotation-control-radius);
+}
+.rp-position-bar span, .rp-position-names i {
+  background: var(--rotation-bench-light);
+}
+.rp-position-names {
+  grid-column: 2;
+  flex-wrap: wrap;
+  column-gap: 14px;
+}
+.ia-shell .rotation-workspace .rp-position-names button {
+  display: flex;
+  flex: none;
+  width: max-content;
+  max-width: 100%;
+  text-align: left;
+  align-items: center;
+  gap: 5px;
+  min-height: 44px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  font-size: 13px;
+  font-weight: 450;
+  color: var(--rotation-secondary);
+}
+.rp-position-names span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.rp-position-names i {
+  flex: 0 0 8px;
+  height: 8px;
+  border-radius: 2px;
+}
+.rp-position-names b {
+  flex: none;
+  white-space: nowrap;
+  color: var(--rotation-ink);
+}
+.rp-position-edit {
+  font-size: 14px;
+  padding-block: 10px;
+  border-block: 1px solid var(--rotation-rule);
+  font-variant-numeric: tabular-nums;
+}
+.rp-position-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit,minmax(76px,1fr));
+  gap: 12px;
+  margin-block: 10px;
+}
+.ia-shell .rotation-workspace .rp-position-fields label {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  margin: 0;
+  color: var(--rotation-secondary);
+}
+.ia-shell .rotation-workspace .rp-position-fields input[type="number"] {
+  flex: 1;
+  width: 100%;
+  min-height: 44px;
+  font-size: 18px;
+  text-align: center;
+  color: var(--rotation-ink);
+  appearance: textfield;
+}
+.rp-position-fields input::-webkit-inner-spin-button { appearance: none; }
+.ia-shell .rotation-workspace .rp-position-edit button {
+  min-height: 44px;
+  padding-inline: 0;
+  background: transparent;
+  color: var(--rotation-bench-light);
+  font-size: 14px;
+}
+.rp-position-edit button[type="submit"] { margin-left: auto; }
