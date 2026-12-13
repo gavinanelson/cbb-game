@@ -3184,6 +3184,7 @@ async function verifyLiveGamePresentation(
 ): Promise<void> {
   const result = await evaluate<{
     actionCount: number;
+    tacticLabels: string[];
     analyticsLedger: boolean;
     boxScoreTeams: number;
     cancelCount: number;
@@ -3216,6 +3217,9 @@ async function verifyLiveGamePresentation(
       ];
       return {
         actionCount: actions.length,
+        tacticLabels: [...document.querySelectorAll(
+          ".game-controls-preview__actions .live-tactic-choice select"
+        )].map(select => select.getAttribute("aria-label") ?? ""),
         analyticsLedger:
           document.body.textContent?.includes("Official game book") === true &&
           document.body.textContent?.includes("Box score") === true &&
@@ -3295,7 +3299,10 @@ async function verifyLiveGamePresentation(
         result.recapSummaryCount === 0 &&
         result.winnerCount === 0 &&
         result.strategyCount === 3 &&
-        result.actionCount === 6 &&
+        result.actionCount === 4 &&
+        result.tacticLabels.length === 2 &&
+        result.tacticLabels.includes("Defensive coverage") &&
+        result.tacticLabels.includes("Tempo") &&
         result.cancelCount === 1 &&
         result.markerCount === 1 &&
         result.pagePrimaryActionCount === 0 &&
@@ -3315,6 +3322,7 @@ async function verifyLiveGamePresentation(
         result.controlledTeams === 0 &&
         result.strategyCount === 0 &&
         result.actionCount === 1 &&
+        result.tacticLabels.length === 0 &&
         result.cancelCount === 0 &&
         result.pageActionLabels.length === 0 &&
         result.pagePrimaryActionCount === 0 &&
@@ -4964,7 +4972,7 @@ async function verifyRecruitingDecisionFlow(
     !confirmation.description.includes("week 3 to week 4") ||
     !confirmation.description.includes("visits, commitments") ||
     !confirmation.description.includes("every other program") ||
-    !confirmation.description.includes("50 unused points expire on day 52")
+    !confirmation.description.includes("50 unused points expire on Jul 16.")
   ) {
     throw new Error(
       `Recruiting week confirmation contract failed: ${JSON.stringify(confirmation)}`
@@ -7431,6 +7439,7 @@ async function verifyRouteVisualContracts(
 ): Promise<void> {
   const result = await evaluate<{
     partialBorders: string[];
+    shapeViolations: string[];
     bodyOverflow: number;
     clippedText: Array<{ selector: string; text: string }>;
     horizontalScrollers: Array<{ overflow: number; selector: string }>;
@@ -7452,6 +7461,7 @@ async function verifyRouteVisualContracts(
           ? Math.max(0, main.scrollWidth - main.clientWidth)
           : 0;
       const partialBorders = new Set();
+      const shapeViolations = new Set();
       const tinyText = [];
       const clippedText = [];
       const horizontalScrollers = [];
@@ -7478,17 +7488,52 @@ async function verifyRouteVisualContracts(
         ) {
           continue;
         }
-        // A row divider must never bend around the corners of a control.
-        if (element.matches("button, nav, li, article, section, header, aside, div, dl, details, summary, input, select, textarea, [role=tab]") &&
-            [style.borderTopLeftRadius, style.borderTopRightRadius,
-             style.borderBottomLeftRadius, style.borderBottomRightRadius].some(value => parseFloat(value) > 0)) {
-          const edges = ["Top", "Right", "Bottom", "Left"].map(side => {
-            const key = "border" + side;
-            return parseFloat(style[key + "Width"]) > 0 && style[key + "Color"] !== "rgba(0, 0, 0, 0)"
-              ? style[key] : "none";
-          });
+        const name = selectorFor(element);
+        const radii = [style.borderTopLeftRadius, style.borderTopRightRadius,
+          style.borderBottomRightRadius, style.borderBottomLeftRadius];
+        const rounded = radii.some(value => parseFloat(value) > 0);
+        // Limit this contract to UI primitives. Court artwork, marks, avatars,
+        // and status dots have their own geometry and are not work surfaces.
+        const graphic = element.closest("svg, canvas, .basketball-court, .player-avatar, .program-mark, .status-dot");
+        const row = element.matches("tr, th, td, [role=row]") ||
+          Array.from(element.classList).some(token => /(?:-|__)row$/.test(token));
+        const tab = element.matches("[role=tab], [role=tablist] > button, [class$='-tabs'] > button, [class$='__tabs'] > button, .strategy-scope-selector button, .rotation-workspace__views button");
+        const rating = element.matches(".rating-badge");
+        const primitive = element.matches("button, input, select, textarea, [role=button], [role=dialog], dialog, article, section, aside, details, [class$='-surface'], [class$='-drawer'], [class$='-modal']");
+        const visibleEdges = (computed) => ["Top", "Right", "Bottom", "Left"].map(side => {
+          const key = "border" + side;
+          return parseFloat(computed[key + "Width"]) > 0 && computed[key + "Color"] !== "rgba(0, 0, 0, 0)"
+            ? computed[key] : "none";
+        });
+        if (!graphic && rounded) {
+          if (row || tab || rating) {
+            shapeViolations.add(name + " must be flat (" + radii.join(" / ") + ")");
+          } else if (primitive && (new Set(radii).size !== 1 || !["8px", "12px", "16px", "50%"].includes(radii[0]))) {
+            shapeViolations.add(name + " has an unapproved radius (" + radii.join(" / ") + ")");
+          }
+          const edges = visibleEdges(style);
           if (new Set(edges).size > 1) {
-            partialBorders.add(selectorFor(element.parentElement) + " > " + selectorFor(element) + " (" + edges.join(", ") + ")");
+            partialBorders.add(selectorFor(element.parentElement) + " > " + name + " (" + edges.join(", ") + ")");
+          }
+        }
+        if (!graphic && rating && (style.backgroundImage !== "none" ||
+            style.backgroundColor !== "rgba(0, 0, 0, 0)" || visibleEdges(style).some(edge => edge !== "none"))) {
+          shapeViolations.add(name + " has a rating frame");
+        }
+        if (!graphic && (row || tab || rating) && style.boxShadow !== "none" && !element.matches(":focus-visible")) {
+          shapeViolations.add(name + " has a shadow");
+        }
+        if (!graphic && tab) {
+          for (const pseudo of [null, "::before", "::after"]) {
+            const tabStyle = pseudo ? getComputedStyle(element, pseudo) : style;
+            if (pseudo && (tabStyle.content === "none" || tabStyle.content === "normal")) continue;
+            if (visibleEdges(tabStyle).some(edge => edge !== "none")) {
+              shapeViolations.add(name + (pseudo ?? "") + " has a tab border");
+            }
+            if (pseudo && tabStyle.backgroundColor !== "rgba(0, 0, 0, 0)" &&
+                parseFloat(tabStyle.height) > 0 && parseFloat(tabStyle.height) <= 3) {
+              shapeViolations.add(name + pseudo + " has a tab accent line");
+            }
           }
         }
         const horizontalOverflow = element.scrollWidth - element.clientWidth;
@@ -7547,6 +7592,7 @@ async function verifyRouteVisualContracts(
       }
       return {
         partialBorders: Array.from(partialBorders).slice(0, 12),
+        shapeViolations: Array.from(shapeViolations).slice(0, 12),
         bodyOverflow,
         clippedText: clippedText.slice(0, 12),
         horizontalScrollers: horizontalScrollers.slice(0, 12),
@@ -7563,6 +7609,11 @@ async function verifyRouteVisualContracts(
   if (result.partialBorders.length > 0) {
     throw new Error(
       `${route} has uneven borders on rounded surfaces. Use a flat divider or a uniform outline. ${result.partialBorders.join("; ")}`
+    );
+  }
+  if (result.shapeViolations.length > 0) {
+    throw new Error(
+      `${route} violates the shared shape rules: ${result.shapeViolations.join("; ")}`
     );
   }
   if (result.bodyOverflow > 1 || result.mainOverflow > 1) {
@@ -9151,7 +9202,7 @@ async function run(): Promise<void> {
       fixture: "authority",
       height: 909,
       heading: "Gamecast",
-      entryButtonText: "Open game preview",
+      entryButtonText: "Choose how to play",
       label: "Home",
       readyText: "Choose your game experience",
       route: "live-game-launch",
@@ -9162,7 +9213,7 @@ async function run(): Promise<void> {
       fixture: "authority",
       height: 909,
       heading: "Gamecast",
-      entryButtonText: "Open game preview",
+      entryButtonText: "Choose how to play",
       label: "Home",
       readyText: "Game preview",
       route: "live-game",
@@ -9176,7 +9227,7 @@ async function run(): Promise<void> {
       freshWindow: true,
       height: 909,
       heading: "Gamecast",
-      entryButtonText: "Open game preview",
+      entryButtonText: "Choose how to play",
       label: "Home",
       readyText: "Final saved",
       route: "live-game-analytics",
@@ -9620,7 +9671,7 @@ async function run(): Promise<void> {
       fixture: "authority",
       height: 768,
       heading: "Gamecast",
-      entryButtonText: "Open game preview",
+      entryButtonText: "Choose how to play",
       label: "Home",
       readyText: "Choose your game experience",
       route: "live-game-launch-compact",
@@ -9631,7 +9682,7 @@ async function run(): Promise<void> {
       fixture: "authority",
       height: 768,
       heading: "Gamecast",
-      entryButtonText: "Open game preview",
+      entryButtonText: "Choose how to play",
       label: "Home",
       readyText: "Game preview",
       route: "live-game-compact",
@@ -9645,7 +9696,7 @@ async function run(): Promise<void> {
       freshWindow: true,
       height: 768,
       heading: "Gamecast",
-      entryButtonText: "Open game preview",
+      entryButtonText: "Choose how to play",
       label: "Home",
       readyText: "Final saved",
       route: "live-game-analytics-compact",

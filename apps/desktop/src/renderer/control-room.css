@@ -35,9 +35,7 @@ body,
 
 body {
   color: #dce7ec;
-  background:
-    radial-gradient(circle at 54% -18%, rgba(58, 91, 113, 0.22), transparent 42%),
-    linear-gradient(145deg, #071019 0%, #03080d 100%);
+  background: var(--dynasty-film-room);
 }
 
 button:focus-visible,
@@ -82,11 +80,7 @@ h3 {
   height: 100vh;
   min-height: 100vh;
   overflow: hidden;
-  background:
-    linear-gradient(rgba(86, 116, 136, 0.03) 1px, transparent 1px) 0 0 / 100% 28px,
-    linear-gradient(90deg, rgba(86, 116, 136, 0.025) 1px, transparent 1px) 0 0 / 28px 100%,
-    radial-gradient(circle at 55% 0%, rgba(43, 76, 98, 0.2), transparent 48%),
-    #060c12;
+  background: #060c12;
 }
 
 .program-mark {
@@ -160,7 +154,6 @@ h3 {
   background: #09131c;
   border: 1px solid rgba(109, 143, 164, 0.3);
   border: 1px solid #d78032;
-  box-shadow: inset 0 1px rgba(255, 255, 255, 0.025);
 }
 
 .shot-clock {
@@ -239,22 +232,13 @@ h3 {
   min-height: 196px;
   padding: 9px 9px 8px;
   overflow: hidden;
-  background:
-    linear-gradient(180deg, rgba(27, 45, 59, 0.5), transparent 44%),
-    var(--hud-panel);
+  background: var(--hud-panel);
   border: 1px solid rgba(104, 139, 161, 0.3);
-  border-radius: 3px;
-  box-shadow:
-    inset 0 1px rgba(255, 255, 255, 0.025),
-    inset 0 -18px 34px rgba(0, 0, 0, 0.12);
+  border-radius: var(--dynasty-radius-control);
 }
 
 .hud-module--active {
   border-color: rgba(215, 128, 50, 0.62);
-  box-shadow:
-    inset 0 1px rgba(255, 255, 255, 0.035),
-    inset 0 -18px 34px rgba(0, 0, 0, 0.14),
-    0 0 12px rgba(215, 128, 50, 0.08);
 }
 
 .hud-module > header {
@@ -404,7 +388,7 @@ h3 {
   color: #a9bbc4;
   background: #0c1821;
   border: 1px solid rgba(107, 140, 159, 0.28);
-  border-radius: 2px;
+  border-radius: var(--dynasty-radius-control);
   font-family: var(--font-display);
   font-size: 0.68rem;
   font-weight: 600;
@@ -488,7 +472,7 @@ h3 {
   color: #9db1bb;
   background: rgba(28, 47, 61, 0.72);
   border-color: rgba(109, 143, 163, 0.32);
-  border-radius: 2px;
+  border-radius: var(--dynasty-radius-panel);
   font-size: 0.54rem;
 }
 
@@ -569,14 +553,9 @@ h3 {
 .rotation-audit {
   padding: 11px;
   color: #cfdae0;
-  background:
-    linear-gradient(180deg, rgba(28, 47, 61, 0.28), transparent 80px),
-    var(--hud-panel);
+  background: var(--hud-panel);
   border: 1px solid rgba(106, 139, 159, 0.27);
-  border-radius: 3px;
-  box-shadow:
-    inset 0 1px rgba(255, 255, 255, 0.022),
-    inset 0 -24px 50px rgba(0, 0, 0, 0.09);
+  border-radius: var(--dynasty-radius-panel);
 }
 
 .mode-fieldset {
@@ -598,7 +577,7 @@ h3 {
   background: rgba(18, 32, 43, 0.75);
   border-color: rgba(106, 138, 157, 0.22);
   border-width: 1px;
-  border-radius: 2px;
+  border-radius: 0;
 }
 
 .mode-option:hover {
@@ -609,7 +588,6 @@ h3 {
   background: #142736;
   border-color: rgba(215, 128, 50, 0.42);
   border-color: #df9145;
-  box-shadow: inset 0 0 0 1px rgba(215, 128, 50, 0.08);
 }
 
 .mode-option input {
@@ -653,7 +631,7 @@ h3 {
   color: #e1eaed;
   background: #09141d;
   border-color: rgba(112, 145, 165, 0.42);
-  border-radius: 2px;
+  border-radius: var(--dynasty-radius-control);
   color-scheme: dark;
 }
 
@@ -676,7 +654,7 @@ h3 {
 .button {
   min-height: 29px;
   padding: 5px 9px;
-  border-radius: 2px;
+  border-radius: var(--dynasty-radius-control);
   font-size: 0.72rem;
 }
 
@@ -877,12 +855,10 @@ h3 {
 
 .data-table tr.is-selected {
   background: rgba(42, 72, 90, 0.62);
-  box-shadow: inset 0 0 0 1px #d78032;
 }
 
 .data-table tr.has-error {
   background: rgba(81, 34, 36, 0.38);
-  box-shadow: inset 0 0 0 1px #d95d52;
 }
 
 .entity-button {
@@ -912,7 +888,7 @@ h3 {
 }
 
 .availability {
-  border-radius: 2px;
+  border-radius: var(--dynasty-radius-control);
 }
 
 .availability--eligible {
@@ -938,9 +914,7 @@ h3 {
 }
 
 .player-profile {
-  background:
-    linear-gradient(180deg, rgba(34, 57, 72, 0.4), transparent 120px),
-    #0b161f;
+  background: #0b161f;
 }
 
 .profile-header {
@@ -1045,12 +1019,9 @@ h3 {
   padding: 12px 11px;
   overflow: auto;
   color: #c8d5db;
-  background:
-    linear-gradient(180deg, rgba(29, 49, 63, 0.55), transparent 180px),
-    #09131c;
+  background: #09131c;
   border: 0;
   border-left: 1px solid rgba(109, 143, 163, 0.3);
-  box-shadow: -8px 0 24px rgba(0, 0, 0, 0.16);
 }
 
 .context-inspector header {
@@ -1072,7 +1043,6 @@ h3 {
   color: #f2b16d;
   background: #142735;
   border-color: #466579;
-  box-shadow: inset 0 0 0 4px #0b1720;
 }
 
 .context-inspector .status-flag {
@@ -1116,7 +1086,7 @@ h3 {
   color: #8198a5;
   background: rgba(10, 21, 29, 0.78);
   border: 1px solid rgba(105, 138, 157, 0.19);
-  border-radius: 2px;
+  border-radius: var(--dynasty-radius-panel);
 }
 
 .rail-link:hover {
@@ -1157,7 +1127,6 @@ h3 {
   width: 7px;
   height: 7px;
   background: #d7b55b;
-  box-shadow: 0 0 0 3px rgba(215, 181, 91, 0.11);
 }
 
 .text-button {

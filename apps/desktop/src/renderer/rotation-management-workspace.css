@@ -48,7 +48,7 @@
   padding: 5px 10px;
   background: transparent;
   border: 0;
-  border-radius: 8px;
+  border-radius: 0;
 }
 
 .ia-shell:has(.rotation-workspace) .pregame-step:hover,
@@ -74,7 +74,7 @@
 
 .ia-shell:has(.rotation-workspace) .advance-button,
 .ia-shell:has(.rotation-workspace) .page-header__actions button {
-  border-radius: 8px;
+  border-radius: var(--dynasty-radius-control);
 }
 
 .ia-shell:has(.rotation-workspace) .pregame-step__icon {
@@ -318,7 +318,7 @@
 .ia-shell .rotation-workspace .rp-auto input[type="checkbox"] {
   width: 34px;
   background: var(--rotation-rule-strong) !important;
-  border-radius: 12px !important;
+  border-radius: var(--dynasty-radius-control) !important;
   order: 1;
 }
 .ia-shell .rotation-workspace .rp-auto input:checked {
@@ -449,7 +449,7 @@
   position: absolute;
   inset-inline: 0;
   height: 3px;
-  border-radius: 3px;
+  border-radius: var(--dynasty-radius-control);
   background: var(--rotation-rule);
 }
 .rp-track i {
@@ -463,7 +463,7 @@
 }
 .rp-overlap i {
   background: var(--rotation-rule-strong);
-  border-radius: 4px;
+  border-radius: var(--dynasty-radius-control);
 }
 .ia-shell .rotation-workspace .rp-target input:is([type="number"], [type="range"]) {
   margin: 0;
@@ -618,7 +618,7 @@
   content: "";
   width: 8px;
   height: 8px;
-  border-radius: 2px;
+  border-radius: 0;
   background: var(--dynasty-rule);
   margin-right: 5px;
 }
@@ -911,38 +911,29 @@
     align-items: center;
     justify-content: space-between;
     gap: 8px;
-    padding: 8px 12px calc(8px + var(--minute-rail));
+    padding: 8px 12px calc(13px + var(--minute-rail));
     border-radius: var(--rotation-surface-radius);
     background: color-mix(in srgb, var(--rotation-surface-raised) 60%, var(--rotation-canvas));
     overflow-wrap: anywhere;
   }
-  .rp-minute-meter,
-  .rp-minute-fill {
-    position: absolute;
-    inset: 0;
-    pointer-events: none;
-  }
   .rp-minute-meter {
-    z-index: -1;
-  }
-  /* Keep the tint dark enough for the red end of the shared rating scale. */
-  .rp-minute-fill {
-    background: color-mix(in srgb, var(--rotation-bench-light) 13%, var(--rotation-canvas));
-  }
-  .rp-minute-meter::before,
-  .rp-minute-fill::after,
-  .rp-minute-notch {
-    content: "";
     position: absolute;
-    inset-inline: 0;
-    bottom: 0;
+    inset-inline: 12px;
+    bottom: 6px;
     height: var(--minute-rail);
+    overflow: hidden;
+    pointer-events: none;
     background: var(--rotation-rule-strong);
+    border-radius: var(--rotation-control-radius);
   }
-  .rp-minute-fill::after {
+  .rp-minute-fill {
+    display: block;
+    height: 100%;
     background: var(--rotation-bench-light);
   }
   .rp-minute-notch {
+    position: absolute;
+    inset-block: 0;
     width: 2px;
     transform: translateX(-50%);
     background: var(--rotation-canvas);
@@ -1061,7 +1052,7 @@
   color: var(--rotation-ink);
   background: var(--rotation-surface);
   border: 1px solid var(--rotation-rule);
-  border-radius: var(--rotation-surface-radius);
+  border-radius: var(--dynasty-radius-dialog);
   width: min(480px, calc(100vw - 20px));
   max-width: 100%;
   max-height: 92dvh;
@@ -1183,7 +1174,7 @@
 .rp-position-names i {
   flex: 0 0 8px;
   height: 8px;
-  border-radius: 2px;
+  border-radius: 0;
 }
 .rp-position-names b {
   flex: none;

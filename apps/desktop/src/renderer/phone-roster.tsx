@@ -207,7 +207,6 @@ export function PhoneRoster({
                       badge={p.number}
                       colors={colors}
                       appearance={p.appearance}
-                      baseline={false}
                     />
                     <span>
                       <strong>{p.name}</strong>

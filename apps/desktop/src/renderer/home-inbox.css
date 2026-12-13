@@ -38,7 +38,7 @@
   color: var(--text-primary);
   background: var(--surface-main);
   border: 1px solid var(--border-subtle);
-  border-radius: 3px;
+  border-radius: var(--dynasty-radius-panel);
   font-variant-numeric: tabular-nums;
 }
 
@@ -95,7 +95,7 @@
   color: var(--text-primary);
   background: var(--surface-main);
   border: 1px solid var(--border-strong);
-  border-radius: 3px;
+  border-radius: var(--dynasty-radius-control);
   font: 650 0.66rem/1 var(--font-interface);
 }
 
@@ -187,7 +187,7 @@
   color: var(--text-primary);
   background: var(--surface-elevated);
   border: 1px solid var(--border-strong);
-  border-radius: 3px;
+  border-radius: var(--dynasty-radius-control);
   font: 600 0.69rem/1 var(--font-interface);
 }
 
@@ -224,11 +224,11 @@
 }
 
 .ia-shell .league-inbox-segments button:first-of-type {
-  border-radius: 3px 0 0 3px;
+  border-radius: var(--dynasty-radius-control);
 }
 
 .ia-shell .league-inbox-segments button:last-of-type {
-  border-radius: 0 3px 3px 0;
+  border-radius: var(--dynasty-radius-control);
 }
 
 .ia-shell .league-inbox-segments button + button {
@@ -361,7 +361,7 @@
   text-align: left;
   background: transparent !important;
   border: 0 !important;
-  border-radius: 2px !important;
+  border-radius: var(--dynasty-radius-panel) !important;
   cursor: pointer;
 }
 
@@ -430,7 +430,7 @@
   color: var(--text-secondary) !important;
   background: var(--surface-elevated) !important;
   border: 1px solid var(--border-strong) !important;
-  border-radius: 3px !important;
+  border-radius: var(--dynasty-radius-panel) !important;
   font: 700 0.61rem/1 var(--font-interface) !important;
   text-align: center;
   white-space: nowrap;

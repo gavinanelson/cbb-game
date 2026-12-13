@@ -126,7 +126,6 @@ function ProspectSummary({
           identityKey={r.playerId}
           size="row"
           name={name(r)}
-          baseline={false}
         />
         <b>{r.position}</b>
         <span>#{r.nationalRank}</span>
@@ -346,7 +345,6 @@ export function PhoneRecruiting(props: Props) {
               identityKey={p.playerId}
               size="card"
               name={name(p)}
-              baseline={false}
             />
             <div>
               <h2>{name(p)}</h2>

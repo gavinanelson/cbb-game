@@ -453,7 +453,6 @@ export function GameOverview({
                     <span key={s}>
                       <CharacterAvatar
                         size="micro"
-                        baseline={false}
                         colors={{
                           primary: game[s].primaryColor,
                           secondary: game[s].secondaryColor

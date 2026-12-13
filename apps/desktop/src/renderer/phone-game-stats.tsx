@@ -239,7 +239,6 @@ function CompactLine({
       ) : (
         <CharacterAvatar
           name={p.displayName}
-          baseline={false}
           size="micro"
           colors={{
             primary: program.primaryColor,
@@ -348,7 +347,6 @@ function Box({
                   secondary: program.secondaryColor
                 }}
                 identityKey={p.playerId}
-                baseline={false}
               />
               <span>{p.displayName}</span>
             </button>

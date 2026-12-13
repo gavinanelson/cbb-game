@@ -10,7 +10,7 @@
   overflow-x: auto;
   background: var(--dynasty-dugout, #111d28);
   border: 1px solid var(--dynasty-rule, rgba(176, 194, 208, 0.22));
-  border-radius: var(--dynasty-radius-panel, 6px);
+  border-radius: 0;
 }
 
 .settings-tabs button {
@@ -38,8 +38,6 @@
 .settings-tabs button[aria-selected="true"] {
   color: var(--dynasty-chalk, #f4f7f9);
   background: var(--dynasty-current-week-soft, rgba(232, 174, 57, 0.1));
-  box-shadow: inset 0 0 0 1px
-    color-mix(in srgb, var(--interactive, #4d8fd6) 52%, transparent);
 }
 
 .settings-workspace__panel,
@@ -52,7 +50,7 @@
   color: var(--dynasty-chalk, #f4f7f9);
   background: var(--dynasty-scouting-desk, #1c2a37);
   border: 1px solid var(--dynasty-rule, rgba(176, 194, 208, 0.22));
-  border-radius: var(--dynasty-radius-panel, 6px);
+  border-radius: var(--dynasty-radius-panel);
 }
 
 .settings-section__header {
@@ -89,7 +87,7 @@
   );
   border: 1px solid
     color-mix(in srgb, var(--dynasty-success, #58c878) 32%, transparent);
-  border-radius: 4px;
+  border-radius: var(--dynasty-radius-panel);
   font: 700 0.68rem/1 var(--dynasty-font-ui, sans-serif);
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -133,7 +131,7 @@
   color: var(--dynasty-chalk, #f4f7f9);
   background: var(--dynasty-dugout, #111d28);
   border: 1px solid var(--dynasty-rule, rgba(176, 194, 208, 0.22));
-  border-radius: 4px;
+  border-radius: var(--dynasty-radius-control);
   font: 650 0.78rem/1 var(--dynasty-font-ui, sans-serif);
 }
 

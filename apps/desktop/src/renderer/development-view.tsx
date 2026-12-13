@@ -20,7 +20,7 @@ import {
   RouteState,
   type CommandStatusState
 } from "./command-state.js";
-import { RatingBar } from "./data-grammar.js";
+import { RatingBar, RatingBadge } from "./data-grammar.js";
 import { DEVELOPMENT_PREVIEW_VIEW } from "./development-preview.js";
 import { usePhone } from "./phone-navigation.js";
 import { PlayerIdentity } from "./identity-system.js";
@@ -220,17 +220,6 @@ function moraleLabel(morale: number): string {
   if (value >= 70) return "Good";
   if (value >= 55) return "Watch";
   return "At risk";
-}
-
-function metricTone(value: number, inverse = false): string {
-  const normalized = score(value);
-  const positive = inverse ? normalized <= 25 : normalized >= 72;
-  const warning = inverse ? normalized <= 55 : normalized >= 52;
-  return positive
-    ? "development-value--positive"
-    : warning
-      ? "development-value--warning"
-      : "development-value--danger";
 }
 
 export function developmentRosterNextIndex(
@@ -575,15 +564,9 @@ export function DevelopmentReadyView({
                       />
                     </button>
                   </th>
-                  <td className={metricTone(player.morale)}>
-                    {score(player.morale)}
-                  </td>
-                  <td className={metricTone(player.coachTrust)}>
-                    {score(player.coachTrust)}
-                  </td>
-                  <td className={metricTone(player.portalRisk, true)}>
-                    {score(player.portalRisk)}%
-                  </td>
+                  <td>{score(player.morale)}</td>
+                  <td>{score(player.coachTrust)}</td>
+                  <td>{score(player.portalRisk)}%</td>
                   <td>
                     <span
                       className={`development-status-badge ${
@@ -623,15 +606,15 @@ export function DevelopmentReadyView({
           <h2 className="sr-only">Weekly practice plan</h2>
           <dl className="development-pulse">
             <div>
-              <dt>Team OVR</dt>
-              <dd>{view.team.averageOverall}</dd>
+              <dt>Team rating</dt>
+              <dd>
+                <RatingBadge value={view.team.averageOverall} />
+              </dd>
               <small>team average</small>
             </div>
             <div>
               <dt>Morale</dt>
-              <dd className={metricTone(view.team.averageMorale)}>
-                {score(view.team.averageMorale)}
-              </dd>
+              <dd>{score(view.team.averageMorale)}</dd>
               <small>{moraleLabel(view.team.averageMorale)}</small>
             </div>
             <div>

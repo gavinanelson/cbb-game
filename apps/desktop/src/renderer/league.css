@@ -23,7 +23,7 @@
   color: var(--text-primary);
   background: var(--surface-main);
   border: 1px solid var(--border-subtle);
-  border-radius: 3px;
+  border-radius: var(--dynasty-radius-panel);
 }
 
 .league-context-strip__icon {
@@ -86,7 +86,7 @@
   overflow: hidden;
   background: var(--surface-main);
   border: 1px solid var(--border-subtle);
-  border-radius: 3px;
+  border-radius: var(--dynasty-radius-panel);
 }
 
 .league-table-card__header {
@@ -139,7 +139,7 @@
   color: var(--text-primary);
   background: var(--surface-main);
   border: 1px solid var(--border-strong);
-  border-radius: 3px;
+  border-radius: var(--dynasty-radius-control);
   font: 650 0.74rem/1 var(--font-interface);
 }
 
@@ -254,7 +254,7 @@
   color: inherit;
   background: transparent;
   border: 0;
-  border-radius: 2px;
+  border-radius: 0;
   font: inherit;
   text-align: left;
   cursor: pointer;
@@ -314,7 +314,7 @@
   color: var(--text-primary);
   background: var(--surface-secondary);
   border: 1px solid var(--border-subtle);
-  border-radius: 2px;
+  border-radius: 0;
   font: 700 0.69rem/1 var(--font-data);
 }
 
@@ -353,7 +353,7 @@
   min-width: 440px;
   overflow: hidden;
   border: 1px solid var(--border-strong);
-  border-radius: 3px;
+  border-radius: 0;
 }
 
 .league-poll-tabs button {

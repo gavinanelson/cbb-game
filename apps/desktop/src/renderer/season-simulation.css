@@ -8,7 +8,7 @@
   color: var(--dynasty-chalk, #f4f7fb);
   background: var(--dynasty-scouting-desk, #1c2732);
   border: 1px solid var(--dynasty-rule, #445464);
-  border-radius: var(--dynasty-radius-dialog, 16px);
+  border-radius: var(--dynasty-radius-panel);
   line-height: 1.5;
 }
 .season-sim::backdrop {
@@ -48,7 +48,7 @@
 }
 .ia-shell .season-sim__actions .button {
   padding: 10px 16px;
-  border-radius: var(--dynasty-radius-control, 8px);
+  border-radius: var(--dynasty-radius-control);
 }
 .ia-shell .season-sim-entry {
   display: flex;
@@ -83,7 +83,7 @@
   color: var(--dynasty-chalk);
   background: var(--dynasty-scouting-desk);
   border: 1px solid var(--dynasty-rule);
-  border-radius: var(--dynasty-radius-control, 8px);
+  border-radius: var(--dynasty-radius-control);
   font: inherit;
   text-overflow: ellipsis;
 }

@@ -21,7 +21,7 @@
   height: 12px;
   background: var(--your-team-surface-strong);
   border: 1px solid var(--your-team-stripe);
-  border-radius: 2px;
+  border-radius: 0;
 }
 
 .ia-shell

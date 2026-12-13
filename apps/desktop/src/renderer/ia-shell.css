@@ -23,12 +23,7 @@
   height: 100vh;
   min-height: 100vh;
   color: var(--arena-text);
-  background:
-    linear-gradient(rgba(69, 105, 126, 0.025) 1px, transparent 1px) 0 0 / 100%
-      28px,
-    linear-gradient(90deg, rgba(69, 105, 126, 0.02) 1px, transparent 1px) 0 0 /
-      28px 100%,
-    var(--arena-black);
+  background: var(--arena-black);
 }
 
 .ia-shell h1,
@@ -60,7 +55,7 @@
   color: #a9c0cc;
   background: #163044;
   border: 1px solid #31566b;
-  border-radius: 2px;
+  border-radius: var(--dynasty-radius-control);
   font-family: var(--font-data);
   font-size: 0.49rem;
 }
@@ -90,7 +85,7 @@
   color: #607988;
   background: #071722;
   border: 1px solid var(--arena-rule);
-  border-radius: 2px;
+  border-radius: var(--dynasty-radius-control);
   font-family: var(--font-data);
 }
 
@@ -151,16 +146,11 @@
 .placeholder-grid article {
   min-width: 0;
   padding: 10px;
-  background:
-    linear-gradient(180deg, rgba(24, 52, 69, 0.28), transparent 86px),
-    var(--arena-panel);
+  background: var(--arena-panel);
   border: 1px solid var(--arena-rule);
   border-top-color: var(--arena-rule-strong);
-  border-radius: 3px;
+  border-radius: var(--dynasty-radius-panel);
   overflow: hidden;
-  box-shadow:
-    inset 0 1px rgba(255, 255, 255, 0.018),
-    inset 0 -24px 48px rgba(0, 0, 0, 0.08);
 }
 
 .dashboard-panel__heading {
@@ -370,7 +360,6 @@
 
 .ranking-list li.is-team {
   background: var(--signal-orange-soft);
-  box-shadow: inset 0 0 0 1px var(--signal-orange);
 }
 
 .ranking-list b {
@@ -567,7 +556,7 @@
   color: #846b5b;
   background: rgba(65, 35, 20, 0.5);
   border: 1px solid rgba(240, 90, 0, 0.3);
-  border-radius: 2px;
+  border-radius: var(--dynasty-radius-control);
   font-family: var(--font-display);
   font-size: 0.63rem;
   text-transform: uppercase;
@@ -665,9 +654,8 @@
 
 .player-drawer {
   position: relative;
-  background:
-    linear-gradient(180deg, rgba(30, 62, 81, 0.48), transparent 150px), #06141e;
-  box-shadow: -8px 0 24px rgba(0, 0, 0, 0.16);
+  background: #06141e;
+  box-shadow: var(--dynasty-overlay-shadow);
 }
 
 .player-drawer__header {
@@ -804,7 +792,7 @@
   color: #708995;
   background: #04131d;
   border: 1px solid var(--arena-rule);
-  border-radius: 2px;
+  border-radius: var(--dynasty-radius-control);
   font-size: 0.58rem;
 }
 
@@ -853,7 +841,7 @@
   width: 62px;
   height: 76px;
   color: #ffac70;
-  background: linear-gradient(145deg, #1b3c50, #0b1e2b);
+  background: var(--dynasty-scouting-desk);
   border: 1px solid #4b7085;
   font-family: var(--font-display);
   font-size: 1.25rem;
@@ -877,7 +865,7 @@
   color: #8e7765;
   background: rgba(58, 33, 20, 0.6);
   border: 1px solid rgba(240, 90, 0, 0.34);
-  border-radius: 2px;
+  border-radius: var(--dynasty-radius-control);
   font-family: var(--font-display);
   font-size: 0.65rem;
   letter-spacing: 0.04em;
@@ -1128,12 +1116,12 @@
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   margin: 0;
-  border: 1px solid var(--arena-rule);
+  border: 0;
+  border-radius: 0;
 }
 
 .gamecast-preview dl div {
   padding: 6px;
-  border-right: 1px solid var(--arena-rule);
   text-align: center;
 }
 
@@ -1193,7 +1181,7 @@
   color: #6f8490;
   background: #0b1e2a;
   border: 1px solid var(--arena-rule);
-  border-radius: 2px;
+  border-radius: var(--dynasty-radius-control);
 }
 
 .game-controls-preview button:not(:disabled) {

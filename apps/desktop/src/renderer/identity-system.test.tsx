@@ -36,7 +36,7 @@ describe("renderer identity system", () => {
 
     expect(first).toBe(second);
     expect(first).toContain('aria-hidden="true"');
-    expect(first).toContain('data-baseline="true"');
+    expect(first).not.toContain("data-baseline");
     expect(first).toContain('data-skin="');
     expect(first).toContain('data-hair-style="');
     expect(first).not.toContain("data-identity");

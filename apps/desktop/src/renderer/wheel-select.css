@@ -1,7 +1,6 @@
 /* Leave the field in flow and replace only its ink while the wheel is open. */
 select[data-wheel-open] {
   -webkit-text-fill-color: transparent !important;
-  text-shadow: none !important;
 }
 
 dialog.wheel-selector {
@@ -21,10 +20,6 @@ dialog.wheel-selector {
   user-select: none;
   line-height: 1.15;
   color: var(--dynasty-chalk);
-  text-shadow:
-    0 1px 2px #000,
-    0 0 4px #000,
-    0 0 8px #000;
 }
 
 .wheel-selector::backdrop {

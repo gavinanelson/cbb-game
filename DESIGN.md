@@ -8,6 +8,23 @@ player row, they should be able to compare minutes or shooting, open that
 player and come back without losing their place. Use the same order and
 language on phone and desktop.
 
+### Shared visual rules
+
+- Start each section on the page gutter. Align its heading, first label and
+  row content. Add space before adding a container. Keep one inset for
+  controls of the same size and leave at least 44 CSS pixels for phone taps.
+- Keep rows, table scrollers and tabs flat. Put a single straight neutral
+  1px divider between adjacent items. Never wrap it around a corner. Show
+  selection with text and weight or a full-row tint. Keep the controlled
+  program identifiable in text. Preserve the keyboard focus ring.
+- Use the shared 8px radius for controls, 12px for standalone work surfaces
+  and 16px for dialogs. Give a rounded surface either a complete uniform
+  outline or no border. Avoid edge accents, card shadows and decorative
+  gradients. Keep the shapes and ticks that explain a court or slider.
+- Color only the rating numeral on the red, orange, gold and green scale.
+  Keep labels and ordinary statistics neutral. Keep the signed plus/minus
+  convention. Never put a rating in a pill or recolor stats for ownership.
+
 ### What to keep from the phone
 
 - **One continuous black page.** Carry black through startup, navigation and

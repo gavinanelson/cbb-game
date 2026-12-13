@@ -287,7 +287,9 @@
     var(--dynasty-clipboard) 62%,
     transparent
   );
-  border-top: 0;
+  border: 0;
+  border-radius: 0;
+  border-top: 1px solid var(--dynasty-rule-soft);
 }
 
 .ia-shell .player-dossier-backdrop {
@@ -309,9 +311,8 @@
   padding: 18px;
   background: var(--dynasty-scouting-desk);
   border: 0;
-  border-left: 1px solid var(--dynasty-rule);
-  border-radius: 0;
-  box-shadow: -22px 0 48px rgb(0 0 0 / 28%);
+  border-radius: var(--dynasty-radius-dialog);
+  box-shadow: var(--dynasty-overlay-shadow);
 }
 
 .ia-shell .player-dossier-backdrop .player-drawer__header {

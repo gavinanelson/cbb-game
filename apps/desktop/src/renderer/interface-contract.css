@@ -81,7 +81,6 @@
     .recruiting-decision-dossier,
     .recruiting-detail-section,
     .lineup-group,
-    .player-drawer,
     .rotation-ledger,
     .rotation-lineups,
     .strategy-read,
@@ -96,7 +95,6 @@
     .programs-decision-strip,
     .programs-contract,
     .economy-authority-rail,
-    .economy-proposal,
     .careers-decision-dossier,
     .careers-risk-panel,
     .development-plan,
@@ -168,7 +166,7 @@
   box-shadow: none !important;
 }
 
-/* Tables are ledgers: square rows inside one rounded scrolling frame. */
+/* Scroll frames must leave the ends of table separators straight. */
 .ia-shell
   :where(
     .table-scroll,
@@ -179,7 +177,8 @@
     .team-statistics__table-card,
     .player-statistics__table-shell
   ) {
-  border-radius: var(--interface-radius-panel) !important;
+  border: 0 !important;
+  border-radius: 0 !important;
 }
 
 .ia-shell :where(table, thead, tbody, tr, th, td) {
@@ -282,21 +281,6 @@
 
 .ia-shell :where(.confirmation-dialog, .recovery-dialog, [role="dialog"]) {
   border-radius: var(--interface-radius-dialog) !important;
-}
-
-/* Segmented controls share edges intentionally; individual pills would lie. */
-.ia-shell .settings-segmented-control > button {
-  border-radius: 0 !important;
-}
-
-.ia-shell .settings-segmented-control > button:first-child {
-  border-radius: var(--interface-radius-control) 0 0
-    var(--interface-radius-control) !important;
-}
-
-.ia-shell .settings-segmented-control > button:last-child {
-  border-radius: 0 var(--interface-radius-control)
-    var(--interface-radius-control) 0 !important;
 }
 
 /* A filled action always owns its foreground, including inside a linked row. */
@@ -459,6 +443,7 @@
 }
 .ia-shell
   :is(
+    .page-tabs,
     .settings-tabs,
     .development-section-tabs,
     .programs-operations__tabs,
@@ -481,6 +466,7 @@
 }
 .ia-shell
   :is(
+    .page-tabs,
     .settings-tabs,
     .development-section-tabs,
     .programs-operations__tabs,
@@ -503,13 +489,14 @@
   min-height: 36px;
   padding: 8px 12px;
   border: none !important;
-  border-radius: 0;
+  border-radius: 0 !important;
   box-shadow: none !important;
   background: transparent !important;
   color: var(--dynasty-chalk-muted);
 }
 .ia-shell
   :is(
+    .page-tabs,
     .settings-tabs,
     .development-section-tabs,
     .programs-operations__tabs,
@@ -595,7 +582,7 @@
     .recruiting-budget-gate
   ) {
   border: 0 !important;
-  border-radius: var(--dynasty-radius-panel) !important;
+  border-radius: 0 !important;
   background: transparent !important;
   box-shadow: none !important;
 }
@@ -638,6 +625,7 @@
     .careers-decision-dossier,
     .development-latest,
     .development-plan,
+    .development-chemistry,
     .strategy-read,
     .league-feature-card,
     .connected-action-list
@@ -1171,7 +1159,7 @@
   flex-wrap: wrap;
   gap: 6px 12px;
 }
-.ia-shell .development-plan h3 {
+.ia-shell :is(.development-plan, .development-chemistry) h3 {
   font: 600 17px/1.25 var(--dynasty-font-ui);
 }
 .ia-shell .strategy-scope-selector > span {

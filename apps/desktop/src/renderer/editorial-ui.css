@@ -38,9 +38,9 @@
   --signal-warning: #eeae28;
   --signal-gold-soft: rgba(238, 174, 40, 0.12);
 
-  --radius-control: 4px;
-  --radius-card: 5px;
-  --radius-hero: 6px;
+  --radius-control: var(--dynasty-radius-control);
+  --radius-card: var(--dynasty-radius-panel);
+  --radius-hero: var(--dynasty-radius-panel);
 
   --arena-app: var(--surface-app);
   --arena-shell: var(--surface-shell);
@@ -94,7 +94,6 @@ body,
 .ia-shell *::after {
   background-image: none !important;
   box-shadow: none !important;
-  text-shadow: none !important;
 }
 
 .ia-shell {
@@ -148,7 +147,7 @@ body,
   color: #fff;
   background: #db3f09;
   border: 0;
-  border-radius: 3px;
+  border-radius: var(--dynasty-radius-control);
 }
 
 .status-light,
@@ -198,7 +197,7 @@ body,
 .required-decision > span:first-child {
   color: #090b0d;
   background: var(--signal-warning);
-  border-radius: 4px;
+  border-radius: var(--dynasty-radius-panel);
 }
 
 .ia-shell button:disabled {
@@ -223,7 +222,7 @@ body,
   color: var(--text-primary);
   background: #050e16;
   border: 1px solid var(--arena-border);
-  border-radius: 4px;
+  border-radius: var(--dynasty-radius-panel);
 }
 
 .ia-shell .shot-clock {
@@ -390,7 +389,7 @@ body,
   color: var(--text-secondary);
   background: #06111a;
   border: 1px solid var(--arena-border);
-  border-radius: 4px;
+  border-radius: 0;
 }
 
 .season-flow-step--active {
@@ -438,7 +437,7 @@ body,
 .compact-metrics {
   background: #050e16;
   border: 1px solid var(--arena-border);
-  border-radius: 4px;
+  border-radius: var(--dynasty-radius-panel);
 }
 
 .compact-metrics > div {
@@ -744,7 +743,7 @@ body,
   color: var(--text-primary);
   background: var(--surface-raised);
   border: 1px solid var(--arena-border);
-  border-radius: 5px;
+  border-radius: var(--dynasty-radius-control);
   font: 700 0.76rem/1 var(--font-interface);
 }
 
@@ -842,7 +841,7 @@ body,
   background: #07131d;
   border: 1px solid var(--arena-border-strong);
   border: 1px solid var(--interactive);
-  border-radius: 3px;
+  border-radius: var(--dynasty-radius-control);
   text-align: left;
 }
 
@@ -1028,7 +1027,7 @@ body,
   color: var(--dynasty-info);
   background: transparent;
   border: 1px solid rgba(240, 82, 18, 0.5);
-  border-radius: 3px;
+  border-radius: var(--dynasty-radius-control);
 }
 
 .ia-shell .informational-route__actions button:hover,
@@ -1054,7 +1053,7 @@ body,
 .ia-shell .table-scroll {
   background: #050e16;
   border: 1px solid var(--arena-border);
-  border-radius: 4px;
+  border-radius: var(--dynasty-radius-panel);
 }
 
 .ia-shell table,
@@ -1109,7 +1108,6 @@ body,
 
 .ia-shell tbody tr.is-selected {
   background: rgba(240, 82, 18, 0.085) !important;
-  box-shadow: inset 0 0 0 1px var(--interactive) !important;
 }
 
 .ia-shell tbody th {
@@ -1154,12 +1152,11 @@ body,
   background: transparent;
   border: 0;
   border: 1px solid #315b73;
-  border-radius: 2px;
+  border-radius: 0;
 }
 
 .rotation-stack li.is-selected button {
   background: rgba(240, 82, 18, 0.1);
-  box-shadow: inset 0 0 0 1px var(--interactive) !important;
 }
 
 .overall-stamp,
@@ -1188,7 +1185,7 @@ body,
 .economy-status,
 .careers-status {
   border: 0;
-  border-radius: 3px;
+  border-radius: var(--dynasty-radius-control);
 }
 
 .player-drawer__facts > div,
@@ -1394,7 +1391,7 @@ body,
   background: #07131d;
   border: 0;
   border: 1px solid #315b73;
-  border-radius: 2px;
+  border-radius: var(--dynasty-radius-panel);
 }
 
 .ia-shell .rotation-player-card--starter {
@@ -1527,7 +1524,7 @@ body,
   input[type="range"]::-webkit-slider-runnable-track {
   height: 5px;
   background: #1a2b36;
-  border-radius: 3px;
+  border-radius: var(--dynasty-radius-control);
 }
 
 .ia-shell .rotation-minute-control input[type="range"]::-webkit-slider-thumb {
@@ -1536,7 +1533,7 @@ body,
   margin-top: -6px;
   appearance: none;
   background: var(--interactive);
-  border: 2px solid #ff9a70;
+  border: 1px solid #ff9a70;
   border-radius: 50%;
 }
 
@@ -1544,14 +1541,14 @@ body,
   height: 5px;
   background: #1a2b36;
   border: 0;
-  border-radius: 3px;
+  border-radius: var(--dynasty-radius-control);
 }
 
 .ia-shell .rotation-minute-control input[type="range"]::-moz-range-thumb {
   width: 17px;
   height: 17px;
   background: var(--interactive);
-  border: 2px solid #ff9a70;
+  border: 1px solid #ff9a70;
   border-radius: 50%;
 }
 
@@ -1574,7 +1571,7 @@ body,
 .recruiting-summary {
   background: #07131d;
   border: 1px solid var(--arena-border);
-  border-radius: 5px;
+  border-radius: var(--dynasty-radius-panel);
 }
 
 .recruiting-summary > div {
@@ -1600,7 +1597,7 @@ body,
   background: rgba(76, 145, 194, 0.09);
   border: 0;
   border: 1px solid var(--signal-info);
-  border-radius: 2px;
+  border-radius: var(--dynasty-radius-panel);
 }
 
 .recruiting-profile {
@@ -1612,7 +1609,7 @@ body,
 .development-progress-track {
   background: #10212d;
   border: 0;
-  border-radius: 2px;
+  border-radius: var(--dynasty-radius-control);
 }
 
 .recruiting-confidence-track span,
@@ -1625,7 +1622,7 @@ body,
 .recruiting-schools li {
   background: #091824;
   border-color: var(--arena-border);
-  border-radius: 3px;
+  border-radius: 0;
 }
 
 .recruiting-facts {
@@ -1633,7 +1630,7 @@ body,
   overflow: hidden;
   background: #07131b;
   border: 1px solid var(--arena-border);
-  border-radius: 3px;
+  border-radius: var(--dynasty-radius-panel);
 }
 
 .recruiting-facts > div {
@@ -1648,7 +1645,7 @@ body,
 }
 
 .recruiting-priorities span {
-  border-radius: 2px;
+  border-radius: var(--dynasty-radius-control);
 }
 
 /* Development, careers, economy, recovery */
@@ -1682,7 +1679,7 @@ body,
   color: var(--text-primary);
   background: #050e16;
   border-color: var(--arena-border);
-  border-radius: 3px;
+  border-radius: var(--dynasty-radius-control);
 }
 
 .ia-shell
@@ -1761,7 +1758,7 @@ body,
   color: var(--text-primary);
   background: #050e16;
   border-color: var(--arena-border);
-  border-radius: 3px;
+  border-radius: var(--dynasty-radius-control);
 }
 
 .ia-shell
@@ -1796,7 +1793,7 @@ body,
   color: var(--text-primary);
   background: #0a1720;
   border: 1px solid var(--arena-border-strong);
-  border-radius: 3px;
+  border-radius: var(--dynasty-radius-control);
 }
 
 .development-assignment,
@@ -1814,7 +1811,6 @@ body,
 .economy-market-row.is-selected,
 .league-row.is-selected {
   background: rgba(240, 82, 18, 0.085);
-  box-shadow: inset 0 0 0 1px var(--interactive) !important;
 }
 
 .inline-notice,
@@ -1825,11 +1821,11 @@ body,
   background: #07131d;
   border: 0;
   border: 1px solid var(--signal-info);
-  border-radius: 2px;
+  border-radius: var(--dynasty-radius-panel);
 }
 
 .recovery-scan {
-  border-radius: 3px;
+  border-radius: var(--dynasty-radius-panel);
 }
 
 .recovery-scan--success,
@@ -1875,7 +1871,7 @@ body,
 .ia-shell .placeholder-grid article {
   background: #0d0d0d;
   border: 1px solid var(--arena-border);
-  border-radius: 5px;
+  border-radius: var(--dynasty-radius-panel);
 }
 
 .mode-option,
@@ -1883,7 +1879,7 @@ body,
   color: var(--text-primary);
   background: #0d0d0d;
   border: 1px solid var(--arena-border);
-  border-radius: 4px;
+  border-radius: var(--dynasty-radius-panel);
 }
 
 .mode-option:hover,
@@ -1896,7 +1892,6 @@ body,
 .live-game-mode-picker label:has(input:checked) {
   background: rgba(240, 82, 18, 0.12);
   border-color: var(--interactive);
-  box-shadow: inset 0 0 0 1px var(--interactive) !important;
 }
 
 .fixture-disclaimer {
@@ -1925,7 +1920,7 @@ body,
 .team-mark__fallback {
   color: var(--text-primary);
   background: var(--surface-secondary);
-  border: 2px solid currentColor;
+  border: 1px solid currentColor;
   border-radius: 50%;
 }
 
@@ -1963,7 +1958,7 @@ body,
 .ia-shell .character-avatar--xs {
   width: 28px;
   height: 31px;
-  border-radius: 6px 6px 4px 4px;
+  border-radius: var(--dynasty-radius-panel);
 }
 
 .ia-shell .character-avatar--sm {
@@ -2020,8 +2015,6 @@ body,
     var(--interactive) 74%,
     var(--arena-border-strong)
   );
-  box-shadow: inset 0 0 0 1px
-    color-mix(in srgb, var(--interactive) 28%, transparent) !important;
 }
 
 .performer-program-mark {
@@ -2030,7 +2023,6 @@ body,
   flex: 0 0 auto;
   border: 1px solid
     color-mix(in srgb, var(--program-accent) 52%, var(--arena-border-strong));
-  box-shadow: 0 7px 16px rgba(0, 0, 0, 0.2);
 }
 
 /* My Team final-cascade reflow and inspector contract. */
@@ -2062,7 +2054,7 @@ body,
   background: #06111a;
   border: 0;
   border: 1px solid #58646c;
-  border-radius: 2px;
+  border-radius: var(--dynasty-radius-control);
   text-align: left;
 }
 
