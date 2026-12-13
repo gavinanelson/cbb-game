@@ -1123,6 +1123,18 @@ ledger records execution state and immutable run links; it may not weaken them.
 
 ## Session log
 
+### 2026-12-13 — Batch Android updates
+
+- Delivery workflow only, based on be9354f. AGENTS.md, the Git workflow
+  and verification workflow now group changes until Gavin asks for a phone
+  update. Keep each outstanding touch flow with its PR for the combined run.
+- Exercised the documented commands with disposable Git history on the Mac.
+  First handoff, empty wave, two changes, a late merge, a stale writer,
+  a second handoff and unrelated history behaved as expected. No game,
+  APK, real delivery checkpoint, save or acceptance status changed.
+- Next phone handoff should establish the local checkpoint from the actual
+  delivered revision after testing the combined update and relaunch.
+
 ### 2026-12-12 — Rust verification and Windows backup checks
 
 IN_REVIEW on `t3/investigate-rust-check-stall` from `f8e3ff9`. The earlier

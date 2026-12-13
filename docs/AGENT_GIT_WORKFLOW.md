@@ -22,6 +22,69 @@ An issue is optional. Use the project reading order and evidence rules in
    and local profiles stay in the original checkout. Never copy a live save
    or package into a PR.
 
+## Phone updates
+
+Keep the current phone download available while Gavin tries it and sends
+feedback. A wave can span several threads and PRs. With each change, record
+the affected touch flow and any outstanding Android checks in the PR or
+linked handoff. Use focused tests and phone-sized previews during iteration.
+Keep required CI and review in place. Label preview evidence accurately.
+
+### What's in this wave?
+
+Fetch main and compare it with the last update handed to Gavin. This local
+Git ref is shared by the Mac's worktrees. It tracks delivery only. Installation
+and device verification need separate confirmation.
+
+```sh
+set -e
+git fetch origin main
+base=$(git rev-parse --verify -q refs/cbb/phone-handoff || true)
+head=$(git rev-parse origin/main)
+if [ -n "$base" ] && git merge-base --is-ancestor "$base" "$head"; then
+  git log --first-parent --reverse --oneline "$base..$head"
+else
+  echo "Check the previous phone handoff for the starting revision."
+fi
+```
+
+On first use or after a history change, compare against the last confirmed
+download SHA if known. Leave the captured ref value in `base` unchanged.
+If the previous delivery is unknown, say so. Review the actual
+changes and open PRs. Summarize player-facing changes separately from work
+still in review. A local test APK or a matching version name cannot establish
+what Gavin received.
+
+### Update my phone
+
+1. Coordinate one owner. Finish the requested changes through normal review
+   and merge. Flag any blocked or excluded requests before handoff. Refresh
+   the comparison above and pin the combined main SHA. Later merges belong
+   to the next wave. If nothing affecting the phone changed, reuse the
+   existing download unless Gavin requested a rebuild.
+2. Use a clean isolated checkout at that SHA. Check `mac-queue status` and
+   `mac-queue storage`. Run the [Android build](../apps/android/README.md#build-on-the-mac)
+   once for the wave. Keep the same signing identity. Record the source SHA,
+   version, APK path and SHA-256. Reuse that exact APK for all the checks.
+3. After releasing the build slot, use the game queue to test the in-place
+   update over the previous version with a disposable saved dynasty. Check
+   each changed flow by touch, then quit and relaunch to verify the save.
+   Follow the [verification workflow](verification-workflow.md). On failure,
+   preserve the evidence and keep the previous download and checkpoint.
+4. Hand off one verified update through the authorized delivery path. Include
+   what changed, what missed the cutoff, what to try and any device gaps.
+   Record the handoff details with the download. Only after successful
+   delivery, advance the local checkpoint using the exact values from the
+   comparison, even if main has moved since the build.
+
+```sh
+git update-ref refs/cbb/phone-handoff "${head:?}" "${base?}"
+```
+
+If the checkpoint changed concurrently, reconcile the two deliveries before
+retrying. Never move it back over a newer handoff. Keep the app installed
+and choose **Update**. Cancel if Android asks to uninstall.
+
 ## Validate and open the PR
 
 Run focused tests first. Examples include `npm run test:ts`,
