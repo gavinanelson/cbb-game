@@ -27,6 +27,12 @@ shared coach preferences, Game tab, styles and tests from 4b6276d.
 Choose a swatch or enter a hex color, check selections and actions,
 relaunch, and restore the default. Preserve team identity and ratings.
 
+- Static preflight by accent_review at f683cc1. No files changed, processes,
+  ports, runtime evidence or acceptance runs. Source inspection, rg and
+  git diff --check found that #CECECE matched inactive tab text. Root
+  reduced inactive weight to 500 in settings-workspace.css. Next check
+  the 700 selection on Android and Electron and #FFFFFF on the touch wheel.
+
 ### In-place wheel selectors
 
 UX-003 and UX-006 blur refinement IN_REVIEW on b6da50f. Root changed

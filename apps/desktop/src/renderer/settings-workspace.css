@@ -21,7 +21,7 @@
   background: transparent;
   border: 0;
   border-right: 1px solid var(--dynasty-rule-soft, rgba(176, 194, 208, 0.14));
-  font: 700 0.76rem/1 var(--dynasty-font-ui, sans-serif);
+  font: 500 0.76rem/1 var(--dynasty-font-ui, sans-serif);
   letter-spacing: 0.02em;
 }
 
