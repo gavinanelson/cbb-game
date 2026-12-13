@@ -22,7 +22,7 @@ or `INTERRUPTED` task must be audited and resumed before unrelated work begins.
 
 ### Public program scouting
 
-PAGE-006C · IN_PROGRESS · root, t3/team-program-roster-views from 3ec6290.
+PAGE-006C · IN_REVIEW · root, t3/team-program-roster-views from 3ec6290.
 Requested development slice for phone Programs, opponent scouting, roster and
 player drill-down. Keep controlled team management separate. No certification.
 
@@ -58,11 +58,22 @@ player drill-down. Keep controlled team management separate. No certification.
   relaunch retained 2–0 and day 168. No game fatal or console errors observed.
   Emulator closed. Sticky player column was transparent during a horizontal
   swipe (SEpan.png). Corrected in e2b3afa. Main 0cc5218 merged as 007d641.
-- Next check the rebuilt renderer, independent reproduction, inline
-  screenshots, PR and merge. For the combined Android update, repeat the
-  roster swipe and player return with a saved opponent game. No certification
-  runs or physical device checks.
-
+- d2a4cf8 integrates rotation updates through e51c8a8. Renderer 86/86
+  and contracts 59/59 passed, desktop typecheck clean (postmerge.log,
+  contracts-test.log, postmerge-ts.log). Queued dev Electron on isolated
+  Alabama seed 8675309, NODE_ENV development with target/native-dev/index.cjs
+  after a timeout and missing loader in the initial launch. League → Programs
+  → Auburn, keyboard drawer and Escape, reduced motion, empty search and
+  long-name school. After the sticky fix, emulated touches scrolled 104px
+  and 125px with no rating bleed at 390 and 340 (au390, fixedpan,
+  mobile340end, long340, desktop-drawer PNGs). Reviewed Feed with five
+  viewport sizes and four scale factors (exact-*.png, Electron device
+  emulation). Native window height was capped at 1018 and zoomed Playwright
+  captures cropped, so also used exact viewport emulation for the matrix.
+  No document overflow or reported page errors in the successful run.
+  No certification manifests or physical phone checks. Next repeat roster
+  swipe and player Back on the combined Android build and measure the
+  remaining PAGE-006C performance and acceptance flows.
 - Independent preflight verify_programs, 007d641, ignored verify-run.cjs
   only. First dev shell timed out, second lacked the native path. No product
   result, ports or certification runs. Retrying mac-queue game with NODE_ENV
@@ -1234,7 +1245,7 @@ ledger records execution state and immutable run links; it may not weaken them.
 | PAGE-006 | P1 | TODO | — | — | League-page integration epic. |
 | PAGE-006A | P1 | TODO | — | — | Overview/Scores. |
 | PAGE-006B | P1 | IN_REVIEW | — | [Preflight](#rankings-and-bracketology) | Standings/Rankings. |
-| PAGE-006C | P1 | IN_PROGRESS | /root | [Scouting](#public-program-scouting) | Statistics/Programs. |
+| PAGE-006C | P1 | IN_REVIEW | /root | [Scouting](#public-program-scouting) | Statistics/Programs. |
 | PAGE-006D | P1 | IN_REVIEW | — | [Preflight](#rankings-and-bracketology) | Tournament. |
 | PAGE-007 | P1 | TODO | — | — | History. |
 | PAGE-008 | P1 | TODO | — | — | Setup/offseason/recovery integration epic. |
