@@ -348,6 +348,17 @@ controller and independent acceptance checks above remain outstanding.
   All runs are preflight, with no immutable acceptance IDs. Next reproduce
   a conditional invitational and March progression in the package, then
   verify all three modes, the full visual matrix and independent acceptance.
+- REAL-01 half-court follow-up, IN_REVIEW. Source `7c59c67`, packaged
+  app.asar SHA-256 `24f09dfdf8e7f289229f4fbee2a40b32c296a76217923a6a19f6da2720aef6b9`.
+  The 3D court now draws the school mark at 18 feet directly on hardwood.
+  Removed the backing disk and rings. Forty focused tests, typecheck,
+  formatting, lint and packaging passed. Repeated the Auburn journey on
+  seed 8675309, disposable profile `/tmp/cbb-real/auburn-gnxm3u`, log
+  `/tmp/cbb-real/pack3.log`. Reviewed both camera angles from tipoff through
+  moving past half court, with both SEC marks visible in Broadcast.
+  The 119–48 Instant result reopened after a full restart. No observed
+  renderer errors, failed requests, remaining game sessions or open ports.
+  Preflight only. The prior Alabama review predates this visual change.
 
 
 ### 2026-12-12 — GitHub and T3 setup
