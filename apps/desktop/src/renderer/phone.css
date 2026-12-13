@@ -1760,25 +1760,102 @@
       min-height: 46px !important;
       font-size: 16px !important;
     }
-    .ia-shell .workboard .strategy-pace label {
+    .ia-shell .phone-tempo {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-block: 4px;
+      font-size: 16px;
+    }
+    .ia-shell .phone-tempo select {
+      border: 0 !important;
+      background: none !important;
+      color: var(--phone-action);
+      font-size: 16px;
+    }
+    .ia-shell
+      .workboard
+      :is(
+        .recovery-hero,
+        .recovery-hero__identity,
+        .recovery-command-grid,
+        .recovery-card__header,
+        .recovery-card,
+        .recovery-settings__content,
+        .recovery-dialog,
+        .recovery-selected,
+        .recruiting-budget-gate
+      ) {
+      display: grid !important;
+      grid-template-columns: minmax(0, 1fr) !important;
+      height: auto !important;
+      max-width: 100% !important;
+      gap: 12px !important;
+      padding-inline: 0 !important;
+    }
+    .ia-shell .workboard .recovery-hero__metrics {
+      display: grid !important;
+      grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+      gap: 16px !important;
+      padding: 0 !important;
+    }
+    .ia-shell .workboard .recovery-hero__metrics > div {
+      padding: 0 !important;
+    }
+    .ia-shell
+      .workboard
+      :is(
+        .recovery-shield,
+        .recovery-hero__metrics > div:nth-child(2),
+        .recruiting-budget-gate__step,
+        .recruiting-budget-gate .section-kicker,
+        .recruiting-command-status[data-command-state="saved"]
+      ) {
+      display: none !important;
+    }
+    .ia-shell
+      .workboard
+      :is(.recovery-card__actions, .recovery-dialog__actions) {
       display: flex !important;
-      align-items: center !important;
-      gap: 12px;
-      padding: 4px 0 !important;
-      min-height: 54px !important;
+      flex-wrap: wrap !important;
     }
-    .ia-shell .workboard .strategy-pace label input {
-      position: static !important;
-      appearance: auto !important;
-      opacity: 1 !important;
-      accent-color: var(--phone-action);
-      height: 18px !important;
-      width: 18px !important;
-      flex: none;
+    .ia-shell .workboard :is(.recovery-table-scroll, .recovery-dialog) {
+      max-height: none !important;
+      overflow: auto !important;
     }
-    .ia-shell .workboard .strategy-pace label small {
-      font-size: 14px !important;
-      font-weight: 400 !important;
+    .ia-shell .workboard .recovery-dialog {
+      max-height: 100dvh !important;
+      padding: 20px !important;
+      background: var(--phone-ink) !important;
+    }
+    .ia-shell .workboard .recruiting-budget-gate button {
+      padding: 0 !important;
+      min-height: 48px !important;
+      background: none !important;
+      color: var(--phone-action) !important;
+      border: none !important;
+      justify-self: start;
+    }
+    .ia-shell .workboard .strategy-priorities {
+      padding: 0 !important;
+      gap: 8px !important;
+    }
+    .ia-shell .workboard .strategy-section-heading {
+      min-height: 0 !important;
+      padding: 0 !important;
+    }
+    .ia-shell .workboard .strategy-scope-selector {
+      min-height: 0 !important;
+      padding: 0 !important;
+    }
+    .ia-shell .workboard .strategy-emphasis {
+      padding-block: 8px !important;
+    }
+    .ia-shell .workboard .strategy-emphasis input {
+      accent-color: var(--phone-action) !important;
+    }
+    .ia-shell .workboard .strategy-emphasis b {
+      color: var(--dynasty-chalk) !important;
     }
     .ia-shell .workboard .strategy-team {
       display: flex !important;

@@ -150,7 +150,7 @@ public final class MainActivity extends Activity {
                     String id = UUID.randomUUID().toString();
                     String label = "Started " + DateFormat.getDateTimeInstance().format(new Date());
                     if (profiles.edit().putString("copy:" + id, label).putString("active", id).commit()) {
-                        recreate();
+                        openSelectedProfile();
                     } else notice("Could not create a new profile.");
                 }).show());
         }
@@ -174,13 +174,20 @@ public final class MainActivity extends Activity {
         }
     }
 
+    // Recreating the activity can reuse a decor view with stale system insets.
+    // Start a fresh window for the selected origin and retire the old WebView.
+    private void openSelectedProfile() {
+        startActivity(new Intent(this, MainActivity.class));
+        finish();
+    }
+
     private void confirmSwitch(String name) {
         new AlertDialog.Builder(this).setTitle("Open this dynasty?")
             .setMessage("Your current copy stays on this phone. You can switch back in Saved copies. Progress from two copies won’t merge.")
             .setNegativeButton("Cancel", null)
             .setPositiveButton("Open", (dialog, which) -> {
                 if (profiles.edit().putString("active", name).commit()) {
-                    recreate();
+                    openSelectedProfile();
                 } else notice("Could not save the selection.");
             }).show();
     }

@@ -8,7 +8,8 @@ tools="$sdk/build-tools/36.0.0"
 jar="$sdk/platforms/android-36/android.jar"
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
-mkdir -p "$work"/{res/drawable,classes,lib/arm64-v8a} output/mobile
+mkdir -p "$work"/{res/drawable,res/values,classes,lib/arm64-v8a} output/mobile
+cp apps/android/theme.xml "$work/res/values/theme.xml"
 cp apps/desktop/assets/brand/platform/linux/512x512.png "$work/res/drawable/icon.png"
 cp target/aarch64-linux-android/release/libsim_bindings.so "$work/lib/arm64-v8a/"
 javac --release 11 -encoding UTF-8 -cp "$jar" -d "$work/classes" apps/android/MainActivity.java
