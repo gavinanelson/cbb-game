@@ -16,6 +16,11 @@ how to play**. Pick **Instant** and **Start Instant** for a final and box
 score. Watch and Live coach advance in steps. Finish the session before
 switching devices.
 
+In **Menu → Settings → Game**, tap an **Accent color** or enter a six-digit
+hex value such as `#43D8CF`. The phone remembers your choice for this dynasty.
+Dark colors appear lighter to keep text readable. **Reset** brings back
+basketball orange.
+
 **Roster** separates projected starters, the bench, reserves and unavailable
 players. The lineup uses your saved starting five and minute targets. Tap **OVR**, **MIN**
 or a season statistic to rank the team. Tap the same column to reverse it,
