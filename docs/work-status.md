@@ -45,9 +45,28 @@ player drill-down. Keep controlled team management separate. No certification.
   Renderer 82 tests in 9 files (next-tests2.log), desktop typecheck, changed
   TS formatting, Rust fmt and diff checks passed. TS lint with existing warnings.
   Earlier APK 191690e predates the Feed and is excluded from runtime checks.
-- Next verify the new Android APK on an isolated save, desktop, independent
-  reproduction, screenshot publication, PR and merge. No certification runs.
+- Android preflight, source bcebf28, signed local APK 0.13.0 SHA-256
+  91242583fe13f4b8b3b337672b9166f2423e7ed249d8cc8d4e14e8767db8df86.
+  build3.log, desktop-build3.log, touch-scout2.log, logcat-scout2.log and
+  screenshots in output/scouting. Scout Android 35 emulator (390×844 and
+  340×760), isolated 2026 Auburn director save. First boot exceeded 120s,
+  second boot succeeded with a longer timeout. Home → SE Louisiana, sorted
+  guards → Jaheim Nyam, School, Coaches, History and nested Schedule Back.
+  Two visible Instant wins (88–60 and 76–66), Programs → Alabama → comparison
+  and splits, then search → SE Louisiana → play pagination, 60–88 recap,
+  score-only 57–88, return to filtered results and roster shortcut. Cold
+  relaunch retained 2–0 and day 168. No game fatal or console errors observed.
+  Emulator closed. Sticky player column was transparent during a horizontal
+  swipe (SEpan.png). Corrected in e2b3afa. Main 0cc5218 merged as 007d641.
+- Next check the rebuilt renderer, independent reproduction, inline
+  screenshots, PR and merge. For the combined Android update, repeat the
+  roster swipe and player return with a saved opponent game. No certification
+  runs or physical device checks.
 
+- Independent preflight verify_programs, 007d641, ignored verify-run.cjs
+  only. First dev shell timed out, second lacked the native path. No product
+  result, ports or certification runs. Retrying mac-queue game with NODE_ENV
+  development and explicit CBB_SIM_BINDINGS_PATH to target/native-dev/index.cjs.
 - scouting_review read-only preflight, base 3ec6290 plus working changes.
   Source inspection of dynasty.rs, live_game.rs, statistics.rs and program
   detail found a score-only CPU final would open a missing box score. No
