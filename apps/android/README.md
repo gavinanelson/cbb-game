@@ -16,10 +16,26 @@ how to play**. Pick **Instant** and **Start Instant** for a final and box
 score. Watch and Live coach advance in steps. Finish the session before
 switching devices.
 
-**Roster** shows starters and bench. Tap a name for the profile. **Edit
-minutes** opens a list where plus and minus reassign minutes between
-eligible players. Use **Undo** to reverse a change or **Save** to commit
-it before leaving the page. The top-right menu opens the other screens.
+**Roster** separates projected starters, the bench, reserves and unavailable
+players. The lineup uses saved minutes at each position. Tap **OVR**, **MIN**
+or a season statistic to rank the team. Tap the same column to reverse it,
+or **Show lineup** to restore the groups. MIN is the rotation plan. The
+other statistics use recorded games. Tap a player for their profile.
+
+**Edit minutes** shows the saved groups while you make changes. Tap a name
+with a chevron to swap assignments with a compatible teammate. Plus and minus
+redistribute individual minutes automatically. Use **Undo** or **Save**
+before leaving the page.
+
+**Recruiting** opens your targets. Open **Class** to find another recruit
+by name, region, rank or playing style. Narrow the list by position or pool.
+The board loads in batches. **You** ranks your school for that prospect and
+**Pts** shows attention spent this week. Tap a name to see the scouting range,
+competing schools and priorities. Add a target to scout, spend attention or
+arrange a visit. Set up a budget before reviewing an offer. During the
+season, the calendar controls the recruiting week.
+
+The top-right menu opens the other screens.
 Android Back closes a player profile or the menu first, then returns to
 the previous screen.
 

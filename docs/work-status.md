@@ -5366,6 +5366,10 @@ Append one entry per orchestration session. Do not overwrite prior entries.
 
 ### Android offline port — 2026-12-12
 
+- IN_PROGRESS, Android rotation and recruiting follow-up to d155512.
+  Recheck grouping and season ranks, saved minutes, class discovery and
+  exact prospect actions on the isolated offline profile.
+
 - IN_REVIEW, /root owns the Android host, renderer adaptation and shared
   command boundary. Independent review pending. User priority is offline
   continuation of a Mac dynasty. Base 6704dd7. No change to the 87 desktop

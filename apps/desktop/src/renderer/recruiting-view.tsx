@@ -1,4 +1,5 @@
-import { PhoneFilters } from "./phone-navigation.js";
+import { PhoneRecruiting } from "./phone-recruiting.js";
+import { PhoneFilters, usePhone } from "./phone-navigation.js";
 import {
   CONTRACT_VERSION,
   type ProgramRosterView,
@@ -191,6 +192,16 @@ function RecruitingRating({
   return <RatingBadge label={label} value={bounded} />;
 }
 
+export function recruitingTerms(publicGrade: number) {
+  const starter = publicGrade >= 850;
+  return {
+    collectiveAnnual: [publicGrade * 10_000],
+    expectedRole: starter ? ("starter" as const) : ("rotation" as const),
+    playingTimeLow: starter ? 24 : 12,
+    playingTimeHigh: starter ? 34 : 24
+  };
+}
+
 function rosterPosition(position: string): RecruitingPosition | undefined {
   const positions: Record<string, RecruitingPosition> = {
     center: "C",
@@ -297,6 +308,8 @@ export function RecruitingView({
   programId?: string | undefined;
   roster?: ProgramRosterView | undefined;
 }): React.JSX.Element {
+  const phone = usePhone();
+  const pageSize = phone ? 100 : RECRUITING_INITIAL_PAGE_LIMIT;
   const [status, setStatus] = useState<RecruitingStatus>("loading");
   const [board, setBoard] = useState<RecruitingBoardView>();
   const [loadedProspects, setLoadedProspects] = useState<
@@ -339,7 +352,7 @@ export function RecruitingView({
       const result = await api.loadRecruitingBoard({
         contractVersion: CONTRACT_VERSION,
         requestId: requestId("load"),
-        limit: RECRUITING_INITIAL_PAGE_LIMIT
+        limit: pageSize
       });
       if (!requestCoordinatorRef.current.isCurrent(ticket)) return;
       acceptResult(result, "Recruiting board loaded from the save.");
@@ -367,7 +380,7 @@ export function RecruitingView({
               const recovered = await api.loadRecruitingBoard({
                 contractVersion: CONTRACT_VERSION,
                 requestId: requestId("load-after-concurrent-initialize"),
-                limit: RECRUITING_INITIAL_PAGE_LIMIT
+                limit: pageSize
               });
               if (!requestCoordinatorRef.current.isCurrent(ticket)) return;
               acceptResult(
@@ -499,11 +512,12 @@ export function RecruitingView({
       const reloaded = await api.loadRecruitingBoard({
         contractVersion: CONTRACT_VERSION,
         requestId: requestId("load-after-budget"),
-        limit: RECRUITING_INITIAL_PAGE_LIMIT
+        limit: pageSize
       });
       if (!requestCoordinatorRef.current.isCurrent(ticket)) return;
-      acceptResult(
+      await acceptPhoneWrite(
         reloaded,
+        ticket,
         reloaded.board?.economyRevision === undefined
           ? "The budget changed in another action, but offers are still unavailable. Reload and try once more."
           : "Recruiting budget prepared. Offers and weekly decisions are now available."
@@ -530,6 +544,113 @@ export function RecruitingView({
       checkpointAction: "continue" as const
     };
   }
+
+  // A single-prospect command returns the first twenty rows, even if the
+  // player is farther down the class. Refresh that player at the new digest
+  // without restarting the background scan or losing the next page cursor.
+  async function acceptPhoneWrite(
+    result: RecruitingCommandResult,
+    ticket: number,
+    label: string
+  ) {
+    const updated = result.board;
+    if (
+      !phone ||
+      !updated ||
+      !board ||
+      !selectedId ||
+      board.week !== updated.week ||
+      board.totalProspectCount !== updated.totalProspectCount ||
+      result.idempotentReplay
+    ) {
+      acceptResult(result, label);
+      return;
+    }
+    let exact = updated.prospects.find((p) => p.playerId === selectedId);
+    if (!exact) {
+      const index = loadedProspects.findIndex((p) => p.playerId === selectedId);
+      const cursor = loadedProspects[index - 1]?.playerId;
+      if (cursor) {
+        try {
+          const detail = await window.cbb!.loadRecruitingBoard({
+            contractVersion: CONTRACT_VERSION,
+            requestId: requestId("selected-page"),
+            cursor,
+            limit: 1
+          });
+          if (!requestCoordinatorRef.current.isCurrent(ticket)) return;
+          if (
+            detail.board?.digest === updated.digest &&
+            detail.board.revision === updated.revision
+          )
+            exact = detail.board.prospects.find(
+              (p) => p.playerId === selectedId
+            );
+        } catch {
+          // A read failure must never retry a committed write.
+        }
+      }
+    }
+    if (!requestCoordinatorRef.current.isCurrent(ticket)) return;
+    acceptResult(result, label);
+    if (!exact) {
+      setStatus("error");
+      setMessage("Reload the class for the latest scouting report.");
+      return;
+    }
+    const refreshed = new Map(updated.prospects.map((p) => [p.playerId, p]));
+    refreshed.set(selectedId, exact);
+    setLoadedProspects(
+      loadedProspects.map((p) => refreshed.get(p.playerId) ?? p)
+    );
+    setBoard({
+      ...updated,
+      nextCursor: board.nextCursor,
+      pageLimit: board.pageLimit
+    });
+    setSelectedId(selectedId);
+  }
+
+  useEffect(() => {
+    if (!phone || !board?.nextCursor || status !== "ready") return;
+    let current = true;
+    const cursor = board.nextCursor;
+    void window
+      .cbb!.loadRecruitingBoard({
+        contractVersion: CONTRACT_VERSION,
+        requestId: requestId("class-page"),
+        cursor,
+        limit: 100
+      })
+      .then(({ board: page }) => {
+        if (!current) return;
+        if (
+          !page ||
+          page.revision !== board.revision ||
+          page.digest !== board.digest ||
+          page.nextCursor === cursor
+        )
+          throw new Error("Board changed");
+        setLoadedProspects((previous) => {
+          const merged = new Map(previous.map((p) => [p.playerId, p]));
+          for (const p of page.prospects) merged.set(p.playerId, p);
+          return [...merged.values()].sort(
+            (a, b) => a.nationalRank - b.nationalRank
+          );
+        });
+        setBoard(page);
+      })
+      .catch(() => {
+        if (!current) return;
+        setStatus("error");
+        setMessage(
+          "The full class could not load. Reload the board to continue."
+        );
+      });
+    return () => {
+      current = false;
+    };
+  }, [phone, board, status]);
 
   async function loadMoreProspects(): Promise<void> {
     if (board?.nextCursor === undefined || status === "busy") return;
@@ -591,7 +712,7 @@ export function RecruitingView({
     try {
       const result = await command();
       if (!requestCoordinatorRef.current.isCurrent(ticket)) return;
-      acceptResult(result, `${label} saved.`);
+      await acceptPhoneWrite(result, ticket, `${label} saved.`);
     } catch (error) {
       if (!requestCoordinatorRef.current.isCurrent(ticket)) return;
       setStatus("error");
@@ -635,7 +756,9 @@ export function RecruitingView({
       });
   }, [boardFilter, desk, loadedProspects, pool, position, search, sort]);
 
-  const selected = resolveSelectedRecruitingProspect(filtered, selectedId);
+  const selected = phone
+    ? loadedProspects.find((p) => p.playerId === selectedId)
+    : resolveSelectedRecruitingProspect(filtered, selectedId);
   const dueVisit = selected?.scheduledVisits.find(
     (visit) => visit.week <= (board?.week ?? 0)
   );
@@ -732,7 +855,7 @@ export function RecruitingView({
     }
     setPendingDecision({
       confirmLabel: "Schedule visit",
-      description: `One of ${board.visitsRemaining} remaining visit slots will be assigned to ${selected.firstName} ${selected.lastName} for week ${board.week + 1}, using the published coach relationship, development, and system-fit themes.`,
+      description: `Invite ${selected.firstName} ${selected.lastName} for week ${board.week + 1}. This uses one of your ${board.visitsRemaining} remaining visits. You’ll discuss coaching, development and fit.`,
       kind: "schedule-visit",
       playerId: selected.playerId,
       subject: `${selected.firstName} ${selected.lastName}`,
@@ -751,10 +874,16 @@ export function RecruitingView({
     ) {
       return;
     }
+    const terms = recruitingTerms(selected.publicGrade);
+    const amount = (terms.collectiveAnnual[0]! / 100).toLocaleString("en-US", {
+      style: "currency",
+      currency: "USD",
+      maximumFractionDigits: 0
+    });
     decisionTriggerRef.current = trigger;
     setPendingDecision({
       confirmLabel: "Request offer",
-      description: `Send an offer to ${selected.firstName} ${selected.lastName}. The offer uses your current recruiting budget, but it does not guarantee a commitment.`,
+      description: `Offer ${selected.firstName} ${selected.lastName} a guaranteed ${amount} for one year, with a ${terms.expectedRole === "starter" ? "starting" : "rotation"} role and ${terms.playingTimeLow}–${terms.playingTimeHigh} minutes per game. A commitment is not guaranteed.`,
       kind: "request-offer",
       playerId: selected.playerId,
       subject: `${selected.firstName} ${selected.lastName}`,
@@ -848,12 +977,8 @@ export function RecruitingView({
               offer: {
                 agreementId: `agr_recruit_${board.seasonYear}_${playerId.slice(-20)}`,
                 institutionalAnnual: [0],
-                collectiveAnnual: [prospect.publicGrade * 10_000],
+                ...recruitingTerms(prospect.publicGrade),
                 estimatedIndependentEndorsement: 0,
-                expectedRole:
-                  prospect.publicGrade >= 850 ? "starter" : "rotation",
-                playingTimeLow: prospect.publicGrade >= 850 ? 24 : 12,
-                playingTimeHigh: prospect.publicGrade >= 850 ? 34 : 24,
                 purpose: "acquisition",
                 guaranteed: true,
                 buyout: { kind: "none" },
@@ -959,6 +1084,93 @@ export function RecruitingView({
     );
   }
 
+  const confirmations = (
+    <>
+      {removalTarget !== undefined && (
+        <CommandConfirmationDialog
+          busy={status === "busy"}
+          cancelLabel="Keep on board"
+          confirmLabel="Remove prospect"
+          description={`${removalTarget.firstName} ${removalTarget.lastName} will leave the active recruiting board. Existing scouting information remains in the prospect pool.`}
+          onCancel={() => setRemovalTarget(undefined)}
+          onConfirm={() => {
+            void removeFromBoard(removalTarget).finally(() =>
+              setRemovalTarget(undefined)
+            );
+          }}
+          returnFocusRef={removalTriggerRef}
+          subject="recruiting-board-removal"
+          title={`Remove ${removalTarget.firstName} ${removalTarget.lastName} from the board?`}
+        />
+      )}
+      {pendingDecision !== undefined && (
+        <CommandConfirmationDialog
+          busy={status === "busy"}
+          cancelLabel={phone ? "Cancel" : "Keep current recruiting state"}
+          confirmLabel={pendingDecision.confirmLabel}
+          description={pendingDecision.description}
+          onCancel={() => setPendingDecision(undefined)}
+          onConfirm={() => {
+            void commitPendingDecision().finally(() =>
+              setPendingDecision(undefined)
+            );
+          }}
+          returnFocusRef={decisionTriggerRef}
+          subject={pendingDecision.subject}
+          title={pendingDecision.title}
+        />
+      )}
+    </>
+  );
+  if (phone)
+    return (
+      <>
+        <div inert={Boolean(removalTarget || pendingDecision)}>
+          <PhoneRecruiting
+            board={board}
+            prospects={loadedProspects}
+            selected={selected}
+            select={(id) => {
+              if (status === "busy") return;
+              setSelectedId(id);
+              if (status === "ready") setMessage("");
+            }}
+            coverage={selectedRosterCoverage}
+            needs={recruitingPositions.filter(
+              (pos) =>
+                (recruitingRosterCoverage(roster, pos)?.seniorCount ?? 0) > 0
+            )}
+            budgetReady={recruitingBudgetReady && !offerBlocker}
+            busy={status === "busy"}
+            error={status === "error"}
+            message={message}
+            reload={() => void loadBoard()}
+            initialize={() => void initializeRecruitingBudget()}
+            add={addSelectedToBoard}
+            remove={(trigger) => {
+              removalTriggerRef.current = trigger;
+              setRemovalTarget(selected);
+            }}
+            scout={scoutSelectedProspect}
+            allocate={addSelectedAttention}
+            visit={stageSelectedVisit}
+            offer={stageSelectedOffer}
+            advance={stageWeekAdvance}
+            prioritize={(priority) => {
+              if (selected)
+                void runMutation("Updating board priority", () =>
+                  window.cbb!.setRecruitingPriority({
+                    ...mutationBase("priority"),
+                    playerId: selected.playerId,
+                    priority
+                  })
+                );
+            }}
+          />
+        </div>
+        {confirmations}
+      </>
+    );
   return (
     <>
       <section
@@ -1906,40 +2118,7 @@ export function RecruitingView({
           )}
         </div>
       </section>
-      {removalTarget !== undefined && (
-        <CommandConfirmationDialog
-          busy={status === "busy"}
-          cancelLabel="Keep on board"
-          confirmLabel="Remove prospect"
-          description={`${removalTarget.firstName} ${removalTarget.lastName} will leave the active recruiting board. Existing scouting information remains in the prospect pool.`}
-          onCancel={() => setRemovalTarget(undefined)}
-          onConfirm={() => {
-            void removeFromBoard(removalTarget).finally(() =>
-              setRemovalTarget(undefined)
-            );
-          }}
-          returnFocusRef={removalTriggerRef}
-          subject="recruiting-board-removal"
-          title={`Remove ${removalTarget.firstName} ${removalTarget.lastName} from the board?`}
-        />
-      )}
-      {pendingDecision !== undefined && (
-        <CommandConfirmationDialog
-          busy={status === "busy"}
-          cancelLabel="Keep current recruiting state"
-          confirmLabel={pendingDecision.confirmLabel}
-          description={pendingDecision.description}
-          onCancel={() => setPendingDecision(undefined)}
-          onConfirm={() => {
-            void commitPendingDecision().finally(() =>
-              setPendingDecision(undefined)
-            );
-          }}
-          returnFocusRef={decisionTriggerRef}
-          subject={pendingDecision.subject}
-          title={pendingDecision.title}
-        />
-      )}
+      {confirmations}
     </>
   );
 }

@@ -85,6 +85,14 @@ export function usePhoneBack(
         );
         return;
       }
+      const prospect = document.querySelector<HTMLButtonElement>(
+        "[data-prospect-back]"
+      );
+      if (prospect) {
+        event.preventDefault();
+        prospect.click();
+        return;
+      }
       const box = document.querySelector<HTMLButtonElement>(
         '.phone-stats[data-final="true"] [data-section="Box score"][aria-pressed="false"]'
       );

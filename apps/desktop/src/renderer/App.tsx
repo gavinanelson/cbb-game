@@ -1,3 +1,4 @@
+import { PhoneRoster } from "./phone-roster.js";
 import {
   type AdvanceCalendarRequest,
   type ApplyInstitutionalActionRequest,
@@ -1481,6 +1482,9 @@ export function WeekDashboardView({
             <button type="button" onClick={() => go("game-plan")}>
               Game plan
             </button>
+            <button type="button" onClick={() => go("recruiting")}>
+              Recruiting
+            </button>
           </nav>
         ) : (
           <section aria-labelledby="weekly-checklist-title">
@@ -1708,6 +1712,10 @@ export function currentMyTeamRotationDraft(
 export function deriveAuthoritativeStarterIds(
   programRoster: ProgramRosterView
 ): ReadonlyArray<string> {
+  return [...starterSlots(programRoster).keys()];
+}
+
+function starterSlots(programRoster: ProgramRosterView) {
   const rosterOrder = new Map(
     programRoster.players.map((player, index) => [player.id, index])
   );
@@ -1727,7 +1735,7 @@ export function deriveAuthoritativeStarterIds(
       )
       .map((player) => player.id)
   );
-  const chosen = new Set<string>();
+  const chosen = new Map<string, string>();
 
   for (const position of starterPositionOrder) {
     const candidate = programRoster.assignments
@@ -1749,7 +1757,7 @@ export function deriveAuthoritativeStarterIds(
             (rosterOrder.get(right.id) ?? Number.MAX_SAFE_INTEGER)
       )[0];
     if (candidate !== undefined) {
-      chosen.add(candidate.id);
+      chosen.set(candidate.id, positionLabel(position));
     }
   }
 
@@ -1762,7 +1770,7 @@ export function deriveAuthoritativeStarterIds(
       !chosen.has(player.id) &&
       (assignments.get(player.id)?.totalMinutes ?? 0) > 0
     ) {
-      chosen.add(player.id);
+      chosen.set(player.id, positionLabel(player.primaryPosition));
     }
   }
 
@@ -1771,11 +1779,11 @@ export function deriveAuthoritativeStarterIds(
       break;
     }
     if (canPlay.has(player.id) && !chosen.has(player.id)) {
-      chosen.add(player.id);
+      chosen.set(player.id, positionLabel(player.primaryPosition));
     }
   }
 
-  return [...chosen];
+  return chosen;
 }
 
 function moraleLabel(score: number): string {
@@ -1815,7 +1823,9 @@ export function MyTeamView({
   const teamRoster: PlayerPreview[] =
     authoritativeRoster?.players.map((player) => {
       const availability =
-        !player.canCompete || player.availability === "out"
+        !player.canCompete ||
+        player.eligibility !== "eligible" ||
+        player.availability === "out"
           ? "ineligible"
           : player.availability === "limited"
             ? "limited"
@@ -1877,13 +1887,16 @@ export function MyTeamView({
     player,
     minutes: teamMinutes[player.id] ?? 0
   }));
+  const slots = authoritativeRoster
+    ? starterSlots(authoritativeRoster)
+    : undefined;
   const stableStarterIds = new Set(
     authoritativeRoster === undefined
       ? teamRoster
           .filter((player) => player.availability !== "ineligible")
           .slice(0, 5)
           .map((player) => player.id)
-      : deriveAuthoritativeStarterIds(authoritativeRoster)
+      : slots?.keys()
   );
   const stableBaselineMinutes =
     authoritativeRoster === undefined
@@ -2021,60 +2034,22 @@ export function MyTeamView({
         data-my-team-view
       >
         {phone ? (
-          <section className="phone-roster" aria-label="Roster overview">
-            <div className="phone-roster-heading">
-              <span>
-                {teamRoster.length} players
-                {reviewCount > 0 ? ` · ${reviewCount} limited or out` : ""}
-              </span>
-              <button
-                type="button"
-                onClick={() =>
-                  dispatch({ type: "navigate", route: "rotation" })
-                }
-              >
-                Edit minutes
-              </button>
-            </div>
-            {["Starters", "Bench"].map((group, index) => (
-              <section key={group}>
-                <h2>
-                  <span>{group}</span>
-                  <span>OVR</span>
-                  <span>Min</span>
-                </h2>
-                {rosterRows
-                  .filter(
-                    ({ player }) =>
-                      stableStarterIds.has(player.id) === (index === 0)
+          <PhoneRoster
+            rows={rosterRows}
+            starters={stableStarterIds}
+            slots={slots}
+            statistics={
+              statistics?.scope === "current" &&
+              statistics.season === authoritativeRoster?.summary.seasonYear
+                ? statistics.players.filter(
+                    (row) =>
+                      row.program.programId === authoritativeRoster?.program.id
                   )
-                  .toSorted((a, b) => b.minutes - a.minutes)
-                  .map(({ player, minutes }) => (
-                    <button
-                      type="button"
-                      key={player.id}
-                      aria-haspopup="dialog"
-                      onClick={(event) =>
-                        openPlayerDrawer(player.id, event.currentTarget)
-                      }
-                    >
-                      <span>
-                        <strong>{player.name}</strong>
-                        <small>
-                          #{player.number} · {player.position} ·{" "}
-                          {player.classYear} ·{" "}
-                          {player.availability === "eligible"
-                            ? player.height
-                            : player.availabilityLabel}
-                        </small>
-                      </span>
-                      <RatingBadge value={player.overall} />
-                      <span>{minutes}</span>
-                    </button>
-                  ))}
-              </section>
-            ))}
-          </section>
+                : []
+            }
+            open={openPlayerDrawer}
+            edit={() => dispatch({ type: "navigate", route: "rotation" })}
+          />
         ) : (
           <section aria-label="Roster overview" className="team-command-center">
             <p className="sr-only" id="roster-identity-keyboard-help">
@@ -8029,6 +8004,7 @@ export function App({
                 />
               ) : runtimeIsReady && dynastyRuntime.roster !== undefined ? (
                 <RotationManagementWorkspace
+                  starterSlots={starterSlots(dynastyRuntime.roster)}
                   authoritativeRoster={dynastyRuntime.roster}
                   dispatch={dispatch}
                   onSaveRotation={saveAuthoritativeRotation}

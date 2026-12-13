@@ -77,6 +77,7 @@ interface RotationManagementWorkspaceProps {
   state: PreviewState;
   dispatch: Dispatch<PreviewAction>;
   authoritativeRoster?: ProgramRosterView;
+  starterSlots?: ReadonlyMap<string, string>;
   onSaveRotation?: (assignments: RotationAssignmentInput[]) => Promise<void>;
 }
 
@@ -467,6 +468,25 @@ function assignmentsFromLanes(
   });
 }
 
+export function exchangeRotation(
+  lanes: readonly RotationLane[],
+  first: string,
+  second: string
+) {
+  return lanes.map((lane) => ({
+    ...lane,
+    stints: lane.stints.map((item) => ({
+      ...item,
+      playerId:
+        item.playerId === first
+          ? second
+          : item.playerId === second
+            ? first
+            : item.playerId
+    }))
+  }));
+}
+
 function validateTimeline(
   lanes: ReadonlyArray<RotationLane>,
   players: ReadonlyArray<RotationPlayer>
@@ -595,6 +615,7 @@ export function RotationManagementWorkspace({
   state,
   dispatch,
   authoritativeRoster,
+  starterSlots,
   onSaveRotation
 }: RotationManagementWorkspaceProps): React.JSX.Element {
   const phone = usePhone();
@@ -1029,6 +1050,34 @@ export function RotationManagementWorkspace({
 
   if (phone) {
     const saving = saveState === "saving";
+    const byMinutes = (a: RotationPlayer, b: RotationPlayer) =>
+      Number(Boolean(starterSlots?.has(b.id))) -
+        Number(Boolean(starterSlots?.has(a.id))) ||
+      (baselineTotals[b.id] ?? 0) - (baselineTotals[a.id] ?? 0) ||
+      b.overall - a.overall ||
+      a.name.localeCompare(b.name);
+    function fits(player: RotationPlayer, other: RotationPlayer) {
+      return (
+        player.available &&
+        player.maxMinutes >= (totals[other.id] ?? 0) &&
+        lanes.every(
+          (lane) =>
+            player.compatiblePositions.includes(lane.position) ||
+            !lane.stints.some((item) => item.playerId === other.id)
+        )
+      );
+    }
+    const group = (player: RotationPlayer) =>
+      !player.available
+        ? "Unavailable"
+        : starterSlots?.has(player.id)
+          ? "Starters"
+          : (baselineTotals[player.id] ?? 0) > 0
+            ? "Bench"
+            : "Reserves";
+    const ordered = players.toSorted(
+      (a, b) => Number(b.available) - Number(a.available) || byMinutes(a, b)
+    );
     return (
       <section className="phone-minutes" aria-label="Rotation minutes">
         <header>
@@ -1057,50 +1106,90 @@ export function RotationManagementWorkspace({
                   ? "Minutes saved"
                   : history.length > 0
                     ? notice.message
-                    : "Minutes move automatically between eligible players.")}
+                    : "Tap a name to swap roles. + and − redistribute minutes automatically.")}
           </p>
         </header>
-        {players
-          .toSorted(
-            (a, b) => (baselineTotals[b.id] ?? 0) - (baselineTotals[a.id] ?? 0)
-          )
-          .map((player) => {
-            const minutes = totals[player.id] ?? 0;
-            return (
-              <div key={player.id}>
-                <span>
+        {ordered.map((player, index) => {
+          const minutes = totals[player.id] ?? 0;
+          const choices = players
+            .filter(
+              (other) =>
+                other.id !== player.id &&
+                (minutes > 0 || (totals[other.id] ?? 0) > 0) &&
+                fits(other, player) &&
+                fits(player, other)
+            )
+            .sort(byMinutes);
+          return (
+            <div key={player.id}>
+              {(!index || group(ordered[index - 1]!) !== group(player)) && (
+                <h2>{group(player)}</h2>
+              )}
+              <span className="minute-name">
+                {choices.length ? (
+                  <select
+                    aria-label={`Swap ${player.name}’s rotation`}
+                    value=""
+                    disabled={saving}
+                    onChange={(e) => {
+                      const other = choices.find(
+                        (c) => c.id === e.target.value
+                      );
+                      if (!other) return;
+                      const next = exchangeRotation(lanes, player.id, other.id);
+                      if (serializeLanes(next) !== serializeLanes(lanes))
+                        commitLanes(
+                          next,
+                          `${player.name} and ${other.name} swapped roles. Save to keep the change.`
+                        );
+                    }}
+                  >
+                    <option value="">{player.name}</option>
+                    {choices.map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {c.name} · {c.position} · {c.overall} OVR ·{" "}
+                        {totals[c.id] ?? 0} min
+                      </option>
+                    ))}
+                  </select>
+                ) : (
                   <strong>{player.name}</strong>
-                  <small>
-                    {player.position} ·{" "}
-                    {player.available
-                      ? player.classYear
-                      : player.availabilityLabel}
-                  </small>
-                </span>
-                {player.available && (
-                  <button
-                    type="button"
-                    aria-label={`Reduce ${player.name} minutes`}
-                    disabled={saving || minutes === 0}
-                    onClick={() => setExactMinutes(player.id, minutes - 1)}
-                  >
-                    −
-                  </button>
                 )}
-                <output aria-label={`${player.name} minutes`}>{minutes}</output>
-                {player.available && (
-                  <button
-                    type="button"
-                    aria-label={`Increase ${player.name} minutes`}
-                    disabled={saving || minutes >= player.maxMinutes}
-                    onClick={() => setExactMinutes(player.id, minutes + 1)}
-                  >
-                    +
-                  </button>
-                )}
-              </div>
-            );
-          })}
+                <small>
+                  {player.position} ·{" "}
+                  {player.available
+                    ? player.classYear
+                    : player.availabilityLabel}{" "}
+                  · {player.overall} OVR
+                  {minutes !== baselineTotals[player.id]
+                    ? ` · was ${baselineTotals[player.id]}`
+                    : ""}
+                </small>
+              </span>
+              {player.available && (
+                <button
+                  type="button"
+                  aria-label={`Reduce ${player.name} minutes`}
+                  disabled={saving || minutes === 0}
+                  onClick={() => setExactMinutes(player.id, minutes - 1)}
+                >
+                  −
+                </button>
+              )}
+              <output aria-label={`${player.name} minutes`}>{minutes}</output>
+              {player.available && (
+                <button
+                  type="button"
+                  aria-label={`Increase ${player.name} minutes`}
+                  disabled={saving || minutes >= player.maxMinutes}
+                  onClick={() => setExactMinutes(player.id, minutes + 1)}
+                >
+                  +
+                </button>
+              )}
+            </div>
+          );
+        })}
       </section>
     );
   }

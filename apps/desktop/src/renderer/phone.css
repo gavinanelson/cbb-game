@@ -603,40 +603,6 @@
     color: var(--dynasty-chalk-muted);
     margin-top: -10px;
   }
-  .ia-shell .workboard .phone-roster section :is(h2, button) {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) 48px 40px;
-    align-items: center;
-    gap: 6px;
-    text-align: right;
-    width: 100%;
-  }
-  .ia-shell
-    .workboard
-    .phone-roster
-    section
-    :is(h2, button)
-    > span:first-child {
-    text-align: left;
-  }
-  .ia-shell .workboard .phone-roster section h2 {
-    font:
-      500 13px/1.4 system-ui,
-      sans-serif;
-    color: var(--dynasty-chalk-muted);
-    margin: 20px 0 4px;
-  }
-  .ia-shell .phone-roster .rating-badge {
-    justify-self: end;
-    padding: 0;
-    background: none;
-    border: 0;
-    font-size: 16px;
-  }
-  .ia-shell .phone-roster .rating-badge small {
-    display: none;
-  }
-  .ia-shell .workboard .phone-roster section button,
   .ia-shell .workboard .phone-minutes > div,
   .ia-shell .workboard .phone-schedule button {
     padding: 10px 0;
@@ -2353,5 +2319,335 @@
     .ia-shell .profile-shooting strong {
       font-weight: 500;
     }
+  }
+}
+
+@media (max-width: 700px), (pointer: coarse) and (max-width: 1100px) {
+  .ia-shell .workboard .phone-list {
+    font:
+      400 15px/1.38 system-ui,
+      sans-serif;
+    font-variant-numeric: tabular-nums;
+    color: var(--dynasty-chalk);
+    padding-bottom: 32px;
+  }
+  .ia-shell .workboard .phone-list :is(button, input, select) {
+    background: none;
+    border: none;
+    color: var(--phone-action);
+    border-radius: 0;
+    padding: 0;
+    margin: 0;
+    min-height: 46px;
+    font:
+      500 15px/1.3 system-ui,
+      sans-serif;
+    font-variant-numeric: tabular-nums;
+  }
+  .ia-shell .workboard .phone-list :is(input, select) {
+    min-width: 0;
+    max-width: 100%;
+    color: var(--dynasty-chalk);
+    font-weight: 400;
+  }
+  .ia-shell .workboard .phone-list button:disabled {
+    opacity: 0.55;
+  }
+  .ia-shell .workboard .phone-list :is(small, p, .board-feedback) {
+    color: var(--dynasty-chalk-muted);
+    font-size: 13px;
+    display: block;
+    margin: 3px 0 0;
+    line-height: 1.45;
+  }
+  .ia-shell .workboard .phone-list .board-feedback:empty {
+    display: none;
+  }
+  .ia-shell .workboard .phone-list .list-tabs,
+  .ia-shell .workboard .phone-list .list-between,
+  .ia-shell .workboard .phone-list .prospect-stats,
+  .ia-shell .workboard .phone-list .prospect-title,
+  .ia-shell .workboard .phone-list .lineup-group {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .ia-shell .workboard .phone-list .list-tabs {
+    margin-top: 6px;
+    flex-wrap: wrap;
+    column-gap: 6px;
+  }
+  .ia-shell .workboard .phone-list .list-tabs button {
+    color: var(--dynasty-chalk-muted);
+    font-weight: 400;
+    font-size: clamp(13px, 3.85vw, 16px);
+  }
+  .ia-shell .workboard .phone-list button[aria-pressed="true"] {
+    color: var(--phone-action);
+    font-weight: 500;
+  }
+  .ia-shell .workboard .phone-list :is(.lineup-line, .recruit-line) {
+    width: 100%;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) repeat(3, clamp(44px, 12.6vw, 60px));
+    align-items: center;
+    text-align: right;
+  }
+  .ia-shell .workboard .phone-list .recruit-line {
+    grid-template-columns: minmax(0, 1fr) 44px 58px 44px;
+  }
+  .ia-shell .workboard .phone-list .list-columns {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    background: var(--phone-ink);
+    color: var(--dynasty-chalk-muted);
+    font-size: 13px;
+    border-bottom: 1px solid var(--dynasty-rule-soft);
+  }
+  .ia-shell .workboard .phone-list .list-columns button {
+    color: inherit;
+    font-size: 13px;
+    font-weight: 400;
+    text-align: right;
+    white-space: nowrap;
+  }
+  .ia-shell .workboard .phone-list .list-columns button[aria-pressed="true"] {
+    color: var(--phone-action);
+  }
+  .ia-shell .workboard .phone-list .list-columns > :first-child {
+    text-align: left;
+  }
+  .ia-shell .workboard .phone-list .lineup-group {
+    padding: 0 !important;
+    border: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    min-height: 0 !important;
+    margin: 14px 0 2px;
+    letter-spacing: normal;
+    font:
+      600 16px/1.4 system-ui,
+      sans-serif;
+  }
+  .ia-shell .workboard .phone-list .lineup-group span {
+    font-size: 13px;
+    font-weight: 400;
+    color: var(--dynasty-chalk-muted);
+  }
+  .ia-shell .workboard .phone-list .list-person {
+    color: inherit;
+    font-size: 15px;
+    font-weight: 400;
+    min-height: 59px;
+    padding-block: 8px;
+  }
+  .ia-shell .workboard .phone-list .list-name {
+    display: flex;
+    align-items: center;
+    text-align: left;
+    gap: 8px;
+    min-width: 0;
+  }
+  .ia-shell .workboard .phone-list .list-name > span:first-child {
+    min-width: 22px;
+    color: var(--dynasty-chalk-muted);
+    font-size: 13px;
+  }
+  .ia-shell .workboard .phone-list .list-name strong {
+    display: block;
+    font-weight: 500;
+    font-size: 15px;
+    overflow-wrap: anywhere;
+  }
+  .ia-shell .workboard .phone-list .rating-badge {
+    display: block;
+    justify-self: end;
+    background: none !important;
+    padding: 0;
+    border: none;
+    color: var(--rating-color) !important;
+  }
+  .ia-shell .workboard .phone-list .rating-badge strong {
+    font-weight: 600 !important;
+    color: var(--rating-color) !important;
+    font-size: 16px;
+    white-space: nowrap;
+  }
+  .ia-shell .workboard .phone-list .rating-badge small {
+    display: none !important;
+  }
+  .ia-shell .workboard .phone-list .list-between {
+    font-size: 14px;
+    min-height: 42px;
+    flex-wrap: wrap;
+  }
+  .ia-shell .workboard .phone-list .class-week {
+    min-height: 28px;
+  }
+  .ia-shell .workboard .phone-list .class-week span {
+    color: var(--dynasty-chalk-muted);
+  }
+  .ia-shell .workboard .phone-list .class-search {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 58px 98px;
+    gap: 10px;
+    align-items: center;
+  }
+  .ia-shell .workboard .phone-list .class-search input {
+    width: 100%;
+    font-size: 16px;
+  }
+  .ia-shell .workboard .phone-list .class-search input::placeholder {
+    color: var(--dynasty-chalk-muted);
+  }
+  .ia-shell .workboard .phone-list .prospect-title {
+    margin: 12px 0 20px;
+    overflow-wrap: anywhere;
+  }
+  .ia-shell .workboard .phone-list .prospect-title > div:last-child {
+    flex: none;
+    text-align: right;
+  }
+  .ia-shell
+    .workboard
+    .phone-list
+    .prospect-title
+    :is(h2, .rating-badge strong) {
+    font:
+      500 24px/1.25 system-ui,
+      sans-serif;
+    letter-spacing: -0.025em;
+    margin: 0;
+  }
+  .ia-shell .workboard .phone-list .prospect-stats {
+    margin: 0 0 14px;
+  }
+  .ia-shell .workboard .phone-list .prospect-stats strong {
+    font-size: 19px;
+    font-weight: 500;
+  }
+  .ia-shell .workboard .phone-list h3 {
+    font-size: 17px;
+    letter-spacing: normal;
+    margin: 18px 0 8px;
+  }
+  .ia-shell .workboard .phone-list .list-between h3 {
+    margin: 0;
+  }
+  .ia-shell .workboard .phone-list .phone-prospect > p {
+    margin-bottom: 14px;
+    font-size: 14px;
+  }
+  .ia-shell .workboard .phone-list .school-race {
+    display: grid;
+    align-items: center;
+    grid-template-columns: 18px 28px 1fr auto;
+    gap: 10px;
+    min-height: 44px;
+  }
+  .ia-shell .workboard .phone-list .school-race .team-mark {
+    width: 26px;
+    height: 26px;
+  }
+  .ia-shell .workboard .phone-list .list-primary {
+    display: block;
+    width: 100%;
+    color: var(--phone-ink);
+    background: var(--dynasty-chalk);
+    border-radius: 12px;
+    margin: 12px 0;
+  }
+}
+@media (max-width: 700px), (pointer: coarse) and (max-width: 1100px) {
+  .ia-shell .workboard .phone-minutes .minute-name {
+    position: relative;
+    min-width: 0;
+  }
+  .ia-shell .workboard .phone-minutes .minute-name select {
+    width: 100%;
+    max-width: 100%;
+    padding: 0;
+    min-height: 44px;
+    margin: -8px 0;
+    border: none;
+    background: none;
+    color: inherit;
+    font:
+      500 15px/1.3 system-ui,
+      sans-serif;
+    text-overflow: ellipsis;
+  }
+  .ia-shell .workboard .phone-minutes .minute-name small {
+    pointer-events: none;
+  }
+}
+
+@media (max-width: 700px), (pointer: coarse) and (max-width: 1100px) {
+  .app-shell.ia-shell
+    .workboard
+    :is(.phone-list, .phone-minutes)
+    :is(input, select) {
+    border: 0 !important;
+    box-shadow: none !important;
+    background: transparent !important;
+    padding-inline: 0 !important;
+    border-radius: 0 !important;
+  }
+  .app-shell.ia-shell
+    .workboard
+    :is(.phone-list, .phone-minutes)
+    :is(input, select):focus-visible {
+    outline-offset: -2px;
+  }
+  .ia-shell .workboard .phone-list .prospect-receipt {
+    min-height: 21px;
+  }
+  .ia-shell
+    .workboard
+    .phone-list
+    .prospect-receipt:has(.board-feedback:empty) {
+    min-height: 0;
+  }
+  .ia-shell .workboard .phone-list .phone-prospect :is(p, small) {
+    overflow-wrap: anywhere;
+  }
+  .ia-shell .workboard .phone-list .list-person:active .list-name {
+    opacity: 0.65;
+  }
+  @media (max-width: 355px) {
+    .ia-shell .workboard .phone-list .list-name {
+      gap: 4px;
+    }
+    .ia-shell .workboard .phone-list .list-name strong {
+      font-size: 14px;
+    }
+    .ia-shell .workboard .phone-list .list-name small {
+      font-size: 12px;
+    }
+    .ia-shell .workboard .phone-list .recruit-line {
+      grid-template-columns: minmax(0, 1fr) repeat(3, 44px);
+    }
+    .ia-shell .workboard .phone-list .class-search {
+      grid-template-columns: minmax(0, 1fr) 48px 86px;
+      gap: 6px;
+    }
+  }
+}
+@media (max-width: 700px), (pointer: coarse) and (max-width: 1100px) {
+  .ia-shell .workboard .phone-minutes > div > h2 {
+    grid-column: 1/-1;
+    margin: 8px 0 12px;
+    font:
+      600 16px/1.3 system-ui,
+      sans-serif;
+  }
+  .ia-shell .workboard .phone-shortcuts button {
+    font-size: clamp(13px, 3.8vw, 16px);
+  }
+  .ia-shell .workboard .phone-shortcuts {
+    gap: 4px;
+    flex-wrap: wrap;
   }
 }
