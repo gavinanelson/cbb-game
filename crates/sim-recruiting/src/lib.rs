@@ -1,6 +1,8 @@
 //! Deterministic, headless recruiting and scouting domain.
 
 pub mod ai;
+mod class;
+pub use class::roster_grade;
 pub mod engine;
 mod fit;
 pub mod fixtures;

@@ -4,7 +4,7 @@ Last updated: 2026-12-13
 
 Overall status: **IN PROGRESS — DO NOT CLAIM PLAYABLE OR POLISHED**
 
-**SYS-REC, REC-001 through REC-004, PAGE-004 — IN_REVIEW.** See
+**SYS-REC, REC-001 through REC-004, PAGE-004 — IN_PROGRESS.** Class depth, freshman production, NIL funding and mobile recruiting tools on 60d0a89. Earlier preflight is historical. See
 [Weekly recruiting reminders](#weekly-recruiting-reminders),
 [NIL and on-court roles](#nil-and-on-court-roles) and the earlier
 [Android 0.12.0 decision flow](#android-recruiting-decision-flow).
@@ -66,6 +66,36 @@ manifest. The control inventory is under Home in docs/page-purpose-ia.md.
 - Next verify a ranked program crossing a release on physical hardware.
   Packaged desktop, formal independent certification and the remaining
   PAGE-001 and SYS-INBOX scope stay open.
+
+### Recruiting balance and discovery
+
+- REC-003 funding handoff on 60d0a89, development only. Changes in
+  sim-economy src/{engine,production}.rs and tests/production_rollover.rs.
+  Arithmetic over 45 tier/variation combinations found 45.3–46.2% more
+  spendable room, unchanged reserves. Prior budgets receive future funding
+  at rollover. Rustfmt and git diff --check clean. No runtime, run IDs,
+  processes or ports. Next run the economy tests and verify an offer.
+
+- REC-001/002, PAGE-004 board handoff on 60d0a89, development only.
+  sim-bindings/src/recruiting.rs, contracts/src/index and tests, renderer
+  recruiting-filters, recruiting-view, phone-recruiting, recruiting.css and
+  phone tests. Node 24 typecheck, 54 Vitest cases, Oxlint, Prettier and
+  git diff --check passed. No runtime, run IDs, processes or ports. Next
+  run native recruiting tests and check Recommended → filter → sort by NIL
+  → add target → Targets across a cold restart on Android.
+- REC-004 initial preflight output/balance/first.log. After roster turnover
+  129–140 freshmen averaged 15 points in three separate 5,409-game samples.
+  Multi-position workloads and usage need adjustment before review.
+
+- REC-001–004 and PAGE-004 independent source review on 60d0a89 plus
+  working changes. The reviewer used git diff, rg, sed, nl and git diff
+  --check (clean). No edits, processes, evidence runs or ports. Found an
+  inconsistent standalone generation version in production.rs and lost
+  place after adding from Open, off board beyond page one. Shared the
+  calendar/version setup and retained the next visible prospect for both
+  inline and dossier actions in phone-recruiting and recruiting-view.
+  No journal compatibility defect found. Next exercise the Android list
+  and cold reload.
 
 ### NIL and on-court roles
 
@@ -220,11 +250,11 @@ ledger records execution state and immutable run links; it may not weaken them.
 | DEV-001 | P1 | TODO | — | — | Planning/allocation. |
 | DEV-002 | P1 | TODO | — | — | Resolution/outcomes. |
 | DEV-003 | P1 | TODO | — | — | Gameplay/rollover projection. |
-| SYS-REC | P1 | IN_REVIEW | recruiting 3b3d | [Weekly reminders](#weekly-recruiting-reminders) | Integration epic; child evidence required. |
-| REC-001 | P1 | IN_REVIEW | nil-recruiting | [preflight](#nil-and-on-court-roles) | Discovery/dossier. |
-| REC-002 | P1 | IN_REVIEW | recruiting 2c26 | 67dd7c8b Android preflight below | Board/scouting. |
-| REC-003 | P1 | IN_REVIEW | recruiting 3b3d | [Weekly reminders](#weekly-recruiting-reminders) | Offers/visits/resources. |
-| REC-004 | P1 | IN_REVIEW | recruiting 3b3d | [Weekly reminders](#weekly-recruiting-reminders) | Resolution/signing/reload. |
+| SYS-REC | P1 | IN_PROGRESS | recruiting balance | [Weekly reminders](#weekly-recruiting-reminders) | Integration epic; child evidence required. |
+| REC-001 | P1 | IN_PROGRESS | recruiting balance | [preflight](#nil-and-on-court-roles) | Discovery/dossier. |
+| REC-002 | P1 | IN_PROGRESS | recruiting balance | 67dd7c8b Android preflight below | Board/scouting. |
+| REC-003 | P1 | IN_PROGRESS | recruiting balance | [Weekly reminders](#weekly-recruiting-reminders) | Offers/visits/resources. |
+| REC-004 | P1 | IN_PROGRESS | recruiting balance | [Weekly reminders](#weekly-recruiting-reminders) | Resolution/signing/reload. |
 | SYS-INBOX | P1 | TODO | — | — | — |
 | SYS-STAFF | P1 | TODO | — | — | Integration epic; child evidence required. |
 | STAFF-001 | P1 | TODO | — | — | Projection/responsibilities. |
@@ -251,7 +281,7 @@ ledger records execution state and immutable run links; it may not weaken them.
 | PAGE-003A | P1 | IN_REVIEW | /root | pending | Phone rotation editor and group controls in preflight. Full visual review pending. |
 | PAGE-003B | P1 | TODO | — | — | Strategy/Game Plan/Schemes. |
 | PAGE-003C | P1 | TODO | — | — | Practice/Development. |
-| PAGE-004 | P1 | IN_REVIEW | recruiting 3b3d | [Weekly reminders](#weekly-recruiting-reminders) | Recruiting. |
+| PAGE-004 | P1 | IN_PROGRESS | recruiting balance | [Weekly reminders](#weekly-recruiting-reminders) | Recruiting. |
 | PAGE-005 | P1 | TODO | — | — | Program-page integration epic. |
 | PAGE-005A | P1 | TODO | — | — | Overview/Staff/Career. |
 | PAGE-005B | P1 | TODO | — | — | Facilities/Finance. |

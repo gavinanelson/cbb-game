@@ -25,6 +25,11 @@ import {
   type RecruitAction,
   poolName as pools
 } from "./recruiting-dossier.js";
+import {
+  RecruitingFilters,
+  hasFilters,
+  regionName
+} from "./recruiting-filters.js";
 import { RatingBadge } from "./data-grammar.js";
 
 const tabs = {
@@ -35,27 +40,12 @@ const tabs = {
   commitments: "Commits",
   recap: "Review"
 } as const;
-const sorts = {
-  Rank: "rank",
-  OVR: "overall",
-  School: "standing",
-  Pts: "points"
-} as const;
-export function phoneSort(query: Query, column: keyof typeof sorts): Query {
-  const sort = sorts[column];
-  return {
-    ...query,
-    sort,
-    reverse: query.sort === sort ? !query.reverse : false
-  };
-}
 const priorities = {
   "must-have": "Must have",
   priority: "Priority",
   backup: "Backup",
   watch: "Watch"
 };
-const columns = ["Rank", "OVR", "School", "Pts"] as const;
 
 const grade = (n: number) => Math.round(n / 10);
 const height = (inches: number) =>
@@ -78,6 +68,7 @@ type Props = {
   prospects: Prospect[];
   selected: Prospect | undefined;
   select: (id: string | undefined) => void;
+  addTarget: (p: Prospect, focus: string) => void;
   busy: boolean;
   error: boolean;
   message: string;
@@ -88,12 +79,6 @@ type Props = {
   reload: () => void;
   advance: () => void;
 };
-function region(label: string) {
-  return label
-    .split("-")
-    .map((word) => word.slice(0, 1).toUpperCase() + word.slice(1))
-    .join(" ");
-}
 export function PhoneRecruiting(props: Props) {
   const {
     board: b,
@@ -108,27 +93,63 @@ export function PhoneRecruiting(props: Props) {
     needs
   } = props;
   const { query: q, search: query, filter, setSearch } = props;
-  const { position = "", pool = "", desk = "board" } = q;
+  const { desk = "board" } = q;
+  const counts: Partial<Record<keyof typeof tabs, number | undefined>> = {
+    board: b.totalProspectCount,
+    targets: b.classPlan?.reduce((sum, row) => sum + row.targets, 0),
+    offers: b.classPlan?.reduce((sum, row) => sum + row.offers, 0),
+    commitments: b.classPlan?.reduce((sum, row) => sum + row.commitments, 0)
+  };
   const tab = tabs[desk];
   const total = b.matchingCount ?? b.totalProspectCount;
-  const switchTab = (desk: keyof typeof tabs) => {
-    setSearch("");
-    filter({
-      desk,
+  // A trip to Offers or Targets should not undo the class the coach was comparing.
+  const previous = useRef<Partial<Record<keyof typeof tabs, Query>>>({});
+  const switchTab = (next: keyof typeof tabs) => {
+    if (next === desk) return;
+    previous.current[desk] = q;
+    const destination = previous.current[next] ?? {
+      desk: next,
       sort:
-        desk === "targets"
+        next === "targets"
           ? "priority"
-          : desk === "visits"
+          : next === "visits"
             ? "deadline"
             : "rank"
-    });
+    };
+    setSearch(destination.search ?? "");
+    filter(destination);
   };
   const [editor, setEditor] = useState<Editor>();
   const root = useRef<HTMLElement>(null);
   useLayoutEffect(() => setEditor(undefined), [p?.playerId, b.revision]);
 
-  const last = useRef<{ id: string; scroll: number } | undefined>(undefined);
+  const last = useRef<{ id: string; scroll: number; top: number } | undefined>(
+    undefined
+  );
+  function rememberRow(id: string, row: Element) {
+    last.current = {
+      id,
+      scroll: root.current?.closest(".workboard")?.scrollTop ?? 0,
+      top: row.getBoundingClientRect().top
+    };
+  }
+  function target(player: Prospect) {
+    // A player disappears from Open, off board when added. Keep their
+    // replacement in view, even if the coach was several pages down.
+    const index = prospects.findIndex((r) => r.playerId === player.playerId);
+    const focus =
+      q.race === "untargeted" && index >= 0
+        ? (prospects[index + 1] ?? prospects[index - 1] ?? player).playerId
+        : player.playerId;
+    if (last.current) last.current.id = focus;
+    props.addTarget(player, focus);
+  }
+  function act(action: RecruitAction) {
+    if (action.kind === "board" && p) target(p);
+    else props.act(action);
+  }
   const selectedId = p?.playerId;
+  const updatingList = !selectedId && busy;
   useLayoutEffect(() => {
     const scroller = root.current?.closest(".workboard");
     if (!scroller) return;
@@ -137,16 +158,21 @@ export function PhoneRecruiting(props: Props) {
       root.current
         ?.querySelector<HTMLButtonElement>("[data-prospect-back]")
         ?.focus({ preventScroll: true });
-    } else if (last.current) {
+    } else if (!updatingList && last.current) {
       scroller.scrollTop = last.current.scroll;
       const row = Array.from(
         root.current?.querySelectorAll<HTMLButtonElement>("[data-prospect]") ??
           []
       ).find((el) => el.dataset.prospect === last.current?.id);
-      row?.focus({ preventScroll: true });
+      if (row) {
+        // A saved action can reload just the page containing this prospect.
+        scroller.scrollTop +=
+          row.getBoundingClientRect().top - last.current.top;
+        row.focus({ preventScroll: true });
+      }
       last.current = undefined;
     }
-  }, [selectedId, editor]);
+  }, [selectedId, editor, updatingList]);
   const feedback = (
     <div role="status" className="board-feedback">
       {error || !message.startsWith("Recruiting board loaded") ? message : ""}
@@ -175,7 +201,7 @@ export function PhoneRecruiting(props: Props) {
           b={b}
           deadline={props.deadline}
           busy={busy}
-          act={props.act}
+          act={act}
           editor={editor}
           back={() => setEditor(undefined)}
           feedback={busy || error ? feedback : null}
@@ -200,10 +226,14 @@ export function PhoneRecruiting(props: Props) {
               <h2>{name(p)}</h2>
               <small>
                 {p.position} · {height(p.heightInches)} · {p.weightPounds} lb ·{" "}
-                {region(p.originRegion)}
+                {regionName(p.originRegion)}
               </small>
               <small>
                 {p.classLabel} · {p.archetype}
+              </small>
+              <small>
+                {"★".repeat(p.stars)} · Public grade{" "}
+                {(p.publicGrade / 10).toFixed(1)}
               </small>
             </div>
             <div>
@@ -245,7 +275,7 @@ export function PhoneRecruiting(props: Props) {
             b={b}
             deadline={props.deadline}
             busy={busy}
-            act={props.act}
+            act={act}
             edit={setEditor}
             openSpots={props.openSpots}
           />
@@ -266,7 +296,7 @@ export function PhoneRecruiting(props: Props) {
               b={b}
               p={p}
               busy={busy}
-              act={props.act}
+              act={act}
               closed={signed(p) || props.deadline <= b.week}
               phone
             />
@@ -317,144 +347,157 @@ export function PhoneRecruiting(props: Props) {
                 onClick={() => switchTab(key)}
               >
                 {tabs[key]}
+                {counts[key] !== undefined &&
+                  " " + counts[key].toLocaleString("en-US")}
               </button>
             ))}
           </nav>
           {feedback}
-          <div className="class-search">
-            <input
-              type="search"
-              maxLength={100}
-              aria-label="Search prospects"
-              placeholder="Find a recruit"
-              value={query}
-              onChange={(e) => {
-                setSearch(e.target.value);
-              }}
-            />
-            <select
-              disabled={busy}
-              aria-label="Position"
-              value={position}
-              onChange={(e) => {
-                filter({
-                  ...q,
-                  position: (e.target.value as Query["position"]) || undefined
-                });
-              }}
-            >
-              <option value="">Pos</option>
-              {["PG", "SG", "SF", "PF", "C"].map((pos) => (
-                <option key={pos}>{pos}</option>
-              ))}
-            </select>
-            <select
-              disabled={busy}
-              aria-label="Recruit pool"
-              value={pool}
-              onChange={(e) => {
-                filter({
-                  ...q,
-                  pool: (e.target.value as Query["pool"]) || undefined
-                });
-              }}
-            >
-              <option value="">All pools</option>
-              {Object.entries(pools).map(([k, v]) => (
-                <option key={k} value={k}>
-                  {v}
-                </option>
-              ))}
-            </select>
-          </div>
-          <small className="board-count">
-            {total} {total === 1 ? "prospect" : "prospects"} ·{" "}
-            {desk === "targets"
-              ? "Tap a player to plan your next move"
-              : desk === "board"
-                ? "Tap a player to scout and recruit"
-                : desk === "recap" && !props.canAdvance
-                  ? "Advance the calendar for results"
-                  : "You = school rank · Pts = spent"}
-          </small>
-          {props.offset > 0 && (
-            <button disabled={busy} onClick={() => filter(q)}>
-              Back to first results
-            </button>
-          )}
-          <div className="list-columns recruit-line">
-            {columns.map((k) => (
+          <RecruitingFilters
+            phone
+            query={q}
+            search={query}
+            setSearch={setSearch}
+            filter={filter}
+            busy={busy}
+            budgetReady={budgetReady}
+          />
+          <div className="rc-result-line">
+            <small aria-live="polite">
+              {total.toLocaleString("en-US")}{" "}
+              {total === 1 ? "prospect" : "prospects"}
+            </small>
+            {desk === "board" && !q.race && (
               <button
                 type="button"
-                key={k}
                 disabled={busy}
-                aria-pressed={q.sort === sorts[k]}
-                onClick={() => filter(phoneSort(q, k))}
+                onClick={() => filter({ ...q, race: "recommended" })}
               >
-                {k === "Rank" ? "National rank" : k === "School" ? "You" : k}
-                {q.sort === sorts[k]
-                  ? (k === "Rank" || k === "School") !== !!q.reverse
-                    ? "↑"
-                    : "↓"
-                  : ""}
+                Recommended
               </button>
-            ))}
+            )}
+            {hasFilters(q) && (
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => {
+                  setSearch("");
+                  filter({ desk, sort: q.sort, reverse: q.reverse });
+                }}
+              >
+                Clear filters
+              </button>
+            )}
+            {props.offset > 0 && (
+              <button disabled={busy} onClick={() => filter(q)}>
+                First page
+              </button>
+            )}
           </div>
-          {prospects.map((r) => (
-            <button
-              disabled={busy}
-              className="list-person recruit-line"
-              data-prospect={r.playerId}
-              key={r.playerId}
-              type="button"
-              onClick={() => {
-                last.current = {
-                  id: r.playerId,
-                  scroll: root.current?.closest(".workboard")?.scrollTop ?? 0
-                };
-                select(r.playerId);
-              }}
-            >
-              <span className="list-name">
-                <span>{r.nationalRank}</span>
-                <span>
-                  <strong>{name(r)}</strong>
+          {prospects.map((r) => {
+            const closed =
+              signed(r) ||
+              (r.signingWeek !== undefined && b.week >= r.signingWeek);
+            const status =
+              desk === "recap"
+                ? recap(r, b)
+                : desk === "visits"
+                  ? visitStatus(r, b)
+                  : desk === "offers" && r.offer
+                    ? money(r.offer.annualCents) +
+                      (r.offer.guaranteedSeason ? " guaranteed" : " reserved")
+                    : r.committedTo
+                      ? r.commitmentStatus + " · " + owner(r, b)
+                      : closed
+                        ? "Closed"
+                        : desk === "targets"
+                          ? (targetReminder(r, b, props.openSpots) ??
+                            priorities[r.priority] +
+                              (r.signingWeek === undefined
+                                ? ""
+                                : " · W" + r.signingWeek))
+                          : r.onBoard
+                            ? "Target"
+                            : "";
+            return (
+              <article key={r.playerId} className="rc-player">
+                <button
+                  type="button"
+                  className="rc-player-open"
+                  disabled={busy}
+                  data-prospect={r.playerId}
+                  onClick={(e) => {
+                    rememberRow(r.playerId, e.currentTarget);
+                    select(r.playerId);
+                  }}
+                >
+                  <span className="rc-player-line">
+                    <strong>
+                      <span>#{r.nationalRank}</span> {name(r)}
+                    </strong>
+                    <span
+                      className="rc-grade"
+                      aria-label={
+                        r.stars + " stars, public grade " + r.publicGrade / 10
+                      }
+                    >
+                      {"★".repeat(r.stars)} {(r.publicGrade / 10).toFixed(1)}
+                    </span>
+                  </span>
                   <small>
-                    {r.position} ·{" "}
-                    {tab === "Review"
-                      ? recap(r, b)
-                      : tab === "Visits"
-                        ? visitStatus(r, b)
-                        : tab === "Offers" && r.offer
-                          ? money(r.offer.annualCents) +
-                            (r.offer.guaranteedSeason
-                              ? " guaranteed"
-                              : " reserved")
-                          : tab === "Commits" || tab === "Offers"
-                            ? r.commitmentStatus
-                            : tab === "Targets"
-                              ? (targetReminder(r, b, props.openSpots) ??
-                                priorities[r.priority] +
-                                  " · " +
-                                  (r.committedTo?.shortName ??
-                                    "W" + r.signingWeek))
-                              : money(r.marketCents) +
-                                " · " +
-                                pools[r.pool] +
-                                (r.onBoard ? " · Target" : "")}
+                    {r.position} #{r.positionRank} · {height(r.heightInches)} ·{" "}
+                    {pools[r.pool]} · {regionName(r.originRegion)}
                   </small>
-                </span>
-              </span>
-              <RatingBadge
-                label="Estimated overall"
-                value={grade(r.overallEstimate)}
-              />
-              <span aria-label={"Your school ranks " + r.standing}>
-                #{r.standing}
-              </span>
-              <span>{r.attentionThisWeek}</span>
-            </button>
-          ))}
+                  <span className="rc-player-line">
+                    <span>{r.archetype}</span>
+                    <span>
+                      Est. OVR{" "}
+                      <RatingBadge
+                        label="Estimated overall"
+                        value={grade(r.overallEstimate)}
+                      />
+                    </span>
+                  </span>
+                  {(status || r.attentionThisWeek > 0) && (
+                    <small>
+                      {status}
+                      {r.attentionThisWeek
+                        ? (status ? " · " : "") +
+                          r.attentionThisWeek +
+                          " pts spent"
+                        : ""}
+                    </small>
+                  )}
+                </button>
+                <div className="rc-player-line rc-player-race">
+                  <div>
+                    <span>
+                      NIL ask <b>{money(r.marketCents)}</b>
+                    </span>
+                    <span>
+                      You <b>#{r.standing}</b> · {leadText(r)}
+                    </span>
+                  </div>
+                  {desk === "board" && !r.onBoard && !closed && (
+                    <button
+                      type="button"
+                      aria-label={"Add " + name(r) + " to targets"}
+                      disabled={busy}
+                      onClick={(e) => {
+                        const row = e.currentTarget
+                          .closest("article")
+                          ?.querySelector("[data-prospect]");
+                        if (row) rememberRow(r.playerId, row);
+                        target(r);
+                      }}
+                    >
+                      + Target
+                    </button>
+                  )}
+                </div>
+              </article>
+            );
+          })}
           {b.nextCursor && (
             <button type="button" disabled={busy} onClick={props.more}>
               Show more ({total - props.offset - prospects.length})
@@ -463,7 +506,7 @@ export function PhoneRecruiting(props: Props) {
           {!prospects.length && !busy && (
             <>
               <p>
-                {query || pool || position
+                {hasFilters(q)
                   ? "No matches for these filters."
                   : tab === "Review"
                     ? "Advance a week to see what changed for your targets."
@@ -475,24 +518,20 @@ export function PhoneRecruiting(props: Props) {
                           ? "Your verbal commitments and signings will appear here."
                           : "Find players in the class to build your target list."}
               </p>
-              <button
-                type="button"
-                onClick={() => {
-                  switchTab(
-                    query || pool || position
-                      ? desk
-                      : tab === "Visits" || tab === "Offers"
-                        ? "targets"
-                        : "board"
-                  );
-                }}
-              >
-                {query || pool || position
-                  ? "Clear filters"
-                  : tab === "Visits" || tab === "Offers"
+              {!hasFilters(q) && (
+                <button
+                  type="button"
+                  onClick={() =>
+                    switchTab(
+                      tab === "Visits" || tab === "Offers" ? "targets" : "board"
+                    )
+                  }
+                >
+                  {tab === "Visits" || tab === "Offers"
                     ? "View targets"
                     : "Explore class"}
-              </button>
+                </button>
+              )}
             </>
           )}
         </>

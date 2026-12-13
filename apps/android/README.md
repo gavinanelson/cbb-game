@@ -58,14 +58,20 @@ or decisions due, choose **Review recruiting** to stay on the same day or
 **Advance anyway** to continue. Games in the same recruiting week need no
 extra confirmation. **Sim season** skips these weekly reminders.
 
-**Recruiting** opens **Targets**. Check projected openings, position needs
-and the available NIL budget. Use **Class** to search by name, region, rank
-or playing style across all four pools. Tap **You** to sort by your school's
-standing or **Pts** to sort by attention spent this week. Tap again to reverse.
+**Recruiting** opens **Targets**. Check next year's openings, position needs
+and available NIL. A new cycle starts with a short, editable list covering
+each position at two price levels and a few national leaders.
 
-1. Open a recruit and tap **Add to targets**. Check the signing week.
-   **Next step** suggests a move, with a short reason. Tap it or choose
-   another action from the list below it.
+1. Open **Class**. Tap a position and **Recommended** to find open recruits
+   with your school in their top three. With a budget set up, their minimum
+   must also fit. You see up to four per position in each price range
+   (up to $250K, $250K–$1M and over $1M). **Filters** narrows the pool, stars, NIL ask and affordability.
+   Search by name, region, play style or exact national rank (for example
+   `#84`). Choose **NIL ask** to sort by cost, or **Est. overall** for
+   projected readiness. The arrow reverses the order. The grade beside the
+   stars reflects recruiting reputation. The OVR estimate uses the roster
+   scale and changes with scouting. Tap **+ Target** in the list or open
+   a recruit and tap **Add to targets**. **Next step** suggests a move.
 2. Spend five attention points on **Scout** to see all three priorities and
    how your program fits them.
 3. Tap **Pitch** to choose a focus, a coach and an amount of attention.

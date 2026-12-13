@@ -106,3 +106,6 @@ mod tests {
         assert!(validate_database_path(&"x".repeat(MAX_DATABASE_PATH_BYTES + 1)).is_err());
     }
 }
+
+#[cfg(test)]
+mod recruiting_balance;

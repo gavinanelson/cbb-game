@@ -96,7 +96,12 @@ describe("v1 simulation contracts", () => {
       position: "PG",
       pool: "transfer-portal",
       desk: "targets",
-      sort: "interest",
+      sort: "market",
+      race: "recommended",
+      minStars: 3,
+      affordable: "minimum",
+      maxMarketCents: 50_000_000,
+      reverse: true,
       focus: "player-001"
     };
     const pitch = { coach: "assistant", theme: "development" };
@@ -125,6 +130,19 @@ describe("v1 simulation contracts", () => {
         query: { ...query, sort: "hidden-talent" }
       }).success
     ).toBe(false);
+    for (const invalid of [
+      { minStars: 6 },
+      { affordable: "free" },
+      { maxMarketCents: -1 },
+      { race: "hidden" }
+    ]) {
+      expect(
+        parse("load-recruiting-board", {
+          ...read,
+          query: { ...query, ...invalid }
+        }).success
+      ).toBe(false);
+    }
     expect(
       parse("allocate-attention", {
         ...change,
