@@ -14,10 +14,12 @@ test("a right swipe backs out one step before opening the phone menu", async (t)
         import { useState } from "react";
         import { PhoneNavigation, usePhoneBack } from "./phone-navigation.tsx";
         import { RotationManagementWorkspace } from "./rotation-management-workspace.tsx";
+        import { FinalScore } from "./phone-recap.tsx";
         import { createInitialPreviewState } from "./preview-model.ts";
         function Shell() {
           const [active, navigate] = useState("week-dashboard");
           const [detail, setDetail] = useState(0);
+          const [section, setSection] = useState("Game");
           usePhoneBack(active, navigate);
           return <>
             <PhoneNavigation active={active} onNavigate={navigate}
@@ -26,6 +28,16 @@ test("a right swipe backs out one step before opening the phone menu", async (t)
             {active === "my-team" && <button onClick={() => navigate("rotation")}>Edit rotation</button>}
             {active === "rotation" && <RotationManagementWorkspace
               state={createInitialPreviewState()} dispatch={() => {}} />}
+            {active === "scores" && <div className="phone-stats" data-final="true">
+              <FinalScore analytics={{
+                game: {day: 12, seasonYear: 2026,
+                  home: { id: "home", shortName: "Harbor", displayName: "Silver Harbor" },
+                  away: { id: "away", shortName: "Valley", displayName: "Red Valley" }
+                },
+                recap: {winnerId: "home"}, home: {points: 79}, away: {points: 70}
+              }} section={section} side="home" onSection={setSection}
+                choose={() => setSection("Box score")} />
+            </div>}
             {active === "recruiting" && (
               detail === 0 ? <button onClick={() => setDetail(1)}>Prospect</button> :
               <>
@@ -43,6 +55,7 @@ test("a right swipe backs out one step before opening the phone menu", async (t)
       resolveDir: renderer
     },
     jsx: "automatic",
+    define: { "import.meta.env.BASE_URL": JSON.stringify("/") },
     loader: { ".css": "empty" },
     bundle: true,
     write: false
@@ -58,6 +71,8 @@ test("a right swipe backs out one step before opening the phone menu", async (t)
     hasTouch: true,
     isMobile: true
   });
+  const errors = [];
+  page.on("pageerror", (error) => errors.push(error.message));
   page.setDefaultTimeout(3000);
   await page.setContent(`
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -322,4 +337,20 @@ test("a right swipe backs out one step before opening the phone menu", async (t)
   await button.tap();
   await tap("Close");
   await backTo("week-dashboard");
+
+  // A recap subview returns to Game before leaving the final.
+  await button.tap();
+  await tap("Scores");
+  assert.deepEqual(errors, []);
+  await page.getByText("scores", { exact: true }).waitFor();
+  await tap("Shots");
+  await backTo("scores");
+  const game = page.getByRole("button", { name: "Game", exact: true });
+  assert.equal(await game.getAttribute("aria-pressed"), "true");
+  await tap("Harbor statistics");
+  assert.equal(await game.getAttribute("aria-pressed"), "false");
+  await backTo("scores");
+  assert.equal(await game.getAttribute("aria-pressed"), "true");
+  await backTo("week-dashboard");
+  assert.deepEqual(errors, []);
 });
