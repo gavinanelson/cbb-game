@@ -6795,7 +6795,7 @@ export function App({
               alt=""
               width={32}
               height={32}
-              src={`${import.meta.env.BASE_URL}brand/app-mark.svg`}
+              src={`${import.meta.env.BASE_URL}brand/app-mark.png`}
             />{" "}
             CBB Dynasty
           </button>
@@ -6824,7 +6824,7 @@ export function App({
           >
             <div className="dynasty-brand">
               <img
-                src={`${import.meta.env.BASE_URL}brand/app-mark.svg`}
+                src={`${import.meta.env.BASE_URL}brand/app-mark.png`}
                 alt=""
                 width={32}
                 height={32}

@@ -466,6 +466,7 @@ describe("M1/M2 renderer surfaces", () => {
     expect(markup).toContain('aria-label="Schedule"');
     expect(markup).toContain('aria-label="Scores"');
     expect(markup).toContain("CBB Dynasty");
+    expect(markup).toContain('brand/app-mark.png"');
     expect(markup).toContain("Advance");
     expect(markup).toContain("Exhibition preview");
     expect(markup).not.toContain("Week 18 · Jan 24 2027");
