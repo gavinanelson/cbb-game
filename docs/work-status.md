@@ -175,7 +175,22 @@ integrating simulation stops, Watch playback, recruiting and history.
 
 UX-005 and PAGE-002 follow-up IN_REVIEW on 97fca81. Root owns shared
 stat formatting, phone game stats and player log, desktop box score and tests.
-Verify green positive, red negative and neutral zero with signs preserved.
+Green positive, red negative and neutral zero with signs preserved.
+
+- On 48e59f1, 57 focused Vitest cases and desktop typecheck passed.
+  See output/plus-minus/merged.log. Focused lint and formatting passed.
+  Chromium fixture preflight in output/plus-minus/1797175956226 and
+  ui5.log. At 390×812 and 340×812, selected both teams and sorted the
+  full box by plus/minus. At 390×812 tapped a recent game into Performance.
+  Checked computed colors through all five desktop sizes. No console,
+  page or request errors. No acceptance manifests or changes to saves.
+- Electron pr:screenshots on 97fca81 stopped before the box score.
+  Open latest recap requests game-visual-1 while the fixture returns
+  game-visual-2 (live-game-recap-identity-mismatch, electron.log).
+  Used isolated component previews instead. Next check a saved final
+  through Schedule, both teams, sorting and a player's recent game on the
+  combined Android build and packaged desktop. Zoom and full acceptance
+  remain open.
 
 - Independent plus_review on 97fca81 vs f991a9d, read-only. All player
   plus/minus paths covered, no blocking findings. git diff --check and
