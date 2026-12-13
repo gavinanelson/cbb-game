@@ -77,8 +77,8 @@ fn careers_evidence_rejects_partial_overflowing_or_relabelled_profiles() {
 
 #[test]
 fn canonical_careers_artifact_rejects_truncation_reordering_count_and_metadata_tampering() {
-    // Keep the reader test independent of local calibration runs under artifacts/.
-    let bytes = include_bytes!("fixtures/careers-v2.json");
+    // Exercise the reader without requiring a local release calibration run.
+    let bytes = include_bytes!("fixtures/careers-balance-v2.json");
     let report = CareersSoakReport::from_json(bytes).expect("strict canonical artifact");
     assert_eq!(report.format_version, CAREERS_SOAK_FORMAT_VERSION);
 
