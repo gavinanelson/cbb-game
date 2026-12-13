@@ -44,6 +44,28 @@ manifest. The control inventory is under Home in docs/page-purpose-ia.md.
   inventory. Removed it and tested the count before the first result.
   Typecheck, formatting and 77 focused tests passed. Initial NDK lookup
   failed under the emulator SDK. Retried with the installed build tools.
+- Electron development build, seed 8675309, separate Alabama A&M save.
+  Advanced through days 120, 160 and 168. Enter opened Media. Inbox
+  linked to the same poll. A full restart retained read status. No console,
+  page or request errors. Electron closed. Reviewed output/home/home-*.png
+  at 1280×720, 1280×800, 1440×900, 1680×1050 and 1920×1080. Native
+  window captures native-zoom-*.png at 100/125/150/200% supersede clipped
+  automation shots. Reviewed focus with reduced motion. Both focused Cargo
+  tests and 120 verification tests passed. First fixture capture timed out
+  waiting for a slot. Both widths passed on retry. The fixture lacks the
+  Division I calendar. See [real saves in PR 18](https://github.com/gavinanelson/cbb-game/pull/18).
+
+- Independent PAGE-001 Android preflight on the same APK, no source edits.
+  At 390×812 day 190, tapped the Nov 30 update below 100 points, opened
+  Media with Illinois first, returned and cold-started. Read state and
+  Dec 7 date persisted. Initial WebView launch timed out and first UI dump
+  had a null root. Recovered before interaction. Two Chromium seed signature
+  and four cache errors, no fatal exception or ANR. See output/home/review/
+  {before,media,after,cold-home}.{png,xml} and diagnostics.log. Emulator
+  5586 closed. No outstanding processes or acceptance runs.
+- Next verify a ranked program crossing a release on physical hardware.
+  Packaged desktop, formal independent certification and the remaining
+  PAGE-001 and SYS-INBOX scope stay open.
 
 ### NIL and on-court roles
 
