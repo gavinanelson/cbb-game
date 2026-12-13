@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   numericRating,
+  PlusMinus,
   RatingBadge,
   RatingBar,
   ratingVisual,
@@ -10,6 +11,14 @@ import {
 } from "./data-grammar.js";
 
 describe("coach data grammar", () => {
+  it("distinguishes plus/minus by sign and leaves zero neutral", () => {
+    const render = (value: number) =>
+      renderToStaticMarkup(<PlusMinus value={value} />);
+    expect(render(7)).toBe('<span class="plus-minus-positive">+7</span>');
+    expect(render(-3)).toBe('<span class="plus-minus-negative">-3</span>');
+    expect(render(0)).toBe("<span>0</span>");
+  });
+
   it("uses one threshold system for exact ratings and scouting ranges", () => {
     expect(ratingVisual(94).tier).toBe("elite");
     expect(ratingVisual(90).tier).toBe("elite");

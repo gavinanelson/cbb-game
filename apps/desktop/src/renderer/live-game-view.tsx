@@ -1,3 +1,4 @@
+import { PlusMinus } from "./data-grammar.js";
 import { GameStory } from "./game-story.js";
 import { useWatchPlayback } from "./watch-playback.js";
 import { PhoneGameStats } from "./phone-game-stats.js";
@@ -126,10 +127,6 @@ function formatPermille(value: number): string {
 function formatRatingMilli(value: number, signed = false): string {
   const rating = value / 1_000;
   return `${signed && rating > 0 ? "+" : ""}${rating.toFixed(1)}`;
-}
-
-function formatPlusMinus(value: number): string {
-  return value > 0 ? `+${value}` : String(value);
 }
 
 function formatCoachStyle(value: string): string {
@@ -645,7 +642,9 @@ function TeamBoxScore({
                 <td>{player.assists}</td>
                 <td>{player.turnovers}</td>
                 <td>{player.personalFouls}</td>
-                <td>{formatPlusMinus(player.plusMinus)}</td>
+                <td>
+                  <PlusMinus value={player.plusMinus} />
+                </td>
               </tr>
             ))}
           </tbody>
