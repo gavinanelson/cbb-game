@@ -171,6 +171,18 @@ acceptance manifests. Once storage recovers, check mac-queue status and
 storage, then resume the mobile saved-game start check (LOOP-002) before
 integrating simulation stops, Watch playback, recruiting and history.
 
+### Signed plus/minus colors
+
+UX-005 and PAGE-002 follow-up IN_REVIEW on 97fca81. Root owns shared
+stat formatting, phone game stats and player log, desktop box score and tests.
+Verify green positive, red negative and neutral zero with signs preserved.
+
+- Independent plus_review on 97fca81 vs f991a9d, read-only. All player
+  plus/minus paths covered, no blocking findings. git diff --check and
+  35 focused Vitest cases passed with two workers. No edits, runtime,
+  evidence IDs, processes or ports. Next verify player details and recent
+  games on the combined phone build and check desktop independently.
+
 ### Phone game recap and box scores
 
 PAGE-002 phone recap slice, IN_REVIEW on 4eaf5f8. Development preflight
