@@ -6094,3 +6094,16 @@ Separate work is bounded to the simulator and Rotation editor.
   resolve the expanded player's own split and reselect him on Compare.
   No evidence ID or reviewer process yet. The Android build is queued.
   Next exercise the sequence and verify cold-start state.
+- Independent SYS-ROT / PAGE-003A preflight at 66cec87 with the Watch
+  golden save. Only scratch files changed. `mac-queue game -- mise exec
+  node@24.18.0 -- node output/rotation-review/slider.cjs` exited 0.
+  `output/rotation-review/flow-qD3AnA/report.json` records SHA-256 values
+  and interactions. All 13 minute targets and three groups survived cold
+  start with one revision. Ari → Micah → Ari kept the correct split. Undo,
+  Escape, exact entry, keyboard adjustments, 199/201 save guards, switch,
+  checkmarks and group selection passed. No console, page or network errors.
+  The first scratch attempt also exposed a duplicate locator. The slider
+  measured 289×34 at 340 px and focus crossed its tick labels. No reviewer
+  processes or ports remain. Root confirmed a drag from 35 to 31 in the
+  signed Android preflight build b12322cb558c, with 4 minutes transferred
+  to Caleb. Next enlarge the actual hit area and verify keyboard focus.
