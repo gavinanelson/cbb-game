@@ -22,7 +22,7 @@ or `INTERRUPTED` task must be audited and resumed before unrelated work begins.
 
 ### Shorter swipes and draggable phone navigation
 
-UX-004 sensitivity follow-up BLOCKED on shared SSD space from be9354f. Root owns
+UX-004 sensitivity follow-up IN_PROGRESS from be9354f. Storage recovered. Root owns
 phone-navigation.tsx, phone-swipe.ts, phone.css, the touch regression and
 phone navigation guides. Development preflight under output/sensitivity.
 At 1362c99 Chromium drag, reversal, OS motion and priority checks passed
@@ -34,13 +34,17 @@ and typecheck passed in tests2.log and visual-test.log.
   reduced motion preference was ignored and a wheel above Performance
   could move the profile behind it. Both addressed in 596a6f4, including
   new browser assertions. 22 tests, typecheck and lint with existing
-  warnings passed again (tests3.log). Browser rerun pending.
+  warnings passed again (tests3.log). Queued Chromium regression passed
+  including the wheel and both motion settings (motion2.log).
 - mac-queue build for the signed Android APK exited 1 before packaging
   on 596a6f4. SSD free 19.6 GiB below 20 GiB reserve (build2.log).
-  No owned processes or ports. No acceptance manifests. After storage
-  recovers, rerun the queued phone-navigation.test.mjs, build the APK,
-  verify touch and drag on the saved dynasty with independent reproduction,
-  then check Electron, publish reviewed screenshots and open the PR.
+  Rechecked at 40.4 GiB free. Local diagnostic APK queued to verify
+  mid-drag motion in Android WebView. No acceptance manifests.
+- Combined phone checklist for UX-004. From Home drag right, reverse
+  below a quarter of the screen and release. Stay on Home. Repeat past
+  a quarter and release to open Menu. Drag Menu left to dismiss. Open
+  Roster and a player. Swipe right three times to reach Roster, Home,
+  Menu in order. Verify vertical scrolling and reduced motion.
 
 ### Coaching information hierarchy
 
