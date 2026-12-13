@@ -6,6 +6,8 @@ import {
   projectRotationAssignments
 } from "./rotation-projection.js";
 import {
+  setPositionMinutes,
+  changeStarter,
   coachingIssue,
   groupIssue,
   defaultStarters,
@@ -160,6 +162,156 @@ describe("flexible rotation plan", () => {
       true
     );
     expect(fives.filter((f) => f[1] === "p0")).toHaveLength(10);
+  });
+});
+
+describe("position minutes", () => {
+  function guards() {
+    const team = roster();
+    team.players[0]!.secondaryPositions = ["shootingGuard"];
+    team.players[1]!.secondaryPositions = ["pointGuard"];
+    return team;
+  }
+  const split = [
+    { position: "pointGuard", minutes: 20 },
+    { position: "shootingGuard", minutes: 10 }
+  ] as const;
+  it("saves a split-only edit even when all ten totals stay the same", () => {
+    const team = guards(),
+      original = savedPlan(team);
+    const next = setPositionMinutes(
+      team,
+      original,
+      team.players[0]!,
+      [...split],
+      () => 40,
+      true
+    )!;
+    expect(next.minutes).toEqual(original.minutes);
+    expect(samePlan(next, original)).toBe(false);
+    const result = projectRotationAssignments(team, next.minutes, next.splits);
+    expect(result.ok && result.assignments[0]?.positionMinutes).toEqual(split);
+    expect(result.ok && result.assignments[1]?.positionMinutes).toEqual([
+      { position: "pointGuard", minutes: 10 },
+      { position: "shootingGuard", minutes: 16 }
+    ]);
+    expect(original.splits).toBeUndefined();
+    expect(redistribute(team, next, team.players[5]!, 21)).toBeUndefined();
+  });
+  it("keeps multiple exact splits through later edits, projection and reload", () => {
+    const team = guards();
+    const first = setPositionMinutes(
+      team,
+      savedPlan(team),
+      team.players[0]!,
+      [...split],
+      () => 40,
+      true
+    )!;
+    const next = setPositionMinutes(
+      team,
+      first,
+      team.players[1]!,
+      [
+        { position: "pointGuard", minutes: 0 },
+        { position: "shootingGuard", minutes: 25 }
+      ],
+      () => 40,
+      true
+    )!;
+    const minutes = redistribute(team, next, team.players[2]!, 25)!;
+    const projection = projectRotationAssignments(team, minutes, next.splits);
+    if (!projection.ok) throw Error("Expected both splits to fit");
+    const assignments = projection.assignments.map((a) => ({
+      ...a,
+      totalMinutes: minutes[a.playerId]!
+    }));
+    const loaded = { ...team, assignments, coaching: next.coaching };
+    const restored = projectRotationAssignments(
+      loaded,
+      savedPlan(loaded).minutes
+    );
+    expect(restored).toEqual(projection);
+    expect(assignments[0]?.positionMinutes).toEqual(split);
+    expect(assignments[1]?.positionMinutes).toEqual([
+      { position: "shootingGuard", minutes: 25 }
+    ]);
+    const lineups = projectedFives(assignments, []);
+    expect(lineups.filter((five) => five[0] === "p0")).toHaveLength(20);
+    expect(lineups.filter((five) => five[1] === "p0")).toHaveLength(10);
+    expect(
+      tryExchangeRotation(
+        team,
+        next,
+        team.players[0]!,
+        team.players[5]!,
+        () => 40
+      )
+    ).toBeUndefined();
+  });
+  it("balances around a fixed split even when other player totals must change", () => {
+    const team = guards(),
+      original = savedPlan(team);
+    team.players[1]!.secondaryPositions = [];
+    const next = setPositionMinutes(
+      team,
+      original,
+      team.players[0]!,
+      [...split],
+      () => 40,
+      true
+    )!;
+    expect(next.minutes.p5).toBe(20);
+    expect(next.minutes.p0).toBe(30);
+    expect(projectRotationAssignments(team, next.minutes, next.splits).ok).toBe(
+      true
+    );
+    const manual = setPositionMinutes(
+      team,
+      original,
+      team.players[0]!,
+      [...split],
+      () => 40,
+      false
+    )!;
+    expect(manual.minutes).toEqual(original.minutes);
+    expect(
+      projectRotationAssignments(team, manual.minutes, manual.splits).ok
+    ).toBe(false);
+    expect(
+      setPositionMinutes(
+        team,
+        original,
+        team.players[0]!,
+        [...split],
+        () => 29,
+        true
+      )
+    ).toBeUndefined();
+    expect(
+      setPositionMinutes(
+        team,
+        next,
+        team.players[5]!,
+        [{ position: "pointGuard", minutes: 21 }],
+        () => 40,
+        true
+      )
+    ).toBeUndefined();
+  });
+  it("keeps a swing player in just one starting slot and fills the opening", () => {
+    const team = guards(),
+      plan = savedPlan(team);
+    team.players[1]!.secondaryPositions = [];
+    expect(changeStarter(plan, team.players, 1, "p0")).toEqual([
+      "p5",
+      "p0",
+      "p2",
+      "p3",
+      "p4"
+    ]);
+    team.players[5]!.availability = "out";
+    expect(changeStarter(plan, team.players, 1, "p0")).toBeUndefined();
   });
 });
 

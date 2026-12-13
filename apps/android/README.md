@@ -43,8 +43,14 @@ eligible guards cover 40 minutes, a ball-handler group.
   Each notch marks five minutes. Slide between notches for single minutes.
   Lift your finger to apply the change. Tap to open the slider, type an exact
   target or swap roles with a compatible teammate.
-  Auto-balance transfers minutes to or from teammates. Turn it off to assign
-  them manually.
+  Open **Minutes by position** for five 40-minute bars. Tap a name under
+  a bar or open the player’s row. For a guard who plays both spots, enter
+  **20** at PG and **10** at SG, then tap **Apply split**. That gives him
+  30 total. Auto-balance fits teammates around his split. Turn it off to
+  adjust several players by hand before saving.
+  **Auto split** or changing his total returns that player to automatic
+  allocation. **Auto-set** replaces the whole draft. The saved plan keeps
+  each position’s minutes. Manual split locks last for this editing session.
 - **Groups** lets you choose two to five players, a priority and a preference.
   Play together can include a shared minute goal. Keep apart staggers rest.
   You can also limit overlap, keep one on the court or choose who closes.
