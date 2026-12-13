@@ -106,13 +106,13 @@ export function usePhoneBack(
         detail.click();
         return;
       }
-      const box = document.querySelector<HTMLButtonElement>(
-        '.phone-stats[data-final="true"] [data-section="Box score"][aria-pressed="false"]'
+      const overview = document.querySelector<HTMLButtonElement>(
+        '.phone-stats[data-final="true"] [data-section="Game"][aria-pressed="false"]'
       );
-      if (box) {
+      if (overview) {
         event.preventDefault();
-        box.click();
-        box.scrollIntoView({ block: "nearest" });
+        overview.click();
+        overview.scrollIntoView({ block: "nearest" });
         return;
       }
       if (route === "week-dashboard") return;

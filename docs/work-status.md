@@ -86,6 +86,14 @@ player drill-down. Keep controlled team management separate. No certification.
   See output/scouting/verify-{feed,scrolled,narrow-pan,profile,return}.png.
   No subsequent errors, active processes or ports. No acceptance run IDs.
   Next repeat on the combined Android build.
+- Integration with 2bb53e6 includes the phone recap changes. The shared
+  navigation, game view and contracts merged cleanly. 112 renderer and
+  59 contract tests passed, desktop types and renderer build passed
+  (after-{tests,contracts,types,renderer}.log). The earlier Dashboard and
+  Standings fixture checks passed (fixtures.log). Prior runtime evidence
+  predates the new recap. On the combined phone build, check that opening
+  an opponent's saved final lands on Game and Back restores that school.
+  Local sessions shut down. No separately published APK.
 - scouting_review read-only preflight, base 3ec6290 plus working changes.
   Source inspection of dynasty.rs, live_game.rs, statistics.rs and program
   detail found a score-only CPU final would open a missing box score. No
@@ -95,6 +103,34 @@ player drill-down. Keep controlled team management separate. No certification.
   Used the dynasty summary independently and preserved the school on recap
   return in App and game-navigation-state. Reviewer ran rg, sed, git diff and
   git diff --check (clean). Next verify Android and score-only vs detailed finals.
+
+### Phone game recap and box scores
+
+PAGE-002 phone recap slice, IN_REVIEW on 4eaf5f8. Development preflight
+only. The broader PAGE-002 dependencies remain open. The renderer opens
+Game with period scores, lead history, comparisons, paired courts and runs.
+Team tabs retain sortable totals and individual shots. The native analytics
+response projects made shots and free throws from existing events. No save
+or simulation change.
+
+- Chromium touch fixture, Auburn 89–78 Clemson, 390×844. Both team tabs,
+  H2 makes into Auburn Shots, player detail, Back to Game, full box sorting
+  and Plays exercised. Also checked 320, 340, 430 and 600 px. No observed
+  console, page, failed request or measured overflow errors. Local
+  output/recap/preview-1797174052144/{game,stats,shots,inspect,team,player,
+  sort,opponent,back}.png and output/recap/preview-3.log. Earlier fixture
+  exposed content above the sticky header and inaccessible filter labels.
+  Both were corrected and rechecked. No acceptance manifests.
+- 26 focused renderer tests passed. See output/recap/updated.log and the
+  earlier checked.log. Native preflight originally stopped at the SSD
+  reserve (native.log). Storage recovered. Canceled the waiting standalone
+  build before it started (native-resume.log) to use the combined Android
+  update. Check the sim-bindings archived scoring regression in PR CI.
+- Next combined Android touch check, open a saved final in Schedule. Compare
+  the periods to the final, filter H2 makes and tap each court. Switch teams,
+  tap a player, sort the full box by points, then use Back and reopen the
+  same final after a full quit. Check an OT game if available. Combined APK,
+  physical phone, packaged desktop and independent verification remain open.
 
 ### Exact minutes by position
 

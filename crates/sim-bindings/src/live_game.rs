@@ -2571,6 +2571,37 @@ fn build_analytics_view_from_parts(
     };
     let home = team_view(&record.result.home, home_metrics)?;
     let away = team_view(&record.result.away, away_metrics)?;
+    // A paged play feed cannot reconstruct the lead, and the shot chart omits free throws.
+    let scoring_plays = record
+        .result
+        .events
+        .iter()
+        .filter_map(|event| {
+            let (team, player, points) = match &event.kind {
+                GameEventKind::Shot {
+                    made: true,
+                    team_id,
+                    player_id,
+                    points,
+                    ..
+                } => (team_id, player_id, *points),
+                GameEventKind::FreeThrow {
+                    made: true,
+                    team_id,
+                    player_id,
+                    ..
+                } => (team_id, player_id, 1),
+                _ => return None,
+            };
+            Some(json!({
+                "period": event.period,
+                "gameClockSeconds": event.game_clock_seconds,
+                "teamId": team,
+                "playerId": player,
+                "points": points
+            }))
+        })
+        .collect::<Vec<_>>();
     // Shot filters need the full clock even when the play feed is paginated.
     let clocks: HashMap<_, _> = package
         .play_by_play
@@ -2636,6 +2667,7 @@ fn build_analytics_view_from_parts(
         "overtimePeriods": record.result.overtime_periods,
         "home": home,
         "away": away,
+        "scoringPlays": scoring_plays,
         "shotChart": shots,
         "lineupStatistics": lineups,
         "playByPlay": play_by_play,
@@ -2960,6 +2992,29 @@ mod tests {
         )
         .expect("implicit current analytics");
 
+        let scoring = archived["analytics"]["scoringPlays"].as_array().unwrap();
+        for side in ["home", "away"] {
+            let team = &archived["analytics"][side];
+            let scores = scoring
+                .iter()
+                .filter(|play| play["teamId"] == team["programId"]);
+            assert_eq!(
+                scores
+                    .clone()
+                    .map(|play| play["points"].as_u64().unwrap())
+                    .sum::<u64>(),
+                team["points"].as_u64().unwrap()
+            );
+            assert_eq!(
+                scores.filter(|play| play["points"] == 1).count() as u64,
+                team["players"]
+                    .as_array()
+                    .unwrap()
+                    .iter()
+                    .map(|player| player["freeThrowsMade"].as_u64().unwrap())
+                    .sum::<u64>()
+            );
+        }
         let shots = archived["analytics"]["shotChart"].as_array().unwrap();
         assert!(
             shots

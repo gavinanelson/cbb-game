@@ -1,6 +1,13 @@
 import { CharacterAvatar } from "./identity-system.js";
 import type { GameAnalyticsView } from "@cbb/contracts";
 import { useRef, useState, type ReactNode } from "react";
+import {
+  FinalScore,
+  GameOverview,
+  Hardwood,
+  Mark,
+  ShotSymbol
+} from "./phone-recap.js";
 import { ProgramMark } from "./program-mark.js";
 
 type Team = GameAnalyticsView["home"];
@@ -179,21 +186,118 @@ function teamLine(team: Team, margin: number): Player {
     assistTurnoverRatioMilli: 0
   };
 }
+function CompactLine({
+  player,
+  team,
+  program,
+  onPlayer
+}: {
+  player: Player;
+  program: Game["away"];
+  team?: boolean;
+  onPlayer: (id: string) => void;
+}) {
+  const p = player;
+  const stats = team
+    ? [
+        [
+          "FG",
+          p.fieldGoalsMade + "/" + p.fieldGoalsAttempted,
+          pct(percent(p.fieldGoalsMade, p.fieldGoalsAttempted))
+        ],
+        [
+          "3FG",
+          p.threePointersMade + "/" + p.threePointersAttempted,
+          pct(percent(p.threePointersMade, p.threePointersAttempted))
+        ],
+        [
+          "FT",
+          p.freeThrowsMade + "/" + p.freeThrowsAttempted,
+          pct(percent(p.freeThrowsMade, p.freeThrowsAttempted))
+        ],
+        ["TO", p.turnovers],
+        ["REB", p.offensiveRebounds + p.defensiveRebounds],
+        ["AST", p.assists]
+      ]
+    : [
+        [
+          "MIN",
+          p.minutesSeconds < 60 ? "<1" : Math.round(p.minutesSeconds / 60)
+        ],
+        ["PTS", p.points],
+        ["REB", p.offensiveRebounds + p.defensiveRebounds],
+        ["AST", p.assists],
+        ["TO", p.turnovers],
+        ["+/−", signed(p.plusMinus)],
+        ["FG", p.fieldGoalsMade + "/" + p.fieldGoalsAttempted]
+      ];
+  const body = (
+    <>
+      {team ? (
+        <Mark team={program} />
+      ) : (
+        <CharacterAvatar
+          name={p.displayName}
+          baseline={false}
+          size="micro"
+          colors={{
+            primary: program.primaryColor,
+            secondary: program.secondaryColor
+          }}
+          identityKey={p.playerId}
+        />
+      )}
+      <span>
+        <span className="recap-name">
+          {team ? program.shortName : p.displayName}
+        </span>
+        {p.minutesSeconds ? (
+          <span className="recap-line">
+            {stats.map(([label, value, split]) => (
+              <span key={label}>
+                <strong>{value}</strong>
+                <small>{label}</small>
+                {split && <small>{split}</small>}
+              </span>
+            ))}
+          </span>
+        ) : (
+          <small>Did not play</small>
+        )}
+      </span>
+    </>
+  );
+  return team || !p.minutesSeconds ? (
+    <div className="recap-player">{body}</div>
+  ) : (
+    <button
+      type="button"
+      className="recap-player"
+      aria-label={`See ${p.displayName} shots, ${p.points} points, ${clock(p.minutesSeconds)} minutes`}
+      onClick={() => onPlayer(p.playerId)}
+    >
+      {body}
+    </button>
+  );
+}
+
 function Box({
   team,
   margin,
-  name,
+  program,
   onPlayer,
   hidden
 }: {
   team: Team;
   margin: number;
-  name: string;
+  program: Game["home"];
   onPlayer: (id: string) => void;
   hidden: boolean;
 }) {
   const [sort, setSort] = useState<Sort>({ title: "MIN", ascending: false });
   const scroll = useRef<HTMLDivElement>(null);
+  const name = program.shortName;
+  const total = teamLine(team, margin);
   const players = sortedPlayers(team.players, sort);
   function heading(title: string, label: string) {
     const active = sort.title === title;
@@ -223,11 +327,11 @@ function Box({
       </th>
     );
   }
-  function row(p: Player, total = false) {
+  function row(p: Player, isTotal = false) {
     return (
       <tr key={p.playerId}>
         <th scope="row">
-          {total ? (
+          {isTotal ? (
             p.displayName
           ) : (
             <button
@@ -238,6 +342,10 @@ function Box({
               <CharacterAvatar
                 size="micro"
                 name={p.displayName}
+                colors={{
+                  primary: program.primaryColor,
+                  secondary: program.secondaryColor
+                }}
                 identityKey={p.playerId}
                 baseline={false}
               />
@@ -270,38 +378,50 @@ function Box({
   }
   return (
     <section hidden={hidden} aria-label={name + " box score"}>
-      <div className="stat-jumps">
-        <button type="button" onClick={() => jump("PTS")}>
-          Scoring
-        </button>
-        <button type="button" onClick={() => jump("FG")}>
-          Shooting
-        </button>
-        <button type="button" onClick={() => jump("FT")}>
-          Free throws
-        </button>
-        <button type="button" onClick={() => jump("OREB")}>
-          More
-        </button>
-      </div>
-      <div
-        className="stat-strip"
-        ref={scroll}
-        tabIndex={0}
-        role="region"
-        aria-label="Swipe for more stats"
-      >
-        <table aria-label={name + " player stats"}>
-          <thead>
-            <tr>
-              {heading("Player", "name")}
-              {columns.map((c) => heading(c.title, c.name))}
-            </tr>
-          </thead>
-          <tbody>{players.map((p) => row(p))}</tbody>
-          <tfoot>{row(teamLine(team, margin), true)}</tfoot>
-        </table>
-      </div>
+      <CompactLine player={total} team program={program} onPlayer={onPlayer} />
+      {players.map((player) => (
+        <CompactLine
+          key={player.playerId}
+          program={program}
+          player={player}
+          onPlayer={onPlayer}
+        />
+      ))}
+      <details className="recap-table">
+        <summary>Full box score · Sort and compare</summary>
+        <div className="stat-jumps">
+          <button type="button" onClick={() => jump("PTS")}>
+            Scoring
+          </button>
+          <button type="button" onClick={() => jump("FG")}>
+            Shooting
+          </button>
+          <button type="button" onClick={() => jump("FT")}>
+            Free throws
+          </button>
+          <button type="button" onClick={() => jump("OREB")}>
+            More
+          </button>
+        </div>
+        <div
+          className="stat-strip"
+          ref={scroll}
+          tabIndex={0}
+          role="region"
+          aria-label="Swipe for more stats"
+        >
+          <table aria-label={name + " player stats"}>
+            <thead>
+              <tr>
+                {heading("Player", "name")}
+                {columns.map((c) => heading(c.title, c.name))}
+              </tr>
+            </thead>
+            <tbody>{players.map((p) => row(p))}</tbody>
+            <tfoot>{row(total, true)}</tfoot>
+          </table>
+        </div>
+      </details>
       <div className="stat-rates">
         {(
           [
@@ -473,6 +593,7 @@ function Shots({
   team?: Team | undefined;
   hidden: boolean;
 }) {
+  const recap = !!team && !locked;
   const [picked, setPicked] = useState<number>();
   const performer = team?.players.find((p) => p.playerId === filter.player);
   const visible = filterShots(shots, filter);
@@ -575,7 +696,7 @@ function Shots({
           {makes}/{attempts.length} FG · {pct(percent(makes, attempts.length))}
         </strong>
         <span>
-          <i>●</i> Made　<b>×</b> Missed
+          <i>●</i> Made　<b>{recap ? "■" : "×"}</b> Missed
         </span>
       </div>
       <svg
@@ -600,13 +721,23 @@ function Shots({
           setPicked(id);
         }}
       >
-        <g stroke="#586679" strokeWidth="2" fill="none">
-          <rect x="2" y="2" width="496" height="466" rx="6" />
-          <path d="M190 2V189H310V2 M30 2V80A221.5 221.5 0 0 0 470 80V2 M190 468A60 60 0 0 1 310 468 M220 42H280 M210 54A40 40 0 0 0 290 54" />
-          <circle cx="250" cy="189" r="60" />
-          <circle cx="250" cy="54" r="8" stroke="#ffac75" />
-        </g>
+        {recap ? (
+          <Hardwood />
+        ) : (
+          <g stroke="#586679" strokeWidth="2" fill="none">
+            <rect x="2" y="2" width="496" height="466" rx="6" />
+            <path d="M190 2V189H310V2 M30 2V80A221.5 221.5 0 0 0 470 80V2 M190 468A60 60 0 0 1 310 468 M220 42H280 M210 54A40 40 0 0 0 290 54" />
+            <circle cx="250" cy="189" r="60" />
+            <circle cx="250" cy="54" r="8" stroke="#ffac75" />
+          </g>
+        )}
         {visible.map((s) => {
+          if (recap)
+            return (
+              <g key={s.sequence} opacity={current && s !== current ? 0.3 : 1}>
+                <ShotSymbol shot={s} />
+              </g>
+            );
           const [x, y] = position(s);
           return (
             <g
@@ -641,7 +772,7 @@ function Shots({
           <text
             x="250"
             y="365"
-            fill="#bdccdf"
+            fill={recap ? "#322016" : "#bdccdf"}
             textAnchor="middle"
             fontSize="20"
           >
@@ -757,13 +888,15 @@ export function PhoneGameStats({
   const [filter, setFilter] = useState(initial);
   const team = analytics?.[side];
   const other = side === "home" ? "away" : "home";
-  const showTeams = !!analytics || section === "Shots";
-  function choose(next: "home" | "away") {
+  function open(nextSection: string) {
+    onSection(nextSection);
+    top.current?.scrollIntoView({ block: "start" });
+  }
+  function selectSide(next: "home" | "away") {
     if (side !== next) {
       setSide(next);
       setFilter(initial);
     }
-    if (section === "Plays") onSection("Box score");
   }
   function teamChoice(key: "home" | "away") {
     const program = game[key];
@@ -772,7 +905,7 @@ export function PhoneGameStats({
         type="button"
         aria-label={program.shortName + " statistics"}
         aria-pressed={section !== "Plays" && key === side}
-        onClick={() => choose(key)}
+        onClick={() => selectSide(key)}
       >
         <ProgramMark
           className="stat-mark"
@@ -781,36 +914,77 @@ export function PhoneGameStats({
           programId={program.id}
         />
         <span>{program.shortName}</span>
-        {analytics && <strong>{analytics[key].points}</strong>}
       </button>
     );
   }
   return (
     <div ref={top} className="phone-stats" data-final={!!analytics}>
-      {showTeams && (
-        <div className="stat-matchup">
-          {teamChoice("home")}
-          <small>
-            {analytics
-              ? analytics.overtimePeriods
-                ? "Final/OT"
-                : "Final"
-              : "Shots"}
-          </small>
-          {teamChoice("away")}
+      {analytics ? (
+        <FinalScore
+          analytics={analytics}
+          choose={(next) => {
+            selectSide(next);
+            open("Box score");
+          }}
+          section={section}
+          side={side}
+          onSection={open}
+        />
+      ) : (
+        <>
+          {section === "Shots" && (
+            <div className="stat-matchup">
+              {teamChoice("home")}
+              <small>Shots</small>
+              {teamChoice("away")}
+            </div>
+          )}
+          {nav}
+        </>
+      )}
+      {analytics && section === "Game" && (
+        <GameOverview
+          analytics={analytics}
+          away={teamLine(
+            analytics.away,
+            analytics.away.points - analytics.home.points
+          )}
+          home={teamLine(
+            analytics.home,
+            analytics.home.points - analytics.away.points
+          )}
+          shots={shots}
+          inspect={(next, period, outcome) => {
+            setSide(next);
+            setFilter({ ...initial, period, outcome });
+            open("Shots");
+          }}
+        />
+      )}
+      {analytics && section === "Shots" && (
+        <div className="recap-shooters">
+          {(["away", "home"] as const).map((key) => (
+            <button
+              type="button"
+              key={key}
+              aria-pressed={key === side}
+              onClick={() => selectSide(key)}
+            >
+              <Mark team={game[key]} />
+              {game[key].shortName}
+            </button>
+          ))}
         </div>
       )}
-      {nav}
       {analytics && team && (
         <Box
           team={team}
           margin={team.points - analytics[other].points}
-          name={game[side].shortName}
+          program={game[side]}
           hidden={section !== "Box score"}
           onPlayer={(player) => {
             setFilter({ ...initial, player });
-            onSection("Shots");
-            top.current?.scrollIntoView({ block: "start" });
+            open("Shots");
           }}
         />
       )}
