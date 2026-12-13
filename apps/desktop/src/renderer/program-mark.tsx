@@ -194,9 +194,8 @@ export function ConferenceMark({
   conferenceId: string;
   name: string;
 }): React.JSX.Element | null {
-  const league = leagueNames[Number(conferenceId.slice(-4)) - 1];
-  if (!/^cnf_2026[0-9]{4}$/.test(conferenceId) || !league || league !== name)
-    return null;
+  const src = conferenceMarkAssetUrl(conferenceId, name);
+  if (!src) return null;
   return (
     <img
       className="conference-logo"
@@ -204,7 +203,14 @@ export function ConferenceMark({
       aria-hidden="true"
       decoding="async"
       draggable={false}
-      src={`${import.meta.env.BASE_URL}division-one/${league.toLowerCase().replaceAll(" ", "-")}.png`}
+      src={src}
     />
   );
+}
+
+export function conferenceMarkAssetUrl(conferenceId: string, name: string) {
+  const league = leagueNames[Number(conferenceId.slice(-4)) - 1];
+  if (!/^cnf_2026[0-9]{4}$/.test(conferenceId) || !league || league !== name)
+    return undefined;
+  return `${import.meta.env.BASE_URL}division-one/${league.toLowerCase().replaceAll(" ", "-")}.png`;
 }

@@ -1,6 +1,11 @@
 import * as T from "three";
 import type { ProgramView } from "@cbb/contracts";
-import { programMonogram } from "../program-mark.js";
+import {
+  conferenceMarkAssetUrl,
+  divisionOneSchool,
+  programMarkAssetUrl,
+  programMonogram
+} from "../program-mark.js";
 import { venueFor } from "./venue.js";
 import { rimX, arc } from "./game.js";
 
@@ -41,7 +46,36 @@ export function ink(color: string) {
   const c = new T.Color(color);
   return c.r * 0.21 + c.g * 0.72 + c.b * 0.07 > 0.32 ? "#102039" : "#fffaf1";
 }
-function parquet(home: ProgramView) {
+export interface CourtArt {
+  school: HTMLImageElement | undefined;
+  league: HTMLImageElement | undefined;
+}
+
+async function loadArt(src: string | undefined) {
+  if (!src) return undefined;
+  const image = new Image();
+  image.src = src;
+  try {
+    await image.decode();
+    return image;
+  } catch {
+    return undefined;
+  }
+}
+
+export async function loadCourtArt(home: ProgramView): Promise<CourtArt> {
+  const [school, league] = await Promise.all([
+    loadArt(
+      divisionOneSchool(home.id, home.displayName)
+        ? programMarkAssetUrl(home.id, home.displayName)
+        : undefined
+    ),
+    loadArt(conferenceMarkAssetUrl(home.conferenceId, home.conferenceName))
+  ]);
+  return { school, league };
+}
+
+function parquet(home: ProgramView, art: CourtArt) {
   const venue = venueFor(home);
   const random = noise(venue.seed);
   const navy = "#112239",
@@ -129,10 +163,15 @@ function parquet(home: ProgramView) {
     circle(0, 6);
     c.fillStyle = white;
     c.font = 'italic 900 7px "Archivo Variable",sans-serif';
-    c.fillText(programMonogram(home.shortName), -0.3, 0.3, 10);
+    if (art.school) {
+      c.drawImage(art.school, -5.25, -5.25, 10.5, 10.5);
+    } else {
+      c.fillText(programMonogram(home.shortName), -0.3, 0.3, 10);
+    }
     for (let side = 0; side < 2; side++) {
       c.save();
       if (side) c.rotate(Math.PI);
+      if (art.league) c.drawImage(art.league, 8, 13, 7, 7);
       c.strokeStyle = navy;
       const angle = Math.asin(21.65 / arc),
         dx = rimX - Math.cos(angle) * arc;
@@ -267,12 +306,12 @@ function basket(scene: T.Group, side: number) {
   }
   return { root, update };
 }
-export function arena(scene: T.Group, home: ProgramView) {
+export function arena(scene: T.Group, home: ProgramView, art: CourtArt) {
   const floor = mesh(
     scene,
     new T.PlaneGeometry(112, 64),
     new T.MeshPhongMaterial({
-      map: parquet(home),
+      map: parquet(home, art),
       shininess: 52,
       specular: 0x35291f
     })
