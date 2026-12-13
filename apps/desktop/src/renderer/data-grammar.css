@@ -1,4 +1,11 @@
-/* Shared coach-facing data language: ratings communicate quality; stats stay neutral. */
+/* Plus/minus uses color for the sign only. */
+.ia-shell .plus-minus-positive {
+  color: var(--dynasty-success);
+}
+
+.ia-shell .plus-minus-negative {
+  color: var(--dynasty-danger);
+}
 
 .ia-shell .rating-badge {
   display: inline-flex;

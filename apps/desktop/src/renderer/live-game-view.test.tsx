@@ -751,6 +751,9 @@ describe("Live game player identity", () => {
     expect(markup).toContain("Player 8");
     expect(markup).toContain("ORtg");
     expect(markup).toContain("+/-");
+    expect(markup).toContain(
+      '<td><span class="plus-minus-negative">-7</span></td>'
+    );
     expect(markup).toContain("Return to Home");
     expect(markup).toContain('data-session-game-id="game-1"');
     expect(markup).toContain('data-analytics-game-id="game-1"');
@@ -945,7 +948,12 @@ describe("phone game stats", () => {
     expect(markup).toContain("See Player 8 shots");
     expect(markup).toContain("28–35");
     expect(markup).toContain("80.0%");
-    expect(markup).toContain(">+7<");
+    expect(markup).toContain(
+      '<strong><span class="plus-minus-positive">+7</span></strong>'
+    );
+    expect(markup).toContain(
+      '<td><span class="plus-minus-positive">+7</span></td>'
+    );
     expect(markup).toContain("Sort by Plus minus");
   });
 });

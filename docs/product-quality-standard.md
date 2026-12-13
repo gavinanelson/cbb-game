@@ -541,8 +541,9 @@ Pass conditions:
   columns.
 - A box score uses NCAA-recognizable team/player rows and totals; team totals
   reconcile exactly with the saved final and player lines.
-- Stat color is neutral. Ownership uses the owned-row treatment, not colored
-  stat numbers.
+- Plus/minus shows positive values in green with a plus sign and negative
+  values in red with a minus sign. Zero and missing values stay neutral.
+  Other statistics stay neutral. Ownership uses the owned-row treatment.
 
 ## Loading, empty, error, and mutation-state rules
 
