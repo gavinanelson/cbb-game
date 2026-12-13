@@ -29,6 +29,21 @@ describe("rotation minute controls", () => {
     expect(html).not.toContain('type="range"');
     expect(html).not.toContain('type="number"');
   });
+  it("keeps the whole player identity in one bar with five-minute marks", () => {
+    const html = sheet(true);
+    const bar = (name: string) =>
+      html.split('aria-label="' + name + ", ")[1]!.split("</button>")[0]!;
+    const full = bar("Marcus Cole");
+    expect(full).toMatch(
+      /rp-minute-face.*Marcus Cole.*rp-meta.*85.*OVR.*rp-readout/
+    );
+    expect(full.match(/rp-minute-notch/g)).toHaveLength(7);
+    expect(full).toContain("left:12.5%");
+    expect(full).toContain("left:87.5%");
+    const limited = bar("Tariq Benton");
+    expect(limited).toContain("Limited to 28m");
+    expect(limited.match(/rp-minute-notch/g)).toHaveLength(5);
+  });
   it("makes the desktop slider and exact entry available by player name", () => {
     const html = sheet(false);
     expect(html).not.toContain("rp-minute-bar");

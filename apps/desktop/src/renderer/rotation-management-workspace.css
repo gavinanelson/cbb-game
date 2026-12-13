@@ -911,6 +911,7 @@
     -webkit-tap-highlight-color: transparent;
   }
   .rp-minute-face {
+    --minute-rail: 7px;
     position: relative;
     isolation: isolate;
     overflow: hidden;
@@ -918,24 +919,44 @@
     align-items: center;
     justify-content: space-between;
     gap: 8px;
-    padding: 6px 10px;
-    min-height: 36px;
-    border-radius: var(--rotation-control-radius);
-    background: var(--rotation-surface-raised);
+    padding: 8px 12px calc(8px + var(--minute-rail));
+    border-radius: var(--rotation-surface-radius) !important;
+    background: color-mix(in srgb, var(--rotation-surface-raised) 60%, var(--rotation-canvas));
     overflow-wrap: anywhere;
   }
-  .rp-minute-bar .rp-meta {
-    padding-inline: 10px;
-  }
+  .rp-minute-meter,
   .rp-minute-fill {
     position: absolute;
     inset: 0;
-    z-index: -1;
     pointer-events: none;
-    background: color-mix(in srgb, var(--rotation-bench-light) 20%, transparent);
   }
-  .rp-minute-bar:is(:active, [data-dragging]) .rp-minute-fill {
-    background: color-mix(in srgb, var(--rotation-bench-light) 30%, transparent);
+  .rp-minute-meter {
+    z-index: -1;
+  }
+  /* Keep the tint dark enough for the red end of the shared rating scale. */
+  .rp-minute-fill {
+    background: color-mix(in srgb, var(--rotation-bench-light) 13%, var(--rotation-canvas));
+  }
+  .rp-minute-meter::before,
+  .rp-minute-fill::after,
+  .rp-minute-notch {
+    content: "";
+    position: absolute;
+    inset-inline: 0;
+    bottom: 0;
+    height: var(--minute-rail);
+    background: var(--rotation-rule-strong);
+  }
+  .rp-minute-fill::after {
+    background: var(--rotation-bench-light);
+  }
+  .rp-minute-notch {
+    width: 2px;
+    transform: translateX(-50%);
+    background: var(--rotation-canvas);
+  }
+  .rp-minute-bar[data-dragging] .rp-minute-meter {
+    --minute-rail: 10px;
   }
   .rp-readout {
     display: flex;

@@ -388,12 +388,29 @@ function PhoneMinuteBar({
       }}
     >
       <span className="rp-minute-face">
-        <span
-          aria-hidden="true"
-          className="rp-minute-fill"
-          style={{ width: `${(target / (max || 1)) * 100}%` }}
-        />
-        <span>{name}</span>
+        <span className="rp-minute-meter" aria-hidden="true">
+          <span
+            className="rp-minute-fill"
+            style={{ width: `${(target / (max || 1)) * 100}%` }}
+          />
+          {Array.from(
+            { length: Math.max(0, Math.ceil(max / 5) - 1) },
+            (_, index) => {
+              const minute = (index + 1) * 5;
+              return (
+                <span
+                  key={minute}
+                  className="rp-minute-notch"
+                  style={{ left: `${(minute / max) * 100}%` }}
+                />
+              );
+            }
+          )}
+        </span>
+        <span>
+          {name}
+          {children}
+        </span>
         <span className="rp-readout">
           {!open && delta !== 0 && preview === undefined && (
             <small>
@@ -419,7 +436,6 @@ function PhoneMinuteBar({
           </svg>
         </span>
       </span>
-      {children}
     </button>
   );
 }

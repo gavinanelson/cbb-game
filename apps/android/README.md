@@ -30,6 +30,7 @@ eligible guards cover 40 minutes, a ball-handler group.
 
 - **Minutes** lets you change starters and adjust playing time. Press anywhere
   on a player’s name and slide right to add minutes or left to take them away.
+  Each notch marks five minutes. Slide between notches for single minutes.
   Lift your finger to apply the change. Tap to open the slider, type an exact
   target or swap roles with a compatible teammate.
   Auto-balance transfers minutes to or from teammates. Turn it off to assign
