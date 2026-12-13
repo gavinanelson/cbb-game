@@ -13,6 +13,8 @@ test("a right swipe backs out one step before opening the phone menu", async (t)
         import { createRoot } from "react-dom/client";
         import { useState } from "react";
         import { PhoneNavigation, usePhoneBack } from "./phone-navigation.tsx";
+        import { RotationManagementWorkspace } from "./rotation-management-workspace.tsx";
+        import { createInitialPreviewState } from "./preview-model.ts";
         function Shell() {
           const [active, navigate] = useState("week-dashboard");
           const [detail, setDetail] = useState(0);
@@ -22,6 +24,8 @@ test("a right swipe backs out one step before opening the phone menu", async (t)
               program="Silver Harbor" season="2026" />
             <output>{active}</output>
             {active === "my-team" && <button onClick={() => navigate("rotation")}>Edit rotation</button>}
+            {active === "rotation" && <RotationManagementWorkspace
+              state={createInitialPreviewState()} dispatch={() => {}} />}
             {active === "recruiting" && (
               detail === 0 ? <button onClick={() => setDetail(1)}>Prospect</button> :
               <>
@@ -39,6 +43,7 @@ test("a right swipe backs out one step before opening the phone menu", async (t)
       resolveDir: renderer
     },
     jsx: "automatic",
+    loader: { ".css": "empty" },
     bundle: true,
     write: false
   });
@@ -58,7 +63,7 @@ test("a right swipe backs out one step before opening the phone menu", async (t)
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <div id="root"></div>
     <main style="height:1600px">
-      <button class="rp-minute-bar" style="width:100%;height:60px">Minutes</button>
+      <button class="rp-minute-bar" style="width:100%;height:60px">Drag minutes</button>
       <div id="stats" style="overflow-x:auto"><div style="width:900px;height:60px">Stats</div></div>
       <dialog style="width:90%;height:80%">Player</dialog>
     </main>`);
@@ -127,7 +132,31 @@ test("a right swipe backs out one step before opening the phone menu", async (t)
   await page.locator("main dialog").evaluate((el) => el.showModal());
   await backTo("rotation");
   assert.equal(await page.locator("main dialog").isVisible(), false);
-  await backTo("my-team");
+  // Keep the group draft alive when swiping out of another tab's editor.
+  await tap("Groups");
+  await tap("Add group");
+  const group = page.getByPlaceholder("Name this group");
+  await group.fill("Second unit");
+  await tap("Minutes");
+  const player = page.getByRole("button", {
+    name: /Marcus Cole, .*edit target/
+  });
+  await player.tap();
+  assert.equal(await player.getAttribute("aria-expanded"), "true");
+  const swipeToolbar = async () => {
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await swipe(60, 18, 220);
+  };
+  await swipeToolbar();
+  assert.equal(await player.getAttribute("aria-expanded"), "false");
+  assert.equal(await group.isVisible(), false);
+  await swipeToolbar();
+  await group.waitFor();
+  assert.equal(await group.inputValue(), "Second unit");
+  await swipeToolbar();
+  await page.getByRole("button", { name: "Add group" }).waitFor();
+  await swipeToolbar();
+  await page.getByText("my-team", { exact: true }).waitFor();
   await backTo("week-dashboard");
   await swipe(60, 360, 180);
   await menu.waitFor();

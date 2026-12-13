@@ -89,12 +89,17 @@ export function usePhoneBack(
         );
         return;
       }
+      // Rotation keeps the group form mounted across tabs. Back must never
+      // click Cancel in a hidden tab or discard its unfinished draft.
       const detail =
         document.querySelector<HTMLButtonElement>(
-          ".rp-editor button[type=button], [data-prospect-back]"
+          '[data-prospect-back], .rp-identity[aria-expanded="true"]:not([hidden] *)'
         ) ??
         document.querySelector<HTMLButtonElement>(
-          '.rp-identity[aria-expanded="true"]:not([hidden] *), .rp-starter-toggle[aria-expanded="true"]'
+          '.rp-starter-toggle[aria-expanded="true"]'
+        ) ??
+        document.querySelector<HTMLButtonElement>(
+          "[data-return-to-group], .rp-editor button[type=button]:not([hidden] *)"
         );
       if (detail) {
         event.preventDefault();
