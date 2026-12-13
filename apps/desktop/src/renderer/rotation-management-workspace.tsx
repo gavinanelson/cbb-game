@@ -853,8 +853,8 @@ function RotationPlanEditor({
     </label>
   );
   function positionEditor(p: Player) {
-    if (!available(p) || !p.secondaryPositions.length) return null;
     const fixed = !!plan.splits?.[p.id];
+    if (!available(p) || (!p.secondaryPositions.length && !fixed)) return null;
     const initial = allocation(p) ?? [
       { position: p.primaryPosition, minutes: minutes[p.id] ?? 0 }
     ];
@@ -866,16 +866,51 @@ function RotationPlanEditor({
         fixed={fixed}
         onPending={setPendingSplit}
         initial={initial}
-        apply={(values) => {
+        preview={(values) => {
           const next = setPositionMinutes(roster, plan, p, values, limit, auto);
-          if (!next) return false;
+          if (!next) return;
+          const changes = [];
+          const projected = projectRotationAssignments(
+            {
+              players: roster.players,
+              assignments: next.assignments ?? roster.assignments
+            },
+            next.minutes,
+            next.splits
+          );
+          if (!projected.ok)
+            return auto
+              ? undefined
+              : { plan: next, changes: [], balanced: false };
+          for (const teammate of players) {
+            if (teammate.id === p.id) continue;
+            const before = allocation(teammate);
+            const after = projected.assignments.find(
+              (a) => a.playerId === teammate.id
+            )?.positionMinutes;
+            const delta = positions.flatMap((pos) => {
+              const n =
+                (after?.find((m) => m.position === pos)?.minutes ?? 0) -
+                (before?.find((m) => m.position === pos)?.minutes ?? 0);
+              return n
+                ? [positionLabel[pos] + " " + (n > 0 ? "+" : "") + n]
+                : [];
+            });
+            if (delta.length)
+              changes.push({
+                name: playerName(teammate),
+                delta: delta.join(" · ")
+              });
+          }
+          return { plan: next, changes, balanced: true };
+        }}
+        apply={(next, values) => {
           if (!samePlan(plan, next)) {
             const summary = values
               .map((m) => positionLabel[m.position] + " " + m.minutes)
               .join(" · ");
             commit(next, playerName(p) + " · " + summary);
           }
-          return true;
         }}
         release={() => {
           const splits = { ...plan.splits };
@@ -895,7 +930,8 @@ function RotationPlanEditor({
       const target = workspace.current?.querySelector<HTMLElement>(
         phone ? ".rp-ledger li.is-selected" : ".rp-inspector"
       );
-      target?.scrollIntoView({ block: "center" });
+      target?.scrollIntoView({ block: phone ? "start" : "center" });
+      if (phone) return;
       target
         ?.querySelector<HTMLElement>(".rp-position-edit input")
         ?.focus({ preventScroll: true });
@@ -1263,6 +1299,11 @@ function RotationPlanEditor({
                 </div>
               )}
               <PositionChart
+                roster={roster}
+                plan={plan}
+                limit={limit}
+                apply={commit}
+                pending={pendingSplit}
                 assignments={assignments}
                 players={byId}
                 edit={editPosition}

@@ -20,6 +20,13 @@ stable scope and acceptance criteria. Only the root orchestrator updates task
 states after reviewing evidence. At session start, any existing `IN_PROGRESS`
 or `INTERRUPTED` task must be audited and resumed before unrelated work begins.
 
+### Position chart and player split options
+
+SYS-ROT and PAGE-003A follow-up IN_PROGRESS on f7469a1. Root owns the
+rotation editor, draft logic, styles, tests and control inventory. Verify
+moving minutes to an eligible reserve without changing another position
+and previewing a guard split at the same total. Independent review pending.
+
 ### Shorter swipes and draggable phone navigation
 
 UX-004 sensitivity follow-up IN_REVIEW from be9354f. Root changed

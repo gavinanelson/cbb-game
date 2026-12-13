@@ -266,12 +266,49 @@ test("a right swipe backs out one step before opening the phone menu", async (t)
   assert.equal(await page.locator("main dialog").isVisible(), false);
   const chart = page.locator(".rp-position-chart");
   await chart.locator("summary").tap();
+  await tap("Edit PG minutes");
+  const depth = page.getByRole("dialog", { name: "PG minutes" });
+  assert.equal(await depth.getByText("Owen Hart").count(), 0);
+  await tap("Take 5 PG minutes from Andrés Reyes");
+  assert.equal(
+    await page.getByRole("button", { name: "Apply PG split" }).isDisabled(),
+    true
+  );
+  await tap("Give 5 PG minutes to Marcus Cole");
+  await depth.getByText("34 → 39 total").waitFor();
+  await tap("Apply PG split");
+  await chart
+    .getByRole("button", { name: "Edit Marcus Cole, 5 minutes at PG" })
+    .waitFor();
+  await chart
+    .getByRole("button", { name: "Edit Marcus Cole, 34 minutes at SG" })
+    .waitFor();
+  await tap("Undo");
+  await tap("Edit PG minutes");
+  assert.equal(await depth.getByLabel("Marcus Cole at PG").inputValue(), "0");
+  await depth.getByLabel("Marcus Cole at PG").fill("7");
+  await depth.getByText(/can play 0–6/).waitFor();
+  await tap("Cancel");
+  assert.equal(await depth.count(), 0);
   await chart
     .getByRole("button", { name: /Edit Marcus Cole,/ })
     .first()
     .tap();
   const pg = page.getByLabel("PG minutes for Marcus Cole");
   const sg = page.getByLabel("SG minutes for Marcus Cole");
+  await tap("PG 17 · SG 17");
+  assert.equal(await pg.inputValue(), "17");
+  assert.equal(await sg.inputValue(), "17");
+  await page
+    .locator(".rp-position-edit")
+    .getByRole("status")
+    .filter({ hasText: /PG [+-]/ })
+    .waitFor();
+  await tap("Apply split");
+  await chart
+    .getByRole("button", { name: "Edit Marcus Cole, 17 minutes at SG" })
+    .waitFor();
+  await tap("Undo");
   await pg.fill("20");
   await sg.fill("25");
   assert.equal(

@@ -254,6 +254,114 @@ export function changeStarter(
   return next[slot] === id ? next : undefined;
 }
 
+// Each option is ordered like the eligible positions in the editor.
+export function splitOptions(total: number, count: number): number[][] {
+  if (!total || count < 2) return [];
+  const options: number[][] = [];
+  for (let i = 0; i < count; i++) {
+    const single = Array<number>(count).fill(0);
+    single[i] = total;
+    options.push(single);
+    for (let j = i + 1; j < count; j++) {
+      const half = Math.ceil(total / 2);
+      const third = Math.round(total / 3);
+      const amounts = count === 2 ? [total - third, half, third] : [half];
+      for (const n of new Set(amounts)) {
+        if (!n || n === total) continue;
+        const pair = [...single];
+        pair[i] = n;
+        pair[j] = total - n;
+        options.push(pair);
+      }
+    }
+  }
+  return options;
+}
+
+// Start from the displayed projection, including any earlier auto-balancing.
+// A position edit must never borrow coverage from another spot.
+export function editPositionShares(
+  roster: RotationRoster,
+  plan: Plan,
+  current: RotationAssignmentInput[],
+  position: Position,
+  edits: Record<string, number>,
+  limit: (p: Player) => number
+): { plan: Plan; issue?: never } | { issue: string; plan?: never } {
+  const minutes = { ...plan.minutes };
+  const splits = { ...plan.splits };
+  const allocations = new Map(
+    current.map((a) => [a.playerId, a.positionMinutes])
+  );
+  const slot = positionLabel[position];
+  for (const [id, value] of Object.entries(edits)) {
+    const player = roster.players.find((p) => p.id === id);
+    if (!player || !available(player) || !canPlay(player, position))
+      return { issue: "Choose an available " + slot + "." };
+    const before = allocations.get(id) ?? [];
+    const was = before.find((m) => m.position === position)?.minutes ?? 0;
+    if (was === value) continue;
+    const other = minutes[id]! - was;
+    const max = limit(player) - other;
+    const name = playerName(player);
+    if (!Number.isInteger(value) || value < 0 || value > max)
+      return {
+        issue: name + " can play 0–" + max + " whole minutes at " + slot + "."
+      };
+    if (!value && !other) {
+      if (plan.coaching.starters.includes(id))
+        return {
+          issue:
+            "Change the starter before removing " + name + " from the rotation."
+        };
+      const group = plan.coaching.groups.find((g) => g.playerIds.includes(id));
+      if (group)
+        return {
+          issue:
+            "Remove " +
+            name +
+            " from " +
+            group.name +
+            " or keep at least one minute."
+        };
+    }
+    const next = before.filter((m) => m.position !== position);
+    if (value) next.push({ position, minutes: value });
+    next.sort(
+      (a, b) => positions.indexOf(a.position) - positions.indexOf(b.position)
+    );
+    minutes[id] = other + value;
+    allocations.set(id, next);
+    splits[id] = next;
+  }
+  const assignments = Array.from(
+    allocations,
+    ([playerId, positionMinutes]) => ({
+      playerId,
+      positionMinutes,
+      totalMinutes: minutes[playerId]!
+    })
+  ).filter((a) => a.totalMinutes);
+  const left =
+    40 -
+    assignments.reduce(
+      (n, a) =>
+        n +
+        (a.positionMinutes.find((m) => m.position === position)?.minutes ?? 0),
+      0
+    );
+  if (left)
+    return {
+      issue:
+        (left > 0 ? "Assign " : "Remove ") +
+        Math.abs(left) +
+        " more " +
+        slot +
+        (Math.abs(left) === 1 ? " minute." : " minutes.")
+    };
+  return { plan: { ...plan, minutes, splits, assignments } };
+}
+
 // Keep explicit position choices fixed. First try the current player totals.
 // Only if that fails, rebalance the smallest number of teammate minutes.
 export function setPositionMinutes(
