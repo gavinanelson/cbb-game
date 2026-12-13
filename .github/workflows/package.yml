@@ -97,14 +97,14 @@ jobs:
       - name: Assert toolchains and workflow policy
         run: npm run env:check && npm run ci:check
 
-      - name: Ensure Linux virtual display support
+      - name: Prepare Electron and Linux virtual display
         if: runner.os == 'Linux'
-        shell: bash
-        run: |
-          if ! command -v xvfb-run >/dev/null 2>&1; then
-            sudo apt-get update
-            sudo apt-get install --yes --no-install-recommends xvfb
-          fi
+        env:
+          CBB_RUNNER: ${{ runner.environment }}
+        run: bash scripts/github/setup-linux-electron.sh
+
+      - name: Build shared packages for desktop test imports
+        run: npm run build --workspace @cbb/contracts && npm run build --workspace @cbb/data-packs
 
       - name: Run TypeScript and Rust suites
         run: npm run test:ts && npm run test:rust

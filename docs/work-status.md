@@ -165,6 +165,45 @@ ledger records execution state and immutable run links; it may not weaken them.
 
 ## Session log
 
+### 2026-12-12 — Shorter development checks
+
+- [PR #1](https://github.com/gavinanelson/cbb-game/pull/1) moves native
+  packaging and full Linux verification to main and manual dispatch. The
+  earlier [package runs](https://github.com/gavinanelson/cbb-game/actions/runs/49054542757)
+  restarted on each push. PRs select changed Rust crates separately from the
+  desktop build, TypeScript tests and Electron previews.
+- The local PR commands took 37 seconds with installed dependencies, excluding
+  the separate screenshot job. TypeScript, staging, verification and traceability
+  tests passed. A simulated sim-models change selected only that package and
+  passed Clippy and 10 tests. The traceability audit had 14 references to
+  local-only outputs. Those paths remain documented as historical outputs.
+  The audit reports zero errors, 41 warnings and zero verified requirements.
+- Next, confirm hosted PR checks and the main package matrix after merge.
+  No gameplay or acceptance status changed.
+
+### 2026-12-12 — First hosted runner preflight
+
+- Infrastructure follow-up for source 430c2b2. [Verification](https://github.com/gavinanelson/cbb-game/actions/runs/49053859324)
+  stopped Electron fixture capture at Linux sandbox startup.
+  [Packaging](https://github.com/gavinanelson/cbb-game/actions/runs/49053859203)
+  failed on missing shared package builds for macOS and Linux and npm.cmd
+  EINVAL on Windows. No game acceptance state changed.
+- The runner branch prepares the Linux Electron helper, builds shared
+  workspaces before desktop tests and launches npm through Node. Actionlint,
+  workflow policy, toolchain checks, 112 verification tests, 472 TypeScript
+  tests and both local previews passed.
+- On e087a95, [hosted screenshot capture](https://github.com/gavinanelson/cbb-game/actions/runs/49054135208/job/150889963625)
+  passed. [Windows](https://github.com/gavinanelson/cbb-game/actions/runs/49054135146/job/150889910456)
+  passed toolchain validation and failed Prettier on both workflow files.
+  A checkout with core.autocrlf=true reproduced both failures. After pinning
+  detected text to LF, both passed and all 1,014 checkout files matched their
+  Git blobs. [Windows on 8244fcb](https://github.com/gavinanelson/cbb-game/actions/runs/49054542757/job/150891377982)
+  passed the formatting gate and exposed three Unix-only native loader path
+  assertions. The test fixtures now use absolute paths for the host platform.
+  All four resolution tests passed locally under both Node path implementations.
+  The local suite passed 472 TypeScript and four staging tests. Hosted Windows
+  verification remains pending. No production loader behavior changed.
+
 ### 2026-12-12 — GitHub and T3 setup
 
 - Infrastructure only. The initial private GitHub snapshot excludes concurrent

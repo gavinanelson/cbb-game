@@ -47,6 +47,7 @@ jobs:
       ui: ${{ steps.scope.outputs.ui }}
       npm: ${{ steps.scope.outputs.npm }}
       rust: ${{ steps.scope.outputs.rust }}
+      cargo: ${{ steps.scope.outputs.cargo }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -61,15 +62,7 @@ jobs:
           set -euo pipefail
           if [[ "$EVENT" == pull_request ]]; then
             git diff --check HEAD^1 HEAD
-            git diff --no-renames --name-only HEAD^1 HEAD > "$RUNNER_TEMP/paths"
-            if ! grep -Ev '^(docs/|[^/]+\.md$)' "$RUNNER_TEMP/paths"; then
-              echo "docs=true" >> "$GITHUB_OUTPUT"
-            fi
-            if grep -Eq '^(apps/desktop/|packages/|scripts/agent/screenshots|\.github/workflows/ci|package)' "$RUNNER_TEMP/paths"; then
-              echo "ui=true" >> "$GITHUB_OUTPUT"
-            fi
-            if grep -Eq '(^|/)package(-lock)?\.json$' "$RUNNER_TEMP/paths"; then echo "npm=true" >> "$GITHUB_OUTPUT"; fi
-            if grep -Eq '(^|/)Cargo\.(lock|toml)$' "$RUNNER_TEMP/paths"; then echo "rust=true" >> "$GITHUB_OUTPUT"; fi
+            git diff --no-renames --name-only -z HEAD^1 HEAD | node tools/verification/pr-scope.mjs >> "$GITHUB_OUTPUT"
           elif [[ "$EVENT" == push ]]; then
             echo "ui=true" >> "$GITHUB_OUTPUT"
           elif [[ "$EVENT" == workflow_dispatch ]]; then
@@ -120,9 +113,10 @@ jobs:
       - run: npm install --global npm@${{ env.NPM_VERSION }}
       - run: npm ci
       - name: Capture Dashboard and Schedule on a virtual display
+        env:
+          CBB_RUNNER: ${{ runner.environment }}
         run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends xvfb xauth libgtk-3-0t64 libnss3 libasound2t64
+          bash scripts/github/setup-linux-electron.sh
           xvfb-run -a -s "-screen 0 1920x1080x24" npm run pr:screenshots
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         id: previews
@@ -136,10 +130,41 @@ jobs:
       - name: Link screenshots
         run: echo '[Download Dashboard and Schedule fixture previews](${{ steps.previews.outputs.artifact-url }})' >> "$GITHUB_STEP_SUMMARY"
 
+  rust-pr:
+    name: Rust checks for changed crates
+    needs: changes
+    if: github.event_name == 'pull_request' && needs.changes.outputs.cargo != ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      CARGO_PROFILE_TEST_DEBUG: 0
+      CARGO_PROFILE_DEV_DEBUG: 0
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@4cda84d5c5c54efe2404f9d843567869ab1699d4 # stable
+        with:
+          components: rustfmt, clippy
+          toolchain: ${{ env.RUST_VERSION }}
+      - uses: Swatinem/rust-cache@42dc69e1aa15d09112580998cf2ef0119e2e91ae # v2
+        with:
+          shared-key: pr-Linux-x64-rust-${{ env.RUST_VERSION }}
+      - name: Format, lint and test selected packages
+        env:
+          SCOPE: ${{ needs.changes.outputs.cargo }}
+        run: |
+          set -euo pipefail
+          cargo metadata --format-version 1 --no-deps --locked | node tools/verification/pr-scope.mjs cargo "$SCOPE" > "$RUNNER_TEMP/packages"
+          mapfile -t packages < "$RUNNER_TEMP/packages"
+          cargo fmt --all -- --check
+          cargo clippy --locked "${packages[@]}" --all-targets --all-features -- -D warnings
+          cargo test --locked "${packages[@]}"
+
   verification:
     needs: changes
     if: needs.changes.outputs.docs != 'true'
-    name: Linux x64 repository verification
+    name: ${{ github.event_name == 'pull_request' && 'TypeScript and verification tests' || 'Linux x64 repository verification' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     env:
@@ -175,12 +200,14 @@ jobs:
             npm-Linux-x64-node-${{ env.NODE_VERSION }}-npm-${{ env.NPM_VERSION }}-
 
       - name: Set up Rust
+        if: github.event_name != 'pull_request'
         uses: dtolnay/rust-toolchain@4cda84d5c5c54efe2404f9d843567869ab1699d4 # stable
         with:
           components: rustfmt, clippy
           toolchain: ${{ env.RUST_VERSION }}
 
       - name: Cache Cargo
+        if: github.event_name != 'pull_request'
         uses: Swatinem/rust-cache@42dc69e1aa15d09112580998cf2ef0119e2e91ae # v2
         with:
           cache-on-failure: false
@@ -192,15 +219,30 @@ jobs:
       - name: Check workflow and release policy
         run: npm run ci:check
 
-      - name: Ensure Linux virtual display support
-        shell: bash
-        run: |
-          if ! command -v xvfb-run >/dev/null 2>&1; then
-            sudo apt-get update
-            sudo apt-get install --yes --no-install-recommends xvfb
-          fi
+      - name: Check formatting, lint and types
+        if: github.event_name == 'pull_request'
+        run: npm run format:ts:check && npm run lint:ts && npm run typecheck
+
+      - name: Build the desktop renderer and Electron code
+        if: github.event_name == 'pull_request'
+        run: npm run build --workspace @cbb/desktop
+
+      - name: Run TypeScript and desktop staging tests
+        if: github.event_name == 'pull_request'
+        run: npm run test:ts
+
+      - name: Test the verification tools
+        if: github.event_name == 'pull_request'
+        run: npm run test:verification && npm run test:traceability
+
+      - name: Prepare Electron and Linux virtual display
+        if: github.event_name != 'pull_request'
+        env:
+          CBB_RUNNER: ${{ runner.environment }}
+        run: bash scripts/github/setup-linux-electron.sh
 
       - name: Run repository verification
+        if: github.event_name != 'pull_request'
         run: npm run verify
 
       - name: Audit requirements and emit evidence manifest

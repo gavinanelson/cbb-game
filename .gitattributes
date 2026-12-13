@@ -1,0 +1,2 @@
+# Keep workflow formatting, build inputs and fixture hashes stable on Windows.
+* text=auto eol=lf

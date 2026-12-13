@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import test from "node:test";
 
 import {
@@ -10,6 +11,17 @@ test("repository workflows satisfy the reviewed release policy", async () => {
   const result = await auditRepositoryWorkflows();
   assert.deepEqual(result.files, ["ci.yml", "package.yml"]);
   assert.deepEqual(result.failures, []);
+});
+
+test("only main and manual runs build the native package matrix", async () => {
+  const workflow = await readFile(
+    new URL("../../.github/workflows/package.yml", import.meta.url),
+    "utf8"
+  );
+  const triggers = workflow.split("permissions:")[0];
+  assert.doesNotMatch(triggers, /pull_request/);
+  assert.match(triggers, /push:\s+branches:\s+- main/);
+  assert.match(triggers, /workflow_dispatch:/);
 });
 
 test("mutable or unreviewed actions fail closed", () => {

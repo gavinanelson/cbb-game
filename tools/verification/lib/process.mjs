@@ -1,12 +1,17 @@
 import { spawnSync } from "node:child_process";
 
-export function commandForPlatform(command, platform = process.platform) {
-  return platform === "win32" && command === "npm" ? "npm.cmd" : command;
+// Node cannot spawn npm.cmd directly on Windows. Reuse the npm CLI that
+// launched the script, keeping every argument out of a command shell.
+export function commandInvocation(command, args, env = process.env) {
+  if (command === "npm" && env.npm_execpath) {
+    return [process.execPath, [env.npm_execpath, ...args]];
+  }
+  return [command, args];
 }
 
 export function runCommand(command, args, options = {}) {
-  const executable = commandForPlatform(command, options.platform);
-  const result = spawnSync(executable, args, {
+  const [executable, argv] = commandInvocation(command, args, options.env);
+  const result = spawnSync(executable, argv, {
     cwd: options.cwd,
     encoding: "utf8",
     env: options.env,
