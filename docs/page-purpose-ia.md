@@ -11,6 +11,25 @@ The target is an original college-basketball management game informed by the
 interaction philosophy of *Football Coach: College Dynasty* (FC:CD), not a
 literal reproduction of its art, wording, names, or assets.
 
+## Reading order and supporting controls
+
+Use the [mobile reading order](../DESIGN.md#apply-the-same-reading-order-to-existing-screens)
+on existing and new routes. Keep titles, actions and numbers in that order
+of importance when the layout changes width. Preserve the same control
+names and selected state across phone and desktop.
+
+| Location | Control | Expected result |
+| --- | --- | --- |
+| Inbox | Update row | Due decisions precede unread news. The latest final opens that exact box score. |
+| Practice on phones | Change player | Expand the roster, choose a player and return focus to the trigger. Desktop keeps the roster alongside the selected player. |
+| Practice | Ratings, eligibility and workload | Expand or collapse the selected player's report. Close it when the player changes. |
+| Practice | Save training plan and Run weekly checkpoint | A changed plan enables Save. A saved plan enables the checkpoint confirmation. |
+| Recruiting | Targets, Class, Visits, Offers, Commits and Review | Open Targets by priority, then restore the applied search, filters and sort when returning to a list. Empty lists link to the relevant source list. |
+| Scores on phones | Season and filters | Reveal season, team, conference and matchup choices. Keep the week control visible. |
+| Team statistics | National team leaders | Toggle the national breakdown without replacing the team table or its sort. |
+| Program | Priority action | Open the relevant staff, facilities, schedule or history destination. |
+| Finance | Review next payment | Focus the payment for the first due obligation when one exists. |
+
 ## Product direction
 
 ### Human, job, and feel

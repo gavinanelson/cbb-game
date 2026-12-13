@@ -3198,7 +3198,6 @@ export function ProgramOverviewView({
         >
           <header>
             <div>
-              <span className="section-kicker">Current-season baseline</span>
               <h2 id="program-health-title">Program health</h2>
             </div>
             {primaryDecision.route !== "history" && (

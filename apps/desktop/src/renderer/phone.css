@@ -272,12 +272,11 @@
     :is(
       .strategy-source-ledger,
       .strategy-team__role,
-      .strategy-scope-selector > span,
       .strategy-section-heading .section-kicker,
       .strategy-rotation,
       .strategy-installed-call,
       .strategy-command-deck__mark,
-      .development-pulse,
+      .development-hero,
       .command-confirmation__mark,
       .mode-option__consequence,
       .mode-option__credential,
@@ -2902,4 +2901,117 @@
 .ia-shell[data-route="recruiting"]:has(.phone-prospect, .phone-decision-editor)
   .phone-title {
   display: none !important;
+}
+
+@layer phone {
+  @media (max-width: 700px), (pointer: coarse) and (max-width: 1100px) {
+    .ia-shell .workboard :is(.program-overview__hero, .program-overview__ratings, .league-overview__boards, .league-overview__board-header, .strategy-scope-selector, .player-statistics__controls, .program-directory__filters, .team-statistics__table-tools) {
+      grid-template-columns: minmax(0, 1fr) !important;
+      gap: 8px !important;
+    }
+    .ia-shell .workboard .strategy-scope-selector {
+      display: grid !important;
+      gap: 0 !important;
+    }
+    .ia-shell .workboard .strategy-scope-selector > span {
+      order: 1;
+      font-size: 13px !important;
+      white-space: normal;
+    }
+    .ia-shell .workboard .development-layout {
+      gap: 12px !important;
+    }
+    .ia-shell .workboard .development-plan :is(label, .development-plan__saved) {
+      font-size: 14px !important;
+    }
+    .ia-shell .workboard .development-range input {
+      min-height: 36px;
+      margin: 0;
+    }
+    .ia-shell .workboard .program-overview__identity {
+      grid-template-columns: 48px minmax(0, 1fr);
+      gap: 12px;
+    }
+    .ia-shell .workboard .program-overview__mark {
+      width: 48px;
+      height: 48px;
+    }
+    .ia-shell .workboard .program-overview__identity h2 {
+      font-size: 20px !important;
+      line-height: 1.2;
+    }
+    .ia-shell .workboard .program-overview__scoreboard {
+      grid-template-columns: auto auto auto auto;
+      gap: 8px;
+    }
+    .ia-shell .workboard :is(.program-overview__scoreboard, .program-overview__facts) > div {
+      padding: 8px 0;
+      border: 0;
+    }
+    .ia-shell .workboard :is(.program-overview__scoreboard, .program-overview__facts) dt {
+      font: 400 13px/1.3 var(--dynasty-font-ui) !important;
+      text-transform: none;
+      letter-spacing: 0;
+    }
+    .ia-shell .workboard .program-overview__scoreboard dd {
+      font-size: 18px !important;
+    }
+    .ia-shell .workboard .program-overview__ratings .rating-bar {
+      padding: 6px 0;
+      border: 0;
+    }
+    .ia-shell .workboard .program-overview__facts {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+    .ia-shell .workboard :is(.league-table-card__header, .history-season-picker) {
+      flex-wrap: wrap;
+    }
+    .ia-shell .workboard .history-perspective-tabs {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .ia-shell .workboard .history-perspective-tabs button {
+      display: block;
+      min-height: 44px;
+      padding: 6px 0;
+    }
+    .ia-shell .workboard .history-perspective-tabs :is(svg, small) {
+      display: none;
+    }
+    .ia-shell .workboard .history-perspective-tabs strong {
+      font-size: 15px !important;
+    }
+    .ia-shell .workboard .league-score-weekrail {
+      grid-template-columns: 44px minmax(0, 1fr) 44px;
+    }
+    .ia-shell .workboard .league-score-weekrail > button {
+      font-size: 0 !important;
+      padding: 0;
+    }
+    .ia-shell .workboard .league-score-weekrail > button span {
+      font-size: 18px !important;
+    }
+  }
+}
+@layer phone {
+  @media (max-width: 700px), (pointer: coarse) and (max-width: 1100px) {
+    .ia-shell .workboard :is(.careers-layout, .careers-workspace, .careers-profile, .programs-operations__hero) {
+      grid-template-columns: minmax(0, 1fr) !important;
+      min-width: 0;
+    }
+    .ia-shell .workboard :is(.careers-deadline-rail, .careers-pulse) {
+      grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+      gap: 8px;
+      background: transparent !important;
+    }
+    .ia-shell .workboard .careers-deadline-rail > * {
+      padding: 6px 0;
+      background: transparent;
+      border: 0;
+    }
+    .ia-shell .workboard .economy-due-summary {
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+  }
 }

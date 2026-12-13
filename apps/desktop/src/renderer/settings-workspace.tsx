@@ -70,12 +70,7 @@ function GamePreferencesPanel({
     >
       <header className="settings-section__header">
         <div>
-          <span className="section-kicker">Coach workflow</span>
           <h2 id="game-preferences-title">Season experience</h2>
-          <p>
-            Set how the office opens. Simulation rules and results remain
-            attached to this dynasty save.
-          </p>
         </div>
         <span className="settings-saved-state">Saved on this device</span>
       </header>
@@ -135,14 +130,11 @@ function AccessibilityPanel({
     >
       <header className="settings-section__header">
         <div>
-          <span className="section-kicker">Display & motion</span>
           <h2 id="accessibility-preferences-title">Accessibility</h2>
-          <p>
-            These changes apply immediately across the coaching office and are
-            saved on this device.
-          </p>
         </div>
-        <span className="settings-saved-state">Applied now</span>
+        <span className="settings-saved-state">
+          Applied now · Saved on this device
+        </span>
       </header>
       <div className="settings-preference-list">
         <PreferenceSelect

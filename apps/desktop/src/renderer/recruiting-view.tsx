@@ -1,5 +1,6 @@
 import {
   boardReminder,
+  recruitingLists,
   targetReminder,
   visitStatus,
   weekWarning
@@ -320,9 +321,13 @@ export function RecruitingView({
   >([]);
   const [message, setMessage] = useState("Loading the recruiting board…");
   const [search, setSearch] = useState("");
-  const [query, setQuery] = useState<RecruitingBoardQuery>(
-    phone ? { desk: "targets", sort: "priority" } : {}
-  );
+  const [query, setQuery] = useState<RecruitingBoardQuery>({
+    desk: "targets",
+    sort: "priority"
+  });
+  const priorLists = useRef<
+    Partial<Record<RecruitingDesk, RecruitingBoardQuery>>
+  >({});
   const [selectedId, setSelectedId] = useState<string>();
   const returnFocusRef = useRef<HTMLElement | null>(null);
   const [confirmation, setConfirmation] = useState<Confirmation>();
@@ -356,19 +361,14 @@ export function RecruitingView({
       if (shouldInitializeRecruitingCycle(error, programId)) {
         setMessage("Preparing this season’s recruiting cycle…");
         try {
-          const initialized = await api.initializeRecruiting({
+          await api.initializeRecruiting({
             contractVersion: CONTRACT_VERSION,
             requestId: requestId("initialize-missing-cycle"),
             programId,
             checkpointAction: "continue"
           });
           if (!requestCoordinatorRef.current.isCurrent(ticket)) return;
-          if (phone) return await show(query);
-          acceptResult(
-            initialized,
-            "Recruiting cycle prepared from the current save."
-          );
-          return;
+          return await show(query);
         } catch (initializeError) {
           if (!requestCoordinatorRef.current.isCurrent(ticket)) return;
           if (boundaryErrorCode(initializeError) === "conflict") {
@@ -450,6 +450,7 @@ export function RecruitingView({
   }
 
   useEffect(() => {
+    priorLists.current = {};
     void loadBoard();
     return () => requestCoordinatorRef.current.invalidate();
   }, [programId]);
@@ -478,7 +479,7 @@ export function RecruitingView({
         checkpointAction: "continue"
       });
       if (!requestCoordinatorRef.current.isCurrent(ticket)) return;
-      if (phone) setQuery({ desk: "board", sort: "rank" });
+      setQuery({ desk: "board", sort: "rank" });
       acceptResult(result, "Recruiting cycle prepared and saved.");
     } catch (error) {
       if (!requestCoordinatorRef.current.isCurrent(ticket)) return;
@@ -1013,14 +1014,15 @@ export function RecruitingView({
       ? undefined
       : Math.max(0, board.vacancies - count("commitments"));
   const desk = query.desk ?? "board";
-  const tabs: [RecruitingDesk, string][] = [
-    ["board", "All recruits"],
-    ["targets", "My board · " + count("targets")],
-    ["offers", "Offers · " + count("offers")],
-    ["visits", "Visits"],
-    ["commitments", "My class · " + count("commitments")],
-    ["recap", "Week in review"]
-  ];
+  const tabs = (Object.keys(recruitingLists) as RecruitingDesk[]).map((key) => {
+    const label = recruitingLists[key];
+    return [
+      key,
+      key === "targets" || key === "offers" || key === "commitments"
+        ? label + " · " + count(key)
+        : label
+    ] as const;
+  });
   const deadline = (p: RecruitingProspectView) =>
     recruitingDeadlineSummary(board.week, p.pool, p.signingWeek).deadlineWeek;
   const total = board.matchingCount ?? board.totalProspectCount;
@@ -1084,6 +1086,7 @@ export function RecruitingView({
     return (
       <>
         <PhoneRecruiting
+          switchTab={switchDesk}
           board={board}
           prospects={filtered}
           selected={selected}
@@ -1122,8 +1125,9 @@ export function RecruitingView({
       </>
     );
   function switchDesk(next: RecruitingDesk) {
-    setSearch("");
-    void show({
+    if (next === desk) return;
+    priorLists.current[desk] = query;
+    const destination: RecruitingBoardQuery = priorLists.current[next] ?? {
       desk: next,
       sort:
         next === "targets"
@@ -1131,7 +1135,9 @@ export function RecruitingView({
           : next === "visits"
             ? "deadline"
             : "rank"
-    });
+    };
+    setSearch(destination.search ?? "");
+    void show(destination);
   }
   return (
     <>
@@ -1305,11 +1311,7 @@ export function RecruitingView({
             "Complete visits when due to gain interest. Cancel a scheduled visit to recover its slot."
           ) : desk === "offers" ? (
             "Pending offers reserve NIL. Signing makes the guarantee binding. Withdraw an offer to release the funds."
-          ) : desk === "targets" ? (
-            "Use priority to organize your board. Spend attention on scouting and pitches before the next week."
-          ) : (
-            "Select a position to find replacements. Needs reflect seniors and graduates leaving and your incoming class."
-          )}
+          ) : null}
         </div>
         <div
           ref={layoutRef}
@@ -1493,10 +1495,41 @@ export function RecruitingView({
                           ? "Schedule a visit from a prospect’s dossier."
                           : desk === "offers"
                             ? "No outstanding offers."
-                            : "Add prospects from All recruits."}
-                  <button disabled={busy} onClick={() => switchDesk("board")}>
-                    Browse all recruits
-                  </button>
+                            : desk === "board"
+                              ? "No players in this class yet."
+                              : "Find players in the class to build your target list."}
+                  {hasFilters(query) ? (
+                    <button
+                      disabled={busy}
+                      onClick={() => {
+                        setSearch("");
+                        void show({
+                          desk,
+                          sort: query.sort,
+                          reverse: query.reverse
+                        });
+                      }}
+                    >
+                      Clear filters
+                    </button>
+                  ) : (
+                    desk !== "board" && (
+                      <button
+                        disabled={busy}
+                        onClick={() =>
+                          switchDesk(
+                            desk === "visits" || desk === "offers"
+                              ? "targets"
+                              : "board"
+                          )
+                        }
+                      >
+                        {desk === "visits" || desk === "offers"
+                          ? "View targets"
+                          : "Explore class"}
+                      </button>
+                    )
+                  )}
                 </div>
               )}
               {board.nextCursor && (

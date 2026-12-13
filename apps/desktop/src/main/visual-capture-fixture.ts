@@ -10143,7 +10143,12 @@ async function run(): Promise<void> {
         console.log(`opened retained decision route ${route.route}`);
       }
       if ("readyText" in route) {
-        // Home also says "Recruiting board" while the lazy workspace loads.
+        if ("recruitingFixture" in route) {
+          // The fixture exercises the full class after the initial target list.
+          await pollText(window, "Targets", ".rc-tabs [aria-pressed='true']");
+          await clickButtonText(window, "Class");
+          await pollText(window, "Class", ".rc-tabs [aria-pressed='true']");
+        }
         await pollText(
           window,
           route.readyText,

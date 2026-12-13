@@ -577,9 +577,10 @@ function PlayerSeasonStatisticsReady({
         </SeasonContext>
 
         <p className="player-statistics__provenance sr-only">
-          {view.scope === "current" ? "Live save" : "Season archive"}. Season
-          totals from the current save. Published through day{" "}
-          {view.provenance.asOfDay}.
+          {view.scope === "current"
+            ? "Season totals from the current save."
+            : "Season archive."}{" "}
+          Published through day {view.provenance.asOfDay}.
         </p>
 
         {view.players.length === 0 ? (

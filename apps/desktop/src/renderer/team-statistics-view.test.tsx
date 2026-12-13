@@ -53,7 +53,8 @@ describe("team statistics views", () => {
     expect(markup).toContain(">Defense</button>");
     expect(markup).toContain(">Wins</button>");
     expect(markup).toContain(">Win %</button>");
-    expect(markup).toContain("Scorer&#x27;s book · current save");
+    expect(markup).toContain('aria-label="Team statistics data status"');
+    expect(markup).toContain("<summary>National team leaders</summary>");
   });
 
   it("does not substitute plausible sample statistics when save data is absent", () => {
