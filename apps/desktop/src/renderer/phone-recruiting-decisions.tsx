@@ -62,8 +62,13 @@ export function PhoneDecisions({
   deadline,
   act,
   edit,
+  compact = false,
   openSpots
-}: Context & { edit: (key: Editor) => void; openSpots: number | undefined }) {
+}: Context & {
+  compact?: boolean;
+  edit: (key: Editor) => void;
+  openSpots: number | undefined;
+}) {
   const visit = p.scheduledVisits[0],
     offer = p.offer;
   const open = !signed(p) && b.week < deadline;
@@ -146,6 +151,30 @@ export function PhoneDecisions({
         reason: offerReason,
         run: () => edit("offer")
       });
+  }
+  if (compact) {
+    if (!rows.length) return null;
+    return (
+      <fieldset className="rc-quick" aria-label="Quick actions" disabled={busy}>
+        {rows.map((item) => (
+          <button
+            type="button"
+            key={item.id}
+            disabled={!!item.reason}
+            onClick={item.run}
+          >
+            {item.title}
+            {item.reason ? (
+              <small>{item.reason}</small>
+            ) : item.id === "scout" ? (
+              " · 5 pts"
+            ) : (
+              item.id !== "complete" && " ›"
+            )}
+          </button>
+        ))}
+      </fieldset>
+    );
   }
   const primary = rows.find((item) => item.id === next);
   return (

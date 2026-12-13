@@ -16,9 +16,20 @@ test("a right swipe backs out one step before opening the phone menu", async (t)
         import { RotationManagementWorkspace } from "./rotation-management-workspace.tsx";
         import { FinalScore } from "./phone-recap.tsx";
         import { createInitialPreviewState } from "./preview-model.ts";
+        import { PhoneRecruiting } from "./phone-recruiting.tsx";
+        const targets = ["Darius", "Leon"].map((firstName, index) => ({
+          playerId: firstName, firstName, lastName: "Price", position: "SG",
+          onBoard: true, standing: 2, topSchools: [], priority: "priority",
+          topPriorities: ["Playing time"], interestScore: 500, publicGrade: 810,
+          commitmentStatus: "Open", scheduledVisits: [], completedVisits: [],
+          pool: "high-school", stars: 4, originRegion: "great-lakes",
+          heightInches: 77, weightPounds: 190, nationalRank: index + 1, positionRank: index + 1,
+          overallEstimate: 730, overallLow: 660, overallHigh: 800, scoutingConfidence: 60,
+          signingWeek: 42, attentionThisWeek: 0, marketCents: 10000000, minimumCents: 5000000
+        }));
         function Shell() {
           const [active, navigate] = useState("week-dashboard");
-          const [detail, setDetail] = useState(0);
+          const [selected, select] = useState();
           const [section, setSection] = useState("Game");
           usePhoneBack(active, navigate);
           return <>
@@ -39,13 +50,15 @@ test("a right swipe backs out one step before opening the phone menu", async (t)
                 choose={() => setSection("Box score")} />
             </div>}
             {active === "recruiting" && (
-              detail === 0 ? <button onClick={() => setDetail(1)}>Prospect</button> :
-              <>
-                <button data-prospect-back onClick={() => setDetail(detail - 1)}>
-                  {detail === 2 ? "Back to prospect" : "Back to board"}
-                </button>
-                {detail === 1 && <button onClick={() => setDetail(2)}>Pitch</button>}
-              </>
+              <div className="workboard">
+                <PhoneRecruiting board={{
+                  program: { id: "home", shortName: "Akron" }, totalProspectCount: 2,
+                  seasonYear: 2026, week: 25, attentionRemaining: 70,
+                  weeklyAttentionBudget: 70, visitsRemaining: 3
+                }} query={{desk: "targets"}} prospects={targets}
+                  selected={targets.find(p => p.playerId === selected)} select={select}
+                  needs={[]} budgetReady search="" message="" openSpots={2} deadline={42} />
+              </div>
             )}
           </>;
         }
@@ -328,12 +341,25 @@ test("a right swipe backs out one step before opening the phone menu", async (t)
     "Home"
   );
   await tap("Recruiting");
-  await tap("Prospect");
-  await tap("Pitch");
-  await backTo("recruiting");
-  await page.getByRole("button", { name: "Back to board" }).waitFor();
-  await backTo("recruiting");
-  await page.getByRole("button", { name: "Prospect" }).waitFor();
+  const row = (name) => page.getByRole("button", { name }).first();
+  const first = row(/Darius Price/);
+  const second = row(/Leon Price/);
+  await first.tap();
+  await page.getByRole("group", { name: "Quick actions" }).waitFor();
+  await second.tap();
+  assert.equal(await first.getAttribute("aria-expanded"), "false");
+  assert.equal(await second.getAttribute("aria-expanded"), "true");
+  await row(/^Pitch/).tap();
+  await row(/^Send pitch/).waitFor();
+  await swipeToolbar();
+  await tap("Full profile");
+  await page.getByRole("heading", { name: "Leon Price" }).waitFor();
+  await swipeToolbar();
+  await page.getByRole("group", { name: "Quick actions" }).waitFor();
+  assert.equal(await second.getAttribute("aria-expanded"), "true");
+  await swipeToolbar();
+  assert.equal(await second.getAttribute("aria-expanded"), "false");
+  assert.equal(await menu.isVisible(), false);
   await button.tap();
   await tap("Close");
   await backTo("week-dashboard");
