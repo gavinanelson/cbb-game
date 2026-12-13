@@ -433,15 +433,31 @@ fn merge_authoritative_sources(
         };
         insert_exact_event(state, event)?;
     }
+    // A calendar snapshot can be read many times between publications.
+    // Keep saved legacy events and namespace new weekly IDs separately.
+    let weekly = world.ruleset.id.as_str() == crate::division_one::RULESET;
+    let day = if weekly {
+        crate::rankings::publication_day(season.current_day).unwrap_or(0)
+    } else {
+        season.rankings.as_of_day
+    };
     for (poll, entries) in &season.rankings.polls {
+        if weekly && day == 0 && matches!(poll, PollKind::Analytics | PollKind::TournamentResume) {
+            continue;
+        }
         for entry in entries {
             let source_id = format!(
                 "{}:{}:{}:{}",
-                season.rankings.as_of_day,
+                day,
                 poll_label(*poll),
                 entry.program_id,
                 entry.rank
             );
+            let source_id = if weekly {
+                format!("weekly:{source_id}")
+            } else {
+                source_id
+            };
             let source_digest = blake3::hash(&serde_json::to_vec(entry)?)
                 .to_hex()
                 .to_string();
@@ -450,7 +466,7 @@ fn merge_authoritative_sources(
                 kind: LeagueMemoryEventKind::Ranking,
                 season_id: season_id.clone(),
                 season_year: season.season_year,
-                day: season.rankings.as_of_day,
+                day,
                 source_id,
                 primary_program_id: entry.program_id.to_string(),
                 secondary_program_id: None,
@@ -1660,6 +1676,24 @@ mod tests {
                 row.get::<_, u64>(0)
             })
             .expect("league-memory journal count")
+    }
+
+    #[test]
+    fn division_one_records_publications_only_once() {
+        let directory = tempdir().unwrap();
+        let mut store = SaveStore::open(&directory.path().join("polls.sqlite")).unwrap();
+        store.create_division_one_world(8675309).unwrap();
+        for (day, expected) in [(0, 50), (160, 50), (168, 150), (171, 150), (175, 250)] {
+            let season = store.load_season_snapshot().unwrap().unwrap();
+            if day > season.current_day {
+                store.advance_world_days(day - season.current_day).unwrap();
+            }
+            let request = format!("rankings-{day}");
+            let result = store
+                .sync_league_memory(&request, &request_hash(&request), None, None)
+                .unwrap();
+            assert_eq!(result.authority.seasons[0].ranking_count, expected);
+        }
     }
 
     #[test]

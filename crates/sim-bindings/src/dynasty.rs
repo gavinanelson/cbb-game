@@ -678,29 +678,6 @@ fn execute(
             let control = load_dynasty_control(&store)?;
             let program_id = control_program(&save.world, &control)?.clone();
             let history = load_history_store(&store)?;
-            // Enrich this read-only view. Tournament finals do not belong to
-            // the persisted regular-season standings or schedule.
-            if let Some(record) = store.load_postseason_progress()? {
-                let progress = progress_from_record(&record, &save, &season)?;
-                let games =
-                    crate::postseason_progress::controlled_postseason_games(&progress, &save)?;
-                if let Some(entry) = season
-                    .standings
-                    .entries
-                    .iter_mut()
-                    .find(|e| e.program_id == program_id)
-                {
-                    for game in &games {
-                        if let Some(result) = &game.result {
-                            let won = (result.home_score > result.away_score)
-                                == (game.home_program_id == program_id);
-                            entry.wins += u16::from(won);
-                            entry.losses += u16::from(!won);
-                        }
-                    }
-                }
-                season.schedule.games.extend(games);
-            }
             let selected_current = request
                 .season_id
                 .as_ref()
@@ -724,16 +701,52 @@ fn execute(
             } else {
                 None
             };
+            // The Tournament workspace follows this season even if the
+            // history detail defaults to last year's archive.
+            let division_one = save.world.ruleset.id.as_str() == "rul_20262027";
+            let archive = if division_one && request.season_id.is_none() {
+                None
+            } else {
+                selected
+            };
+            let mut tournament =
+                build_tournament_history(&save, &season, &program_id, archive, progress.as_ref());
+            if division_one && archive.is_none() && tournament.get("selectionSnapshot").is_none() {
+                let mut forecast = crate::bracketology::forecast(
+                    &season,
+                    &save.world.save_seed,
+                    progress.as_ref(),
+                )
+                .map_err(|_| DynastyError::Validation)?;
+                prune_json_nulls(&mut forecast);
+                tournament["projection"] = forecast;
+            }
+            // Enrich this read-only view. Tournament finals do not belong to
+            // the persisted regular-season standings or schedule.
+            if let Some(progress) = &progress {
+                let games =
+                    crate::postseason_progress::controlled_postseason_games(progress, &save)?;
+                if let Some(entry) = season
+                    .standings
+                    .entries
+                    .iter_mut()
+                    .find(|e| e.program_id == program_id)
+                {
+                    for game in &games {
+                        if let Some(result) = &game.result {
+                            let won = (result.home_score > result.away_score)
+                                == (game.home_program_id == program_id);
+                            entry.wins += u16::from(won);
+                            entry.losses += u16::from(!won);
+                        }
+                    }
+                }
+                season.schedule.games.extend(games);
+            }
             encode(&LoadPostseasonHistoryResult {
                 contract_version: CONTRACT_VERSION,
                 request_id: request.request_id,
-                tournament: build_tournament_history(
-                    &save,
-                    &season,
-                    &program_id,
-                    selected,
-                    progress.as_ref(),
-                ),
+                tournament,
                 history_index: build_history_index(&save, &season, &program_id, &history),
                 selected_season: if selected_current {
                     Some(build_current_history_season_detail(&season, &program_id))
@@ -2760,6 +2773,16 @@ struct LeagueRankingEntryView {
     rank: u16,
     program_id: String,
     score_basis_points: i32,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    previous_rank: Option<u16>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    prior_sheet: Option<sim_postseason::SheetEvidence>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    record: Option<[u16; 2]>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    week: Option<[u16; 2]>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    sheet: Option<sim_postseason::SheetEvidence>,
 }
 
 #[derive(Debug, Serialize)]
@@ -2767,6 +2790,8 @@ struct LeagueRankingEntryView {
 struct LeagueSnapshotView {
     summary: DynastySummary,
     as_of_day: u16,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    published_day: Option<u16>,
     conferences: Vec<ConferenceStandingsView>,
     polls: BTreeMap<PollKind, Vec<LeagueRankingEntryView>>,
 }
@@ -2801,6 +2826,18 @@ fn build_league_snapshot(
                 .collect(),
         })
         .collect();
+    let published_day = (save.world.ruleset.id.as_str() == "rul_20262027")
+        .then(|| sim_world::rankings::publication_day(season.current_day).unwrap_or(0));
+    let prior = published_day
+        .filter(|&day| day > 0)
+        .map(|day| sim_world::rankings::weekly_rankings(season, day - 7));
+    let sheets = published_day
+        .filter(|&day| day > 0)
+        .map(|day| sim_world::rankings::season_sheets(season, day - 1))
+        .unwrap_or_default()
+        .into_iter()
+        .map(|s| (s.resume.program_id.clone(), s))
+        .collect::<BTreeMap<_, _>>();
     let polls = PollKind::ALL
         .into_iter()
         .map(|kind| {
@@ -2814,6 +2851,31 @@ fn build_league_snapshot(
                     rank: entry.rank,
                     program_id: entry.program_id.to_string(),
                     score_basis_points: entry.score_basis_points,
+                    previous_rank: prior
+                        .as_ref()
+                        .filter(|_| {
+                            published_day != Some(168)
+                                || matches!(kind, PollKind::Media | PollKind::Coaches)
+                        })
+                        .and_then(|(last, _)| {
+                            last.polls[&kind]
+                                .iter()
+                                .find(|e| e.program_id == entry.program_id)
+                        })
+                        .map(|e| e.rank),
+                    prior_sheet: prior
+                        .as_ref()
+                        .filter(|_| published_day != Some(168))
+                        .and_then(|(_, last)| {
+                            last.iter()
+                                .find(|s| s.resume.program_id == entry.program_id)
+                        })
+                        .map(|s| s.evidence.clone()),
+                    record: sheets
+                        .get(&entry.program_id)
+                        .map(|s| [s.resume.wins, s.resume.losses]),
+                    week: sheets.get(&entry.program_id).map(|s| s.week),
+                    sheet: sheets.get(&entry.program_id).map(|s| s.evidence.clone()),
                 })
                 .collect();
             (kind, entries)
@@ -2823,6 +2885,7 @@ fn build_league_snapshot(
     Ok(LeagueSnapshotView {
         summary: build_summary(save, season, summary_program_id, control),
         as_of_day: season.rankings.as_of_day,
+        published_day,
         conferences,
         polls,
     })
@@ -4212,6 +4275,32 @@ mod tests {
         let (save, season) = super::load_save(&store).unwrap();
         let record = store.load_postseason_progress().unwrap().unwrap();
         let mut progress = super::progress_from_record(&record, &save, &season).unwrap();
+        let view = execute(
+            command(
+                r#"{"kind":"load-postseason-history","contractVersion":1,
+        "request":{"contractVersion":1,"requestId":"sec-watch"}}"#,
+            ),
+            &path,
+        )
+        .unwrap();
+        let watch = &view["tournament"]["projection"];
+        let teams = watch["teams"].as_array().unwrap();
+        let day = progress.pending_game.as_ref().unwrap().day;
+        let expected = progress
+            .conference_brackets
+            .iter()
+            .filter(|b| {
+                b.automatic_bid.is_some()
+                    && b.games
+                        .iter()
+                        .all(|g| sim_postseason::conference_game_day(&b.conference_id, g) <= day)
+            })
+            .count();
+        assert_eq!(
+            teams.iter().filter(|t| t["bid"] == "clinched").count(),
+            expected
+        );
+        assert!(expected < progress.automatic_bids.len());
         let history = super::load_history_store(&store).unwrap();
         for _ in 0..16 {
             match advance_postseason_progress(&save, &season, progress, &history, false)
@@ -4279,6 +4368,21 @@ mod tests {
                         "a".repeat(64),
                     )
                     .unwrap();
+                    if next.selection.is_none() {
+                        let watch = crate::bracketology::forecast(
+                            &season,
+                            &save.world.save_seed,
+                            Some(&next),
+                        )
+                        .unwrap();
+                        let team = watch["teams"]
+                            .as_array()
+                            .unwrap()
+                            .iter()
+                            .find(|t| t["programId"] == id.as_str())
+                            .unwrap();
+                        assert_eq!(team["wins"], dashboard.wins + 1);
+                    }
                     progress = next;
                 }
                 PostseasonAdvance::OffseasonReview(next) => {

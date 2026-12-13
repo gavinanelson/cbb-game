@@ -795,15 +795,19 @@ pub fn build_postseason_boundary_input(
         season_id: season.season_id.clone(),
         national_field_size: season.national_bracket.field_size,
         secondary_field_size: 32,
-        criteria: CommitteeCriteria {
-            adjusted_efficiency_weight: 250,
-            strength_of_schedule_weight: 200,
-            quality_wins_weight: 175,
-            bad_losses_weight: 100,
-            road_neutral_weight: 100,
-            conference_performance_weight: 125,
-            availability_context_weight: 50,
-            include_availability_context: true,
+        criteria: if division_one {
+            sim_postseason::division_one_criteria()
+        } else {
+            CommitteeCriteria {
+                adjusted_efficiency_weight: 250,
+                strength_of_schedule_weight: 200,
+                quality_wins_weight: 175,
+                bad_losses_weight: 100,
+                road_neutral_weight: 100,
+                conference_performance_weight: 125,
+                availability_context_weight: 50,
+                include_availability_context: true,
+            }
         },
         resumes,
         automatic_bids,

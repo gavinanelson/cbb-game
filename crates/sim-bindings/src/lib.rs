@@ -12,6 +12,7 @@ type Error = String;
 type Result<T> = std::result::Result<T, Error>;
 
 mod backup;
+mod bracketology;
 mod careers;
 mod development;
 mod dynasty;
