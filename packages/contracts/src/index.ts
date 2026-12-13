@@ -4623,6 +4623,20 @@ export const gameAnalyticsViewSchema = z
     overtimePeriods: z.number().int().nonnegative().max(12),
     home: teamGameAnalyticsViewSchema,
     away: teamGameAnalyticsViewSchema,
+    scoringPlays: z
+      .array(
+        z
+          .object({
+            period: z.number().int().positive().max(20),
+            gameClockSeconds: z.number().int().nonnegative().max(7200),
+            teamId: boundaryIdSchema.max(64),
+            playerId: boundaryIdSchema.max(64),
+            points: z.number().int().positive().max(3)
+          })
+          .strict()
+      )
+      .max(1998)
+      .optional(),
     shotChart: z.array(shotChartPointViewSchema).max(500),
     lineupStatistics: z.array(lineupStatisticsViewSchema).max(1_000),
     playByPlay: z.array(playByPlayEntryViewSchema).max(100),

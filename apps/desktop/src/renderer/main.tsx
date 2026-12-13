@@ -52,6 +52,7 @@ import "./season-shell.css";
 import "./today.css";
 import "./division-one-marks.css";
 import "./phone.css";
+import "./phone-recap.css";
 import "./mobile-perf.css";
 import "./wheel-select.css";
 
