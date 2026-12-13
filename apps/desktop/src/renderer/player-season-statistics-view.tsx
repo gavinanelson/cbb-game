@@ -1,5 +1,7 @@
 import { useMemo, useRef, useState, type KeyboardEvent } from "react";
 
+import { usePhone } from "./phone-navigation.js";
+import { PhonePlayerProfile } from "./phone-player-profile.js";
 import { PlayerIdentity } from "./identity-system.js";
 import { PlayerDossierOverlay } from "./player-dossier-overlay.js";
 import { ProgramMark } from "./program-mark.js";
@@ -281,6 +283,19 @@ export function PlayerStatisticsDossier({
   season: number;
 }): React.JSX.Element {
   const isUserPlayer = player.program.programId === activeProgramId;
+  if (usePhone())
+    return (
+      <PhonePlayerProfile
+        key={player.playerId}
+        playerId={player.playerId}
+        name={player.playerName}
+        team={player.program}
+        season={season}
+        position={player.position}
+        row={player}
+        onClose={onClose}
+      />
+    );
   return (
     <PlayerDossierOverlay
       description={`${player.playerName} season statistics. Press Escape to close.`}

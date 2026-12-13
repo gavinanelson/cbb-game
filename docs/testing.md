@@ -536,6 +536,12 @@ Program and Coach Career authority modes. It exercises the public retention,
 portal, immutable financial-quote, return/enrollment, mock-draft,
 declare/withdraw/finalize, and draft-outcome actions.
 
+The Careers reader test embeds a frozen copy of the documented v2 baseline
+from [the test fixtures](../crates/sim-soak/tests/fixtures/careers-balance-v2.json).
+It runs in a clean checkout without generating a report. For a deliberate
+format change, generate and review a new versioned fixture with the runner's
+`--output` option. Use a fresh calibration run for current measurements.
+
 The runner repeats the authoritative evidence pass and requires byte-exact
 replay, mode-normalized state/history digests, ordered Program/Coach source
 revision pairs, valid terminal eligibility and enrollment state, exact
@@ -549,14 +555,6 @@ than organic AI behavior. The stable cohort is not integrated roster turnover,
 and the runner cannot satisfy persistence, N-API, AI, UI, packaging, or
 cross-platform gates.
 See [tuning/careers-balance-baseline.md](tuning/careers-balance-baseline.md).
-
-The Careers reader tests use a versioned sample in
-`crates/sim-soak/tests/fixtures/careers-v2.json` so a clean checkout needs
-no prior calibration run. To refresh it, run the command above with
-`-- --output crates/sim-soak/tests/fixtures/careers-v2.json` and review the
-result. Timing and platform metadata can vary. Run
-`cargo test -p sim-soak --test careers_soak` to verify the reader and its
-tamper checks. Keep fresh calibration evidence under `artifacts/verification/`.
 
 ### Addendum gates
 

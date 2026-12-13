@@ -5370,6 +5370,237 @@ Append one entry per orchestration session. Do not overwrite prior entries.
   Implement the UX-003–006 design together for development under the user's
   priority. Dependent acceptance remains queued until prerequisite reviews.
 
+### Android offline port — 2026-12-12
+
+- IN_REVIEW, PR #7 Rust checks on 0a062b9. Reproduced the Careers reader
+  failure with no local calibration report. The test now embeds the documented
+  v2 baseline from `crates/sim-soak/tests/fixtures/careers-balance-v2.json`.
+  The reader and all tamper checks passed with the generated report absent.
+  Rustfmt and strict Clippy passed. All eight default sim-soak tests passed,
+  with the four existing opt-in runs skipped.
+  See `output/mobile/careers-before7.log` and `output/mobile/careers-fixed7.log`.
+  No runtime or APK change. Next verify the new head in CI.
+- IN_REVIEW, mobile lineup and recruiting after d155512. a0b8161 added
+  ranked season statistics, role groups, position-compatible swaps and
+  searchable, progressively loaded recruiting lists. Integrated bcb6774
+  in 0ff7ee1. Android 15 ARM64 emulator, airplane mode, isolated Auburn,
+  Day 177. Signed preflight 2422fd6f at 390 and 340 logical pixels.
+  Swapped Kimble (12) and Pettiford (39), saved all 200 minutes and
+  reopened with Kimble starting. Searched a class of 2,018 recruits on
+  the earlier dace620d candidate, added No. 123 Trey Warren and set
+  a week 26 visit. After update, spent five points and scouted him to
+  84% confidence, requested the reviewed $93,900 offer and checked the
+  same player after restart. The offer still looked actionable.
+- dd5ec9f exposes saved offer and commitment ownership, splits Offers from
+  Commits, and switches the phone palette and native bars to black. APK
+  63217e6fcae93cf628712c03758f83dd334dc3802c191312867c780b6bc2ef61.
+  The offer test covered application, replay, rollback and commitment.
+  Rustfmt, focused lint, sim-bindings Clippy, 367 renderer tests and both
+  TypeScript checks passed. See output/mobile/{offer9,black9}.log.
+  Confirmed the same rotation, week 26 visit, five points, 84% confidence
+  and Offer sent for Warren. Advanced to Rutgers and played Instant
+  offline. One 65–66 loss and the 3–3 record survived a process restart.
+  Reviewed output/mobile/Black-{Roster,Ranking,Profile,Minutes,Targets,
+  Narrow,Recruit,Class,Final}.png. Each capture measured RGB 0/0/0 as
+  the dominant color in the status bar, header, workspace and system
+  navigation bar. Android still displayed a white launch screen.
+- IN_REVIEW, signed 0.9.0 code 10, with an explicit Android splash color,
+  SHA-256 a34cdc6aa6f4cc6fa0f82fc2436069f96e2e8e8cc65b9d6bbeaa7a7fb368845f.
+  Only the resource table and signatures differ from 63217e6f. The
+  owner-only Drive file matches this digest. Installed over the previous
+  emulator build. Black cold launch verified, Day 178 and Rutgers result
+  retained. Ranked by OVR and PTS, checked the saved starters and bench,
+  opened Warren in Offers and spent five more points. The full class
+  remained loaded. Reopened the exact report at ten points after restart.
+  Reviewed output/mobile/{Launch-Final9,Restart-Final9,Roster-Depth,
+  Roster-Overall,Roster-Season,Roster-Minutes,Recruit-Targets,Recruit-Class,
+  Recruit-Report-Final}.png. Black background and bars verified. No fatal
+  exception or console error in the filtered log. Picker export9.sqlite
+  passed integrity and foreign key checks and retained all five prior game
+  digests plus the new result. Emulator closed. Development preflight only,
+  no acceptance manifest. Next independently reproduce update, lineup swap,
+  offer, game and export on hardware. The full visual matrix remains open.
+
+- IN_REVIEW, /root owns the Android host, renderer adaptation and shared
+  command boundary. Independent review pending. User priority is offline
+  continuation of a Mac dynasty. Base 6704dd7. No change to the 87 desktop
+  gates. LOOP-003/004/005 remain interrupted on the combined contract described
+  above. The LOOP-002 historical review fingerprint does not cover Android.
+
+- Independent preflight phone_review (bd70d75 plus Android changes, no
+  processes, ports, files changed or evidence runs). Static inspection of
+  MainActivity, renderer and live_game.rs identified stranded copies after
+  repeated imports and a start conflict after a Watch/Live Coach process kill.
+  Added a profile list, import verification, and checked Android resume.
+  Reproduce in airplane mode with a copied dynasty, force-stop after a Watch
+  segment, reopen the same game and check the checkpoint before finalizing.
+  Desktop LOOP-003/004/005 remain outside this mobile preflight.
+
+- Mobile preflight on bd70d75, disposable output/mobile, no acceptance
+  manifest. Reviewed phone Home, Team, Schedule, Recruiting and mode picker
+  at 390×812 with the local Rust simulation. Day 160 → 165 Instant ended
+  Stone Falls 85–75 Silver Harbor and showed 1–1 after reload. Touch
+  scrimmage reached tipoff and pause. The 1680×909 Electron Dashboard
+  and Schedule fixture previews passed. TypeScript, 44 focused tests and
+  two SQLite transfer tests passed. The Android 15 emulator created a new
+  offline dynasty but rejected both schema 20 and 21 imports on APK
+  439fdcdeea4ae9467aa20e5a6b1658536e017c199ab3521ea88084315b4f2e38.
+  Both files passed desktop storage verification and summary loading.
+  Isolate Android verification before repeating the round trip. The first
+  Mac probe used a mismatched Home selector. A semantic snapshot showed
+  Silver Harbor, Day 165, 1–1 before the locator timed out.
+
+- IN_REVIEW, mobile host and phone renderer on d4203c3. Rebased onto the
+  merged Division I data and court work, combined both sets of imports
+  and made local logo assets available to the offline host. Earlier phone
+  import failures were resolved by canonicalizing the Android storage path
+  before invoking the no-follow database verifier. Both input files verified
+  on the desktop. No live desktop save was replaced.
+- Development preflight only, Android 15 arm64 emulator at 390×812 CSS,
+  airplane mode with Wi-Fi off. APK 0.2 SHA-256
+  66b8a02212b0d00b43d2ab040311201817b14587196950d6ac5b3e63b27bcd6b.
+  Created Akron through the picker, verified artwork and roster. Imported
+  the isolated schema 20 Silver Harbor save, Day 160 → Stone Falls, selected
+  Instant and confirmed 85–75, box score, full process restart, Day 165,
+  1–1 and one schedule result. See local output/mobile/akron-home.png,
+  akron-team.png, silver-boxscore.png, silver-reopen.png and silver-schedule.png.
+  No fatal exception or renderer console error observed in logcat.
+- Exported the Day 165 copy through Android Documents. Desktop automation
+  timed out on the packaged inspector, so attached to that same isolated
+  process via its Chromium debugging port. Verified Day 165 and 1–1 with
+  the packaged desktop app.asar 24f09dfd above. Clicked Advance, quit on
+  Day 170 and ran transfer.py snapshot on the profile. Reimported the file
+  on Android and saw Silver Bay, Day 170, 1–1. See output/mobile/mac-170.png
+  and return170.png. This proves manual snapshot exchange in preflight,
+  without automatic sync. Watch resumed at 18:48 after force-stop and
+  reopening the matchup. The event list was initially empty after resume.
+- Checked the separate season simulation work in isolation. Reconciled
+  four overlapping files in a scratch integration and passed the renderer
+  type check plus 48 focused tests. After its own Division I rebase,
+  git merge-tree with 3651526 had no content conflicts with this mobile
+  change once the status entries were separated. No unpublished season
+  code was included in the Android build.
+- Renderer and Electron type checks, 92 focused tests, TS lint with
+  existing warnings, rustfmt, two Python transfer tests and signature
+  verification passed. No immutable acceptance runs. Still missing
+  physical-device checks, full Watch and Live Coach, independent reproduction
+  and the complete visual and persistence matrix. Next test Watch and
+  Live Coach completion and relaunch on the latest signed APK.
+- IN_REVIEW, user-reported Android navigation, scrolling, outlines, type
+  and system-bar regressions. Version 0.4 upgraded the installed 0.2 app on
+  the isolated Android 15 arm64 emulator, retained Silver Harbor Day 170,
+  and resumed Watch at 18:48. Revealed another segment to 17:50, switched
+  to Lineups and used Sim to final. The 70–53 box score and 2–1 record
+  persisted across a full process restart. Android Back dismissed the
+  player sheet. See output/mobile/v4-resume.png, v4-plays.png, v4-final.png
+  and v4-restart.png. Preflight only. The earlier event list was empty on
+  resume, and the launch label could show a different mode until restoration.
+- Version 0.5 created a separate fresh Auburn dynasty with the visible
+  school picker. Checked the 17-player roster and school artwork, scrolled
+  through the bench, and saved one minute from Tahaad Pettiford to Kevin
+  Overton. The old desktop panels were still clipping parts of Game Plan
+  and Save & Recovery. Switching profiles restored gray Android system
+  bars until cold launch. Corrected the window theme and profile launch,
+  used a native tempo picker and stacked recovery controls in 0.6.
+- Source 492877c, 143 focused tests in 15 files, both desktop type checks
+  and lint (existing warnings) passed. Resolved three live-game overlaps.
+  A scratch combined renderer on b1eb61a passed type checking and 83 tests.
+  Git merge-tree remained clean on 492877c. No other checkout was changed.
+- Signed 0.6 (8d2f8fbbe10e77a2654a3fdc3ffd32be88452c4d38065bf361b9fb95f695a791)
+  switched Auburn to Akron and back without restoring the gray bars.
+  All 397 bundled school and conference PNGs matched desktop. Akron advanced
+  to a 61–40 loss to Louisiana via Instant in airplane mode. Auburn after a
+  saved rotation stalled on Day 0. The Schedule error was absent from Home.
+  A disposable native diagnostic on an exported copy (fail-aub.sqlite)
+  reproduced ProgramsDigestMismatch. Programs still referenced the prior
+  Basketball revision.
+- 0.7 source 98cec85 updates the Programs witness, journal and checkpoint
+  in the rotation transaction. Calendar advance can recognize the earlier
+  stale reference only by reproducing the original generated rotation and
+  checking its full digest. The exported copy reached days 120, 160 and
+  163 in native preflight (output/mobile/diag.log). The focused sim-world
+  rotation_save_rebinds regression, including SQLite rollback and reopen,
+  passed. Home shows calendar failures and continues across advancing
+  phase boundaries for the same fixture. Both type checks, 143 tests and
+  lint with existing warnings passed. Git merge-tree with the separate
+  season branch at 547e150 reported no conflicts.
+- Signed 0.7 (ec58dec0a68b05a19f8833202641e03ff95d1b507cfb851d1527481ed5f393a1)
+  updated 0.6 in airplane mode, retained the edited roster, advanced from
+  Day 0 to 163 with one tap and ran Instant against SE Louisiana. Auburn
+  won 91–53. Full restart showed the W, a 1–0 record and App State next.
+  See output/mobile/Auburn-{Home,Roster,Finances,Final,Restart}.png. A new
+  edit after the game caused a second validation failure. The Programs
+  state reference had advanced but its supplemental clock observation
+  had not. A native replay of the exported copy reached Day 168 after
+  updating the existing observation during writes and using the validated
+  Programs index before checking the advanced clock (output/mobile/diag7.log).
+- IN_REVIEW, mobile postgame exploration. 97055e0 adds a phone scoreboard,
+  sortable table with fixed player names, shooting splits and team totals,
+  plus a shot chart with team, player, period, outcome and zone selection.
+  The displayed clock comes from the full stored play log rather than the
+  small play feed page. No stored game is rewritten. The 91–53 save has
+  138 attempts and 696 play entries. All 138 sequence IDs matched clocks.
+  The focused 146 renderer tests and type checks passed. No Git content
+  conflicts with 547e150 on a4aabab. The two branches remain separate.
+- Android 0.8 preflight, c143d884: update retained the earlier rotation
+  and the 91–53 result. App State opened on Day 168, Instant ended 46–53.
+  A new rotation edit succeeded and Advance reached Day 172. Using Back
+  after a recap could leave the previous final covering the new matchup.
+  Box score checks included both teams, sorting PTS, FT% and +/−, and
+  keeping names in place. Auburn had 6/9 FT, Pettiford 4/4. Isolated
+  three second-half misses on the chart. See output/mobile/total8.png,
+  Auburn-Sorted-FT.png and second-half.png.
+- 2741bb8 preflight (0d09ec65) added season and game profiles. The same
+  save beat Arizona 70–65 in Instant. Roster → Pettiford showed 12.7 PPG,
+  4.7 RPG and 1.0 APG in three games. Back returned through the selected
+  game to the season line, then to the roster. After the recap Back and
+  Advance opened West Virginia on Day 176. Removed a duplicate OVR label
+  and a fade on minutes. Rebuilt 0.8 on 8737de0, signed APK SHA256
+  0ce81df60f53c6565f4e7ddd4af86f004e9014263319b2e2c31ede7d2cf6482c.
+  Focused checks passed, including 157 tests in 16 renderer files, both
+  desktop type checks, archived shot timing and post-rotation checkpoint
+  validation after reopen (output/mobile/reg8.log). Git merge-tree with
+  d4203c3 and the separate pending season change at 547e150 was clean.
+- IN_REVIEW, signed 0.8 on Android 15 arm64, airplane mode and Wi-Fi off.
+  Opened Auburn's roster, the Pettiford profile, the Arizona performance,
+  and the saved Arizona game. Sorted by points and reviewed the team shot
+  chart. West Virginia Instant ended 62–82. Back and Advance selected UNLV,
+  Day 177. Force-stop and restart showed 2–2, the 62–82 final and UNLV.
+  Also inspected the four-game profile at 340 logical pixels. No fatal or
+  console errors in the filtered Android log. Local development captures
+  in output/mobile include Player-Profile.png, Player-Performance.png,
+  Box-Score.png, Shot-Chart.png, WV-final.png, Wv-relaunch.png and
+  narrow-profile8.png. Signed package digest verified again on the private
+  download. Emulator closed. No certification manifests. Independent
+  reproduction, physical device checks, full visual matrix, Watch and
+  Live Coach completion remain open. Next reproduce rotation → Advance →
+  exact matchup → completion → cold restart independently on this package.
+- IN_REVIEW, PR #7 dependency audit on 55c3ca7. Cargo audit 0.22.2 found
+  the same eight vulnerabilities and 15 warnings on the base lockfile.
+  a06213d updates the SQLite, JSON and compression bindings and retains
+  Zstandard 1.5.7 for the saved replay codecs. No audit exceptions or
+  schema changes. The repaired lockfile has zero findings against RustSec
+  9af89d8d. See output/mobile/audit-main.json and audit-validated.json.
+  Workspace Clippy (all features and targets, warnings denied), rustfmt,
+  and the three rotation, rollback and archived analytics tests passed
+  (output/mobile/audit-clippy.log, audit-tests.log). Integrated a57aeee
+  at e466cb1 with no conflicts. Both desktop type checks and 157 focused
+  renderer tests passed. Android 0.8.1 uses version code 9 for an in-place
+  update. Earlier APK evidence remains specific to its original fingerprint.
+  The Android cross-build required an explicit callback type for the
+  optional SQLite backup progress handler in crates/sim-bindings/src/android.rs.
+  Signed arm64 APK SHA-256
+  55789189f35007567abedd731f713a5151d2c41327e8425e1ffa5b8bd9e73260
+  matches the owner-only download. Android 15 emulator preflight in airplane
+  mode retained Auburn Day 177 (2–2) across the 0.8 → 0.8.1 update. Instant
+  vs UNLV produced a 74–67 win. A cold restart retained the final, 3–2
+  record and next opponent Rutgers. Export through the Android picker passed
+  SQLite integrity and foreign key checks with five detailed results, the
+  original game analytics digest and the same controlled program. See
+  output/mobile/{build81b.log,home81.png,final81.png,restart81.png,export81.sqlite}.
+  Emulator closed. No certification manifest. CI rerun pending. Next
+  independently reproduce the offline update, game and export on hardware.
+
 ### 2026-12-12 — Design implementation and review handoff
 
 - UX-001–006, renderer revision ac2a629 atop 3708a61. Shared navigation and

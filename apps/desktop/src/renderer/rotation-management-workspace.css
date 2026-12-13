@@ -515,7 +515,9 @@
   }
 }
 @container rotation (max-width:400px) {
-  .ia-shell .rotation-workspace :is(button, select, input, .rp-auto, fieldset label) {
+  .ia-shell
+    .rotation-workspace
+    :is(button, select, input, .rp-auto, fieldset label) {
     min-height: 44px;
   }
   .ia-shell .rotation-workspace input:not([type="checkbox"]) {
@@ -538,4 +540,92 @@
   .rp-columns {
     grid-template-columns: 1fr;
   }
+}
+
+/* The phone shell shows one editing surface at a time. Keep the minute
+   budget and save action in reach while scrolling a full roster. */
+.ia-shell .rp-phone .rp-toolbar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 4px;
+  padding-block: 2px 8px;
+  position: sticky;
+  top: 0;
+}
+.ia-shell .rp-phone .rp-toolbar nav,
+.ia-shell .rp-phone .rp-actions {
+  justify-content: space-between;
+  gap: 4px;
+}
+.ia-shell .rp-phone .rp-toolbar :is(button, nav button) {
+  padding-inline: 8px;
+  min-height: 44px;
+}
+.ia-shell .rp-phone .rp-actions b {
+  margin-right: auto;
+}
+.ia-shell .rp-phone .rp-actions > span,
+.ia-shell .rp-phone .rp-feedback b,
+.ia-shell .rp-phone .rp-track,
+.ia-shell .rp-phone .rp-delta {
+  display: none;
+}
+.ia-shell .rp-phone .rp-feedback {
+  padding: 8px 0;
+}
+.rp-opening summary {
+  display: list-item;
+  padding: 12px 0;
+  font-weight: 600;
+}
+.ia-shell .rp-phone .rp-body {
+  grid-template-columns: minmax(0, 1fr);
+  padding-top: 8px;
+}
+.ia-shell .rp-phone .rp-right {
+  padding: 0;
+  border: 0;
+}
+.ia-shell .rp-phone .rp-ledger li {
+  grid-template-columns: minmax(0, 1fr) 132px;
+  gap: 8px;
+  padding: 8px 0;
+}
+.ia-shell .rp-phone .rp-player {
+  display: grid;
+  min-width: 0;
+}
+.ia-shell .rp-phone .rp-player select {
+  min-height: 44px;
+  margin: -6px 0;
+  border: 0;
+  padding: 0;
+  font-size: 15px;
+  background: transparent;
+}
+.ia-shell .rp-phone .rp-player small {
+  pointer-events: none;
+}
+.ia-shell .rp-phone .rp-step {
+  grid-column: 2;
+  grid-row: 1;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.ia-shell .rp-phone .rp-step :is(button, input) {
+  height: 44px;
+  min-height: 44px;
+}
+.ia-shell .rp-phone .rp-step button {
+  color: var(--phone-action);
+  font-size: 20px;
+}
+.ia-shell .rp-phone .rp-unavailable {
+  grid-column: 2;
+  text-align: right;
+}
+.ia-shell .rp-phone .rp-inspector .rotation-context__identity > div {
+  min-width: 0;
+}
+.ia-shell .rp-phone .rp-inspector select {
+  max-width: 100%;
 }

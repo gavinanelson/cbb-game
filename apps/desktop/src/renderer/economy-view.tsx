@@ -1,3 +1,4 @@
+import { usePhone } from "./phone-navigation.js";
 import {
   CONTRACT_VERSION,
   type EconomyAdvanceMarketRequest,
@@ -1062,6 +1063,7 @@ export function EconomyViewRoute({
   programId: string | undefined;
   roster?: ProgramRosterView | undefined;
 }): React.JSX.Element {
+  const phone = usePhone();
   const [status, setStatus] = useState<EconomyStatus>(
     initialView === undefined ? "loading" : "ready"
   );
@@ -1447,14 +1449,20 @@ export function EconomyViewRoute({
             type="button"
           >
             {canInitialize
-              ? "Initialize program finances"
+              ? phone
+                ? "Set up finances"
+                : "Initialize program finances"
               : canRetry
                 ? "Retry load"
                 : "Dynasty required"}
           </button>
         }
         kicker="Program finance"
-        message={message}
+        message={
+          phone && canInitialize
+            ? "Set up your budget to track player agreements and payments."
+            : message
+        }
         state={
           status === "empty"
             ? "empty"
@@ -1464,7 +1472,9 @@ export function EconomyViewRoute({
         }
         title={
           status === "empty"
-            ? "Initialize protected accounts"
+            ? phone
+              ? "Player accounts"
+              : "Initialize protected accounts"
             : "Accounts unavailable"
         }
       />

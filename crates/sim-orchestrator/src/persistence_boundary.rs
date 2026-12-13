@@ -80,6 +80,18 @@ pub fn advance_persisted_season_boundary_preserving_supplemental(
     world: &WorldSnapshot,
     season: &SeasonSnapshot,
 ) -> Result<PersistedSeasonBoundary, OrchestrationError> {
+    advance_persisted_season_boundary_with_programs(previous, world, season, None)
+}
+
+/// Install the transaction's validated Programs index before checking the new
+/// clock. Earlier rotation writes could leave its observation one edit behind.
+/// Preserve the actual parent digest and verify both original seals first.
+pub fn advance_persisted_season_boundary_with_programs(
+    previous: &PersistedSeasonBoundary,
+    world: &WorldSnapshot,
+    season: &SeasonSnapshot,
+    programs: Option<&ProgramsAuthorityIndex>,
+) -> Result<PersistedSeasonBoundary, OrchestrationError> {
     if previous.schema_version != ORCHESTRATOR_SCHEMA_VERSION
         || previous.engine_version != ORCHESTRATOR_ENGINE_VERSION
         || previous.authoritative_digest != persisted_season_boundary_digest(previous)?
@@ -127,6 +139,10 @@ pub fn advance_persisted_season_boundary_preserving_supplemental(
         .sort_by_key(|observation| observation.domain);
     next.clock.reseal()?;
     next.authoritative_digest = persisted_season_boundary_digest(&next)?;
+    if let Some(programs) = programs {
+        validate_programs_source(programs, world, season)?;
+        refresh_persisted_programs_boundary(&mut next, programs)?;
+    }
     validate_persisted_season_boundary(&next, world, season)?;
     Ok(next)
 }

@@ -85,6 +85,28 @@ export function savedPlan(roster: RotationRoster): Plan {
   };
 }
 
+// A role exchange moves the start and minute allocation together. Named
+// groups still refer to the players the coach selected.
+export function exchangeRotation(
+  plan: Plan,
+  first: string,
+  second: string
+): Plan {
+  return {
+    minutes: {
+      ...plan.minutes,
+      [first]: plan.minutes[second]!,
+      [second]: plan.minutes[first]!
+    },
+    coaching: {
+      ...plan.coaching,
+      starters: plan.coaching.starters.map((id) =>
+        id === first ? second : id === second ? first : id
+      )
+    }
+  };
+}
+
 function fitsTogether(players: Player[], occupied: Position[] = []): boolean {
   const [first, ...rest] = players;
   return (

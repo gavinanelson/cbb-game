@@ -404,7 +404,8 @@ not values React should derive as simulation truth.
 ### Team · Rotation
 
 The coach selects five starters, allocates 200 target minutes and gives
-priority to groups of two to five players. Plan owns edits and saving. It
+priority to groups of two to five players. On phones, Minutes splits the same
+draft between Plan and Groups. The editor
 validates availability, position coverage, group membership and the budget
 before the revision-checked save. Projected fives estimates overlap. Season
 results compares combinations using possession data from completed games.
@@ -415,7 +416,9 @@ The staff chooses substitutions during play. Live Coach allows manual changes.
 | Visible controls | When available and what to verify | Persistence |
 | --- | --- | --- |
 | Plan, Projected fives, Season results | Inspect the draft, estimated overlap or completed regular-season games. Unbalanced plans explain missing projections. | View only |
-| Starting PG, SG, SF, PF, C | Select eligible starters with minutes. A duplicate or missing starter blocks saving. | Draft |
+| Starting five, Starting PG, SG, SF, PF, C | Select eligible starters with minutes. A duplicate or missing starter blocks saving. | Draft |
+| Phone player name with chevron | Swap roles and minute targets with a compatible teammate. Group membership follows each player. Verify Undo restores both assignments. | Draft |
+| Groups, Fives, Results on phone | Edit groups, preview projected fives or inspect season results while retaining the draft. | View only until edited |
 | Player row, Compare with | Inspect one player and select another active player to compare time together, apart and resting. | View only |
 | Auto-balance, decrease, target field, increase | Step within the displayed limits or enter minutes. Enter accepts and Escape cancels an entry. A failed transfer leaves targets intact. | Draft |
 | Add group, Edit, Remove, Priority | Add up to 12 groups, change or remove a group and reprioritize it. Remove a group to make space. | Draft |
