@@ -182,7 +182,7 @@ was Windows skipping resource edits, including the application icon.
 Switched to `signExecutable: false` for unsigned icon embedding. Four brand
 tests and six packaging configuration tests passed.
 
-Local macOS arm64 preflight used `apps/desktop/release/mac-arm64/cbb-dynasty.app`
+The initial macOS arm64 preflight used `apps/desktop/release/mac-arm64/cbb-dynasty.app`
 after the native release build, desktop build and `builder:dir`. The app.asar
 SHA-256 was `f18f733494d14035b976821697ac240c790ad5f02f2880e6414f7c30460e4918`.
 The bundled ICNS and renderer SVG matched the source files. Under
@@ -190,10 +190,20 @@ The bundled ICNS and renderer SVG matched the source files. Under
 Air Force coach save per run, reopened it after quitting and verified the
 32 px mark on Home. Producer `dome-runtime-c18VFi` and independent reviewer
 `dome-runtime-xDTTbw` under `artifacts/design/` each captured
-`campus-resume.png` at 1280×800 with no recorded errors. No remaining
-processes, ports or acceptance runs. Next review the Windows packaging
-change and verify native Windows and Linux appearance. The game-start
-verification priority remains unchanged.
+`campus-resume.png` at 1280×800 with no recorded errors. Those runs predate
+the request for a PNG renderer asset.
+
+For the PNG revision, both navigation layouts and the favicon now use
+`app-mark.png`. The new brand manifest SHA-256 is
+`396b4816857d035b8e8c0110a23ce147fa3799d2cee5454c716dc12bfb9d3092`.
+The 42 App and packaging tests and four brand tests passed. Rebuilt
+app.asar SHA-256 `e6b6c104a784d29bc553fa0bb312cdc0864761dbcca01114c98134e8ce69da3c`
+contains the compact 64 px PNG. The same harness checked the favicon URL,
+PNG dimensions and 32 px rendering on create and relaunch in producer
+`dome-runtime-GnmfYs` and independent `dome-runtime-lDqIZe`. Both runs
+recorded empty fault logs. No remaining processes, ports or acceptance
+runs. Next review the Windows packaging change and verify native Windows
+and Linux appearance. The game-start verification priority remains unchanged.
 
 ### 2026-12-12 — Direct-control college game timing
 

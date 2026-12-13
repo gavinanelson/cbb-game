@@ -35,11 +35,21 @@ test("Campus Dome uses the compact drawing only for small icons and the renderer
     "utf8"
   );
   const compact = await readFile(
-    new URL("public/brand/app-mark.svg", desktop),
+    new URL("assets/brand/source/app-icon-compact.svg", desktop),
     "utf8"
   );
   assert.match(original, /aria-label="CBB Dynasty Campus Dome"/);
   assert.match(compact, /aria-label="CBB Dynasty compact Campus Dome"/);
+
+  const renderer = await readFile(
+    new URL("public/brand/app-mark.png", desktop)
+  );
+  assert.deepEqual(
+    renderer,
+    await readFile(new URL("assets/brand/platform/linux/64x64.png", desktop))
+  );
+  const html = await readFile(new URL("index.html", desktop), "utf8");
+  assert.match(html, /type="image\/png" href="\/brand\/app-mark\.png"/);
 
   // Halfway down the icon between the first two columns, only the
   // compact drawing still has a solid ivory beam.

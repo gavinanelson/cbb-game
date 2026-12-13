@@ -10,6 +10,7 @@ const BRAND_ROOT = resolve(DESKTOP_ROOT, "assets/brand");
 const SOURCE_ROOT = resolve(BRAND_ROOT, "source");
 const PLATFORM_ROOT = resolve(BRAND_ROOT, "platform");
 const PUBLIC_ROOT = resolve(DESKTOP_ROOT, "public/brand");
+const PUBLIC_ICON = resolve(PUBLIC_ROOT, "app-mark.png");
 const EVIDENCE_ROOT = resolve(BRAND_ROOT, "evidence");
 const MANIFEST_PATH = resolve(BRAND_ROOT, "brand-assets.json");
 
@@ -216,13 +217,13 @@ ${background}  <path fill="${COLORS.orange}" d="${pathData(dome)}"/>
 function sourceFiles() {
   return new Map([
     [resolve(SOURCE_ROOT, "app-icon.svg"), markSvg({ contained: true })],
+    [
+      resolve(SOURCE_ROOT, "app-icon-compact.svg"),
+      markSvg({ contained: true, compact: true })
+    ],
     [resolve(SOURCE_ROOT, "mark-on-dark.svg"), markSvg({})],
     [resolve(SOURCE_ROOT, "mark-on-light.svg"), markSvg({ light: true })]
   ]);
-}
-
-function publicIconSvg() {
-  return markSvg({ compact: true, contained: true });
 }
 
 function pointInRoundedSquare(x, y, inset, radius) {
@@ -504,8 +505,7 @@ async function writeManifest() {
   for (const [path] of sourceFiles()) {
     files[assetPath(path)] = await assetRecord(path);
   }
-  const publicIcon = resolve(PUBLIC_ROOT, "app-mark.svg");
-  files[assetPath(publicIcon)] = await assetRecord(publicIcon);
+  files[assetPath(PUBLIC_ICON)] = await assetRecord(PUBLIC_ICON, "64x64");
   for (const size of ICON_SIZES) {
     const path = resolve(PLATFORM_ROOT, "linux", `${size}x${size}.png`);
     files[assetPath(path)] = await assetRecord(path, `${size}x${size}`);
@@ -547,7 +547,6 @@ export async function generateBrandAssets() {
   for (const [path, source] of sources) {
     await writeFile(path, source);
   }
-  await writeFile(resolve(PUBLIC_ROOT, "app-mark.svg"), publicIconSvg());
 
   const pngBySize = new Map();
   const rgbaBySize = new Map();
@@ -561,6 +560,7 @@ export async function generateBrandAssets() {
       png
     );
   }
+  await writeFile(PUBLIC_ICON, pngBySize.get(64));
   await writeFile(
     resolve(PLATFORM_ROOT, "windows/icon.ico"),
     createIco(pngBySize)
@@ -791,18 +791,6 @@ export async function validateBrandAssets() {
       );
     }
   }
-  validateSvg(
-    await readFile(resolve(PUBLIC_ROOT, "app-mark.svg"), "utf8"),
-    "public/brand/app-mark.svg"
-  );
-  const publicIcon = await readFile(
-    resolve(PUBLIC_ROOT, "app-mark.svg"),
-    "utf8"
-  );
-  if (publicIcon !== publicIconSvg()) {
-    throw new Error("Public favicon is not the canonical generated variant");
-  }
-
   const observedHashes = new Set();
   for (const [file, expected] of Object.entries(manifest.files)) {
     const path = resolve(DESKTOP_ROOT, file);
@@ -810,6 +798,8 @@ export async function validateBrandAssets() {
     if (digest !== expected.sha256) {
       throw new Error(`${file} does not match the deterministic manifest`);
     }
+    // The renderer intentionally shares the 64px platform PNG, checked below.
+    if (path === PUBLIC_ICON) continue;
     if (observedHashes.has(digest)) {
       throw new Error(`${file} unexpectedly duplicates another asset hash`);
     }
@@ -837,6 +827,10 @@ export async function validateBrandAssets() {
         `Linux ${size}px icon failed occupancy/color heuristics: ${JSON.stringify(metrics)}`
       );
     }
+  }
+
+  if (!(await readFile(PUBLIC_ICON)).equals(pngBySize.get(64))) {
+    throw new Error("Renderer icon must match the compact 64px PNG");
   }
 
   if (

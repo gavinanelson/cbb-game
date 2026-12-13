@@ -11,7 +11,8 @@ selects the drawing by the dimensions of each exported image.
   from 128 through 1024 pixels. The light version uses navy columns.
 - **Compact (B)** has wider seams, connected columns and a single step. It
   supplies the 16, 24, 32, 48 and 64 pixel exports where supported, plus
-  `public/brand/app-mark.svg` for the favicon and 32-pixel navigation logo.
+  the 64 px PNG at `public/brand/app-mark.png` for the favicon and the
+  32 px navigation logo on standard and high-density screens.
 
 The palette is midnight navy `#07111C`, basketball orange `#FF6800` and
 warm ivory `#FCEFD3`. The app mark is independent of the team artwork.

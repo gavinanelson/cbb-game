@@ -9,6 +9,10 @@
       "bytes": 1451,
       "sha256": "8947aee404576fe249b98ea147529b0d70cb7f04f8efc3cce06a0cc88fb4d789"
     },
+    "assets/brand/source/app-icon-compact.svg": {
+      "bytes": 1181,
+      "sha256": "3c9d3202e79e0f9115ae3e2ff1aba87c0e2079b15607c99bd9355f005a5ffb6c"
+    },
     "assets/brand/source/mark-on-dark.svg": {
       "bytes": 1390,
       "sha256": "5d5a05e093a893b43e32f0381e49ec219a3afd45169a2aadfe361e81dad4e5f4"
@@ -17,9 +21,10 @@
       "bytes": 1390,
       "sha256": "5d6cade4c4e4602fc73cfa2f9c9512fc07025fd4adb572e8fb4b4f18a87c9a34"
     },
-    "public/brand/app-mark.svg": {
-      "bytes": 1181,
-      "sha256": "3c9d3202e79e0f9115ae3e2ff1aba87c0e2079b15607c99bd9355f005a5ffb6c"
+    "public/brand/app-mark.png": {
+      "bytes": 1086,
+      "dimensions": "64x64",
+      "sha256": "99eef37f82dea1d6fbb146c5582a800bf6715112aabb013c13c0c6d1ae33e187"
     },
     "assets/brand/platform/linux/16x16.png": {
       "bytes": 333,
