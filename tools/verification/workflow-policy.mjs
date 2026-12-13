@@ -1,11 +1,15 @@
 import { readdir, readFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { isDeepStrictEqual } from "node:util";
+import { load } from "js-yaml";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const WORKFLOW_DIRECTORY = resolve(ROOT, ".github/workflows");
 
 const PINNED_ACTIONS = new Map([
+  ["actions/download-artifact", "634f93cb2916e3fdff6788551b99b062d0335ce0"],
+  ["google-github-actions/auth", "7c6bc770dae815cd3e89ee6cdf493a5fab2cc093"],
   ["actions/cache", "0057852bfaa89a56745cba8c7296529d2fc39830"],
   ["actions/checkout", "11d5960a326750d5838078e36cf38b85af677262"],
   ["actions/setup-node", "49933ea5288caeca8642d1e84afbd3f7d6820020"],
@@ -88,6 +92,79 @@ export function auditWorkflowText(name, source) {
     } else if (reference !== expected) {
       failures.push(`${action} is not pinned to its reviewed commit`);
     }
+  }
+
+  if (name === "play-internal.yml") {
+    const workflow = load(source);
+    const { bundle, publish } = workflow.jobs;
+    const verified = [
+      "vars.PLAY_INTERNAL_ENABLED == 'true'",
+      "github.event.workflow_run.event == 'push'",
+      "github.event.workflow_run.conclusion == 'success'",
+      "github.event.workflow_run.head_repository.full_name == github.repository",
+      "github.event.workflow_run.head_sha == github.sha"
+    ].join(" && ");
+    if (
+      !isDeepStrictEqual(workflow.on, {
+        workflow_run: {
+          workflows: ["Pull request verification"],
+          types: ["completed"],
+          branches: ["main"]
+        }
+      }) ||
+      bundle?.if !== verified ||
+      Object.keys(workflow.jobs).length !== 2
+    ) {
+      failures.push("Play releases must follow successful main pushes only");
+    }
+    if (
+      !isDeepStrictEqual(workflow.permissions, { contents: "read" }) ||
+      /secrets\.|id-token|google-github-actions|environment/.test(
+        JSON.stringify(bundle)
+      ) ||
+      bundle?.["runs-on"] !== "ubuntu-24.04"
+    ) {
+      failures.push(
+        "Android compilation must not receive publishing credentials"
+      );
+    }
+    if (
+      publish?.needs !== "bundle" ||
+      publish.environment !== "play-internal" ||
+      publish.if ||
+      publish["runs-on"] !== "ubuntu-24.04" ||
+      !isDeepStrictEqual(publish.permissions, {
+        contents: "read",
+        "id-token": "write"
+      }) ||
+      !isDeepStrictEqual(publish.concurrency, {
+        group: "play-publish",
+        "cancel-in-progress": false
+      })
+    ) {
+      failures.push("Play signing requires a separate protected job");
+    }
+    const steps = publish?.steps ?? [];
+    const latest = steps.findIndex((s) => s.id === "latest");
+    if (
+      latest < 0 ||
+      !steps[latest].run?.includes('[[ "$head" == "$GITHUB_SHA" ]]') ||
+      steps.slice(latest + 1).length !== 3 ||
+      steps
+        .slice(latest + 1)
+        .some((s) => s.if !== "steps.latest.outputs.current == 'true'") ||
+      steps.at(-1)?.run !== "node apps/android/publish.mjs"
+    ) {
+      failures.push(
+        "Superseded Android bundles must not be signed or published"
+      );
+    }
+  } else if (
+    /google-github-actions\/auth@|id-token:\s*write|secrets\.PLAY_/.test(source)
+  ) {
+    failures.push(
+      "Only the Play release workflow may use publishing credentials"
+    );
   }
 
   if (name === "ci.yml") {

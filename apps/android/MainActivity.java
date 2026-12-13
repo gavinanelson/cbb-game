@@ -162,6 +162,14 @@ public final class MainActivity extends Activity {
                 .addCategory(Intent.CATEGORY_OPENABLE).setType("*/*"), IMPORT));
         }
 
+        @JavascriptInterface public String installedVersion() {
+            try {
+                return getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
+            } catch (android.content.pm.PackageManager.NameNotFoundException error) {
+                return "";
+            }
+        }
+
         @JavascriptInterface public boolean hasCopies() { return profiles.getAll().size() > 0; }
 
         @JavascriptInterface public void newDynasty() {

@@ -805,7 +805,17 @@ If a different architecture is advertised, it becomes a native matrix entry
 before release. Cross-compilation may add coverage but cannot replace loading
 and executing the native addon on the target OS/architecture.
 
-### Scheduled and release jobs
+### Android internal delivery
+
+The [internal Play workflow](../apps/android/PLAY.md) is separate from
+desktop packaging. Test its restrictions and mocked API receipts with
+`node --test --test-concurrency=2 tools/verification/{workflow-policy,play-internal}.test.mjs`.
+For a release candidate, check the signed bundle and generated device
+splits. Update a real saved dynasty in place, check the installed build
+and reopen the save offline. Repeat through Play on a physical device.
+A local split install cannot establish Play delivery.
+
+### Scheduled and desktop release jobs
 
 Nightly soak/fuzz, controlled reference benchmarks, protected signing,
 notarization, installer journeys, update/rollback, and publication workflows do

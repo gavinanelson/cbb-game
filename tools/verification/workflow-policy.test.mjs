@@ -9,7 +9,11 @@ import {
 
 test("repository workflows satisfy the reviewed release policy", async () => {
   const result = await auditRepositoryWorkflows();
-  assert.deepEqual(result.files, ["ci.yml", "package.yml"]);
+  assert.deepEqual(result.files, [
+    "ci.yml",
+    "package.yml",
+    "play-internal.yml"
+  ]);
   assert.deepEqual(result.failures, []);
 });
 
@@ -104,5 +108,29 @@ test("Linux routing rejects generic self-hosted machines and missing fork isolat
         failure.includes("Linux jobs must use Sengi")
       )
     );
+  }
+});
+
+test("Play publication requires verified main and isolated signing", async () => {
+  const play = await readFile(
+    new URL("../../.github/workflows/play-internal.yml", import.meta.url),
+    "utf8"
+  );
+  for (const change of [
+    play.replace("&&", "||"),
+    play.replace("environment: play-internal", "# environment: play-internal"),
+    play.replaceAll("if: steps.latest.outputs.current == 'true'", ""),
+    play + "\n  extra:\n    permissions:\n      id-token: write",
+    play.replace("branches: [main]", "branches: [feature]"),
+    play.replace("== 'push'", "== 'pull_request'"),
+    play.replace("== 'success'", "== 'failure'"),
+    play.replace("environment: play-internal", ""),
+    play.replace(
+      "  bundle:",
+      "  bundle:\n    permissions:\n      id-token: write"
+    ),
+    play.replace("cancel-in-progress: false", "cancel-in-progress: true")
+  ]) {
+    assert.ok(auditWorkflowText("play-internal.yml", change).length);
   }
 });

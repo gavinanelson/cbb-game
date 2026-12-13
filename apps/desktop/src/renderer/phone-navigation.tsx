@@ -1,9 +1,11 @@
 import {
   useLayoutEffect,
   useRef,
+  useState,
   useSyncExternalStore,
   type ReactNode
 } from "react";
+import whatsNew from "../../../android/whats-new.txt?raw";
 import type { RouteId } from "./preview-model.js";
 
 const phone =
@@ -229,7 +231,9 @@ export function PhoneNavigation({
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   useMenuSwipe(active, dialog);
+  const notes = useRef<HTMLDialogElement>(null);
   const host = window.CbbAndroid;
+  const [version] = useState(() => host?.installedVersion());
   const home = active === "week-dashboard";
   function choose(action: () => void) {
     dialog.current?.close();
@@ -329,6 +333,15 @@ export function PhoneNavigation({
             </section>
           ))}
           {link(["settings", "Settings"])}
+          {host && (
+            <button
+              type="button"
+              aria-haspopup="dialog"
+              onClick={() => choose(() => notes.current?.showModal())}
+            >
+              What’s new
+            </button>
+          )}
         </nav>
         {host && (
           <section aria-label="Save transfers">
@@ -358,6 +371,25 @@ export function PhoneNavigation({
           </section>
         )}
       </dialog>
+      {host && (
+        <dialog ref={notes} aria-label="What’s new" className="phone-notes">
+          <div>
+            <strong>What’s new</strong>
+            <button type="button" onClick={() => notes.current?.close()}>
+              Close
+            </button>
+          </div>
+          <section aria-label="Recent changes">
+            <h2>CBB Dynasty {version}</h2>
+            {whatsNew
+              .trim()
+              .split(/\n\s*\n/)
+              .map((change) => (
+                <p key={change}>{change}</p>
+              ))}
+          </section>
+        </dialog>
+      )}
     </header>
   );
 }

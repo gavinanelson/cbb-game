@@ -52,3 +52,7 @@ output/
 *.jks
 *.keystore
 *.p12
+*.aab
+*.apks
+*.pepk
+gha-creds-*.json

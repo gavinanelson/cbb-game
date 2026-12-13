@@ -64,6 +64,54 @@ Development preflight under output/swipe. No acceptance manifests.
   No game ANR or crash. No tracked reviewer edits. Emulator closed.
   Next for UX-004 is physical phone and packaged desktop verification.
 
+### Private Android updates
+
+REL-006 supporting work IN_REVIEW on 24d2209 plus this change. Owner
+root, independent workflow review play_review. The full release gate
+stays TODO. No certification manifests. Development evidence in output/play.
+
+- Android 15 ARM64 emulator 5618 in airplane mode. Created an Alabama A&M
+  program on 0.13.0 (15), advanced to DePaul, played Instant and exported
+  the dynasty. Installed both locally generated device splits over the
+  original data with the same app certificate. Opened Menu → What’s new,
+  dismissed with Android Back, force-stopped and cold launched 0.14.0
+  (16). Same day 168, 0–1, West Florida next. Exported again, opened the
+  saved 57–88 loss and checked Graham’s 23 points and eight rebounds.
+  Close returned to the recap at 340 px. Reviewed 20261213-083908/
+  before, updated, menu, whats-new, notes340, closed and recap PNGs.
+  Both exports passed SQLite integrity and foreign key checks and were
+  byte-identical, SHA-256 458dd7ac9f1d1d85e688d2cd8bff7e9c997651f4bd2146f50e215a1bb90cbfcc.
+  See compare.log and upgrade.log. Emulator closed. Logcat recorded
+  system phone, setup and calendar hangs on boot and WebView seed errors,
+  no game ANR, fatal exception or console error.
+- AAB SHA-256 2953b456433dc3c2e3d6fa71f3d85037b0c6934c97acfb8d2c309140451b1677.
+  Bundletool validation, strict upload signature, app certificate
+  comparisons and 16 KB alignment checks passed. See bundle.log and
+  package.log. Actionlint, workflow policy, 11 workflow and publisher
+  tests, eight renderer tests, typecheck, focused lint and Chromium
+  menu swipe passed. See validate.log and swipe.log. npm audit reported
+  13 moderate advisories, none high. Desktop does not expose this action.
+- The GitHub play-internal environment is main-only. It has the separate
+  upload credentials. Publishing is off. Next complete Play registration,
+  renew Cloud authentication (sign-in timed out), import the existing
+  app identity through Play App Signing and verify the first internal
+  test on the owner's phone. Human release review, live publishing,
+  independent device verification and the broader visual matrix remain
+  open. See [setup](../apps/android/PLAY.md).
+
+- play_review, REL-006, read-only preflight on 1b270af plus working tree.
+  First failure in publish.mjs and the mocked Play tests. The documented
+  internal track identifier is qa. Verify the existing track before upload
+  and cover both known responses. Narrow unsigned policy wording in testing
+  and release-matrix to the desktop workflow. No reviewer processes,
+  ports or evidence runs. Review also reproduced four missed workflow
+  mutations. Root changed workflow-policy.mjs to parse job guards,
+  permissions and freshness checks and added regression coverage.
+  Reviewer digest 6a1bffd6c9b44624e1ae2804cb20a0618750d9b4efe2eb2a0d88e9a55ccc890f.
+  Reviewer reproduced 11 offline tests, npm run ci:check, shell syntax
+  and git diff --check. Root reran all six policy tests including those
+  mutations successfully. Subsequent device preflight recorded above.
+
 ### In-place wheel selectors
 
 UX-003 and UX-006 blur refinement IN_REVIEW on b6da50f. Root changed

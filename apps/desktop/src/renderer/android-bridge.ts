@@ -11,6 +11,7 @@ declare global {
   interface Window {
     CbbAndroid?: {
       request(id: number, domain: string, json: string): void;
+      installedVersion(): string;
       exportSave(): void;
       importSave(): void;
       newDynasty(): void;

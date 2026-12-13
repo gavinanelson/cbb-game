@@ -13,7 +13,12 @@ function navigation(
     | "rankings"
     | "national-tournament" = "week-dashboard"
 ) {
-  vi.stubGlobal("window", { CbbAndroid: android });
+  vi.stubGlobal("window", {
+    CbbAndroid: android && {
+      ...android,
+      installedVersion: () => "0.14.0 (1234)"
+    }
+  });
   return renderToStaticMarkup(
     <PhoneNavigation
       active={active}
@@ -62,6 +67,15 @@ describe("phone navigation", () => {
       expect(league).toContain(`aria-current="page">${label}</button>`);
       expect(menu.match(/aria-current="page"/g)).toHaveLength(1);
     }
+  });
+
+  it("shows the installed Android build and offline notes only on the device", () => {
+    expect(navigation()).not.toContain("What’s new");
+    const android = navigation({ hasCopies: () => false });
+    expect(android).toContain(">What’s new</button>");
+    expect(android).toContain('aria-label="What’s new"');
+    expect(android).toContain("CBB Dynasty 0.14.0 (1234)");
+    expect(android).toMatch(/aria-label="Recent changes">.*<p>.+<\/p>/);
   });
 
   it("only offers profile switching once there is a second copy", () => {

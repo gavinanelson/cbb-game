@@ -137,8 +137,10 @@ Close and Android Back dismiss the menu and keep the current page. Season
 contains Home, Schedule and Inbox. Team contains Roster, Rotation, Game plan,
 Practice, Playbook and Recruiting. Program contains Program and Finances.
 League contains League, Standings, Rankings, Tournament, Scores and History.
-Settings and the device's save actions follow. Each destination closes the menu and opens
-its named route. The current route carries a check and an accessible current
+Settings and the device's save actions follow. On Android, What’s new
+opens the installed version and bundled notes offline. Close, Escape or
+Android Back dismiss the notes without changing the active dynasty.
+Each destination closes the menu and opens its named route. The current route carries a check and an accessible current
 state. On desktop, Player, OVR and Minutes sort the roster and reverse on
 repeat. Show lineup restores the saved groups without clearing the filter.
 
