@@ -66,6 +66,14 @@ test("the wheel distinguishes a tap, a held drag and a page swipe", async (t) =>
     if (label.length === 2) {
       assert.equal(box.x, rect.x);
       assert.equal(box.width, rect.width);
+      const inset = await active.evaluate(
+        (el) => getComputedStyle(el).paddingLeft
+      );
+      // Native 4px text inset plus 6px padding and the field border.
+      const border = await select.evaluate((el) =>
+        parseFloat(getComputedStyle(el).borderLeftWidth)
+      );
+      assert.equal(parseFloat(inset), 10 + border);
     }
     assert.equal(
       await active.evaluate((el) => getComputedStyle(el).fontSize),

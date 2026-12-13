@@ -85,13 +85,13 @@ function openWheel(select: HTMLSelectElement, keyboard = false) {
   // has a different font and alignment from the surrounding page.
   const style = getComputedStyle(select);
   const align = style.textAlign;
-  // WebView's native menu adds an internal 4px text inset that isn't
+  // Chromium's native menu adds an internal 4px text inset that isn't
   // included in the select's computed padding. Custom arrows omit it.
   const nativeMenu = style.appearance !== "none";
   const insetLeft =
     parseFloat(style.borderLeftWidth) +
     parseFloat(style.paddingLeft) +
-    (nativeMenu && window.CbbAndroid ? 4 : 0);
+    (nativeMenu ? 4 : 0);
   const insetRight =
     parseFloat(style.borderRightWidth) + parseFloat(style.paddingRight);
   const arrow = nativeMenu ? 16 : 0;
