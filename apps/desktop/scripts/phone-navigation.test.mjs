@@ -5,18 +5,33 @@ import { fileURLToPath } from "node:url";
 import { build } from "esbuild";
 import { chromium } from "playwright-core";
 
-test("a full right swipe opens the phone menu without stealing other gestures", async (t) => {
+test("a right swipe backs out one step before opening the phone menu", async (t) => {
   const renderer = fileURLToPath(new URL("../src/renderer/", import.meta.url));
   const bundle = await build({
     stdin: {
       contents: `
         import { createRoot } from "react-dom/client";
         import { useState } from "react";
-        import { PhoneNavigation } from "./phone-navigation.tsx";
+        import { PhoneNavigation, usePhoneBack } from "./phone-navigation.tsx";
         function Shell() {
           const [active, navigate] = useState("week-dashboard");
-          return <PhoneNavigation active={active} onNavigate={navigate}
-            program="Silver Harbor" season="2026" />;
+          const [detail, setDetail] = useState(0);
+          usePhoneBack(active, navigate);
+          return <>
+            <PhoneNavigation active={active} onNavigate={navigate}
+              program="Silver Harbor" season="2026" />
+            <output>{active}</output>
+            {active === "my-team" && <button onClick={() => navigate("rotation")}>Edit rotation</button>}
+            {active === "recruiting" && (
+              detail === 0 ? <button onClick={() => setDetail(1)}>Prospect</button> :
+              <>
+                <button data-prospect-back onClick={() => setDetail(detail - 1)}>
+                  {detail === 2 ? "Back to prospect" : "Back to board"}
+                </button>
+                {detail === 1 && <button onClick={() => setDetail(2)}>Pitch</button>}
+              </>
+            )}
+          </>;
         }
         createRoot(document.querySelector("#root")).render(<Shell />);
       `,
@@ -84,7 +99,15 @@ test("a full right swipe opens the phone menu without stealing other gestures", 
   await page.locator("main dialog").evaluate((el) => el.showModal());
   await swipe(65, 400, 250);
   assert.equal(await menu.isVisible(), false);
-  await page.keyboard.press("Escape");
+  assert.equal(await page.locator("main dialog").isVisible(), false);
+
+  // Closing a layer mid-swipe must not also act on the page underneath.
+  await page.locator("main dialog").evaluate((el) => el.showModal());
+  await touch("touchStart", { x: 65, y: 400 });
+  await touch("touchMove", { x: 315, y: 400 });
+  await page.locator("main dialog").evaluate((el) => el.close());
+  await touch("touchEnd");
+  assert.equal(await menu.isVisible(), false);
 
   await swipe(100, 600, 30, -300);
   await page.waitForFunction(() => window.scrollY > 0);
@@ -93,14 +116,33 @@ test("a full right swipe opens the phone menu without stealing other gestures", 
   await swipe(100, 400, 240, -45);
   await menu.getByRole("button", { name: "Roster" }).tap();
   assert.equal(await menu.isVisible(), false);
+  const tap = (name) => page.getByRole("button", { name, exact: true }).tap();
+  const backTo = async (route) => {
+    await swipe(60, 360, 180);
+    await page.getByText(route, { exact: true }).waitFor();
+    assert.equal(await menu.isVisible(), false);
+  };
   await page.setViewportSize({ width: 340, height: 812 });
+  await tap("Edit rotation");
+  await page.locator("main dialog").evaluate((el) => el.showModal());
+  await backTo("rotation");
+  assert.equal(await page.locator("main dialog").isVisible(), false);
+  await backTo("my-team");
+  await backTo("week-dashboard");
   await swipe(60, 360, 180);
   await menu.waitFor();
   assert.equal(
     await menu.locator('[aria-current="page"]').textContent(),
-    "Roster"
+    "Home"
   );
-  await menu.getByRole("button", { name: "Close" }).tap();
+  await tap("Recruiting");
+  await tap("Prospect");
+  await tap("Pitch");
+  await backTo("recruiting");
+  await page.getByRole("button", { name: "Back to board" }).waitFor();
+  await backTo("recruiting");
+  await page.getByRole("button", { name: "Prospect" }).waitFor();
   await button.tap();
-  await menu.waitFor();
+  await tap("Close");
+  await backTo("week-dashboard");
 });

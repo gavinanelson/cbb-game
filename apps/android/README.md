@@ -109,11 +109,14 @@ open races can continue through the regular season. Offers already charged
 by the older app show the guarantee year. They cannot be withdrawn or
 charged a second time against next year's budget.
 
-Tap **Menu** at the top right or swipe right across at least half the screen
-on any dynasty page. You can start away from the edge. If you’ve scrolled
-a table sideways, swipe back to its first column before opening the menu.
-Android Back closes a player profile or the menu first, then returns to
-the previous screen.
+Swipe right across at least half the screen to go back one step. For
+example, if you opened Roster from Home and tapped a player, the first
+swipe closes the profile, the next returns to Home and the next opens
+**Menu**. Tap **Menu** at the top right to open it immediately.
+
+You can start away from the edge. A table scrolled sideways gets the
+first swipe back to its opening columns. Android Back and the Back arrow
+follow the same steps through open details and previous pages.
 
 The phone uses the same Division I data and logos as the Mac game for new
 dynasties. An imported dynasty keeps its original schools and players.
