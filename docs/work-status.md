@@ -74,10 +74,18 @@ player drill-down. Keep controlled team management separate. No certification.
   No certification manifests or physical phone checks. Next repeat roster
   swipe and player Back on the combined Android build and measure the
   remaining PAGE-006C performance and acceptance flows.
-- Independent preflight verify_programs, 007d641, ignored verify-run.cjs
-  only. First dev shell timed out, second lacked the native path. No product
-  result, ports or certification runs. Retrying mac-queue game with NODE_ENV
-  development and explicit CBB_SIM_BINDINGS_PATH to target/native-dev/index.cjs.
+- Independent verify_programs preflight, source d2a4cf8, ledger 928580c.
+  No tracked edits. Initial setup timed out and missed the loader. Retried
+  mac-queue game with NODE_ENV development and CBB_SIM_BINDINGS_PATH
+  pointing to target/native-dev/index.cjs and the desktop.cjs harness.
+  Isolated Alabama save scout-tXJnzu. Verified Programs → Auburn, Feed,
+  School, Coaches, History, Schedule, Plays empty state, nested opponent,
+  roster shortcut, player profile and filtered return. At 390 and 340 the
+  stats moved 104px and 125px while names stayed fixed. Closing Tahaad
+  Pettiford kept Guards, OVR sort and scroll. Alabama stayed controlled.
+  See output/scouting/verify-{feed,scrolled,narrow-pan,profile,return}.png.
+  No subsequent errors, active processes or ports. No acceptance run IDs.
+  Next repeat on the combined Android build.
 - scouting_review read-only preflight, base 3ec6290 plus working changes.
   Source inspection of dynasty.rs, live_game.rs, statistics.rs and program
   detail found a score-only CPU final would open a missing box score. No
