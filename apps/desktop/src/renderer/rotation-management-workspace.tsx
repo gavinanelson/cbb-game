@@ -387,36 +387,39 @@ function PhoneMinuteBar({
         if (!suppressClick.current || !event.detail) toggle();
       }}
     >
-      <span
-        aria-hidden="true"
-        className="rp-minute-fill"
-        style={{ width: `${(target / (max || 1)) * 100}%` }}
-      />
-      {children}
-      <span className="rp-readout">
-        {!open && delta !== 0 && preview === undefined && (
-          <small>
-            {delta > 0 ? "+" : ""}
-            {delta}
-          </small>
-        )}
-        {(!open || preview !== undefined) && <strong>{target}</strong>}
-        <svg
+      <span className="rp-minute-face">
+        <span
           aria-hidden="true"
-          width="16"
-          height="16"
-          viewBox="0 0 16 16"
-          fill="none"
-        >
-          <path
-            d="m4 6 4 4 4-4"
-            stroke="currentColor"
-            strokeWidth="1.6"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-        </svg>
+          className="rp-minute-fill"
+          style={{ width: `${(target / (max || 1)) * 100}%` }}
+        />
+        <span>{name}</span>
+        <span className="rp-readout">
+          {!open && delta !== 0 && preview === undefined && (
+            <small>
+              {delta > 0 ? "+" : ""}
+              {delta}
+            </small>
+          )}
+          {(!open || preview !== undefined) && <strong>{target}</strong>}
+          <svg
+            aria-hidden="true"
+            width="16"
+            height="16"
+            viewBox="0 0 16 16"
+            fill="none"
+          >
+            <path
+              d="m4 6 4 4 4-4"
+              stroke="currentColor"
+              strokeWidth="1.6"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </svg>
+        </span>
       </span>
+      {children}
     </button>
   );
 }
@@ -831,9 +834,8 @@ function RotationPlanEditor({
       choose(p.id);
       setExpanded(open ? undefined : p.id);
     }
-    const identity = (
-      <span>
-        {playerName(p)}
+    const metadata = (
+      <>
         {phone && (
           <small className="rp-meta">
             {positionLabel[positions[starter] ?? p.primaryPosition]} · #
@@ -843,7 +845,7 @@ function RotationPlanEditor({
         {p.availability === "limited" && (
           <small> · Limited to {limit(p)}m</small>
         )}
-      </span>
+      </>
     );
     return (
       <li
@@ -860,7 +862,7 @@ function RotationPlanEditor({
             toggle={toggle}
             change={(n) => setMinutes(p, n)}
           >
-            {identity}
+            {metadata}
           </PhoneMinuteBar>
         ) : (
           <button
@@ -878,7 +880,10 @@ function RotationPlanEditor({
                 </small>
               </>
             )}
-            {identity}
+            <span>
+              {playerName(p)}
+              {metadata}
+            </span>
           </button>
         )}
         {available(p) ? (
