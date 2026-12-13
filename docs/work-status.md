@@ -165,6 +165,36 @@ ledger records execution state and immutable run links; it may not weaken them.
 
 ## Session log
 
+### 2026-12-12 — Campus Dome application identity
+
+IN_REVIEW on `t3/game-logo-options` from `d4203c3`. The main logo uses the
+original drawing. The compact version covers navigation, the favicon and
+platform icons through 64 px. The generator, desktop brand assets, Windows
+packaging configuration, tests and brand and release docs changed. No
+game-loop or page acceptance status changes.
+
+Independent asset review on base `d4203c3`, brand manifest SHA-256
+`04652ab31859492a57d9ae932fd194e7b9131aac25d9e0bafb53def0f33643d7`.
+The reviewer made no edits or launches. `npm run brand:verify`, SVG checks,
+scanline checks across nine PNGs and byte comparisons of all fourteen ICO
+and ICNS images passed. First issue found in the packaging configuration
+was Windows skipping resource edits, including the application icon.
+Switched to `signExecutable: false` for unsigned icon embedding. Four brand
+tests and six packaging configuration tests passed.
+
+Local macOS arm64 preflight used `apps/desktop/release/mac-arm64/cbb-dynasty.app`
+after the native release build, desktop build and `builder:dir`. The app.asar
+SHA-256 was `f18f733494d14035b976821697ac240c790ad5f02f2880e6414f7c30460e4918`.
+The bundled ICNS and renderer SVG matched the source files. Under
+`mac-queue game`, `node artifacts/design/check-dome.mjs` created a separate
+Air Force coach save per run, reopened it after quitting and verified the
+32 px mark on Home. Producer `dome-runtime-c18VFi` and independent reviewer
+`dome-runtime-xDTTbw` under `artifacts/design/` each captured
+`campus-resume.png` at 1280×800 with no recorded errors. No remaining
+processes, ports or acceptance runs. Next review the Windows packaging
+change and verify native Windows and Linux appearance. The game-start
+verification priority remains unchanged.
+
 ### 2026-12-12 — Direct-control college game timing
 
 IN_PROGRESS on t3/college-regulation-clock from 430c2b2. Scope is the optional

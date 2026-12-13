@@ -53,8 +53,9 @@ from the Cargo locks and compiler inputs.
 
 All current packages are deliberately unsigned:
 
-- Electron Builder has code signing, Windows executable editing, macOS identity
-  discovery, and notarization disabled.
+- Electron Builder disables code signing, macOS identity discovery and
+  notarization. Windows resource editing embeds the application icon and
+  version metadata with `signExecutable: false`.
 - CI sets `CSC_IDENTITY_AUTO_DISCOVERY=false`.
 - No workflow reads signing secrets, grants contents write permission,
   publishes an Electron artifact, or creates a GitHub release.

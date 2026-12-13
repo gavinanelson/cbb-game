@@ -13,7 +13,7 @@ const PUBLIC_ROOT = resolve(DESKTOP_ROOT, "public/brand");
 const EVIDENCE_ROOT = resolve(BRAND_ROOT, "evidence");
 const MANIFEST_PATH = resolve(BRAND_ROOT, "brand-assets.json");
 
-const GENERATOR_VERSION = 1;
+const GENERATOR_VERSION = 2;
 const ICON_SIZES = [16, 24, 32, 48, 64, 128, 256, 512, 1024];
 const ICO_SIZES = [16, 24, 32, 48, 64, 128, 256];
 const ICNS_TYPES = new Map([
@@ -27,149 +27,202 @@ const ICNS_TYPES = new Map([
 ]);
 const COLORS = Object.freeze({
   background: "#07111C",
-  backgroundAccent: "#102A3A",
-  foreground: "#F3F6F8",
-  orange: "#F06418"
+  foreground: "#FCEFD3",
+  orange: "#FF6800"
 });
 
-const LEFT_BRACKET = [
-  [382, 218],
-  [288, 218],
-  [220, 306],
-  [220, 718],
-  [288, 806],
-  [382, 806]
+// Each closed contour starts with a point. Following entries are line ends
+// or cubic Bézier segments (two controls and an end), in 1024-unit space.
+const ORIGINAL_DOME = [
+  [
+    [499, 129],
+    [443, 131, 392, 150, 351, 181],
+    [395, 193, 430, 226, 443, 273],
+    [461, 270, 481, 269, 499, 269]
+  ],
+  [
+    [320, 203],
+    [259, 254, 218, 329, 213, 412],
+    [246, 350, 320, 298, 418, 277],
+    [405, 233, 365, 202, 320, 203]
+  ],
+  [
+    [242, 413],
+    [275, 360, 338, 323, 421, 303],
+    [422, 344, 400, 380, 378, 413]
+  ],
+  [
+    [409, 413],
+    [432, 379, 448, 343, 447, 299],
+    [465, 297, 482, 296, 499, 296],
+    [499, 413]
+  ]
 ];
-const RIGHT_BRACKET = LEFT_BRACKET.map(([x, y]) => [1024 - x, y]);
-const CROWN = [
-  [442, 368],
-  [512, 286],
-  [582, 368],
-  [552, 390],
-  [512, 344],
-  [472, 390]
+const COMPACT_DOME = [
+  [
+    [492, 108],
+    [433, 111, 379, 131, 335, 168],
+    [385, 182, 428, 219, 443, 270],
+    [459, 268, 475, 267, 492, 267]
+  ],
+  [
+    [297, 200],
+    [236, 254, 194, 337, 192, 433],
+    [221, 360, 291, 305, 400, 278],
+    [385, 235, 345, 207, 297, 200]
+  ],
+  [
+    [232, 443],
+    [259, 382, 322, 338, 406, 318],
+    [405, 359, 385, 408, 360, 443]
+  ],
+  [
+    [408, 443],
+    [432, 403, 448, 356, 448, 311],
+    [462, 309, 478, 308, 492, 308],
+    [492, 443]
+  ]
 ];
 
-function xmlEscape(value) {
-  return value
-    .replaceAll("&", "&amp;")
-    .replaceAll('"', "&quot;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;");
+function colonnade(compact) {
+  const column = compact
+    ? [
+        [-78, 537],
+        [-78, 554],
+        [-49, 580],
+        [-49, 777],
+        [-77, 806],
+        [-77, 829],
+        [77, 829],
+        [77, 806],
+        [49, 777],
+        [49, 580],
+        [78, 554],
+        [78, 537]
+      ]
+    : [
+        [-75, 494],
+        [-75, 517],
+        [-56, 521, -43, 532, -43, 548],
+        [-43, 746],
+        [-53, 747, -61, 757, -61, 769],
+        [-71, 769],
+        [-71, 789],
+        [71, 789],
+        [71, 769],
+        [61, 769],
+        [61, 757, 53, 747, 43, 746],
+        [43, 548],
+        [43, 532, 56, 521, 75, 517],
+        [75, 494]
+      ];
+  const spacing = compact ? 217 : 205;
+  const columns = [512 - spacing, 512, 512 + spacing].map((center) =>
+    column.map((segment) =>
+      segment.map((value, index) => (index % 2 ? value : center + value))
+    )
+  );
+  return compact
+    ? [
+        [
+          [174, 465],
+          [850, 465],
+          [850, 537],
+          [174, 537]
+        ],
+        ...columns,
+        [
+          [172, 829],
+          [852, 829],
+          [852, 896],
+          [172, 896]
+        ]
+      ]
+    : [
+        [
+          [182, 432],
+          [842, 432],
+          [817, 480],
+          [207, 480]
+        ],
+        ...columns,
+        [
+          [199, 804],
+          [825, 804],
+          [825, 835],
+          [199, 835]
+        ],
+        [
+          [162, 849],
+          [862, 849],
+          [862, 895],
+          [162, 895]
+        ]
+      ];
 }
 
-function points(values) {
-  return values.map(([x, y]) => `${x},${y}`).join(" ");
+function campusDome(compact) {
+  const left = compact ? COMPACT_DOME : ORIGINAL_DOME;
+  const right = left.map((contour) =>
+    contour.map((segment) =>
+      segment.map((value, index) => (index % 2 ? value : 1024 - value))
+    )
+  );
+  // Center the compact drawing (y = 108..896) and enlarge it by 9%
+  // to keep the orange panels visible at 16 and 24 pixels.
+  function fit(contours) {
+    if (!compact) return contours;
+    return contours.map((contour) =>
+      contour.map((segment) =>
+        segment.map((value, index) =>
+          Math.round(512 + (value - (index % 2 ? 502 : 512)) * 1.09)
+        )
+      )
+    );
+  }
+  return { dome: fit([...left, ...right]), stone: fit(colonnade(compact)) };
 }
 
-function markSvg({ background, bracket, ballOutline, description }) {
-  const backgroundElements =
-    background === undefined
-      ? ""
-      : `
-  <rect width="1024" height="1024" rx="196" fill="${background}"/>
-  <path d="M40 744 744 40h240v240L280 984H40Z" fill="${COLORS.backgroundAccent}" opacity=".42"/>
-  <rect x="34" y="34" width="956" height="956" rx="166" fill="none" stroke="${COLORS.foreground}" stroke-opacity=".12" stroke-width="12"/>`;
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" role="img" aria-label="${xmlEscape(description)}">
-${backgroundElements}
-  <polyline points="${points(LEFT_BRACKET)}" fill="none" stroke="${bracket}" stroke-width="46" stroke-linecap="round" stroke-linejoin="round"/>
-  <polyline points="${points(RIGHT_BRACKET)}" fill="none" stroke="${bracket}" stroke-width="46" stroke-linecap="round" stroke-linejoin="round"/>
-  <circle cx="512" cy="512" r="258" fill="${ballOutline}"/>
-  <circle cx="512" cy="512" r="229" fill="${COLORS.orange}"/>
-  <g fill="none" stroke="${COLORS.background}" stroke-width="26" stroke-linecap="round">
-    <path d="M284 512h456"/>
-    <path d="M512 284v456"/>
-    <path d="M512 284c-112 58-166 132-166 228s54 170 166 228"/>
-    <path d="M512 284c112 58 166 132 166 228s-54 170-166 228"/>
-  </g>
-  <polygon points="${points(CROWN)}" fill="${COLORS.foreground}"/>
+function pathData(contours) {
+  return contours
+    .map(
+      ([start, ...segments]) =>
+        `M${start.join(" ")}` +
+        segments
+          .map(
+            (segment) => (segment.length === 2 ? "L" : "C") + segment.join(" ")
+          )
+          .join("") +
+        "Z"
+    )
+    .join(" ");
+}
+
+function markSvg({ compact = false, contained = false, light = false }) {
+  const { dome, stone } = campusDome(compact);
+  const description = compact
+    ? "CBB Dynasty compact Campus Dome"
+    : "CBB Dynasty Campus Dome";
+  const background = contained
+    ? `  <rect width="1024" height="1024" rx="196" fill="${COLORS.background}"/>\n`
+    : "";
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" role="img" aria-label="${description}">
+${background}  <path fill="${COLORS.orange}" d="${pathData(dome)}"/>
+  <path fill="${light ? COLORS.background : COLORS.foreground}" d="${pathData(stone)}"/>
 </svg>
 `;
 }
 
 function sourceFiles() {
   return new Map([
-    [
-      resolve(SOURCE_ROOT, "app-icon.svg"),
-      markSvg({
-        background: COLORS.background,
-        ballOutline: COLORS.foreground,
-        bracket: COLORS.orange,
-        description:
-          "CBB Dynasty basketball framed by tournament bracket rails and a crown arc"
-      })
-    ],
-    [
-      resolve(SOURCE_ROOT, "mark-on-dark.svg"),
-      markSvg({
-        ballOutline: COLORS.foreground,
-        bracket: COLORS.orange,
-        description: "CBB Dynasty mark for dark surfaces"
-      })
-    ],
-    [
-      resolve(SOURCE_ROOT, "mark-on-light.svg"),
-      markSvg({
-        ballOutline: COLORS.background,
-        bracket: COLORS.background,
-        description: "CBB Dynasty mark for light surfaces"
-      })
-    ]
+    [resolve(SOURCE_ROOT, "app-icon.svg"), markSvg({ contained: true })],
+    [resolve(SOURCE_ROOT, "mark-on-dark.svg"), markSvg({})],
+    [resolve(SOURCE_ROOT, "mark-on-light.svg"), markSvg({ light: true })]
   ]);
 }
 
 function publicIconSvg() {
-  return markSvg({
-    background: COLORS.background,
-    ballOutline: COLORS.foreground,
-    bracket: COLORS.orange,
-    description: "CBB Dynasty application favicon"
-  });
-}
-
-function distanceToSegment(px, py, ax, ay, bx, by) {
-  const dx = bx - ax;
-  const dy = by - ay;
-  const lengthSquared = dx * dx + dy * dy;
-  const fraction =
-    lengthSquared === 0
-      ? 0
-      : Math.max(
-          0,
-          Math.min(1, ((px - ax) * dx + (py - ay) * dy) / lengthSquared)
-        );
-  return Math.hypot(px - (ax + fraction * dx), py - (ay + fraction * dy));
-}
-
-function distanceToPolyline(px, py, polyline) {
-  let distance = Number.POSITIVE_INFINITY;
-  for (let index = 1; index < polyline.length; index += 1) {
-    const [ax, ay] = polyline[index - 1];
-    const [bx, by] = polyline[index];
-    distance = Math.min(distance, distanceToSegment(px, py, ax, ay, bx, by));
-  }
-  return distance;
-}
-
-function pointInPolygon(px, py, polygon) {
-  let inside = false;
-  for (
-    let current = 0, previous = polygon.length - 1;
-    current < polygon.length;
-    previous = current, current += 1
-  ) {
-    const [currentX, currentY] = polygon[current];
-    const [previousX, previousY] = polygon[previous];
-    const intersects =
-      currentY > py !== previousY > py &&
-      px <
-        ((previousX - currentX) * (py - currentY)) / (previousY - currentY) +
-          currentX;
-    if (intersects) {
-      inside = !inside;
-    }
-  }
-  return inside;
+  return markSvg({ compact: true, contained: true });
 }
 
 function pointInRoundedSquare(x, y, inset, radius) {
@@ -195,36 +248,6 @@ function bezierPoint(start, control1, control2, end, fraction) {
   ];
 }
 
-function curvePolyline(side) {
-  const values = [];
-  const direction = side === "left" ? -1 : 1;
-  for (let index = 0; index <= 48; index += 1) {
-    values.push(
-      bezierPoint(
-        [512, 284],
-        [512 + direction * 112, 342],
-        [512 + direction * 166, 416],
-        [512 + direction * 166, 512],
-        index / 48
-      )
-    );
-  }
-  for (let index = 1; index <= 48; index += 1) {
-    values.push(
-      bezierPoint(
-        [512 + direction * 166, 512],
-        [512 + direction * 166, 608],
-        [512 + direction * 112, 682],
-        [512, 740],
-        index / 48
-      )
-    );
-  }
-  return values;
-}
-
-const LEFT_SEAM = curvePolyline("left");
-const RIGHT_SEAM = curvePolyline("right");
 const COLOR_BYTES = Object.fromEntries(
   Object.entries(COLORS).map(([name, value]) => [
     name,
@@ -237,86 +260,72 @@ const COLOR_BYTES = Object.fromEntries(
   ])
 );
 
-function blend(base, overlay, opacity) {
-  return [
-    Math.round(base[0] * (1 - opacity) + overlay[0] * opacity),
-    Math.round(base[1] * (1 - opacity) + overlay[1] * opacity),
-    Math.round(base[2] * (1 - opacity) + overlay[2] * opacity),
-    255
-  ];
+// Flatten the same curves used in the SVGs once per icon, then intersect
+// each sample row with the edges. This keeps the raster output portable.
+function flattenContour([start, ...segments]) {
+  const points = [start];
+  for (const segment of segments) {
+    if (segment.length === 2) {
+      points.push(segment);
+      continue;
+    }
+    const from = points.at(-1);
+    const [x1, y1, x2, y2, x3, y3] = segment;
+    for (let step = 1; step <= 32; step++) {
+      points.push(bezierPoint(from, [x1, y1], [x2, y2], [x3, y3], step / 32));
+    }
+  }
+  return points;
 }
 
-function samplePlatformIcon(x, y) {
-  if (!pointInRoundedSquare(x, y, 0, 196)) {
-    return [0, 0, 0, 0];
+function rowCrossings(contours, y) {
+  const crossings = [];
+  for (const points of contours) {
+    let [ax, ay] = points.at(-1);
+    for (const [bx, by] of points) {
+      if (ay > y !== by > y) {
+        crossings.push(ax + ((y - ay) * (bx - ax)) / (by - ay));
+      }
+      ax = bx;
+      ay = by;
+    }
   }
-  let color = COLOR_BYTES.background;
-  if (
-    pointInPolygon(x, y, [
-      [40, 744],
-      [744, 40],
-      [984, 40],
-      [984, 280],
-      [280, 984],
-      [40, 984]
-    ])
-  ) {
-    color = blend(color, COLOR_BYTES.backgroundAccent, 0.42);
-  }
-  const innerEdge =
-    pointInRoundedSquare(x, y, 34, 166) && !pointInRoundedSquare(x, y, 46, 154);
-  if (innerEdge) {
-    color = blend(color, COLOR_BYTES.foreground, 0.12);
-  }
-  if (
-    distanceToPolyline(x, y, LEFT_BRACKET) <= 23 ||
-    distanceToPolyline(x, y, RIGHT_BRACKET) <= 23
-  ) {
-    color = COLOR_BYTES.orange;
-  }
-  const centerDistance = Math.hypot(x - 512, y - 512);
-  if (centerDistance <= 258) {
-    color = COLOR_BYTES.foreground;
-  }
-  if (centerDistance <= 229) {
-    color = COLOR_BYTES.orange;
-  }
-  if (
-    centerDistance <= 229 &&
-    (Math.abs(y - 512) <= 13 ||
-      Math.abs(x - 512) <= 13 ||
-      distanceToPolyline(x, y, LEFT_SEAM) <= 13 ||
-      distanceToPolyline(x, y, RIGHT_SEAM) <= 13)
-  ) {
-    color = COLOR_BYTES.background;
-  }
-  if (pointInPolygon(x, y, CROWN)) {
-    color = COLOR_BYTES.foreground;
-  }
-  return color;
+  return crossings.sort((a, b) => a - b);
 }
 
 function renderIcon(size) {
+  const { dome, stone } = campusDome(size <= 64);
+  const panels = dome.map(flattenContour);
+  const pillars = stone.map(flattenContour);
   const samples = size >= 512 ? 2 : 4;
-  const sampleCount = samples * samples;
+  const scale = 1024 / (size * samples);
   const rgba = Buffer.alloc(size * size * 4);
-  for (let y = 0; y < size; y += 1) {
-    for (let x = 0; x < size; x += 1) {
-      const totals = [0, 0, 0, 0];
-      for (let sampleY = 0; sampleY < samples; sampleY += 1) {
-        for (let sampleX = 0; sampleX < samples; sampleX += 1) {
-          const sourceX = ((x + (sampleX + 0.5) / samples) / size) * 1024;
-          const sourceY = ((y + (sampleY + 0.5) / samples) / size) * 1024;
-          const color = samplePlatformIcon(sourceX, sourceY);
-          for (let channel = 0; channel < 4; channel += 1) {
-            totals[channel] += color[channel];
-          }
-        }
+  const totals = new Uint16Array(size * 4);
+  for (let row = 0; row < size; row++) {
+    totals.fill(0);
+    for (let sy = 0; sy < samples; sy++) {
+      const y = (row * samples + sy + 0.5) * scale;
+      const roof = rowCrossings(panels, y);
+      const crossings = roof.length ? roof : rowCrossings(pillars, y);
+      const ink = roof.length ? COLOR_BYTES.orange : COLOR_BYTES.foreground;
+      let edge = 0;
+      for (let sx = 0; sx < size * samples; sx++) {
+        const x = (sx + 0.5) * scale;
+        while (edge < crossings.length && x >= crossings[edge]) edge++;
+        if (!pointInRoundedSquare(x, y, 0, 196)) continue;
+        const color = edge % 2 ? ink : COLOR_BYTES.background;
+        const offset = Math.floor(sx / samples) * 4;
+        for (let c = 0; c < 4; c++) totals[offset + c] += color[c];
       }
-      const offset = (y * size + x) * 4;
-      for (let channel = 0; channel < 4; channel += 1) {
-        rgba[offset + channel] = Math.round(totals[channel] / sampleCount);
+    }
+    for (let i = 0; i < totals.length; i += 4) {
+      const offset = row * size * 4 + i;
+      const covered = totals[i + 3] / 255;
+      if (!covered) continue;
+      for (let c = 0; c < 3; c++) {
+        rgba[offset + c] = Math.round(totals[i + c] / covered);
       }
+      rgba[offset + 3] = Math.round(totals[i + 3] / (samples * samples));
     }
   }
   return rgba;
@@ -417,12 +426,16 @@ function placeRgba(destination, destinationWidth, source, sourceWidth, x, y) {
   const sourceHeight = source.length / 4 / sourceWidth;
   for (let sourceY = 0; sourceY < sourceHeight; sourceY += 1) {
     const targetStart = ((y + sourceY) * destinationWidth + x) * 4;
-    source.copy(
-      destination,
-      targetStart,
-      sourceY * sourceWidth * 4,
-      (sourceY + 1) * sourceWidth * 4
-    );
+    for (let xOffset = 0; xOffset < sourceWidth * 4; xOffset += 4) {
+      const src = sourceY * sourceWidth * 4 + xOffset;
+      const dest = targetStart + xOffset;
+      const alpha = source[src + 3] / 255;
+      for (let c = 0; c < 3; c++) {
+        destination[dest + c] = Math.round(
+          source[src + c] * alpha + destination[dest + c] * (1 - alpha)
+        );
+      }
+    }
   }
 }
 
@@ -510,7 +523,7 @@ async function writeManifest() {
     generator: "scripts/brand-assets.mjs",
     generatorVersion: GENERATOR_VERSION,
     notes: [
-      "Original system-generated vector identity; not artist-reviewed.",
+      "Campus Dome: compact through 64px and in the renderer, original from 128px.",
       "No Auburn, NCAA, conference, or third-party sports marks are used.",
       "Binary assets are deterministic outputs of the pinned Node toolchain."
     ],
@@ -563,7 +576,7 @@ export async function generateBrandAssets() {
   await writeManifest();
 }
 
-function parsePng(buffer) {
+export function parsePng(buffer) {
   const signature = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
   if (!buffer.subarray(0, 8).equals(signature)) {
     throw new Error("PNG signature is invalid");
@@ -690,7 +703,7 @@ function validateSvg(source, name) {
   }
 }
 
-function validateIco(buffer) {
+function validateIco(buffer, pngBySize) {
   if (
     buffer.length < 6 ||
     buffer.readUInt16LE(0) !== 0 ||
@@ -712,9 +725,10 @@ function validateIco(buffer) {
     if (width !== height || offset + length > buffer.length) {
       throw new Error("Windows icon directory entry is invalid");
     }
-    const parsed = parsePng(buffer.subarray(offset, offset + length));
-    if (parsed.width !== width || parsed.height !== height) {
-      throw new Error("Windows icon embedded PNG dimensions are inconsistent");
+    if (
+      !pngBySize.get(width)?.equals(buffer.subarray(offset, offset + length))
+    ) {
+      throw new Error(`Windows icon does not match the ${width}px drawing`);
     }
     dimensions.push(width);
   }
@@ -723,7 +737,7 @@ function validateIco(buffer) {
   }
 }
 
-function validateIcns(buffer) {
+function validateIcns(buffer, pngBySize) {
   if (
     buffer.length < 8 ||
     buffer.toString("ascii", 0, 4) !== "icns" ||
@@ -731,7 +745,7 @@ function validateIcns(buffer) {
   ) {
     throw new Error("macOS icon has invalid ICNS magic or length");
   }
-  const expected = new Set(ICNS_TYPES.values());
+  const expected = new Map([...ICNS_TYPES].map(([size, type]) => [type, size]));
   let offset = 8;
   while (offset < buffer.length) {
     const type = buffer.toString("ascii", offset, offset + 4);
@@ -739,15 +753,20 @@ function validateIcns(buffer) {
     if (length < 8 || offset + length > buffer.length) {
       throw new Error(`macOS icon chunk ${type} is malformed`);
     }
+    const size = expected.get(type);
     if (!expected.delete(type)) {
       throw new Error(`macOS icon chunk ${type} is unexpected or duplicated`);
     }
-    parsePng(buffer.subarray(offset + 8, offset + length));
+    if (
+      !buffer.subarray(offset + 8, offset + length).equals(pngBySize.get(size))
+    ) {
+      throw new Error(`macOS icon does not match the ${size}px drawing`);
+    }
     offset += length;
   }
   if (expected.size !== 0) {
     throw new Error(
-      `macOS icon is missing chunks: ${[...expected].sort().join(", ")}`
+      `macOS icon is missing chunks: ${[...expected.keys()].sort().join(", ")}`
     );
   }
 }
@@ -763,8 +782,14 @@ export async function validateBrandAssets() {
     );
   }
 
-  for (const [path] of sourceFiles()) {
-    validateSvg(await readFile(path, "utf8"), assetPath(path));
+  for (const [path, expected] of sourceFiles()) {
+    const source = await readFile(path, "utf8");
+    validateSvg(source, assetPath(path));
+    if (source !== expected) {
+      throw new Error(
+        `${assetPath(path)} is not the canonical Campus Dome drawing`
+      );
+    }
   }
   validateSvg(
     await readFile(resolve(PUBLIC_ROOT, "app-mark.svg"), "utf8"),
@@ -791,10 +816,13 @@ export async function validateBrandAssets() {
     observedHashes.add(digest);
   }
 
+  const pngBySize = new Map();
   for (const size of ICON_SIZES) {
-    const png = parsePng(
-      await readFile(resolve(PLATFORM_ROOT, "linux", `${size}x${size}.png`))
+    const bytes = await readFile(
+      resolve(PLATFORM_ROOT, "linux", `${size}x${size}.png`)
     );
+    pngBySize.set(size, bytes);
+    const png = parsePng(bytes);
     if (png.width !== size || png.height !== size) {
       throw new Error(`Linux ${size}px icon dimensions are invalid`);
     }
@@ -818,8 +846,14 @@ export async function validateBrandAssets() {
     throw new Error("Core mark contrast is below the small-icon threshold");
   }
 
-  validateIco(await readFile(resolve(PLATFORM_ROOT, "windows/icon.ico")));
-  validateIcns(await readFile(resolve(PLATFORM_ROOT, "mac/icon.icns")));
+  validateIco(
+    await readFile(resolve(PLATFORM_ROOT, "windows/icon.ico")),
+    pngBySize
+  );
+  validateIcns(
+    await readFile(resolve(PLATFORM_ROOT, "mac/icon.icns")),
+    pngBySize
+  );
   const contact = parsePng(
     await readFile(resolve(EVIDENCE_ROOT, "contact-sheet.png"))
   );

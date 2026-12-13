@@ -1,17 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" role="img" aria-label="CBB Dynasty application favicon">
-
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" role="img" aria-label="CBB Dynasty compact Campus Dome">
   <rect width="1024" height="1024" rx="196" fill="#07111C"/>
-  <path d="M40 744 744 40h240v240L280 984H40Z" fill="#102A3A" opacity=".42"/>
-  <rect x="34" y="34" width="956" height="956" rx="166" fill="none" stroke="#F3F6F8" stroke-opacity=".12" stroke-width="12"/>
-  <polyline points="382,218 288,218 220,306 220,718 288,806 382,806" fill="none" stroke="#F06418" stroke-width="46" stroke-linecap="round" stroke-linejoin="round"/>
-  <polyline points="642,218 736,218 804,306 804,718 736,806 642,806" fill="none" stroke="#F06418" stroke-width="46" stroke-linecap="round" stroke-linejoin="round"/>
-  <circle cx="512" cy="512" r="258" fill="#F3F6F8"/>
-  <circle cx="512" cy="512" r="229" fill="#F06418"/>
-  <g fill="none" stroke="#07111C" stroke-width="26" stroke-linecap="round">
-    <path d="M284 512h456"/>
-    <path d="M512 284v456"/>
-    <path d="M512 284c-112 58-166 132-166 228s54 170 166 228"/>
-    <path d="M512 284c112 58 166 132 166 228s-54 170-166 228"/>
-  </g>
-  <polygon points="442,368 512,286 582,368 552,390 512,344 472,390" fill="#F3F6F8"/>
+  <path fill="#FF6800" d="M490 83C426 86 367 108 319 148C374 163 420 204 437 259C454 257 472 256 490 256Z M278 183C211 242 165 332 163 437C195 357 271 297 390 268C374 221 330 190 278 183Z M207 448C236 381 305 333 396 311C395 356 374 410 346 448Z M399 448C425 404 442 353 442 304C458 302 475 301 490 301L490 448Z M534 83C598 86 657 108 705 148C650 163 604 204 587 259C570 257 552 256 534 256Z M746 183C813 242 859 332 861 437C829 357 753 297 634 268C650 221 694 190 746 183Z M817 448C788 381 719 333 628 311C629 356 650 410 678 448Z M625 448C599 404 582 353 582 304C567 302 549 301 534 301L534 448Z"/>
+  <path fill="#FCEFD3" d="M144 472L880 472L880 550L144 550Z M190 550L190 569L222 597L222 812L192 843L192 868L359 868L359 843L329 812L329 597L360 569L360 550Z M427 550L427 569L459 597L459 812L428 843L428 868L596 868L596 843L565 812L565 597L597 569L597 550Z M664 550L664 569L695 597L695 812L665 843L665 868L832 868L832 843L802 812L802 597L834 569L834 550Z M141 868L883 868L883 941L141 941Z"/>
 </svg>
