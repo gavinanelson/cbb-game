@@ -139,14 +139,22 @@ test("a right swipe backs out one step before opening the phone menu", async (t)
   await swipe(60, 300, 170);
   assert.equal(await menuSheet.isVisible(), false);
 
+  async function checkReducedMotion() {
+    await touch("touchStart", { x: 50, y: 400 });
+    await touch("touchMove", { x: 180, y: 400 });
+    assert.equal(await menuSheet.isVisible(), false);
+    await touch("touchEnd");
+    await menu.waitFor();
+    await menu.getByRole("button", { name: "Close" }).tap();
+  }
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await touch("touchStart", { x: 50, y: 400 });
-  await touch("touchMove", { x: 180, y: 400 });
-  assert.equal(await menuSheet.isVisible(), false);
-  await touch("touchEnd");
-  await menu.waitFor();
-  await menu.getByRole("button", { name: "Close" }).tap();
+  await checkReducedMotion();
   await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.evaluate(
+    () => (document.documentElement.dataset.uiMotion = "reduced")
+  );
+  await checkReducedMotion();
+  await page.evaluate(() => delete document.documentElement.dataset.uiMotion);
   // At 390 px the quarter-width threshold falls between 97 and 98 px.
   await swipe(100, 400, 97);
   assert.equal(await menu.isVisible(), false);
@@ -174,12 +182,33 @@ test("a right swipe backs out one step before opening the phone menu", async (t)
   assert.equal(await menu.isVisible(), false);
   assert.equal(await page.locator("main dialog").isVisible(), false);
 
+  // A wheel can be appended above an open player profile, then close
+  // during a drag. That gesture belongs entirely to the wheel.
+  await page.locator("main dialog").evaluate((profile) => {
+    profile.className = "phone-profile";
+    profile.showModal();
+    const wheel = document.createElement("dialog");
+    wheel.className = "wheel-selector";
+    document.body.append(wheel);
+    wheel.showModal();
+  });
+  await touch("touchStart", { x: 65, y: 400 });
+  await touch("touchMove", { x: 315, y: 400 });
+  assert.equal(await page.locator("[data-swiping]").count(), 0);
+  await page.locator(".wheel-selector").evaluate((el) => el.remove());
+  await touch("touchEnd");
+  await settled();
+  assert.equal(await page.locator("main dialog").isVisible(), true);
+  await page.locator("main dialog").evaluate((el) => el.close());
+
   // Closing a layer mid-swipe must not also act on the page underneath.
   await page.locator("main dialog").evaluate((el) => el.showModal());
   await touch("touchStart", { x: 65, y: 400 });
   await touch("touchMove", { x: 315, y: 400 });
+  await page.locator(".phone-profile[data-swiping]").waitFor();
   await page.locator("main dialog").evaluate((el) => el.close());
   await touch("touchEnd");
+  await settled();
   assert.equal(await menu.isVisible(), false);
 
   await swipe(100, 600, 30, -300);

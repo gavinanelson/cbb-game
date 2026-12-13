@@ -4,7 +4,7 @@ import {
   useSyncExternalStore,
   type ReactNode
 } from "react";
-import { installPhoneSwipe } from "./phone-swipe.js";
+import { allowsPhoneMotion, installPhoneSwipe } from "./phone-swipe.js";
 import type { RouteId } from "./preview-model.js";
 
 const phone =
@@ -157,10 +157,7 @@ function openMenu(menu: HTMLDialogElement | null, animate = false) {
   if (!menu || menu.open) return;
   menu.showModal();
   menu.scrollTop = 0;
-  if (
-    animate &&
-    window.matchMedia("(prefers-reduced-motion: no-preference)").matches
-  ) {
+  if (animate && allowsPhoneMotion()) {
     menu.animate([{ opacity: 0 }, { opacity: 1 }], {
       duration: 145,
       easing: "ease-out"

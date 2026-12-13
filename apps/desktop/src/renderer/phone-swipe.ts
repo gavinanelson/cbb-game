@@ -15,6 +15,21 @@ interface Drag {
   moved: boolean;
 }
 
+export function allowsPhoneMotion() {
+  return (
+    document.documentElement.dataset.uiMotion !== "reduced" &&
+    !window.matchMedia("(prefers-reduced-motion: reduce)").matches
+  );
+}
+
+function currentOverlay() {
+  // The wheel is appended to the body, after any profile that opened it.
+  return (
+    document.querySelector("dialog.wheel-selector[open]") ??
+    document.querySelector(modal)
+  );
+}
+
 export function installPhoneSwipe(
   menu: HTMLDialogElement,
   home: boolean,
@@ -22,7 +37,6 @@ export function installPhoneSwipe(
 ) {
   const controller = new AbortController();
   const options = { passive: true, signal: controller.signal };
-  const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
   const shell = menu.closest<HTMLElement>(".app-shell");
   let drag: Drag | undefined;
   let settling: Animation | undefined;
@@ -57,7 +71,7 @@ export function installPhoneSwipe(
     for (let el: Element | null = target; el; el = el.parentElement) {
       if (el.scrollLeft > 0) return;
     }
-    const overlay = document.querySelector(modal);
+    const overlay = currentOverlay();
     const opening = home && !overlay;
     // Only move full-screen surfaces. Pickers and confirmations use
     // their existing cancellation behavior without moving the page below.
@@ -69,7 +83,14 @@ export function installPhoneSwipe(
           : overlay
             ? null
             : shell;
-    drag = { from, id, overlay, opening, layer, moved: false };
+    drag = {
+      from,
+      id,
+      overlay,
+      opening,
+      layer: allowsPhoneMotion() ? layer : null,
+      moved: false
+    };
   }
 
   function move(point: Point, id: number) {
@@ -85,7 +106,7 @@ export function installPhoneSwipe(
       }
       drag.moved = true;
       suppressClick = true;
-      if (!layer || reduced.matches) return;
+      if (!layer) return;
       layer.dataset.swiping = "";
       if (opening) {
         menu.inert = true;
@@ -94,7 +115,7 @@ export function installPhoneSwipe(
       if (layer === shell && shell.parentElement)
         shell.parentElement.dataset.backSwipe = "";
     }
-    if (!layer || reduced.matches) return;
+    if (!layer) return;
     const offset = overlay === menu ? dx : Math.max(0, dx);
     layer.style.translate = opening
       ? `calc(-100% + ${offset}px)`
@@ -110,9 +131,9 @@ export function installPhoneSwipe(
     const accept = distance >= window.innerWidth / 4 && distance >= 2 * dy;
     function settle() {
       reset();
-      if (accept && document.querySelector(modal) === overlay) commit();
+      if (accept && currentOverlay() === overlay) commit();
     }
-    if (!moved || !layer || reduced.matches || !layer.style.translate) {
+    if (!moved || !layer || !layer.style.translate) {
       settle();
       return;
     }
