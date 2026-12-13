@@ -571,13 +571,12 @@
     gap: 6px;
     grid-template-columns: minmax(0, 1fr);
   }
-  /* Cover the scroller's top gutter while the controls are pinned. */
-  .rp-toolbar::before {
-    content: "";
-    position: absolute;
-    inset: -24px 0 100%;
-    background: var(--dynasty-film-room);
-    pointer-events: none;
+  /* Keep the gutter on the scrolling title, above the pinned toolbar. */
+  .ia-shell:has(.rotation-workspace) .workboard {
+    padding-top: 0;
+  }
+  .ia-shell:has(.rotation-workspace) .phone-title {
+    padding-top: 14px;
   }
   .rp-toolbar nav,
   .rp-actions {
