@@ -1,4 +1,5 @@
-import { RecruitingRace } from "./recruiting-race.js";
+import { ReplacementPicker } from "./recruiting-plan.js";
+import { RecruitingRace, rivalRange } from "./recruiting-race.js";
 import { useLayoutEffect, useRef, useState } from "react";
 import {
   type RecruitingBoardView as Board,
@@ -69,6 +70,7 @@ export type OfferDraft = {
 type Coach = NonNullable<Prospect["pitch"]>["coach"];
 export type RecruitAction =
   | { kind: "board" | "remove" | "scout" | "withdraw" }
+  | { kind: "replace"; playerId: string }
   | { kind: "priority"; priority: Prospect["priority"] }
   | { kind: "offer"; draft: OfferDraft }
   | { kind: "pitch"; theme: RecruitingTheme; coach: Coach; points: number }
@@ -93,10 +95,9 @@ export const owner = (p: Prospect, b: Board) =>
 export function leadText(p: Prospect) {
   const rival = p.topSchools[p.standing === 1 ? 1 : 0];
   if (!rival) return "No rival listed";
-  const gap = p.interestScore - rival.score;
-  return gap === 0
-    ? "Tied for first"
-    : Math.abs(gap).toLocaleString("en-US") + (gap > 0 ? " ahead" : " behind");
+  return (
+    (p.standing === 1 ? "Leading" : "Chasing") + " · " + rivalRange(rival.score)
+  );
 }
 export function recap(p: Prospect, b: Board) {
   const change = p.change;
@@ -479,6 +480,12 @@ export function Dossier({
         {editor === undefined && (
           <RecruitingRace p={p} b={b} busy={busy} find={findAlternatives} />
         )}
+        <ReplacementPicker
+          b={b}
+          p={p}
+          busy={busy}
+          save={(playerId) => act({ kind: "replace", playerId })}
+        />
         {!closed && <p>{advice(p, b, deadline)}</p>}
         <fieldset disabled={busy} className="rc-actions">
           {!closed && !p.onBoard && (
@@ -574,7 +581,7 @@ export function Dossier({
                   <small>
                     Head coach for relationships, money and roles. Assistant for
                     development, system, teammates and academics. Returns taper
-                    after 10 attention.
+                    after 10 attention. Interest posts at week’s end.
                   </small>
                   <button
                     disabled={points > b.attentionRemaining}
@@ -730,9 +737,20 @@ export function RaceStandings({
             {school.programId === b.program.id ? " · You" : ""}
           </strong>
           <small>{!closed && school.offered ? "Offer" : ""}</small>
-          <span>{school.score.toLocaleString()}</span>
+          <span>
+            {school.programId === b.program.id
+              ? p.interestScore.toLocaleString("en-US")
+              : rivalRange(school.score)}
+          </span>
         </div>
       ))}
+      <small>Rival scores are estimates.</small>
+      {!!p.pendingInterest && (
+        <p className="rc-queued">
+          <strong>+{p.pendingInterest} interest at week’s end</strong> · Earlier
+          gains can fade.
+        </p>
+      )}
     </div>
   );
 }
@@ -787,7 +805,8 @@ export function RecruitingReport({
           W{p.pitch.week} ·{" "}
           {p.pitch.coach === "assistant" ? "Assistant" : "Head coach"} pitched{" "}
           {topics[p.pitch.theme].toLowerCase()} · {p.pitch.points} attention ·{" "}
-          {p.pitch.impact} impact
+          {p.pitch.impact}{" "}
+          {p.pitch.week === b.week && p.pendingInterest ? "pending" : "impact"}
         </p>
       )}
       {p.completedVisits.map((v) => (

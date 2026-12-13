@@ -682,6 +682,7 @@ export const loadRecruitingBoardRequestSchema = z
     contractVersion: z.literal(CONTRACT_VERSION),
     requestId: boundaryIdSchema,
     query: recruitingBoardQuerySchema.optional(),
+    includeOutlook: z.boolean().optional(),
     cursor: boundaryIdSchema.max(64).optional(),
     limit: z.number().int().min(1).max(100).optional()
   })
@@ -726,7 +727,11 @@ export const recruitingEnrollProspectRequestSchema =
 export const recruitingPriorityRequestSchema =
   recruitingMutationBaseSchema.extend({
     playerId: boundaryIdSchema.max(64),
-    priority: recruitingBoardPrioritySchema
+    priority: recruitingBoardPrioritySchema,
+    replacement: z
+      .object({ playerId: boundaryIdSchema.max(64).optional() })
+      .strict()
+      .optional()
   });
 export const recruitingAttentionRequestSchema =
   recruitingMutationBaseSchema.extend({
@@ -2414,6 +2419,7 @@ export const recruitingProspectViewSchema = z
     scoutingUncertainty: z.number().int().min(0).max(1_000),
     onBoard: z.boolean(),
     priority: recruitingBoardPrioritySchema,
+    pendingInterest: z.number().int().nonnegative().optional(),
     attentionThisWeek: z.number().int().nonnegative().max(100),
     totalAttention: z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER),
     interestScore: z.number().int().min(-20_000).max(20_000),
@@ -2483,6 +2489,53 @@ export const recruitingProspectViewSchema = z
     path: ["overallHigh"],
     message: "overallHigh must not be below overallLow"
   });
+const planPosition = z.enum(["PG", "SG", "SF", "PF", "C"]);
+const recruitingOutlookSchema = z
+  .object({
+    playerId: boundaryIdSchema.max(64),
+    firstName: z.string(),
+    lastName: z.string(),
+    position: planPosition,
+    overall: z.number().int().min(0).max(100),
+    classYear: z.enum([
+      "freshman",
+      "sophomore",
+      "junior",
+      "senior",
+      "graduate"
+    ]),
+    remainingSeasons: z.number().int().nonnegative(),
+    status: z.enum(["leaving", "uncertain", "returning", "unknown"]),
+    reason: z.string(),
+    risk: z
+      .object({
+        low: z.number().int().min(0).max(1000),
+        high: z.number().int().min(0).max(1000),
+        tier: z.enum(["low", "watch", "elevated", "high", "critical"])
+      })
+      .strict()
+      .optional()
+  })
+  .strict();
+const recruitingPlanTargetSchema = z
+  .object({
+    playerId: boundaryIdSchema.max(64),
+    name: z.string(),
+    position: planPosition,
+    priority: recruitingBoardPrioritySchema,
+    overall: z.number().int().min(0).max(100),
+    replacementFor: boundaryIdSchema.max(64).optional(),
+    status: z.enum([
+      "Target",
+      "Offered",
+      "Verbal",
+      "Signed",
+      "Closed",
+      "Rival verbal"
+    ])
+  })
+  .strict();
+
 export const recruitingBoardViewSchema = z
   .object({
     revision: z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER),
@@ -2517,6 +2570,8 @@ export const recruitingBoardViewSchema = z
     recapFromWeek: z.number().int().nonnegative().optional(),
     offset: z.number().int().nonnegative().optional(),
     matchingCount: z.number().int().nonnegative().max(10000).optional(),
+    outlook: z.array(recruitingOutlookSchema).optional(),
+    planTargets: z.array(recruitingPlanTargetSchema).max(10000).optional(),
     classPlan: z
       .array(
         z
