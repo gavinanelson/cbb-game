@@ -101,6 +101,60 @@ Development preflight under output/swipe. No acceptance manifests.
   No game ANR or crash. No tracked reviewer edits. Emulator closed.
   Next for UX-004 is physical phone and packaged desktop verification.
 
+### Accent color
+
+UX-003 and PAGE-008A accent preference follow-up IN_REVIEW on a37e8dc.
+Root updated coach preferences, Game tab, shared palette, phone layout,
+Settings heading and fixture, Android preference bridge, tests and guides.
+Development evidence under output/accent. No acceptance manifests.
+
+- Signed Android 0.13.0, Android 15 ARM64 emulator, APK SHA-256
+  0654bd8d4877b3ce4c4fcd3a9e03389972e39a57bbdc32aeacbca89143b391c4.
+  Restored Alabama A&M day 0. At 390 px, tapped all six vivid presets in
+  Settings → Game. Cold launch after selecting red restored red on Home.
+  At 340 px the initial scripted entry had only painted two digits when
+  killed. Repeated with the full #43D8CF visible and confirmed it on Home
+  after force-stop. Reset restored #FF7400. See vibrant-orange, vivid-*,
+  logcat-vivid.log and vibrant.log. WebView logged cache and seed errors.
+  Earlier 5dea17f checks include dark, invalid, neutral and keyboard states.
+- Initial cca0e5b Android preflight lost a change on force-stop within
+  half a second. e3c6db4 commits coach preferences per profile on Android
+  and reads older WebView settings until first write. No dynasty DB change.
+  Updated Settings heading and narrowed phone tab gaps. Earlier visuals
+  are historical after the brighter palette request.
+- 60 focused tests and desktop types passed, lint has unrelated warnings.
+  See vivid-tests.log. All six presets stayed unchanged above 4.5:1 on
+  #292929. See vibrant-samples.log and contrast-final.log for a separate
+  140,608-color sample.
+
+- Static preflight by accent_review at f683cc1. No files changed, processes,
+  ports, runtime evidence or acceptance runs. Source inspection, rg and
+  git diff --check found that #CECECE matched inactive tab text. Root
+  reduced inactive weight to 500 in settings-workspace.css. Checked neutral
+  gray on Android. The white wheel choice stayed anchored at the field.
+- Independent Android preflight by accent_review on the same a37e8dc APK.
+  Queued review/android.sh and adb touch input at 340 px on Alabama A&M day 0.
+  At 200ms blue #329EFF was visible. Force-stop and cold launch retained it
+  on Home and Settings. Repeated with #EF74DA and Reset to #FF7400.
+  An incomplete five-digit entry correctly kept blue. See review/bright-*
+  PNGs, commands.log, logcat.log and emu.log. Earlier zero-delay force-stop
+  on 5dea17f had no visible tap confirmation. WebView seed/cache, DNS and
+  graphics warnings. No tracked edits or open processes. Emulator 5616
+  closed. Next check on physical hardware.
+- Electron 43 development runtime with staged native bindings and a new
+  Abilene Christian save. Keyboard Home opened Game from Save & Recovery.
+  Exercised six swatches, invalid input, black, #CECECE (700 vs 500),
+  #43D8CF across tabs and full quit/relaunch, then Reset. No console,
+  request or page errors in desktop3.log. See electron-kLX5l7 for states.
+  Earlier harness read color before paint and omitted the native path.
+  Corrected both. The Mac capped window height at 1018 and scaled captures
+  cropped zoomed views. Reviewed layout-f7DkVL with Electron viewport
+  emulation at all five sizes and 100/125/150/200%, including scrolled
+  fields at 1280x720 and 1280x800. No horizontal overflow in layout.log.
+  Two single-fixture captures timed out in the queue. Both Settings
+  fixtures then passed together in fixtures-both.log. Electron closed.
+  Physical phone, packaged desktop and formal certification remain open.
+
 ### In-place wheel selectors
 
 UX-003 and UX-006 blur refinement IN_REVIEW on b6da50f. Root changed
