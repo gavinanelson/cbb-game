@@ -25,7 +25,8 @@ pub use basketball::{
 pub use game::{
     DETAILED_GAME_SCHEMA_VERSION, DetailedGameInput, DetailedGameModelError, DetailedGameResult,
     DetailedTeamBoxScore, GAME_ENGINE_VERSION, GameEvent, GameEventKind, GamePlayerInput,
-    GameStrategy, GameTeamInput, OffensiveAction, PlayerGameBoxScore, ShotZone, TurnoverType,
+    GameStrategy, GameTeamInput, LEGACY_GAME_ENGINE_VERSION, OffensiveAction, PlayerGameBoxScore,
+    ShotZone, TurnoverType,
 };
 pub use ids::{
     ArenaId, BracketId, CoachId, ConferenceId, GameId, PlayerId, ProgramId, RivalryId, RulesetId,

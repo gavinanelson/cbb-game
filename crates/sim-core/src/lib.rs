@@ -1,6 +1,7 @@
 mod analytics;
 mod detailed;
 mod live;
+mod workload;
 
 use rand::{Rng, SeedableRng};
 use rand_chacha::ChaCha8Rng;

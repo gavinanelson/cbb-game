@@ -10,7 +10,8 @@ use crate::{
 };
 
 pub const DETAILED_GAME_SCHEMA_VERSION: u16 = 1;
-pub const GAME_ENGINE_VERSION: &str = "possession-engine-v2";
+pub const GAME_ENGINE_VERSION: &str = "possession-engine-v3";
+pub const LEGACY_GAME_ENGINE_VERSION: &str = "possession-engine-v2";
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
@@ -334,7 +335,10 @@ impl DetailedGameResult {
         input: &DetailedGameInput,
     ) -> Result<(), DetailedGameModelError> {
         if self.schema_version != DETAILED_GAME_SCHEMA_VERSION
-            || self.engine_version != GAME_ENGINE_VERSION
+            || !matches!(
+                self.engine_version.as_str(),
+                GAME_ENGINE_VERSION | LEGACY_GAME_ENGINE_VERSION
+            )
             || self.game_id != input.game_id
             || self.home.program_id != input.home.program_id
             || self.away.program_id != input.away.program_id

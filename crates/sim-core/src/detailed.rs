@@ -1,4 +1,7 @@
+mod matchup;
 mod rotation;
+use crate::workload::Workload;
+use sim_models::LEGACY_GAME_ENGINE_VERSION;
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -35,10 +38,12 @@ struct TeamRuntime {
     is_home: bool,
     lineup: [PlayerId; 5],
     rotation: Option<rotation::Rotation>,
-    fatigue: BTreeMap<PlayerId, u8>,
+    fatigue: Workload,
+    legacy: bool,
     stats: BTreeMap<PlayerId, PlayerGameBoxScore>,
     possessions: u16,
     team_fouls: Vec<u16>,
+    bonus_start: usize,
 }
 
 impl TeamRuntime {
@@ -48,11 +53,8 @@ impl TeamRuntime {
             is_home,
             lineup: input.starters.clone(),
             rotation: None,
-            fatigue: input
-                .players
-                .iter()
-                .map(|player| (player.id.clone(), player.initial_fatigue.value()))
-                .collect(),
+            fatigue: Workload::new(input),
+            legacy: false,
             stats: input
                 .players
                 .iter()
@@ -81,6 +83,7 @@ impl TeamRuntime {
                 .collect(),
             possessions: 0,
             team_fouls: Vec::new(),
+            bonus_start: 0,
         }
     }
 
@@ -97,29 +100,37 @@ impl TeamRuntime {
     }
 
     fn accrue_time_and_fatigue(&mut self, seconds: u16) {
-        let active = self.lineup.iter().cloned().collect::<BTreeSet<_>>();
-        for player_id in &self.lineup {
+        for id in &self.lineup {
             self.stats
-                .get_mut(player_id)
-                .expect("lineup stat")
+                .get_mut(id)
+                .expect("active player")
                 .minutes_seconds += u32::from(seconds);
-            let fatigue = self.fatigue.get_mut(player_id).expect("lineup fatigue");
-            *fatigue = fatigue.saturating_add((seconds / 8).max(1) as u8).min(100);
         }
-        for (player_id, fatigue) in &mut self.fatigue {
-            if !active.contains(player_id) {
-                *fatigue = fatigue.saturating_sub(2);
-            }
+        self.fatigue.accrue(
+            &self.input,
+            &self.lineup,
+            &self.input.strategy,
+            seconds,
+            self.legacy,
+        );
+    }
+
+    fn begin_period(&mut self, overtime: bool) {
+        if !self.legacy && !self.team_fouls.is_empty() {
+            self.fatigue.recover(overtime);
         }
+        // Keep period box scores separate, but carry the second-half
+        // bonus through every overtime in the college ruleset.
+        if !overtime || self.legacy {
+            self.bonus_start = self.team_fouls.len();
+        }
+        self.team_fouls.push(0);
     }
 
     fn finish(mut self) -> DetailedTeamBoxScore {
         let points = self.points();
-        for (player_id, fatigue) in self.fatigue {
-            self.stats
-                .get_mut(&player_id)
-                .expect("fatigue player stat")
-                .final_fatigue = fatigue;
+        for (id, stats) in &mut self.stats {
+            stats.final_fatigue = self.fatigue.level(id);
         }
         DetailedTeamBoxScore {
             program_id: self.input.program_id,
@@ -141,11 +152,27 @@ pub fn simulate_detailed_game_with_commands(
     input: &DetailedGameInput,
     commands: &[ScheduledGameCommand],
 ) -> Result<DetailedGameResult, DetailedSimulationError> {
+    simulate_version(input, commands, false)
+}
+
+// Live saves made before the upgrade retain their seed, rules and checkpoints.
+pub(crate) fn simulate_version(
+    input: &DetailedGameInput,
+    commands: &[ScheduledGameCommand],
+    legacy: bool,
+) -> Result<DetailedGameResult, DetailedSimulationError> {
+    let version = if legacy {
+        LEGACY_GAME_ENGINE_VERSION
+    } else {
+        GAME_ENGINE_VERSION
+    };
     input.validate()?;
     validate_command_schedule(input, commands)?;
-    let mut rng = ChaCha8Rng::from_seed(detailed_game_seed(input));
+    let mut rng = ChaCha8Rng::from_seed(detailed_game_seed(input, version));
     let mut home = TeamRuntime::new(&input.home, true);
     let mut away = TeamRuntime::new(&input.away, false);
+    home.legacy = legacy;
+    away.legacy = legacy;
     home.rotation = rotation::Rotation::new(&input.home);
     away.rotation = rotation::Rotation::new(&input.away);
     let mut events = Vec::new();
@@ -168,31 +195,11 @@ pub fn simulate_detailed_game_with_commands(
             input.shot_clock_seconds,
             GameEventKind::PeriodStarted { overtime },
         );
-        home.team_fouls.push(0);
-        away.team_fouls.push(0);
+        home.begin_period(overtime);
+        away.begin_period(overtime);
         let mut clock = period_seconds;
         let mut home_has_ball = period.is_multiple_of(2);
         while clock > 0 {
-            let pace = if home_has_ball {
-                home.input.strategy.pace
-            } else {
-                away.input.strategy.pace
-            };
-            let (minimum, maximum) = match pace {
-                PacePreference::Fast => (6_u16, 20_u16),
-                PacePreference::Balanced => (9, 25),
-                PacePreference::Deliberate => (13, u16::from(input.shot_clock_seconds)),
-            };
-            let maximum = maximum.min(u16::from(input.shot_clock_seconds)).min(clock);
-            let minimum = minimum.min(maximum);
-            let duration = if minimum == maximum {
-                maximum
-            } else {
-                rng.random_range(minimum..=maximum)
-            };
-            let action_clock = clock - duration;
-            home.accrue_time_and_fatigue(duration);
-            away.accrue_time_and_fatigue(duration);
             let possession_id = home.possessions + away.possessions + 1;
             let (offense, defense) = if home_has_ball {
                 (&mut home, &mut away)
@@ -200,6 +207,7 @@ pub fn simulate_detailed_game_with_commands(
                 (&mut away, &mut home)
             };
             offense.possessions += 1;
+            let start = events.len();
             push_event(
                 &mut events,
                 period,
@@ -210,19 +218,63 @@ pub fn simulate_detailed_game_with_commands(
                     defense_id: defense.input.program_id.clone(),
                     offense_lineup: offense.lineup.clone(),
                     defense_lineup: defense.lineup.clone(),
-                    duration_seconds: duration,
+                    duration_seconds: 0,
                 },
             );
-            resolve_possession(
-                &mut rng,
-                offense,
-                defense,
-                possession_id,
-                period,
-                action_clock,
-                input.shot_clock_seconds.saturating_sub(duration as u8),
-                &mut events,
-            );
+            let mut action_clock = clock;
+            let mut shot_clock = input.shot_clock_seconds;
+            loop {
+                let elapsed = matchup::elapsed(
+                    &mut rng,
+                    offense,
+                    defense,
+                    action_clock,
+                    shot_clock,
+                    action_clock != clock,
+                    period >= input.regulation_periods,
+                );
+                action_clock -= elapsed;
+                shot_clock -= elapsed as u8;
+                if legacy {
+                    offense.accrue_time_and_fatigue(elapsed);
+                    defense.accrue_time_and_fatigue(elapsed);
+                }
+                resolve_action(
+                    &mut rng,
+                    offense,
+                    defense,
+                    possession_id,
+                    period,
+                    action_clock,
+                    shot_clock,
+                    &mut events,
+                );
+                if legacy || action_clock == 0 {
+                    break;
+                }
+                match events.last().map(|e| &e.kind) {
+                    Some(GameEventKind::Rebound {
+                        offensive: true, ..
+                    }) => shot_clock = 20,
+                    Some(GameEventKind::Foul {
+                        shooting: false, ..
+                    }) => shot_clock = shot_clock.max(20),
+                    _ => break,
+                }
+            }
+            // A retained ball is another action inside the same possession.
+            // One stint, one checkpoint and one possession for lineup efficiency.
+            let duration = clock - action_clock;
+            if let GameEventKind::PossessionStarted {
+                duration_seconds, ..
+            } = &mut events[start].kind
+            {
+                *duration_seconds = duration;
+            }
+            if !legacy {
+                offense.accrue_time_and_fatigue(duration);
+                defense.accrue_time_and_fatigue(duration);
+            }
             rotation::substitute(
                 offense,
                 defense,
@@ -294,7 +346,7 @@ pub fn simulate_detailed_game_with_commands(
     );
     let mut result = DetailedGameResult {
         schema_version: DETAILED_GAME_SCHEMA_VERSION,
-        engine_version: GAME_ENGINE_VERSION.to_owned(),
+        engine_version: version.to_owned(),
         game_id: input.game_id.clone(),
         overtime_periods,
         events,
@@ -308,7 +360,7 @@ pub fn simulate_detailed_game_with_commands(
 }
 
 #[allow(clippy::too_many_arguments)]
-fn resolve_possession(
+fn resolve_action(
     rng: &mut ChaCha8Rng,
     offense: &mut TeamRuntime,
     defense: &mut TeamRuntime,
@@ -318,22 +370,19 @@ fn resolve_possession(
     shot_clock: u8,
     events: &mut Vec<GameEvent>,
 ) {
-    let handler_id = select_player(offense, rng, |player| {
-        u32::from(player.tendencies.usage.value())
-            + u32::from(player.attributes.ball_handling.value())
-            + 1
-    });
+    let handler_id = select_player(offense, rng, |p| matchup::usage(offense, p));
     let handler = offense.player(&handler_id).clone();
-    let fatigue = i32::from(*offense.fatigue.get(&handler_id).expect("handler fatigue"));
+    let fatigue = i32::from(offense.fatigue.level(&handler_id));
     let pressure = i32::from(defense.input.strategy.defensive_pressure.value());
-    let defender_id = select_player(defense, rng, |player| {
-        u32::from(player.tendencies.on_ball_pressure.value())
-            + u32::from(player.attributes.perimeter_defense.value())
-            + 1
-    });
+    let defender_id = select_player(defense, rng, |p| matchup::assignment(defense, &handler, p));
     let defender = defense.player(&defender_id).clone();
     let action = select_action(rng, &handler, &offense.input.strategy, clock, shot_clock);
-    let advantage = action_advantage(&handler, &defender, action, offense, defense, fatigue);
+    let edge = matchup::Edge::new(offense, defense, &handler, &defender, action);
+    let advantage = if offense.legacy {
+        legacy_advantage(&handler, &defender, action, offense, defense, fatigue)
+    } else {
+        edge.advantage
+    };
     push_event(
         events,
         period,
@@ -348,13 +397,17 @@ fn resolve_possession(
             advantage: advantage as i16,
         },
     );
-    let turnover_basis_points = (1_900
-        - i32::from(handler.attributes.ball_handling.value()) * 8
-        - i32::from(handler.attributes.passing.value()) * 4
-        + pressure * 5
-        + fatigue * 5
-        - advantage * 7)
-        .clamp(450, 2_500);
+    let turnover_basis_points = if !offense.legacy {
+        edge.turnovers
+    } else {
+        (1_900
+            - i32::from(handler.attributes.ball_handling.value()) * 8
+            - i32::from(handler.attributes.passing.value()) * 4
+            + pressure * 5
+            + fatigue * 5
+            - advantage * 7)
+            .clamp(450, 2_500)
+    };
     if roll(rng, turnover_basis_points) {
         offense
             .stats
@@ -370,18 +423,49 @@ fn resolve_possession(
                 possession_id,
                 team_id: offense.input.program_id.clone(),
                 player_id: handler_id,
-                turnover_type: select_turnover_type(rng, action, &handler),
+                turnover_type: if offense.legacy {
+                    legacy_turnover_type(rng, action, &handler)
+                } else {
+                    matchup::turnover_type(rng, &defender, action, shot_clock, pressure)
+                },
             },
         );
         return;
     }
 
-    let foul_basis_points =
+    let foul_basis_points = if !offense.legacy {
+        edge.fouls
+    } else {
         (550 + i32::from(defender.tendencies.foul_aggression.value()) * 7 + pressure * 3)
-            .clamp(500, 1_800);
-    let zone = select_shot_zone(rng, &handler, &offense.input.strategy, action);
+            .clamp(500, 1_800)
+    };
+    let zone = select_shot_zone(
+        rng,
+        &handler,
+        &offense.input.strategy,
+        action,
+        offense.legacy,
+    );
+    let probability = if offense.legacy {
+        legacy_shot_probability(
+            &handler, &defender, zone, fatigue, advantage, offense, defense,
+        )
+    } else {
+        edge.shot(zone)
+    };
     if roll(rng, foul_basis_points) {
-        let shooting = roll(rng, 6_500);
+        let shooting = roll(
+            rng,
+            if offense.legacy {
+                6_500
+            } else {
+                match zone {
+                    ShotZone::Rim => 7_800,
+                    ShotZone::Midrange => 5_000,
+                    ShotZone::ThreePoint => 2_200,
+                }
+            },
+        );
         defense
             .stats
             .get_mut(&defender_id)
@@ -401,9 +485,11 @@ fn resolve_possession(
             },
         );
         if shooting {
-            let probability = shot_probability(
-                &handler, &defender, zone, fatigue, advantage, offense, defense,
-            );
+            let probability = if offense.legacy {
+                probability
+            } else {
+                probability / 2
+            };
             let made = roll(rng, probability);
             let final_free_throw_made = if made {
                 let assister_id = select_assister(rng, offense, &handler_id);
@@ -435,7 +521,7 @@ fn resolve_possession(
                 record_rebound(rng, offense, defense, period, clock, shot_clock, events);
             }
         } else {
-            let team_fouls = defense.team_fouls[usize::from(period - 1)];
+            let team_fouls: u16 = defense.team_fouls[defense.bonus_start..].iter().sum();
             let final_free_throw_made = match team_fouls {
                 7..=9 => Some(shoot_one_and_one(
                     rng, offense, &handler, period, clock, shot_clock, events,
@@ -452,9 +538,6 @@ fn resolve_possession(
         return;
     }
 
-    let probability = shot_probability(
-        &handler, &defender, zone, fatigue, advantage, offense, defense,
-    );
     let made = roll(rng, probability);
     let assister_id = made
         .then(|| select_assister(rng, offense, &handler_id))
@@ -599,7 +682,14 @@ fn shoot_free_throw(
     shot_clock: u8,
     events: &mut Vec<GameEvent>,
 ) -> bool {
-    let probability = (i32::from(shooter.attributes.free_throw.value()) * 100).clamp(4_500, 9_700);
+    let rating = i32::from(shooter.attributes.free_throw.value());
+    let probability = if offense.legacy {
+        (rating * 100).clamp(4_500, 9_700)
+    } else {
+        (7200 + (rating - 74) * 66
+            - i32::from(offense.fatigue.level(&shooter.id).saturating_sub(60)) * 7)
+            .clamp(3800, 9600)
+    };
     let made = roll(rng, probability);
     let stats = offense.stats.get_mut(&shooter.id).expect("free throw stat");
     stats.free_throws_attempted += 1;
@@ -632,9 +722,26 @@ fn record_rebound(
     shot_clock: u8,
     events: &mut Vec<GameEvent>,
 ) {
-    let offensive = roll(rng, 2_650);
+    let offensive = roll(
+        rng,
+        if offense.legacy {
+            2_650
+        } else {
+            matchup::offensive_rebound(
+                offense,
+                defense,
+                matches!(
+                    events.last().map(|e| &e.kind),
+                    Some(GameEventKind::FreeThrow { .. })
+                ),
+            )
+        },
+    );
     let team = if offensive { offense } else { defense };
     let rebounder_id = select_player(team, rng, |player| {
+        if !team.legacy && team.stats[&player.id].personal_fouls >= 5 {
+            return 0;
+        }
         u32::from(if offensive {
             player.attributes.offensive_rebounding.value()
         } else {
@@ -668,13 +775,17 @@ fn legacy_substitutions(
     events: &mut Vec<GameEvent>,
 ) {
     loop {
-        let outgoing = team.lineup.iter().find(|player_id| {
-            team.fatigue.get(*player_id).copied().unwrap_or(0) >= 78
-                || team
-                    .stats
-                    .get(*player_id)
-                    .is_some_and(|stats| stats.personal_fouls >= 5)
-        });
+        let disqualified = |id: &&PlayerId| team.stats[*id].personal_fouls >= 5;
+        let outgoing = if team.legacy {
+            team.lineup
+                .iter()
+                .find(|id| team.fatigue.level(id) >= 78 || disqualified(id))
+        } else {
+            team.lineup
+                .iter()
+                .find(disqualified)
+                .or_else(|| team.lineup.iter().find(|id| team.fatigue.level(id) >= 78))
+        };
         let Some(outgoing) = outgoing.cloned() else {
             break;
         };
@@ -690,8 +801,9 @@ fn legacy_substitutions(
                         .is_some_and(|stats| stats.personal_fouls < 5)
             })
             .min_by(|left, right| {
-                team.fatigue[&left.id]
-                    .cmp(&team.fatigue[&right.id])
+                team.fatigue
+                    .level(&left.id)
+                    .cmp(&team.fatigue.level(&right.id))
                     .then_with(|| right.attributes.stamina.cmp(&left.attributes.stamina))
                     .then_with(|| left.id.cmp(&right.id))
             })
@@ -703,7 +815,7 @@ fn legacy_substitutions(
             .stats
             .get(&outgoing)
             .is_some_and(|stats| stats.personal_fouls >= 5);
-        if !outgoing_fouled_out && team.fatigue[&incoming] >= team.fatigue[&outgoing] {
+        if !outgoing_fouled_out && team.fatigue.level(&incoming) >= team.fatigue.level(&outgoing) {
             break;
         }
         let slot = team
@@ -881,7 +993,7 @@ fn select_player(
     let weights = team
         .lineup
         .iter()
-        .map(|player_id| weight(team.player(player_id)).max(1))
+        .map(|player_id| weight(team.player(player_id)))
         .collect::<Vec<_>>();
     let total = weights.iter().sum::<u32>();
     let mut selection = rng.random_range(0..total);
@@ -1021,7 +1133,7 @@ fn select_action(
     OffensiveAction::Motion
 }
 
-fn action_advantage(
+fn legacy_advantage(
     creator: &GamePlayerInput,
     defender: &GamePlayerInput,
     action: OffensiveAction,
@@ -1079,7 +1191,7 @@ fn action_advantage(
         .clamp(-50, 50)
 }
 
-fn select_turnover_type(
+fn legacy_turnover_type(
     rng: &mut ChaCha8Rng,
     action: OffensiveAction,
     player: &GamePlayerInput,
@@ -1112,8 +1224,11 @@ fn select_assister(
     shooter_id: &PlayerId,
 ) -> Option<PlayerId> {
     let shooter = offense.player(shooter_id);
-    let assist_probability =
-        (3_000 + i32::from(shooter.tendencies.pass_versus_shoot.value()) * 35).clamp(3_000, 7_500);
+    let assist_probability = if !offense.legacy {
+        matchup::assist(offense, shooter)
+    } else {
+        (3_000 + i32::from(shooter.tendencies.pass_versus_shoot.value()) * 35).clamp(3_000, 7_500)
+    };
     if !roll(rng, assist_probability) {
         return None;
     }
@@ -1150,6 +1265,7 @@ fn select_shot_zone(
     player: &GamePlayerInput,
     strategy: &sim_models::GameStrategy,
     action: OffensiveAction,
+    legacy: bool,
 ) -> ShotZone {
     let mut rim = u32::from(player.tendencies.rim_frequency.value())
         + u32::from(strategy.rim_pressure.value());
@@ -1172,6 +1288,15 @@ fn select_shot_zone(
         | OffensiveAction::Handoff
         | OffensiveAction::Motion => {}
     }
+    if !legacy {
+        three = three * (90 + u32::from(player.attributes.three_point.value())) / 153;
+        match strategy.offense {
+            OffensiveSystem::FiveOut => three += 50,
+            OffensiveSystem::FourOutOneIn | OffensiveSystem::DriveAndKick => three += 25,
+            OffensiveSystem::PostFocused => rim += 55,
+            _ => {}
+        }
+    }
     let selection = rng.random_range(0..rim + mid + three);
     if selection < rim {
         ShotZone::Rim
@@ -1182,7 +1307,7 @@ fn select_shot_zone(
     }
 }
 
-fn shot_probability(
+fn legacy_shot_probability(
     shooter: &GamePlayerInput,
     defender: &GamePlayerInput,
     zone: ShotZone,
@@ -1248,12 +1373,12 @@ fn push_event(
     });
 }
 
-fn detailed_game_seed(input: &DetailedGameInput) -> [u8; 32] {
+fn detailed_game_seed(input: &DetailedGameInput, version: &str) -> [u8; 32] {
     let mut hasher = blake3::Hasher::new();
     hasher.update(b"cbb-dynasty/detailed-game-seed/v1");
     hasher.update(input.save_seed.as_bytes());
     hasher.update(input.game_id.as_str().as_bytes());
-    hasher.update(GAME_ENGINE_VERSION.as_bytes());
+    hasher.update(version.as_bytes());
     *hasher.finalize().as_bytes()
 }
 
@@ -1300,7 +1425,11 @@ pub fn reconcile_detailed_game(
         ));
     }
     validate_event_timeline(input, result)?;
-    let expected = replay_events(input, &result.events)?;
+    let expected = replay_events(
+        input,
+        &result.events,
+        result.engine_version == LEGACY_GAME_ENGINE_VERSION,
+    )?;
     compare_team_boxes(&expected.0, &result.home)?;
     compare_team_boxes(&expected.1, &result.away)?;
     Ok(())
@@ -1326,6 +1455,9 @@ fn validate_event_timeline(
     let mut clock = 0_u16;
     let mut period_open = false;
     let mut period_ends = 0_u8;
+    let mut possession_end = 0;
+    let mut offense = None;
+    let legacy = result.engine_version == LEGACY_GAME_ENGINE_VERSION;
     for (index, event) in result.events.iter().enumerate() {
         match &event.kind {
             GameEventKind::PeriodStarted { overtime } => {
@@ -1349,30 +1481,55 @@ fn validate_event_timeline(
                 period_open = true;
             }
             GameEventKind::PossessionStarted {
-                duration_seconds, ..
+                offense_id,
+                duration_seconds,
+                ..
             } => {
-                let next = result.events.get(index + 1);
                 if !period_open
                     || event.period != period
                     || event.game_clock_seconds != clock
                     || event.shot_clock_seconds != input.shot_clock_seconds
                     || *duration_seconds == 0
                     || *duration_seconds > clock
-                    || next.is_none_or(|next| {
-                        next.period != period
-                            || next.game_clock_seconds != clock - duration_seconds
-                            || next.shot_clock_seconds
-                                != input
-                                    .shot_clock_seconds
-                                    .saturating_sub(*duration_seconds as u8)
-                            || !matches!(next.kind, GameEventKind::ActionSelected { .. })
-                    })
+                    || (offense.is_some() && clock != possession_end)
+                    || !matches!(
+                        result.events.get(index + 1).map(|e| &e.kind),
+                        Some(GameEventKind::ActionSelected { .. })
+                    )
                 {
                     return Err(DetailedSimulationError::Reconciliation(
                         "possession clock transition is invalid".to_owned(),
                     ));
                 }
-                clock -= duration_seconds;
+                offense = Some(offense_id);
+                possession_end = clock - duration_seconds;
+            }
+            GameEventKind::ActionSelected { team_id, .. } => {
+                let previous = index.checked_sub(1).and_then(|i| result.events.get(i));
+                let reset = match previous.map(|e| &e.kind) {
+                    Some(GameEventKind::PossessionStarted { .. }) => input.shot_clock_seconds,
+                    Some(GameEventKind::Rebound {
+                        offensive: true, ..
+                    }) if !legacy => 20,
+                    Some(GameEventKind::Foul {
+                        shooting: false, ..
+                    }) if !legacy => previous.unwrap().shot_clock_seconds.max(20),
+                    _ => 0,
+                };
+                let elapsed = clock.saturating_sub(event.game_clock_seconds);
+                if !period_open
+                    || event.period != period
+                    || offense != Some(team_id)
+                    || elapsed == 0
+                    || event.game_clock_seconds < possession_end
+                    || elapsed.checked_add(u16::from(event.shot_clock_seconds))
+                        != Some(u16::from(reset))
+                {
+                    return Err(DetailedSimulationError::Reconciliation(
+                        "action clock or possession is invalid".to_owned(),
+                    ));
+                }
+                clock = event.game_clock_seconds;
             }
             GameEventKind::PeriodEnded => {
                 if !period_open
@@ -1384,6 +1541,7 @@ fn validate_event_timeline(
                         "period ending is invalid".to_owned(),
                     ));
                 }
+                offense = None;
                 period_open = false;
                 period_ends += 1;
             }
@@ -1487,16 +1645,19 @@ fn validate_event_timeline(
 fn replay_events(
     input: &DetailedGameInput,
     events: &[GameEvent],
+    legacy: bool,
 ) -> Result<(DetailedTeamBoxScore, DetailedTeamBoxScore), DetailedSimulationError> {
     let mut home = TeamRuntime::new(&input.home, true);
     let mut away = TeamRuntime::new(&input.away, false);
+    home.legacy = legacy;
+    away.legacy = legacy;
     let mut current_action: Option<(u16, ProgramId, PlayerId, PlayerId, OffensiveAction)> = None;
     let mut next_command_sequence = 0_u16;
     for event in events {
         match &event.kind {
-            GameEventKind::PeriodStarted { .. } => {
-                home.team_fouls.push(0);
-                away.team_fouls.push(0);
+            GameEventKind::PeriodStarted { overtime } => {
+                home.begin_period(*overtime);
+                away.begin_period(*overtime);
             }
             GameEventKind::PossessionStarted {
                 offense_id,
@@ -1530,10 +1691,10 @@ fn replay_events(
             } => {
                 let total_possessions = home.possessions + away.possessions;
                 let (offense, defense) = teams_mut(&mut home, &mut away, team_id)?;
-                if current_action.is_some()
-                    || *possession_id != total_possessions
+                if *possession_id != total_possessions
                     || !offense.lineup.contains(primary_actor_id)
                     || !defense.lineup.contains(primary_defender_id)
+                    || (!legacy && defense.stats[primary_defender_id].personal_fouls >= 5)
                     || !(-50..=50).contains(advantage)
                 {
                     return Err(DetailedSimulationError::Reconciliation(
@@ -1718,7 +1879,9 @@ fn replay_events(
                     ));
                 }
                 let team = team_mut(&mut home, &mut away, team_id)?;
-                if !team.lineup.contains(player_id) {
+                if !team.lineup.contains(player_id)
+                    || (!legacy && team.stats[player_id].personal_fouls >= 5)
+                {
                     return Err(DetailedSimulationError::Reconciliation(
                         "rebounder is not active".to_owned(),
                     ));
@@ -1806,10 +1969,7 @@ fn compare_team_boxes(
         ));
     }
     for (expected, actual) in expected.players.iter().zip(&actual.players) {
-        let fatigue = actual.final_fatigue;
-        let mut actual = actual.clone();
-        actual.final_fatigue = expected.final_fatigue;
-        if expected != &actual || fatigue > 100 {
+        if expected != actual {
             return Err(DetailedSimulationError::Reconciliation(format!(
                 "player totals do not reconcile for {}",
                 expected.player_id
@@ -1879,6 +2039,7 @@ fn invalid_player(player_id: &PlayerId) -> DetailedSimulationError {
 
 #[cfg(test)]
 mod tests {
+    mod calibration;
     mod rotation;
 
     use std::collections::BTreeMap;
@@ -2033,7 +2194,7 @@ mod tests {
         let mut double_bonus_trips = 0;
 
         for (index, event) in events.iter().enumerate() {
-            if matches!(event.kind, GameEventKind::PeriodStarted { .. }) {
+            if matches!(event.kind, GameEventKind::PeriodStarted { overtime: false }) {
                 period_team_fouls.clear();
                 continue;
             }
@@ -2236,10 +2397,10 @@ mod tests {
                 .iter()
                 .filter(|event| matches!(event.kind, GameEventKind::Shot { .. }))
                 .count();
-            let action_events = result
+            let possession_events = result
                 .events
                 .iter()
-                .filter(|event| matches!(event.kind, GameEventKind::ActionSelected { .. }))
+                .filter(|event| matches!(event.kind, GameEventKind::PossessionStarted { .. }))
                 .count();
             assert_eq!(
                 shot_events,
@@ -2252,7 +2413,7 @@ mod tests {
                     .sum::<usize>()
             );
             assert_eq!(
-                action_events,
+                possession_events,
                 usize::from(result.home.possessions + result.away.possessions)
             );
             reconcile_detailed_game(&input, &result).expect("reconcile");
@@ -2401,11 +2562,37 @@ mod tests {
                 team_id: input.home.program_id.clone(),
                 kind: GameCommandKind::Substitute {
                     player_out_id: input.home.starters[0].clone(),
-                    player_in_id: input.home.starters[1].clone(),
+                    player_in_id: input.away.starters[1].clone(),
                 },
             },
         }];
         assert!(simulate_detailed_game_with_commands(&input, &commands).is_err());
+    }
+
+    #[test]
+    fn previous_engine_finals_and_coached_games_still_reconcile() {
+        let game = input(42);
+        let plain = super::simulate_version(&game, &[], true).unwrap();
+        let mut session =
+            LiveGameSession::create_version(game.clone(), GameExperienceMode::Watch, true).unwrap();
+        let snapshot = session.advance(30).unwrap().session;
+        assert_eq!(snapshot.session_version, "live-game-session-v1");
+        let restored = LiveGameSession::restore(game.clone(), snapshot).unwrap();
+        assert_eq!(restored.result(), &plain);
+        assert_eq!(
+            plain.authoritative_digest,
+            "9ea12e2b1466934165f7b725b6887693aa368b079df938b740d7f655a164e237"
+        );
+        let analytics = build_postgame_analytics(&game, &plain).unwrap();
+        assert_eq!(
+            analytics.package_digest,
+            "fe7c32e173df2c6a14091ae5acaa90f73fd74955a153a231e7610dba78d55f2f"
+        );
+        let coached = super::simulate_version(&game, &halftime_commands(&game), true).unwrap();
+        assert_eq!(
+            coached.authoritative_digest,
+            "3755f5b6f11031d6f4df4393c80737e346c2510664fb10129ea7856e17b8369d"
+        );
     }
 
     #[test]
@@ -2415,7 +2602,7 @@ mod tests {
             .expect("command branch");
         assert_eq!(
             result.authoritative_digest,
-            "3755f5b6f11031d6f4df4393c80737e346c2510664fb10129ea7856e17b8369d"
+            "15307807532f95658e14ada8196c9ddac55b9c4d710a7018f71f1121e881197c"
         );
     }
 
@@ -2542,8 +2729,8 @@ mod tests {
         let invalid = GameCommand {
             team_id: input.home.program_id.clone(),
             kind: GameCommandKind::Substitute {
-                player_out_id: input.home.starters[0].clone(),
-                player_in_id: input.home.starters[1].clone(),
+                player_out_id: before.state.home.lineup[0].clone(),
+                player_in_id: before.state.home.lineup[1].clone(),
             },
         };
         assert!(live.submit_command(invalid).is_err());
@@ -2708,7 +2895,7 @@ mod tests {
         let package = build_postgame_analytics(&input, &result).expect("analytics");
         assert_eq!(
             package.package_digest,
-            "fe7c32e173df2c6a14091ae5acaa90f73fd74955a153a231e7610dba78d55f2f"
+            "ec7739da796044c4a25f26bbd05dec83696e406f703797f98051158e32e5806f"
         );
     }
 
@@ -2717,7 +2904,7 @@ mod tests {
         let result = simulate_detailed_game(&input(42)).expect("game");
         assert_eq!(
             result.authoritative_digest,
-            "9ea12e2b1466934165f7b725b6887693aa368b079df938b740d7f655a164e237"
+            "9fab956a1908030b93bcca24c431b6e6787e195d8bfc61361801d450efc70203"
         );
     }
 

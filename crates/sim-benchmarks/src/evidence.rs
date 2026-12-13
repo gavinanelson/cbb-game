@@ -1525,6 +1525,43 @@ mod tests {
         extract_napi_name, timing_statistics, validate_evidence,
     };
 
+    // Sample the actual generator, including its minute plans and opposing
+    // coaching schemes, alongside the uniform-roster balance experiments.
+    #[test]
+    fn generated_rotations_produce_college_scores() {
+        let fixture = super::FullWorldFixture::generate().unwrap();
+        let mut trips = 0u32;
+        let mut points = 0u32;
+        let mut seconds = 0u32;
+        let mut games = 0;
+        for index in (0..fixture.season.schedule.games.len()).step_by(17) {
+            let mut input = fixture.detailed_input(index).unwrap();
+            for team in [&mut input.home, &mut input.away] {
+                let plan = fixture
+                    .basketball
+                    .rotations
+                    .iter()
+                    .find(|r| r.program_id == team.program_id)
+                    .unwrap();
+                team.starters = plan.opening_five().unwrap();
+                team.rotation = Some(plan.clone());
+            }
+            let result = super::simulate_detailed_game(&input).unwrap();
+            trips += u32::from(result.home.possessions + result.away.possessions);
+            points += u32::from(result.home.points + result.away.points);
+            seconds += 2400 + u32::from(result.overtime_periods) * 300;
+            games += 1;
+        }
+        let pace = 1200.0 * f64::from(trips) / f64::from(seconds);
+        let efficiency = 100.0 * f64::from(points) / f64::from(trips);
+        eprintln!(
+            "generated games {games}, pace {pace:.2}, efficiency {efficiency:.2}, team points {:.2}",
+            f64::from(points) / f64::from(games * 2)
+        );
+        assert!((62.0..=72.0).contains(&pace));
+        assert!((100.0..=114.0).contains(&efficiency));
+    }
+
     #[test]
     fn nearest_rank_statistics_are_stable() {
         let timing = timing_statistics(1, vec![50, 10, 30, 20, 40]);

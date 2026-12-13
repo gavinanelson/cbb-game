@@ -2,6 +2,7 @@ import type { WeekDashboard } from "@cbb/contracts";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 
+import * as phoneNavigation from "./phone-navigation.js";
 import {
   deriveSeasonFlow,
   SeasonGamesView,
@@ -214,6 +215,29 @@ describe("connected season flow", () => {
     expect(markup).toContain("Game preview");
     expect(markup).toContain("Choose how to play");
     expect(markup).not.toContain("presentation fixtures");
+  });
+
+  it("keeps the exact game ID on phone Schedule rows before and after play", () => {
+    const phone = vi.spyOn(phoneNavigation, "usePhone").mockReturnValue(true);
+    try {
+      const markup = renderToStaticMarkup(
+        <SeasonGamesView
+          action={{ status: "idle", message: "Ready" }}
+          dashboard={dashboardFixture({ blocked: true })}
+          onAdvance={vi.fn()}
+          onChooseGame={vi.fn()}
+          onOpenLatestResult={vi.fn()}
+          onOpenResult={vi.fn()}
+          onOpenUpcomingGame={vi.fn()}
+          variant="schedule"
+        />
+      );
+      expect(markup).toContain('class="phone-schedule"');
+      expect(markup).toContain('<li data-game-id="game-final-northstar">');
+      expect(markup).toContain('<li data-game-id="game-dawn-bend">');
+    } finally {
+      phone.mockRestore();
+    }
   });
 
   it("renders the latest final and a persisted recap action for every visible result", () => {

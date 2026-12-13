@@ -9,9 +9,9 @@ use sim_models::{
 };
 use thiserror::Error;
 
-use crate::{
-    DetailedSimulationError, simulate_detailed_game, simulate_detailed_game_with_commands,
-};
+use crate::{DetailedSimulationError, detailed::simulate_version, workload::Workload};
+
+const LEGACY_SESSION: &str = "live-game-session-v1";
 
 #[derive(Debug, Error)]
 pub enum LiveGameError {
@@ -46,6 +46,7 @@ pub struct LiveGameSession {
     passed_checkpoints: BTreeSet<GameCheckpoint>,
     commands: Vec<ScheduledGameCommand>,
     session_id: String,
+    legacy: bool,
 }
 
 impl LiveGameSession {
@@ -53,8 +54,16 @@ impl LiveGameSession {
         input: DetailedGameInput,
         mode: GameExperienceMode,
     ) -> Result<Self, LiveGameError> {
-        let result = simulate_detailed_game(&input)?;
-        let session_id = live_session_id(&input, mode)?;
+        Self::create_version(input, mode, false)
+    }
+
+    pub(crate) fn create_version(
+        input: DetailedGameInput,
+        mode: GameExperienceMode,
+        legacy: bool,
+    ) -> Result<Self, LiveGameError> {
+        let result = simulate_version(&input, &[], legacy)?;
+        let session_id = live_session_id(&input, mode, legacy)?;
         Ok(Self {
             input,
             mode,
@@ -65,6 +74,7 @@ impl LiveGameSession {
             passed_checkpoints: BTreeSet::new(),
             commands: Vec::new(),
             session_id,
+            legacy,
         })
     }
 
@@ -77,7 +87,10 @@ impl LiveGameSession {
         checkpoint: LiveGameSessionSnapshot,
     ) -> Result<Self, LiveGameError> {
         if checkpoint.schema_version != LIVE_GAME_SCHEMA_VERSION
-            || checkpoint.session_version != LIVE_GAME_SESSION_VERSION
+            || !matches!(
+                checkpoint.session_version.as_str(),
+                LIVE_GAME_SESSION_VERSION | LEGACY_SESSION
+            )
             || !verify_live_snapshot_digest(&checkpoint)
         {
             return Err(LiveGameError::InvalidCheckpoint(
@@ -99,14 +112,17 @@ impl LiveGameSession {
             }
         }
 
-        let mut restored = Self::create(input, checkpoint.mode)?;
+        let mut restored = Self::create_version(
+            input,
+            checkpoint.mode,
+            checkpoint.session_version == LEGACY_SESSION,
+        )?;
         if restored.session_id != checkpoint.session_id {
             return Err(LiveGameError::InvalidCheckpoint(
                 "session identity does not match the canonical input".to_owned(),
             ));
         }
-        restored.result =
-            simulate_detailed_game_with_commands(&restored.input, &checkpoint.commands)?;
+        restored.result = simulate_version(&restored.input, &checkpoint.commands, restored.legacy)?;
         restored.cursor = usize::try_from(checkpoint.revealed_event_count).map_err(|_| {
             LiveGameError::InvalidCheckpoint("revealed event count overflowed".to_owned())
         })?;
@@ -239,7 +255,7 @@ impl LiveGameSession {
             checkpoint,
             command,
         });
-        let candidate = simulate_detailed_game_with_commands(&self.input, &candidate_commands)?;
+        let candidate = simulate_version(&self.input, &candidate_commands, self.legacy)?;
         if candidate.events.get(..self.cursor) != self.result.events.get(..self.cursor) {
             return Err(LiveGameError::HistoryChanged);
         }
@@ -258,13 +274,13 @@ impl LiveGameSession {
     pub fn snapshot(&self) -> Result<LiveGameSessionSnapshot, LiveGameError> {
         let mut snapshot = LiveGameSessionSnapshot {
             schema_version: LIVE_GAME_SCHEMA_VERSION,
-            session_version: LIVE_GAME_SESSION_VERSION.to_owned(),
+            session_version: session_version(self.legacy).to_owned(),
             session_id: self.session_id.clone(),
             mode: self.mode,
             status: self.status,
             revealed_event_count: self.cursor as u32,
             checkpoint: self.checkpoint,
-            state: state_after_events(&self.input, &self.result.events[..self.cursor]),
+            state: state_after_events(&self.input, &self.result.events[..self.cursor], self.legacy),
             commands: self.commands.clone(),
             snapshot_digest: String::new(),
         };
@@ -310,13 +326,22 @@ pub fn verify_live_snapshot_digest(snapshot: &LiveGameSessionSnapshot) -> bool {
     live_snapshot_digest(snapshot).is_ok_and(|digest| digest == snapshot.snapshot_digest)
 }
 
+fn session_version(legacy: bool) -> &'static str {
+    if legacy {
+        LEGACY_SESSION
+    } else {
+        LIVE_GAME_SESSION_VERSION
+    }
+}
+
 fn live_session_id(
     input: &DetailedGameInput,
     mode: GameExperienceMode,
+    legacy: bool,
 ) -> Result<String, serde_json::Error> {
     let bytes = serde_json::to_vec(&(
         "cbb-dynasty/live-session-id/v1",
-        LIVE_GAME_SESSION_VERSION,
+        session_version(legacy),
         input,
         mode,
     ))?;
@@ -405,20 +430,21 @@ pub fn active_live_teams(snapshot: &LiveGameSessionSnapshot) -> (LiveTeamState, 
     (home, away)
 }
 
-fn state_after_events(input: &DetailedGameInput, events: &[GameEvent]) -> LiveGameStateSnapshot {
+fn state_after_events(
+    input: &DetailedGameInput,
+    events: &[GameEvent],
+    legacy: bool,
+) -> LiveGameStateSnapshot {
     let mut home = starting_team(&input.home);
     let mut away = starting_team(&input.away);
-    let mut fatigue = input
+    let mut home_load = Workload::new(&input.home);
+    let mut away_load = Workload::new(&input.away);
+    let mut personal_fouls = input
         .home
         .players
         .iter()
         .chain(&input.away.players)
-        .map(|player| (player.id.clone(), player.initial_fatigue.value()))
-        .collect::<BTreeMap<_, _>>();
-    let mut personal_fouls = fatigue
-        .keys()
-        .cloned()
-        .map(|player_id| (player_id, 0_u16))
+        .map(|p| (p.id.clone(), 0_u16))
         .collect::<BTreeMap<_, _>>();
     let mut period = 0;
     let mut game_clock_seconds = 0;
@@ -429,9 +455,15 @@ fn state_after_events(input: &DetailedGameInput, events: &[GameEvent]) -> LiveGa
         game_clock_seconds = event.game_clock_seconds;
         shot_clock_seconds = event.shot_clock_seconds;
         match &event.kind {
-            GameEventKind::PeriodStarted { .. } => {
-                home.current_period_fouls = 0;
-                away.current_period_fouls = 0;
+            GameEventKind::PeriodStarted { overtime } => {
+                if period > 1 && !legacy {
+                    home_load.recover(*overtime);
+                    away_load.recover(*overtime);
+                }
+                if legacy || !overtime {
+                    home.current_period_fouls = 0;
+                    away.current_period_fouls = 0;
+                }
             }
             GameEventKind::PossessionStarted {
                 offense_id,
@@ -450,11 +482,19 @@ fn state_after_events(input: &DetailedGameInput, events: &[GameEvent]) -> LiveGa
                     home.lineup = defense_lineup.clone();
                     away.possessions += 1;
                 }
-                accrue_snapshot_fatigue(
+                home_load.accrue(
+                    &input.home,
                     &home.lineup,
-                    &away.lineup,
+                    &home.strategy,
                     *duration_seconds,
-                    &mut fatigue,
+                    legacy,
+                );
+                away_load.accrue(
+                    &input.away,
+                    &away.lineup,
+                    &away.strategy,
+                    *duration_seconds,
+                    legacy,
                 );
             }
             GameEventKind::Foul {
@@ -499,12 +539,19 @@ fn state_after_events(input: &DetailedGameInput, events: &[GameEvent]) -> LiveGa
             | GameEventKind::GameEnded { .. } => {}
         }
     }
-    let players = fatigue
+    let players = personal_fouls
         .into_iter()
-        .map(|(player_id, fatigue)| LivePlayerState {
-            personal_fouls: personal_fouls[&player_id],
-            player_id,
-            fatigue,
+        .map(|(player_id, personal_fouls)| {
+            let load = if input.home.players.iter().any(|p| p.id == player_id) {
+                &home_load
+            } else {
+                &away_load
+            };
+            LivePlayerState {
+                personal_fouls,
+                fatigue: load.level(&player_id),
+                player_id,
+            }
         })
         .collect();
     LiveGameStateSnapshot {
@@ -516,26 +563,6 @@ fn state_after_events(input: &DetailedGameInput, events: &[GameEvent]) -> LiveGa
         home,
         away,
         players,
-    }
-}
-
-fn accrue_snapshot_fatigue(
-    home_lineup: &[PlayerId; 5],
-    away_lineup: &[PlayerId; 5],
-    seconds: u16,
-    fatigue: &mut BTreeMap<PlayerId, u8>,
-) {
-    let active = home_lineup
-        .iter()
-        .chain(away_lineup)
-        .cloned()
-        .collect::<BTreeSet<_>>();
-    for (player_id, value) in fatigue {
-        if active.contains(player_id) {
-            *value = value.saturating_add((seconds / 8).max(1) as u8).min(100);
-        } else {
-            *value = value.saturating_sub(2);
-        }
     }
 }
 
