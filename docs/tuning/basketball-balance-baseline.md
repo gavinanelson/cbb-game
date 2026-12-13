@@ -1,5 +1,8 @@
 # Basketball Balance Baseline
 
+For the current model see [College possession engine v3](possession-engine-v3.md).
+The numbers below describe v2. Run these commands at 215c71b to reproduce it.
+
 ## Status
 
 This is a deterministic measured baseline for possession engine v2. It is not

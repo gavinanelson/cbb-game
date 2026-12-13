@@ -557,7 +557,7 @@ function GamesList({
               ? game.dateLabel
               : `Day ${game.day}`;
           return (
-            <li key={game.gameId}>
+            <li data-game-id={game.gameId} key={game.gameId}>
               <button
                 type="button"
                 onClick={() =>

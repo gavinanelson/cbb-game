@@ -157,16 +157,16 @@ ledger records execution state and immutable run links; it may not weaken them.
 | PERF-001 | P1 | TODO | — | — | Early performance baseline/instrumentation. |
 | LOOP-001 | P0 | PASS | /root | /root/fnd005_final_independent_review | [Producer](../artifacts/acceptance/LOOP-001/9b04ba9fefd63ca9117e9b737de2975b50c2ea81e36e3218a33d6f241196ea29/producer-20260804t113209000z/manifest.json) (`0c1c6951…`) + [current independent recertification](../artifacts/acceptance/LOOP-001/e72a19b8f3b66987e0d30b91791f4eb80f6ebe521c13a68fef70e17584806b27/independent-review-recert-20260804t121110z/manifest.json) (`5cc493a0…`). Bounded diagnosis PASS only; P0-GAME-START, completion/finalization, LOOP-002–005, and the Instant result-stack overlap remain open. |
 | LOOP-002 | P0 | REVERIFY | /root | pending | Recheck the integrated shell and session lifecycle. Historical launch evidence on one frozen package: Home/Schedule entry, Instant/Watch/Live Coach Start, precise disabled reasons, stale-selection rejection, zero duplicate starts, and clean diagnostics/process teardown. Completion and finalization remain open in LOOP-003 through LOOP-005. |
-| LOOP-003 | P0 | IN_REVIEW | /root | pending | Verify Instant final, repeat input and downstream relaunch. |
-| LOOP-004 | P0 | IN_REVIEW | /root | pending | Verify Watch, checkpoints and downstream relaunch. |
-| LOOP-005 | P0 | IN_REVIEW | /root | pending | Verify Live Coach and the shared three-mode completion report. |
+| LOOP-003 | P0 | IN_REVIEW | /root | pending | Android v3 Instant final and reopen checked. Verify repeat input and downstream relaunch independently. |
+| LOOP-004 | P0 | IN_REVIEW | /root | pending | Android v3 Watch checkpoint and final reopened. Independent verification pending. |
+| LOOP-005 | P0 | IN_REVIEW | /root | pending | Android v3 tempo, substitution and final reopened. Independent three-mode verification pending. |
 | LOOP-006 | P0 | TODO | — | — | Exact-once finalization. |
 | LOOP-007 | P0 | TODO | — | — | Resume/reload/idempotency. |
 | LOOP-008 | P0 | TODO | — | — | Canonical game navigation. |
 | LOOP-009A | P0 | IN_REVIEW | /root | pending | Verify pause, resume and calendar stops across seasons. |
 | LOOP-009 | P0 | IN_REVIEW | /root | pending | Verify season review, rollover and archived results after restart. |
-| SYS-ROT | P1 | IN_REVIEW | /root | pending | Auto-set and mobile coaching integrated. Independent and packaged evidence pending. |
-| SYS-STRAT | P1 | TODO | — | — | — |
+| SYS-ROT | P1 | IN_REVIEW | /root | pending | Auto-set, mobile coaching and possession v3 integrated. Independent verification pending. |
+| SYS-STRAT | P1 | TODO | — | — | v3 consumes strategy. Full saved-plan acceptance still depends on LOOP-003–005. |
 | SYS-PRACT | P1 | TODO | — | — | — |
 | SYS-DEV | P1 | TODO | — | — | Integration epic; child evidence required. |
 | DEV-001 | P1 | TODO | — | — | Planning/allocation. |
@@ -6563,3 +6563,70 @@ IN_REVIEW, signed ARM64 SHA-256
   only. Next check CI and independently verify the integrated package,
   including physical touch, high zoom and all modes. No new acceptance
   manifest or change to the open game-loop P0.
+
+### 2026-12-13 · Possession model (LOOP-003–005, SYS-ROT, SYS-STRAT)
+
+IN_REVIEW · /root · User-directed engine preflight on 215c71b. No open
+ownership in the ledger. Changes invalidate prior mode and downstream
+statistics evidence. No P0 closure or certification claim.
+
+- Independent read-only review by /root/review, base 215c71b plus the
+  working v3 changes in sim-core, sim-models and sim-benchmarks. No files
+  changed, runtime, ports, commands beyond inspection or acceptance runs.
+  First failure by inspection was a fifth-foul defender eligible to rebound.
+  Also found unrecorded offensive fouls, premature shot-clock violations
+  and an overtime bonus reset. Correct these and run targeted regressions,
+  followed by Android and benchmark preflight. No independent runtime claim.
+- Corrected the four review findings. The engine now excludes disqualified
+  defenders from subsequent actions and rebound credit, keeps the bonus in
+  overtime, requires zero on the shot clock for violations and no longer
+  labels a turnover as an unrecorded offensive foul. Rotation changes still
+  take effect at the next possession. See [v3 calibration and remaining
+  limits](tuning/possession-engine-v3.md).
+- Android 15, 390×812, read-only emulator 5694. Signed local ARM64 0.12.1
+  (14) APK SHA-256 `bec52f93e3f4974902cfeedfee6c6aa3ab52617a20efd3dc64be0147acee3d98`.
+  Imported separate copies of the golden Day 160 mode-instant SQLite save
+  through the file picker. Pine Grove vs Willow Grove, Choose how to play
+  and visible Start in all three modes. Instant 74–55 and Watch 74–55
+  had identical box text and 200 minutes. Watch resumed at 18:46 after
+  force-stop. Rotation Results showed Ari and Micah sharing 40 minutes,
+  64 offensive and 63 defensive possessions. Live Coach changed tempo at
+  checkpoint 1 and subbed Darius for Caleb at 2. Darius played 2:01 in
+  a 79–87 loss. Each final persisted after force-stop and cold launch.
+  Reopened Instant and coached boxes matched before and after.
+- Local preflight files in `output/sim/` include due, final, reopened,
+  box-after, results, resumeWatch, watchFinal, wEnd, liveFinal, liveHome
+  and liveBox PNG/XML pairs. Android UiAutomation dump failed once during
+  relaunch with a bad file descriptor. Retried successfully. Logcat showed
+  WebView cache and seed diagnostics, no app crash. Closed emulator.
+- Queued tests passed for sim-core (38), sim-models (10) and sim-benchmarks
+  (6), strict three-crate Clippy and workspace formatting. Balance runner
+  with test profile and evidence sample sizes reconciled 4,896 games and
+  102 repeats, digest `2c8de0a76ee3ba38d1808fec1560531b73c95cba56b4a80ec731f90aee052a24`.
+  See `output/sim/{core-final.log,bench-tests.log,balance.json,mobile-checks.log}`.
+  No acceptance run. Prior mode, stats and history evidence is historical.
+- Initial Mac ARM64 preflight stopped in Live Coach at Schedule, 1280×720
+  at 200% zoom. The 80–63 result was visible but the phone row lacked
+  the game ID. Preserved the failed run under
+  `output/sim/loop005-packaged-live-coach/loop005-preflight-20261213t063122874z/`.
+  Added the same data attribute as desktop and a phone regression test.
+  All 10 season flow tests and Prettier passed.
+- Rebuilt Android APK SHA-256
+  `b423a915a84a862c20b45341bfc0e498230de2734819f4c95d923795ad60cc3e`.
+  Repeated Instant from the imported save, force-stopped, reopened
+  Schedule and tapped Willow Grove W 74–55. The 361 recap text entries
+  matched. Only the return destination changed. No crash log entries.
+  See `output/sim/{recap2,res2,reopen2}.png`. The two other Android
+  modes ran before the nonvisual Schedule attribute was added.
+- Mac ARM64 packaged tree SHA-256
+  `73c093f6ff7371072a69f81ad53bd1aac8d461270a19214ab4568c3d15fa4ae1`.
+  All three packaged harnesses passed preflight on relaunch. Instant,
+  Watch and uncoached Live Coach finished 74–55. The scripted tactical
+  branch finished 80–63. Reviewed Schedule at 1280×720, 100% and 200%.
+  Local summaries under `output/sim/loop00*-packaged-*/` in
+  `loop003-preflight-20261213t063705849z`,
+  `loop004-preflight-20261213t063735389z` and
+  `loop005-preflight-20261213t063746891z`. No owned processes or ports
+  left open. Next reverify LOOP-002 on a physical phone and independently
+  reproduce LOOP-003–005 and downstream season state on a frozen build.
+  Game-start P0 remains open.

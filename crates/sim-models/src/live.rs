@@ -9,7 +9,7 @@ use crate::{
 
 pub const LIVE_GAME_SCHEMA_VERSION: u16 = 1;
 pub const ANALYTICS_SCHEMA_VERSION: u16 = 1;
-pub const LIVE_GAME_SESSION_VERSION: &str = "live-game-session-v1";
+pub const LIVE_GAME_SESSION_VERSION: &str = "live-game-session-v2";
 pub const ANALYTICS_PACKAGE_VERSION: &str = "game-analytics-v1";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]

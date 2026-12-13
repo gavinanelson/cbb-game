@@ -311,6 +311,7 @@ struct ScenarioAccumulator {
 #[derive(Debug, Default)]
 struct EventCounts {
     possessions: u64,
+    retained_balls: u64,
     actions: u64,
     shots: u64,
     made_shots: u64,
@@ -764,8 +765,8 @@ fn reconcile_and_accumulate(
         return Err("score did not reconcile to shooting boxes".into());
     }
     invariants.score_reconciliations += 1;
-    if counts.possessions != counts.actions
-        || counts.actions != u64::from(result.home.possessions + result.away.possessions)
+    if counts.possessions + counts.retained_balls != counts.actions
+        || counts.possessions != u64::from(result.home.possessions + result.away.possessions)
     {
         return Err("possession and action events did not reconcile".into());
     }
@@ -896,6 +897,21 @@ fn team_totals(team: &DetailedTeamBoxScore) -> TeamTotals {
 fn event_counts(result: &DetailedGameResult) -> EventCounts {
     let mut counts = EventCounts::default();
     for (index, event) in result.events.iter().enumerate() {
+        let retained = match event.kind {
+            GameEventKind::Rebound {
+                offensive: true, ..
+            } => true,
+            GameEventKind::Foul {
+                shooting: false, ..
+            } => !matches!(
+                result.events.get(index + 1).map(|e| &e.kind),
+                Some(GameEventKind::FreeThrow { .. })
+            ),
+            _ => false,
+        };
+        if retained && event.game_clock_seconds > 0 {
+            counts.retained_balls += 1;
+        }
         match event.kind {
             GameEventKind::PossessionStarted { .. } => counts.possessions += 1,
             GameEventKind::ActionSelected { action, .. } => {

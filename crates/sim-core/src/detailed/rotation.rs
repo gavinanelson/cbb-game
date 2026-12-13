@@ -215,7 +215,11 @@ pub(super) fn substitute(
             let expected = i64::from(target) * through / i64::from(plan.regulation_minutes);
             expected as i32 - stats.minutes_seconds as i32
         };
-        let fatigue = i32::from(team.fatigue[&player.id].saturating_sub(68));
+        let fatigue = i32::from(
+            team.fatigue
+                .level(&player.id)
+                .saturating_sub(if team.legacy { 68 } else { 52 }),
+        );
         let foul_risk = if remaining > 240 && stats.personal_fouls >= 4 {
             200
         } else if remaining > regulation / 2 && stats.personal_fouls >= 2 {
