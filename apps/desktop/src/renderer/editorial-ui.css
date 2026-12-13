@@ -269,18 +269,6 @@ body,
   font-weight: 650;
 }
 
-.ia-shell .button--primary {
-  color: #fff;
-  background: #cc3a00;
-  border: 1px solid #ff5f20;
-}
-
-.ia-shell .button--primary:hover:not(:disabled) {
-  color: #fff;
-  background: var(--signal-orange-hover);
-  border-color: #ff7b48;
-}
-
 .ia-shell .button--secondary,
 .ia-shell .table-action,
 .ia-shell .drawer-close {
@@ -301,18 +289,6 @@ body,
   color: #68767e;
   background: #0b151c;
   border-color: var(--arena-border);
-}
-
-.ia-shell .recruiting-scorebar__action button {
-  color: #fff;
-  background: #db4109;
-  border-color: #ff5f20;
-}
-
-.ia-shell .recruiting-scorebar__action button:disabled {
-  color: #87959d;
-  background: #07121b;
-  border-color: var(--arena-border-strong);
 }
 
 .ia-shell .text-button {
@@ -435,15 +411,9 @@ body,
 }
 
 .season-flow-step--active .season-flow-step-icon {
-  color: #fff;
-  background: var(--interactive);
+  color: var(--dynasty-on-action);
+  background: var(--dynasty-game-plan);
   border-color: #ff6c30;
-}
-
-.season-flow-cta {
-  color: #fff !important;
-  background: #df4309 !important;
-  border-color: #ff6428 !important;
 }
 
 .team-roster-board__mark,
@@ -2536,8 +2506,8 @@ body,
 }
 
 .ia-shell .header-action--primary {
-  color: #fff;
-  background: var(--interactive);
+  color: var(--dynasty-on-action);
+  background: var(--dynasty-game-plan);
   border: 1px solid var(--signal-orange-hover);
   border-radius: var(--radius-control);
 }
@@ -2654,8 +2624,8 @@ body,
 .ia-shell .recruiting-actions .recruiting-action--primary {
   min-height: 38px;
   padding: 7px 12px;
-  color: #fff;
-  background: var(--interactive);
+  color: var(--dynasty-on-action);
+  background: var(--dynasty-game-plan);
   border: 1px solid var(--signal-orange-hover);
   border-radius: var(--radius-control);
 }
@@ -3421,8 +3391,8 @@ body,
 }
 
 .ia-shell .economy-market-action:not(:disabled) {
-  color: #fff;
-  background: var(--interactive);
+  color: var(--dynasty-on-action);
+  background: var(--dynasty-game-plan);
   border: 1px solid var(--signal-orange-hover);
   border-radius: var(--radius-control);
 }
@@ -3742,8 +3712,8 @@ body,
 .ia-shell .recruiting-actions .recruiting-action--primary {
   min-height: 38px;
   padding: 7px 12px;
-  color: #fff;
-  background: var(--interactive);
+  color: var(--dynasty-on-action);
+  background: var(--dynasty-game-plan);
   border: 1px solid var(--signal-orange-hover);
   border-radius: var(--radius-control);
 }
@@ -3863,8 +3833,8 @@ body,
 }
 
 .ia-shell :is(.sidebar-link__badge, .top-link__badge, .notification-count) {
-  color: #fff;
-  background: var(--interactive);
+  color: var(--dynasty-on-action);
+  background: var(--dynasty-game-plan);
   border-color: transparent;
 }
 

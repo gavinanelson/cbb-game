@@ -1424,8 +1424,8 @@
 }
 
 .ia-shell .setup-layout .setup-actions > .button--primary {
-  color: #fff;
-  background: var(--interactive);
+  color: var(--dynasty-on-action);
+  background: var(--dynasty-game-plan);
   border: 1px solid var(--signal-orange-hover);
   border-radius: var(--radius-control);
 }

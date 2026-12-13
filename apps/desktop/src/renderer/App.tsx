@@ -1,5 +1,10 @@
 import { pollReminder, useHomeUpdates } from "./home-updates.js";
-import { PhoneRoster } from "./phone-roster.js";
+import {
+  compareLineup,
+  PhoneRoster,
+  rosterGroup,
+  rosterGroups
+} from "./phone-roster.js";
 import {
   type AdvanceCalendarRequest,
   type ApplyInstitutionalActionRequest,
@@ -205,7 +210,9 @@ const ProgramsOperationsView = lazy(() =>
   }))
 );
 const FinanceWorkspace = lazy(() =>
-  import("./route-workspaces.js").then((m) => ({ default: m.FinanceWorkspace }))
+  import("./route-workspaces.js").then((m) => ({
+    default: m.FinanceWorkspace
+  }))
 );
 const StatisticsWorkspace = lazy(() =>
   import("./route-workspaces.js").then((m) => ({
@@ -2023,9 +2030,41 @@ export function MyTeamView({
   const [rosterFilter, setRosterFilter] = useState<
     "all" | "guards" | "wings" | "bigs" | "available" | "review"
   >("all");
-  const [rosterSort, setRosterSort] = useState<
-    "depth" | "name" | "overall" | "minutes"
-  >("depth");
+  type RosterColumn = "name" | "overall" | "minutes";
+  const [rosterSort, setRosterSort] = useState<{
+    key: RosterColumn;
+    ascending: boolean;
+  }>();
+  function sortHeading(key: RosterColumn, label: string) {
+    const active = rosterSort?.key === key;
+    return (
+      <th
+        scope="col"
+        aria-sort={
+          active
+            ? rosterSort.ascending
+              ? "ascending"
+              : "descending"
+            : undefined
+        }
+      >
+        <button
+          type="button"
+          onClick={() =>
+            setRosterSort({
+              key,
+              ascending: active ? !rosterSort.ascending : key === "name"
+            })
+          }
+        >
+          {label}
+          {active && (
+            <span aria-hidden="true">{rosterSort.ascending ? "↑" : "↓"}</span>
+          )}
+        </button>
+      </th>
+    );
+  }
   const lastDrawerTriggerRef = useRef<HTMLButtonElement | null>(null);
   const rosterButtonRefs = useRef(new Map<string, HTMLButtonElement>());
   const authoritativeMinutes = Object.fromEntries(
@@ -2114,48 +2153,13 @@ export function MyTeamView({
           .map((player) => player.id)
       : slots?.keys()
   );
-  const stableBaselineMinutes =
-    authoritativeRoster === undefined
-      ? Object.fromEntries(
-          teamRoster.map((player) => [
-            player.id,
-            Number(initialRotationMinutes[player.id] ?? 0)
-          ])
-        )
-      : authoritativeMinutes;
   const startingFive = rosterRows.filter(({ player }) =>
     stableStarterIds.has(player.id)
-  );
-  const stableBackupIds = new Set(
-    authoritativeRoster === undefined
-      ? teamRoster
-          .filter(
-            (player) =>
-              player.availability !== "ineligible" &&
-              !stableStarterIds.has(player.id) &&
-              (stableBaselineMinutes[player.id] ?? 0) === 0
-          )
-          .map((player) => player.id)
-      : teamRoster
-          .filter(
-            (player) =>
-              player.availability !== "ineligible" &&
-              !stableStarterIds.has(player.id) &&
-              (stableBaselineMinutes[player.id] ?? 0) === 0
-          )
-          .map((player) => player.id)
   );
   const rosterLedgerRows = rosterRows
     .map((row) => ({
       ...row,
-      depthRole:
-        row.player.availability === "ineligible"
-          ? "Unavailable"
-          : stableStarterIds.has(row.player.id)
-            ? "Starter"
-            : stableBackupIds.has(row.player.id)
-              ? "Depth"
-              : "Rotation"
+      group: rosterGroup(row, stableStarterIds)
     }))
     .filter(({ player }) => {
       if (rosterFilter === "all") return true;
@@ -2174,24 +2178,29 @@ export function MyTeamView({
       return player.position === "PF" || player.position === "C";
     })
     .toSorted((left, right) => {
-      if (rosterSort === "name") {
-        return left.player.name.localeCompare(right.player.name);
+      if (!rosterSort) {
+        return (
+          rosterGroups.indexOf(left.group) -
+            rosterGroups.indexOf(right.group) || compareLineup(left, right)
+        );
       }
-      if (rosterSort === "overall") {
-        return right.player.overall - left.player.overall;
-      }
-      if (rosterSort === "minutes") {
-        return right.minutes - left.minutes;
-      }
+      const difference =
+        rosterSort.key === "name"
+          ? left.player.name.localeCompare(right.player.name)
+          : rosterSort.key === "overall"
+            ? left.player.overall - right.player.overall
+            : left.minutes - right.minutes;
       return (
-        myTeamDepthPriority(
-          teamRoster.findIndex((player) => player.id === left.player.id)
-        ) -
-        myTeamDepthPriority(
-          teamRoster.findIndex((player) => player.id === right.player.id)
-        )
+        difference * (rosterSort.ascending ? 1 : -1) ||
+        compareLineup(left, right)
       );
     });
+  const depthLabels = {
+    Starters: "Starter",
+    Bench: "Bench",
+    Reserves: "Reserve",
+    Unavailable: "Unavailable"
+  };
   const totalMinutes = rosterRows.reduce(
     (total, player) => total + player.minutes,
     0
@@ -2276,11 +2285,10 @@ export function MyTeamView({
 
             <header className="roster-ledger-header">
               <div>
-                <span className="section-kicker">Active roster</span>
                 <h2 id="roster-ledger-title">Personnel ledger</h2>
                 <p>
-                  Compare role, availability, rating, and saved workload. Open a
-                  player for the complete dossier.
+                  Select a player for their profile. Sort by name, OVR or
+                  minutes.
                 </p>
               </div>
               <dl className="roster-ledger-summary">
@@ -2339,22 +2347,15 @@ export function MyTeamView({
                     </button>
                   ))}
                 </div>
-                <label className="roster-sort">
-                  <span>Sort</span>
-                  <select
-                    onChange={(event) =>
-                      setRosterSort(
-                        event.currentTarget.value as typeof rosterSort
-                      )
-                    }
-                    value={rosterSort}
+                {rosterSort && (
+                  <button
+                    type="button"
+                    className="text-button"
+                    onClick={() => setRosterSort(undefined)}
                   >
-                    <option value="depth">Depth order</option>
-                    <option value="name">Player name</option>
-                    <option value="overall">Overall</option>
-                    <option value="minutes">Minutes</option>
-                  </select>
-                </label>
+                    Show lineup
+                  </button>
+                )}
               </div>
             </PhoneFilters>
             <div className="roster-ledger-scroll">
@@ -2363,26 +2364,39 @@ export function MyTeamView({
                 className="roster-ledger-table"
               >
                 <caption className="sr-only">
-                  Quartz Falls roster with depth role, availability, ratings,
-                  and saved rotation minutes
+                  Roster with depth role, availability, ratings, and saved
+                  rotation minutes
                 </caption>
                 <thead>
                   <tr>
-                    <th scope="col">Player</th>
+                    {sortHeading("name", "Player")}
                     <th scope="col">Pos</th>
                     <th scope="col">Class</th>
                     <th scope="col">Depth role</th>
                     <th scope="col">Availability</th>
-                    <th scope="col">OVR</th>
-                    <th scope="col">Minutes</th>
+                    {sortHeading("overall", "OVR")}
+                    {sortHeading("minutes", "Minutes")}
                   </tr>
                 </thead>
                 <tbody>
-                  {rosterLedgerRows.map(({ depthRole, minutes, player }) => {
+                  {!rosterLedgerRows.length && (
+                    <tr>
+                      <td colSpan={7}>
+                        No players match this filter. Choose All to see the
+                        roster.
+                      </td>
+                    </tr>
+                  )}
+                  {rosterLedgerRows.map(({ group, minutes, player }, index) => {
+                    const depthRole = depthLabels[group];
+                    const startsGroup =
+                      !rosterSort &&
+                      group !== rosterLedgerRows[index - 1]?.group;
                     const selected = player.id === selectedPlayer.id;
                     return (
                       <tr
                         className={selected ? "is-selected" : undefined}
+                        data-lineup-group={startsGroup ? group : undefined}
                         key={player.id}
                       >
                         <th scope="row">
@@ -2455,8 +2469,8 @@ export function MyTeamView({
                   {totalMinutes}/200 assigned · {starterMinutes} starter minutes
                 </strong>
                 <small>
-                  This roster is read-only. Use Rotation to change starters,
-                  substitution windows, or minutes.
+                  This roster is read-only. Edit starters, minutes and groups in
+                  Rotation.
                 </small>
               </div>
               <button

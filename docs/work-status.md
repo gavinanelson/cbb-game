@@ -20,6 +20,24 @@ stable scope and acceptance criteria. Only the root orchestrator updates task
 states after reviewing evidence. At session start, any existing `IN_PROGRESS`
 or `INTERRUPTED` task must be audited and resumed before unrelated work begins.
 
+### Shared phone and desktop interface
+
+UX-002 through UX-006 and PAGE-003A, shared interface preflight IN_PROGRESS
+on 2f6c545. The mobile design decisions in [DESIGN.md](../DESIGN.md) guide
+the shared renderer. No change to simulation, save formats or the separate
+Rotation gesture work. Prior visual evidence is historical.
+
+- UX-002–006 and PAGE-003A independent static review, 2f6c545 + initial
+  diff dd976011. Source inspection and git diff --check passed for roster
+  grouping and keyboard order.
+  No files changed by reviewer, no runtime, ports or acceptance ID.
+  Schedule's nested CTA label retained white on white in interface-contract.css.
+  Switched it to inherit and added a visual-system source assertion.
+  Same review also found competing white ink on Recruiting's advance
+  control in editorial-ui.css. Removed obsolete fills and foregrounds.
+  The same review found legacy selected stripes in Strategy and Development.
+  Added both to the shared tab rule. Next check Schedule and Recruiting in Electron.
+
 ### Home poll updates
 
 PAGE-001 weekly updates subset IN_REVIEW. Home owner, 0a16ae9 on

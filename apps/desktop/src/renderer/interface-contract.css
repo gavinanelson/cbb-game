@@ -16,7 +16,7 @@
   --interface-panel-padding: 16px;
 }
 
-/* Full work surfaces: one complete edge, one shape, no decorative shadow. */
+/* Open work surfaces share the page gutter. */
 .ia-shell
   :where(
     .dashboard-panel,
@@ -67,7 +67,7 @@
     .capital-planning-loop
   ) {
   border: 0 !important;
-  padding: var(--interface-panel-padding);
+  padding: var(--interface-panel-padding) 0;
   border-radius: var(--interface-radius-panel) !important;
   box-shadow: none !important;
 }
@@ -173,7 +173,7 @@
     .rotation-workspace__notice,
     .development-live-region
   ) {
-  border: 1px solid var(--dynasty-rule-soft, rgba(176, 194, 208, 0.14)) !important;
+  border: 0 !important;
   border-radius: var(--interface-radius-control) !important;
   box-shadow: none !important;
 }
@@ -257,7 +257,7 @@
     .statistics-season-switcher,
     .route-workspace__switcher
   ) {
-  border: 1px solid var(--dynasty-rule-soft, rgba(176, 194, 208, 0.14)) !important;
+  border: 0 !important;
   border-radius: var(--interface-radius-control) !important;
   box-shadow: none !important;
 }
@@ -287,8 +287,7 @@
     .mode-option--selected
   ) {
   border-left: 0 !important;
-  box-shadow: inset 0 0 0 1px
-    color-mix(in srgb, var(--dynasty-info, #79a4ef) 44%, transparent) !important;
+  box-shadow: none !important;
 }
 
 .ia-shell :where(.confirmation-dialog, .recovery-dialog, [role="dialog"]) {
@@ -322,7 +321,7 @@
     .recovery-confirm-button,
     .programs-offer-action
   ) {
-  color: var(--dynasty-chalk) !important;
+  color: var(--dynasty-on-action) !important;
   background: var(--dynasty-game-plan) !important;
   border-color: transparent !important;
   box-shadow: none !important;
@@ -349,7 +348,7 @@
   padding: 8px 12px;
   color: var(--dynasty-chalk);
   background-color: var(--dynasty-input);
-  border: 1px solid var(--dynasty-rule);
+  border: 1px solid var(--dynasty-field-edge);
 }
 .ia-shell :is(input, select, textarea, button, a, [tabindex]):focus-visible {
   outline: 2px solid var(--dynasty-info) !important;
@@ -385,9 +384,9 @@
   line-height: 1.4;
 }
 .ia-shell table thead tr th {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--dynasty-chalk-muted);
-  background: var(--dynasty-clipboard) !important;
+  background: var(--dynasty-scouting-desk) !important;
 }
 .ia-shell
   :is(
@@ -470,6 +469,11 @@
 .ia-shell
   :is(
     .settings-tabs,
+    .development-section-tabs,
+    .programs-operations__tabs,
+    .rc-tabs,
+    .history-perspective-tabs,
+    .history-season-picker,
     .route-workspace__tabs,
     .connected-season-tabs,
     .recruiting-desk-tabs,
@@ -487,6 +491,11 @@
 .ia-shell
   :is(
     .settings-tabs,
+    .development-section-tabs,
+    .programs-operations__tabs,
+    .rc-tabs,
+    .history-perspective-tabs,
+    .history-season-picker,
     .route-workspace__tabs,
     .connected-season-tabs,
     .recruiting-desk-tabs,
@@ -510,6 +519,11 @@
 .ia-shell
   :is(
     .settings-tabs,
+    .development-section-tabs,
+    .programs-operations__tabs,
+    .rc-tabs,
+    .history-perspective-tabs,
+    .history-season-picker,
     .route-workspace__tabs,
     .connected-season-tabs,
     .recruiting-desk-tabs,
@@ -522,11 +536,22 @@
     [aria-selected="true"],
     [aria-current="page"],
     [aria-pressed="true"],
-    .is-active,
-    :enabled:hover
+    .is-active
   ) {
   color: var(--dynasty-info) !important;
-  background: var(--dynasty-game-plan-soft) !important;
+  background: transparent !important;
+  font-weight: 700;
+}
+.ia-shell
+  :is(
+    .connected-season-tabs,
+    .history-season-picker,
+    .programs-operations__tabs,
+    .strategy-tabs,
+    .development-section-tabs
+  )
+  button[aria-selected="true"]::after {
+  content: none;
 }
 .ia-shell :is(.strategy-tabs, .route-workspace__tabs) button small {
   color: var(--dynasty-chalk-muted) !important;
@@ -579,7 +604,7 @@
   ) {
   border: 0 !important;
   border-radius: var(--dynasty-radius-panel) !important;
-  background: var(--dynasty-scouting-desk) !important;
+  background: transparent !important;
   box-shadow: none !important;
 }
 .ia-shell
@@ -597,7 +622,7 @@
     .recruiting-ledger,
     .recruiting-budget-gate
   ) {
-  padding: 16px;
+  padding: 16px 0;
 }
 .ia-shell
   :is(
@@ -693,7 +718,7 @@
 .ia-shell .mode-option--selected {
   background: var(--dynasty-game-plan-soft) !important;
   color: var(--dynasty-chalk);
-  outline: 1px solid var(--dynasty-info);
+  font-weight: 700;
 }
 .ia-shell .strategy-matchup {
   padding: 16px;
@@ -815,7 +840,7 @@
   letter-spacing: 0;
 }
 .ia-shell .season-games-view--schedule .season-flow-cta span {
-  color: var(--dynasty-chalk);
+  color: inherit;
   text-transform: none;
   letter-spacing: 0;
 }
@@ -996,7 +1021,7 @@
   .live-game-skeleton
   .game-controls-preview__actions
   :is(a, .live-game-control-primary) {
-  color: var(--dynasty-chalk) !important;
+  color: var(--dynasty-on-action) !important;
   background: var(--dynasty-game-plan) !important;
   border: none;
 }

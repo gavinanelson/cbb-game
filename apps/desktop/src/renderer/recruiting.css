@@ -108,8 +108,8 @@
 }
 .rc-office .rc-primary,
 .rc-office .recruiting-scorebar__action button {
-  background: var(--interactive);
-  color: white;
+  background: var(--dynasty-game-plan);
+  color: var(--dynasty-on-action);
   padding-inline: 14px;
 }
 .rc-office .rc-primary:not(:disabled):hover {

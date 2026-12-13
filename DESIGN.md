@@ -1,48 +1,58 @@
 # CBB Dynasty Design
 
-This document is the management-product companion to
-[`docs/design-system.md`](docs/design-system.md). The design-system document is
-retained as a legacy migration reference. The current product and visual
-authority is
-[`docs/football-coach-basketball-blueprint.md`](docs/football-coach-basketball-blueprint.md),
-which translates Football Coach: College Dynasty's management-game philosophy
-into an original college-basketball interface. This document remains
-authoritative for how the game organizes and explains management decisions.
+## Start with the decision a coach came here to make
+
+On opening the app after a simulation, a coach should immediately see who
+plays next, what changed and what needs attention before advancing. On a
+player row, they should be able to compare minutes or shooting, open that
+player and come back without losing their place. Use the same order and
+language on phone and desktop.
+
+### What to keep from the phone
+
+- **One continuous black page.** Carry black through startup, navigation and
+  the workspace. Use white for names, scores and the main action, legible
+  gray for context and basketball orange for the current choice and actions
+  in text. Real team marks and player portraits carry identity.
+- **Let the rows do the work.** Align names, minutes and statistics. Separate
+  groups with a heading, space or a fine rule. Save a distinct surface for
+  something that needs it, such as a menu or a player sheet. Use system type.
+  Remove the outline around each option and the stripe under the active tab.
+  Weight and a programmatic selected state should accompany color. Keep
+  keyboard focus visible.
+- **Keep Home familiar.** The matchup leads. Show points left and the reset
+  date together, then the next poll and unread results in the same rhythm.
+  Open the exact update from its row. Only interrupt an advance when a
+  decision will actually expire.
+- **Keep detail close.** Start with the saved starters, bench, reserves and
+  unavailable players, ordered by minutes within each group. Let the coach
+  sort from column headings and restore lineup order. Keep shooting splits,
+  free throws, plus/minus, shot charts and profiles within reach. A sparse
+  first view still needs to answer real basketball questions.
+- **Make editing physical.** Give the whole row enough room to tap and use
+  a generous drag target for minutes. Show the 200-minute balance as it
+  changes. Let a coach adjust an Auto-set draft or a market-based NIL offer
+  without repeatedly typing numbers. Show the consequence before committing.
+- **Adapt the layout to the space.** Use a single vertical scroll on a phone,
+  with a reachable menu and a way back from detail. Use the extra width on
+  desktop for additional columns, a persistent navigation rail and adjacent
+  context. Keep the same priorities, selection cues and actions.
+
+### Where the decisions came from
+
+Only the coach's mobile feedback sets the visual direction. Later feedback
+on the installed app supersedes the initial navy and bottom-tab proposal.
+Older desktop references describe workflows and historical comparisons.
+
+- [Mobile-First Game Development](t3-thread://v2/5bd311f7-0571-471f-af09-dfa5bd85b7cd/e81281ca-0ad8-4787-bccd-0621312581ca) and [Create a Mobile Game Version](t3-thread://v2/5bd311f7-0571-471f-af09-dfa5bd85b7cd/4293563d-aff3-41d5-8b39-a547ec664575) — priority, contrast, navigation, tables and depth.
+- [Home Updates and Ranking Guidance](t3-thread://v2/5bd311f7-0571-471f-af09-dfa5bd85b7cd/24e7617e-e907-4e13-8d1d-5f0d937c589b) and [Recruiting Time and Action Cadence](t3-thread://v2/5bd311f7-0571-471f-af09-dfa5bd85b7cd/baf198c6-edf4-4652-b56f-c1bcfd2ca0c2) — the Home layout, deadlines and updates.
+- [Explain the Recruiting System](t3-thread://v2/5bd311f7-0571-471f-af09-dfa5bd85b7cd/7a1e1e4b-27d4-4234-ac55-6ea60c28eda1) and [Improve Recruiting and Player Development](t3-thread://v2/5bd311f7-0571-471f-af09-dfa5bd85b7cd/b89227c4-6e62-499d-8d0e-83ace33a467b) — clear priorities, quick offers and sorting.
+- [Explore Location Page Designs](t3-thread://v2/5bd311f7-0571-471f-af09-dfa5bd85b7cd/54818d39-4aba-469c-865f-b44bd35bbd6d), [Advanced Roster Rotation Setup](t3-thread://v2/5bd311f7-0571-471f-af09-dfa5bd85b7cd/4f8b587f-398a-451d-a62a-f72c50a7e999) and [Add Mobile Rotation Minute Slider](t3-thread://v2/5bd311f7-0571-471f-af09-dfa5bd85b7cd/cac0d984-0c31-46dc-a729-2f5c2c49eedc) — group priorities, minute targets and touch controls.
+
+These are design requirements. Check current implementation and verification
+status in [the work log](docs/work-status.md).
 
 ## Management UX System
-
-Design for touch on a phone first. For example, a coach should be able to
-tap a player, change minutes, see who gains or loses time, and save the
-rotation. On desktop, use the extra space to show minute targets, group
-priorities and the projected overlap together.
-
-### Visual reset directive
-
-The first management-prototype set is superseded as a visual reference. Only
-the application shell's general navigation carries forward. Its blue surfaces, broadcast-display type,
-metric cards, nested boxes, badge density, and statistic treatment do not.
-
-Football Coach: College Dynasty is the structural and information-presentation
-reference for the reset. The game improves that foundation with clearer
-basketball relationships and immediate consequence previews, while retaining
-its restrained management-game character:
-
-- near-black neutral canvas and charcoal ledger rows;
-- layered blue-charcoal surfaces with no decorative gradients;
-- amber for current navigation, cobalt for utility actions, and green for the
-  single advance/play action;
-- flat ruled sections instead of nested cards;
-- Archivo/system-sans utility typography rather than sports-display headings;
-- aligned tabular statistics, comparison color only when meaningful, and
-  compact row-based history;
-- a soft 8/12/16-pixel radius system for controls, tracks, and structural
-  surfaces, with open ruled sections instead of repeated containers;
-- three structural regions at most: navigation, primary work area, and
-  contextual consequence rail.
-
-The production `Rotations` route now carries this direction. The earlier
-`rotation-b-reset` remains historical comparison material, not a visual target
-and not a separate product surface.
 
 ### Current production rotation direction
 
