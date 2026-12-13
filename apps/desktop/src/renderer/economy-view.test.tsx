@@ -352,7 +352,10 @@ describe("EconomyViewRoute", () => {
     );
 
     expect(markup).toContain("2026 program finance");
-    expect(markup).toContain("Finances are current");
+    expect(markup.indexOf("1 due now")).toBeLessThan(
+      markup.indexOf("Institutional cash")
+    );
+    expect(markup).toContain("Institutional cash");
     expect(markup).toContain("Pay current year");
     expect(markup).toContain("1 due now");
     expect(markup).toContain("Review next payment");

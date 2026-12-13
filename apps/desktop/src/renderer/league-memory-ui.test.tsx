@@ -7,11 +7,10 @@ describe("league memory route identity", () => {
   it("renders Inbox as a compact operational list without engineering copy", () => {
     const markup = renderToStaticMarkup(<InboxNewsView dispatch={vi.fn()} />);
 
-    expect(markup).toContain("Program inbox");
+    expect(markup).not.toContain("Decision due");
     expect(markup).toContain("Current updates");
-    expect(markup).toContain(
-      "Each item opens the game or workspace it refers to."
-    );
+    expect(markup).not.toContain("league-memory-wire");
+    expect(markup).not.toContain("connected-feed__index");
     expect(markup).toContain("Open completed scores");
     expect(markup).toContain("Compare published statistics");
     expect(markup).toContain("Open season record book");

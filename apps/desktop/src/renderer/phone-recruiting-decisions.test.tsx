@@ -71,6 +71,7 @@ describe("touch recruiting", () => {
       act: () => {},
       setSearch: () => {},
       filter: () => {},
+      switchTab: () => {},
       more: () => {},
       offset: 0,
       canAdvance: false,

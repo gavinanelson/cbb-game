@@ -15,11 +15,11 @@ describe("team statistics views", () => {
       />
     );
 
-    expect(markup).toContain("Scorer&#x27;s book · current save");
-    expect(markup).toContain("Scorer&#x27;s tape");
-    expect(markup).toContain("Search the national ledger");
+    expect(markup).toContain("Team statistics data status");
+    expect(markup).toContain("<summary>National team leaders</summary>");
+    expect(markup).toContain("Search teams or conferences");
     expect(markup).toContain("25</strong><small>of 25 programs");
-    expect(markup).toContain("Every possession, aggregated");
+    expect(markup).toContain("Team averages");
     expect(markup).toContain("Best offense");
     expect(markup).toContain("Best defense");
     expect(markup).toContain("Best margin");
@@ -53,7 +53,28 @@ describe("team statistics views", () => {
     expect(markup).toContain(">Defense</button>");
     expect(markup).toContain(">Wins</button>");
     expect(markup).toContain(">Win %</button>");
-    expect(markup).toContain("Scorer&#x27;s book · current save");
+    expect(markup).toContain('aria-label="Team statistics data status"');
+    expect(markup).toContain("<summary>National team leaders</summary>");
+  });
+
+  it("does not assign national leaders or per-game values before a final", () => {
+    const league = structuredClone(demoLeagueSnapshot);
+    for (const conference of league.conferences) {
+      for (const entry of conference.entries) {
+        entry.wins = entry.losses = entry.pointsFor = entry.pointsAgainst = 0;
+      }
+    }
+    const markup = renderToStaticMarkup(
+      <TeamStatisticsView
+        league={league}
+        programs={demoLeaguePrograms}
+        variant="statistics"
+      />
+    );
+    expect(markup).toContain("Leaders appear after the first final.");
+    expect(markup).not.toContain("Best defense");
+    expect(markup).not.toContain(">0.0<");
+    expect(markup).toContain('class="team-statistics__rank">—');
   });
 
   it("does not substitute plausible sample statistics when save data is absent", () => {

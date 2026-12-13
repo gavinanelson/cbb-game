@@ -1,6 +1,7 @@
 import { CharacterAvatar } from "./identity-system.js";
 import {
   boardReminder,
+  recruitingLists as tabs,
   signed,
   targetReminder,
   visitStatus
@@ -33,14 +34,6 @@ import {
 } from "./recruiting-filters.js";
 import { RatingBadge } from "./data-grammar.js";
 
-const tabs = {
-  targets: "Targets",
-  board: "Class",
-  visits: "Visits",
-  offers: "Offers",
-  commitments: "Commits",
-  recap: "Review"
-} as const;
 const priorities = {
   "must-have": "Must have",
   priority: "Priority",
@@ -58,6 +51,7 @@ type Props = {
   deadline: number;
   act: (action: RecruitAction) => void;
   query: Query;
+  switchTab: (next: keyof typeof tabs) => void;
   search: string;
   setSearch: (value: string) => void;
   filter: (q: Query) => void;
@@ -103,23 +97,7 @@ export function PhoneRecruiting(props: Props) {
   };
   const tab = tabs[desk];
   const total = b.matchingCount ?? b.totalProspectCount;
-  // A trip to Offers or Targets should not undo the class the coach was comparing.
-  const previous = useRef<Partial<Record<keyof typeof tabs, Query>>>({});
-  const switchTab = (next: keyof typeof tabs) => {
-    if (next === desk) return;
-    previous.current[desk] = q;
-    const destination = previous.current[next] ?? {
-      desk: next,
-      sort:
-        next === "targets"
-          ? "priority"
-          : next === "visits"
-            ? "deadline"
-            : "rank"
-    };
-    setSearch(destination.search ?? "");
-    filter(destination);
-  };
+  const { switchTab } = props;
   const [editor, setEditor] = useState<Editor>();
   const root = useRef<HTMLElement>(null);
   useLayoutEffect(() => setEditor(undefined), [p?.playerId, b.revision]);
@@ -531,9 +509,11 @@ export function PhoneRecruiting(props: Props) {
                         ? "Review a target’s offer to see the cost and playing time before you send it."
                         : tab === "Commits"
                           ? "Your verbal commitments and signings will appear here."
-                          : "Find players in the class to build your target list."}
+                          : desk === "board"
+                            ? "No players in this class yet."
+                            : "Find players in the class to build your target list."}
               </p>
-              {!hasFilters(q) && (
+              {!hasFilters(q) && desk !== "board" && (
                 <button
                   type="button"
                   onClick={() =>

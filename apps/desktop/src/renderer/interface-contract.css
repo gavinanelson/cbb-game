@@ -1054,3 +1054,242 @@
   background: var(--dynasty-game-plan-soft) !important;
   box-shadow: none !important;
 }
+
+/* Current scope sits on the reading line above the working list. */
+.ia-shell .workboard .season-context {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 16px;
+  min-width: 0;
+  color: var(--dynasty-chalk-muted);
+  font: 400 14px/1.4 var(--dynasty-font-ui);
+  font-variant-numeric: tabular-nums;
+}
+.season-context > :first-child {
+  color: var(--dynasty-chalk);
+  font-weight: 600;
+}
+.ia-shell .workboard :is(.coaching-detail, .practice-picker) {
+  display: block;
+  min-width: 0;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  border-top: 1px solid var(--dynasty-rule-soft);
+}
+.ia-shell :is(.coaching-detail, .practice-picker) > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 44px;
+  gap: 12px;
+  cursor: pointer;
+  color: var(--dynasty-info);
+  font: 600 15px/1.35 var(--dynasty-font-ui);
+  list-style: none;
+}
+:is(.coaching-detail, .practice-picker) > summary::-webkit-details-marker {
+  display: none;
+}
+:is(.coaching-detail, .practice-picker) > summary::after {
+  content: "+";
+  font-size: 20px;
+}
+:is(.coaching-detail, .practice-picker)[open] > summary::after {
+  content: "−";
+}
+:is(.coaching-detail, .practice-picker) > summary:focus-visible {
+  outline: 2px solid var(--dynasty-info);
+  outline-offset: -2px;
+}
+.ia-shell .program-overview__workbench {
+  display: block;
+  border: 0;
+  background: transparent;
+}
+.ia-shell .program-overview__priority {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 16px;
+  padding: 0;
+}
+.program-overview__priority > div {
+  flex: 1 1 340px;
+}
+.ia-shell .program-overview__priority h2 {
+  margin: 0 0 4px;
+  font: 650 19px/1.25 var(--dynasty-font-ui);
+}
+.ia-shell .program-overview__priority p {
+  font-size: 14px;
+}
+.ia-shell .program-overview__health,
+.ia-shell .program-overview__health > header,
+.ia-shell .program-overview__ratings,
+.ia-shell .program-overview__identity {
+  padding: 0;
+  background: transparent;
+}
+.ia-shell .program-overview__health > header {
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+}
+.ia-shell .development-hero {
+  display: block;
+  padding: 0;
+  min-height: 0;
+}
+.ia-shell .development-pulse {
+  border: 0;
+  background: transparent;
+  gap: 16px;
+}
+.ia-shell .development-pulse > div {
+  border: 0;
+  padding: 0 0 12px;
+  gap: 4px;
+}
+.ia-shell .development-pulse dd {
+  font: 600 18px/1.2 var(--dynasty-font-ui);
+}
+.ia-shell .development-layout {
+  grid-template-columns: minmax(0, 1.35fr) minmax(340px, 1fr);
+  gap: 24px;
+}
+.ia-shell .development-layout :is(.development-profile, .development-roster, .development-profile__header, .development-plan, .development-card-heading) {
+  padding: 0;
+  min-height: 0;
+  background: transparent;
+}
+.ia-shell .development-card-heading {
+  padding-block: 8px;
+}
+.ia-shell .development-profile__header {
+  display: block;
+  padding-bottom: 12px;
+}
+.ia-shell .development-plan {
+  margin: 16px 0;
+}
+.ia-shell .development-plan > header {
+  flex-wrap: wrap;
+  gap: 6px 12px;
+}
+.ia-shell .development-plan h3 {
+  font: 600 17px/1.25 var(--dynasty-font-ui);
+}
+.ia-shell .strategy-scope-selector > span {
+  font-size: 14px;
+  color: var(--dynasty-chalk-muted);
+}
+.ia-shell .rc-receipt:empty {
+  display: none;
+}
+@media (max-width: 1160px) {
+  .ia-shell .development-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ia-shell .development-layout > .development-roster .development-table-scroll {
+    max-height: 260px;
+  }
+}
+@media (max-width: 960px) {
+  .ia-shell .program-overview__hero {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.ia-shell .economy-workbench .economy-authority-rail,
+.ia-shell .careers-workspace .careers-hero {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  padding: 0;
+  min-height: 0;
+}
+.ia-shell .economy-workbench .economy-workbench__hero {
+  display: block;
+  padding-block: 0 12px;
+  min-height: 0;
+}
+.ia-shell .careers-workspace .careers-pulse {
+  flex: 1 1 540px;
+  background: transparent;
+  border: 0;
+}
+.ia-shell .retention-subject {
+  font-size: 18px;
+  overflow-wrap: anywhere;
+}
+.ia-shell .careers-workspace .careers-pulse > div {
+  padding: 8px 0;
+  border: 0;
+}
+.ia-shell .careers-workspace .careers-pulse dd {
+  font: 600 18px/1.25 var(--dynasty-font-ui);
+}
+
+.ia-shell .history-workspace .history-season-picker[hidden] {
+  display: none !important;
+}
+.ia-shell .history-current-grid .history-season-ledger {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.ia-shell .history-workspace .history-note {
+  font: 400 14px/1.45 var(--dynasty-font-ui);
+  color: var(--dynasty-chalk-muted);
+  margin: 8px 0;
+}
+.ia-shell .workboard :is(.league-overview__board, .league-overview__board-header, .league-overview__board footer, .history-current-grid > section, .development-hero, .development-pulse, .development-pulse > div) {
+  background: transparent !important;
+  border: 0 !important;
+  padding-inline: 0;
+}
+.ia-shell .workboard .development-table {
+  min-width: 0;
+}
+.ia-shell .workboard .development-table :is(td, th) {
+  padding-inline: 6px;
+}
+.ia-shell .workboard .development-status-badge {
+  white-space: normal;
+  line-height: 1.35;
+}
+.ia-shell .development-table .development-player-button {
+  min-width: 0;
+  background: transparent;
+}
+.ia-shell .workboard .development-table .player-identity__status {
+  white-space: normal;
+  text-align: right;
+  max-width: 12ch;
+}
+.ia-shell .development-hero .development-pulse dd {
+  color: var(--dynasty-chalk);
+}
+.ia-shell .workboard .league-overview__table thead th {
+  letter-spacing: 0;
+  text-transform: none;
+  font-weight: 600;
+  font-size: 12px;
+  white-space: normal;
+  line-height: 1.3;
+}
+.ia-shell .workboard .league-overview__rank {
+  background: none !important;
+  border: 0;
+  color: var(--dynasty-chalk);
+}
+.ia-shell .workboard .league-overview__board-header {
+  padding-top: 0;
+}
+.ia-shell .workboard .team-statistics__table-card > header {
+  align-items: center;
+  padding: 8px 0;
+  min-height: 0;
+}

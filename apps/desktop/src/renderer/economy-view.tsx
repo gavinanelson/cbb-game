@@ -1520,15 +1520,45 @@ export function EconomyViewRoute({
       className="economy-workbench"
       data-economy-command-state={commandNotice.kind}
     >
-      <header className="economy-workbench__hero">
-        <div>
-          <span className="section-kicker">Athletic department budget</span>
-          <h2>{activeView.currentSeason} program finance</h2>
-          <p>
-            Know what is available, what is already promised, and which
-            obligations need a decision now.
-          </p>
+      <section
+        className="economy-authority-rail"
+        aria-label="Upcoming payments"
+      >
+        <div className="economy-due-summary">
+          <span>
+            <strong>{dueAgreements.length} due now</strong>
+            <small>{money(dueTotal)} scheduled</small>
+          </span>
+          <button
+            className="text-button"
+            disabled={dueAgreements.length === 0 || commandLocked}
+            onClick={() => {
+              const next = dueAgreements[0];
+              if (next === undefined) return;
+              paymentButtonRefs.current
+                .get(next.agreement.id)
+                ?.scrollIntoView({ behavior: "smooth", block: "center" });
+              paymentButtonRefs.current
+                .get(next.agreement.id)
+                ?.focus({ preventScroll: true });
+            }}
+            type="button"
+          >
+            Review next payment
+          </button>
         </div>
+        <button
+          className="text-button"
+          disabled={status === "busy"}
+          onClick={() => void load()}
+          type="button"
+        >
+          Reload finances
+        </button>
+      </section>
+
+      <header className="economy-workbench__hero">
+        <h2 className="sr-only">{activeView.currentSeason} program finance</h2>
         <dl>
           <div>
             <dt>Institutional cash</dt>
@@ -1561,25 +1591,6 @@ export function EconomyViewRoute({
         </dl>
       </header>
 
-      <section className="economy-authority-rail">
-        <span aria-hidden="true">AD</span>
-        <div>
-          <strong>Finances are current</strong>
-          <small>
-            Season {activeView.currentSeason} · payments, guarantees, and market
-            commitments are current
-          </small>
-        </div>
-        <button
-          className="text-button"
-          disabled={status === "busy"}
-          onClick={() => void load()}
-          type="button"
-        >
-          Reload finances
-        </button>
-      </section>
-
       <CommandStatus
         className="economy-command-status"
         label={noticePresentation.label}
@@ -1593,31 +1604,7 @@ export function EconomyViewRoute({
       >
         <header className="economy-section-heading">
           <div>
-            <span className="section-kicker">Payments and releases</span>
             <h3 id="economy-agreements-title">Player obligations</h3>
-          </div>
-          <div className="economy-due-summary">
-            <span>
-              <strong>{dueAgreements.length} due now</strong>
-              <small>{money(dueTotal)} scheduled</small>
-            </span>
-            <button
-              className="text-button"
-              disabled={dueAgreements.length === 0 || commandLocked}
-              onClick={() => {
-                const next = dueAgreements[0];
-                if (next === undefined) return;
-                paymentButtonRefs.current
-                  .get(next.agreement.id)
-                  ?.scrollIntoView({ behavior: "smooth", block: "center" });
-                paymentButtonRefs.current
-                  .get(next.agreement.id)
-                  ?.focus({ preventScroll: true });
-              }}
-              type="button"
-            >
-              Review next payment
-            </button>
           </div>
         </header>
         {activeView.agreements.length === 0 ? (
