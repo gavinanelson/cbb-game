@@ -35,7 +35,7 @@ test("the wheel distinguishes a tap, a held drag and a page swipe", async (t) =>
     <main style="padding-top:240px;height:1600px;text-align:right">
       <select style="width:80px;height:44px" aria-label="Position">
         <option>PG</option><option>SG</option><option>SF</option>
-        <option>PF</option><option>Center</option><option disabled>Ineligible</option>
+        <option>PF</option><option>Center</option><option disabled>Ineligible players</option>
       </select>
       <output></output>
     </main>`);
@@ -62,6 +62,7 @@ test("the wheel distinguishes a tap, a held drag and a page swipe", async (t) =>
     const box = await active.boundingBox();
     assert.equal(box.y + box.height / 2, y);
     assert.ok(box.x + box.width <= 340);
+    assert.equal(box.height, 30);
   }
   await select.tap();
   await preview("PG");

@@ -90,7 +90,9 @@ function openWheel(select: HTMLSelectElement, keyboard = false) {
   track.style.fontWeight = "800";
   track.classList.add("dragging");
   dialog.showModal();
-  const width = list.offsetWidth;
+  // offsetWidth rounds down fractional advances and can wrap a label,
+  // needlessly making every step two lines high.
+  const width = Math.ceil(list.getBoundingClientRect().width);
   dialog.style.setProperty("--wheel-width", width + "px");
   // Long names may wrap on a phone. Keep every step the same height.
   const row = Math.max(...rows.map((item) => item.offsetHeight));
