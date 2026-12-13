@@ -26,6 +26,10 @@ UX-004 swipe follow-up IN_REVIEW on e2e9ced. Root updated phone-navigation.tsx,
 scripts/phone-navigation.test.mjs, the phone menu inventory and Android guide.
 Development preflight under output/swipe. No acceptance manifests.
 
+- PR 27 integrated the wheel selector CSS from 1b270af at 98d3b54.
+  Both Chromium touch regressions, the 12 focused tests and desktop
+  typecheck passed after integration. See sync-gestures.log and
+  sync-tests.log. Android and Electron captures below cover e2e9ced.
 - Signed 0.13.0 Android 15 ARM64 emulator, APK SHA-256
   b321883529844d33caf125b13ae35364530ae663647f35a7dff6db9217ee4c18.
   Created Alabama A&M day 0. At 390 px a swipe opened Menu on Home.
