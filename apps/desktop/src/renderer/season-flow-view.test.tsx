@@ -224,6 +224,7 @@ describe("connected season flow", () => {
         <SeasonGamesView
           action={{ status: "idle", message: "Ready" }}
           dashboard={dashboardFixture({ blocked: true })}
+          onScout={vi.fn()}
           onAdvance={vi.fn()}
           onChooseGame={vi.fn()}
           onOpenLatestResult={vi.fn()}
@@ -233,6 +234,12 @@ describe("connected season flow", () => {
         />
       );
       expect(markup).toContain('class="phone-schedule"');
+      expect(markup).toContain("Open Northstar Mesa program");
+      expect(markup).toContain(
+        "Open Day 48 Northstar Mesa box score, Home, W 81–69"
+      );
+      expect(markup).toContain("Open Dawn Bend program");
+      expect(markup).toContain("Open Day 51 Dawn Bend game preview");
       expect(markup).toContain('<li data-game-id="game-final-northstar">');
       expect(markup).toContain('<li data-game-id="game-dawn-bend">');
     } finally {

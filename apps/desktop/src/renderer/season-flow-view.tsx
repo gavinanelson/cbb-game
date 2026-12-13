@@ -1,3 +1,4 @@
+import { GameProgramLink } from "./game-program-link.js";
 import { PhoneFilters, usePhone } from "./phone-navigation.js";
 import type {
   OffseasonDomainRef,
@@ -30,6 +31,7 @@ interface SeasonProgressionPanelProps {
 }
 
 interface SeasonGamesViewProps {
+  onScout?: ((programId: string) => void) | undefined;
   dashboard?: WeekDashboard;
   variant: "schedule" | "scores";
   action: CalendarActionView;
@@ -551,12 +553,14 @@ export function SeasonProgressionPanel({
 }
 
 function GamesList({
+  onScout,
   emptyMessage,
   games,
   kind,
   onOpenUpcomingGame,
   onOpenResult
 }: {
+  onScout?: ((programId: string) => void) | undefined;
   emptyMessage?: string | undefined;
   games: readonly DashboardGame[];
   kind: "results" | "schedule" | "upcoming";
@@ -585,11 +589,11 @@ function GamesList({
               : `Day ${game.day}`;
           return (
             <li data-game-id={game.gameId} key={game.gameId}>
-              <button
-                type="button"
-                onClick={() =>
-                  (final ? onOpenResult : onOpenUpcomingGame)(game.gameId)
-                }
+              <GameProgramLink
+                className="schedule-school"
+                onScout={onScout}
+                name={game.opponentName}
+                programId={game.opponentProgramId}
               >
                 <ProgramMark
                   decorative
@@ -605,7 +609,15 @@ function GamesList({
                       : ""}
                   </small>
                 </span>
-                <span>{final ? formatDashboardResult(game) : null}</span>
+              </GameProgramLink>
+              <button
+                type="button"
+                aria-label={`Open ${date} ${game.opponentName} ${final ? "box score" : "game preview"}, ${venueLabel(game.venue)}${final ? ", " + formatDashboardResult(game) : ""}`}
+                onClick={() =>
+                  (final ? onOpenResult : onOpenUpcomingGame)(game.gameId)
+                }
+              >
+                <span>{final ? formatDashboardResult(game) : "Preview"}</span>
                 <span aria-hidden="true">›</span>
               </button>
             </li>
@@ -633,7 +645,12 @@ function GamesList({
               ? game.dateLabel
               : `Day ${game.day}`}
           </time>
-          <div className="season-game-opponent">
+          <GameProgramLink
+            className="season-game-opponent"
+            onScout={onScout}
+            name={game.opponentName}
+            programId={game.opponentProgramId}
+          >
             <strong>{game.opponentName}</strong>
             <span>
               {venueLabel(game.venue)}
@@ -641,7 +658,7 @@ function GamesList({
                 ? ` · ${game.eventName}`
                 : ""}
             </span>
-          </div>
+          </GameProgramLink>
           {kind === "results" ||
           (kind === "schedule" && game.status === "final") ? (
             <ResultScore game={game} />
@@ -694,6 +711,7 @@ function GamesList({
 }
 
 export function SeasonGamesView({
+  onScout,
   dashboard,
   variant,
   action,
@@ -949,6 +967,7 @@ export function SeasonGamesView({
             emptyMessage="No games match this schedule filter."
             games={seasonLedger}
             kind="schedule"
+            onScout={onScout}
             {...(isDemo || onOpenUpcomingGame === undefined
               ? {}
               : { onOpenUpcomingGame })}

@@ -668,15 +668,26 @@
     margin: 0;
     padding: 0;
   }
-  .ia-shell .workboard .phone-schedule button {
+  .ia-shell .workboard .phone-schedule li {
     display: grid;
-    grid-template-columns: 36px minmax(0, 1fr) auto 10px;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 12px;
+  }
+  .ia-shell .workboard .phone-schedule button:last-child {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+    font-size: 14px;
+  }
+  .ia-shell .workboard .phone-schedule .schedule-school {
+    display: grid;
+    grid-template-columns: 36px minmax(0, 1fr);
     align-items: center;
     gap: 12px;
     text-align: left;
     width: 100%;
   }
-  .ia-shell .workboard .phone-schedule button > span:last-child {
+  .ia-shell .workboard .phone-schedule button > span[aria-hidden="true"]:last-child {
     color: var(--dynasty-chalk-muted);
     font-size: 19px;
   }

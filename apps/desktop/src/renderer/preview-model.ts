@@ -74,7 +74,15 @@ export interface RotationValidation {
   playerIssues: Record<string, string[]>;
 }
 
-export interface PreviewState {
+interface ProgramLocation {
+  programDetailProgramId?: string;
+  programDetailReturnRoute?: RouteId;
+  programTab?: ProgramTab;
+  programTrail?: { programId: string; tab: ProgramTab }[];
+}
+
+export interface PreviewState extends ProgramLocation {
+  programBehindGame?: ProgramLocation;
   route: RouteId;
   dynastyMode: DynastyMode;
   seedDraft: string;
@@ -83,10 +91,6 @@ export interface PreviewState {
   programQuery: string;
   conferenceFilter: string;
   selectedProgramId: string;
-  programDetailProgramId?: string;
-  programDetailReturnRoute?: RouteId;
-  programTab?: ProgramTab;
-  programTrail?: { programId: string; tab: ProgramTab }[];
   selectedPlayerId: string;
   rotationMinutes: Record<string, string>;
   rotationNotice: string | undefined;
@@ -120,7 +124,7 @@ export const starterUniversePreview = Object.freeze({
 });
 
 export type PreviewAction =
-  | { type: "navigate"; route: RouteId }
+  | { type: "navigate"; route: RouteId; replacedGameSource?: RouteId }
   | {
       type: "open-program-detail";
       programId: string;
@@ -129,7 +133,7 @@ export type PreviewAction =
     }
   | { type: "program-tab"; tab: ProgramTab }
   | { type: "scout-opponent"; programId: string }
-  | { type: "close-program-detail" }
+  | { type: "close-program-detail"; returnToGame?: boolean }
   | { type: "set-mode"; mode: DynastyMode }
   | { type: "set-seed"; seed: string }
   | { type: "refresh-universe-preview" }
@@ -695,22 +699,66 @@ export function validateRotation(
   };
 }
 
+function withoutProgram({
+  programBehindGame: _behind,
+  programTrail: _trail,
+  programTab: _tab,
+  programDetailProgramId: _program,
+  programDetailReturnRoute: _return,
+  ...rest
+}: PreviewState): PreviewState {
+  return rest;
+}
+
 export function previewReducer(
   state: PreviewState,
   action: PreviewAction
 ): PreviewState {
   switch (action.type) {
-    case "navigate":
+    case "navigate": {
+      if (state.route === "program-detail" && action.route !== "live-game") {
+        return { ...withoutProgram(state), route: action.route };
+      }
+      if (
+        state.route === "program-detail" &&
+        state.programDetailReturnRoute === "live-game"
+      ) {
+        // A different final opened from scouting replaces the previous game.
+        // Its Back action must not cycle between this school and the new final.
+        const { programBehindGame, ...rest } = state;
+        return {
+          ...rest,
+          route: action.route,
+          programDetailReturnRoute:
+            programBehindGame?.programDetailReturnRoute ??
+            action.replacedGameSource ??
+            "week-dashboard"
+        };
+      }
       return { ...state, route: action.route };
-    case "open-program-detail":
+    }
+    case "open-program-detail": {
       return {
-        ...state,
+        ...withoutProgram(state),
+        ...(action.returnRoute === "live-game" &&
+        state.programDetailProgramId &&
+        state.programDetailReturnRoute
+          ? {
+              programBehindGame: {
+                programDetailProgramId: state.programDetailProgramId,
+                programDetailReturnRoute: state.programDetailReturnRoute,
+                programTab: state.programTab ?? "Feed",
+                programTrail: state.programTrail ?? []
+              }
+            }
+          : {}),
         route: "program-detail",
         programDetailProgramId: action.programId,
         programTrail: [],
         programTab: action.tab ?? "Feed",
         programDetailReturnRoute: action.returnRoute
       };
+    }
     case "program-tab":
       return { ...state, programTab: action.tab };
     case "scout-opponent":
@@ -729,7 +777,9 @@ export function previewReducer(
           }
         : state;
     case "close-program-detail": {
-      const parent = state.programTrail?.at(-1);
+      const parent = action.returnToGame
+        ? undefined
+        : state.programTrail?.at(-1);
       if (parent)
         return {
           ...state,
@@ -737,15 +787,9 @@ export function previewReducer(
           programTab: parent.tab,
           programTrail: state.programTrail!.slice(0, -1)
         };
-      const {
-        programTrail: _trail,
-        programTab: _tab,
-        programDetailProgramId: _programDetailProgramId,
-        programDetailReturnRoute: _programDetailReturnRoute,
-        ...rest
-      } = state;
       return {
-        ...rest,
+        ...withoutProgram(state),
+        ...state.programBehindGame,
         route: state.programDetailReturnRoute ?? "programs"
       };
     }

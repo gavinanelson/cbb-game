@@ -23,6 +23,8 @@ names and selected state across phone and desktop.
 | Inbox | Update row | Due decisions precede unread news. The latest final opens that exact box score. |
 | Final on phones | Game, Plays and Shots | Open the summary by default. Switch to the play feed or the selected team’s shot details. Back returns to Game before leaving the recap. |
 | Game shot chart | All, period, Makes, Misses and each court | Filter both courts together. Tap a court to inspect the same selection for that team. |
+| Schedule | School name, Preview or result | Open the opponent’s program from its name. Preview opens the scheduled game and a result opens the exact box score. |
+| Game preview, live scoreboard and final | Team name or mark | Open that team’s current season Feed. Players shows the full roster. Back returns to the game with its selected view intact. |
 | Phone box score | Score or team abbreviation, player row, Full box score | Select either team, open one player’s shot details or expand the sortable table with all splits. |
 | Practice on phones | Change player | Expand the roster, choose a player and return focus to the trigger. Desktop keeps the roster alongside the selected player. |
 | Practice | Ratings, eligibility and workload | Expand or collapse the selected player's report. Close it when the player changes. |

@@ -814,6 +814,33 @@ describe("Live game player identity", () => {
     ).toBe(rebound);
   });
 
+  it("separates program links from both game statistics tabs", () => {
+    const analytics = completedRuntime.analytics!;
+    const score = renderToStaticMarkup(
+      <FinalScore
+        analytics={analytics}
+        choose={() => undefined}
+        section="Box score"
+        side="away"
+        onSection={() => undefined}
+        onScout={() => undefined}
+      />
+    );
+    for (const team of [analytics.game.home, analytics.game.away]) {
+      expect(score).toContain(`data-program-id="${team.id}"`);
+      expect(score).toContain(`aria-label="${team.shortName} statistics"`);
+    }
+    expect(score.match(/view box score/g)).toHaveLength(2);
+    const board = renderToStaticMarkup(
+      <LiveGameSkeletonView
+        runtime={completedRuntime}
+        onScout={() => undefined}
+      />
+    );
+    expect(board).toContain("Open Home program");
+    expect(board).toContain("Open Away program");
+  });
+
   it("does not imply a home venue for a neutral final", () => {
     const analytics = completedRuntime.analytics!;
     const score = (arenaName: string) =>

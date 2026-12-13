@@ -345,7 +345,8 @@ test("visual capture fixture exercises launch, checkpoint, and analytics game st
   assert.match(presentationVerifier, /result\.markerCount === 16/);
   assert.match(presentationVerifier, /responsive\.contextRightOfCourt/);
   assert.match(presentationVerifier, /responsive\.contextBelowCourt/);
-  assert.match(presentationVerifier, /responsive\.playByPlayLeftOfCourt/);
+  assert.match(presentationVerifier, /result\.linkedPrograms !== 2/);
+  assert.match(presentationVerifier, /result\.persistedFinal/);
   assert.match(presentationVerifier, /responsive\.playByPlayRightOfCourt/);
   assert.match(presentationVerifier, /result\.currentFlowSteps === 1/);
   assert.match(presentationVerifier, /result\.courtLineCount === 12/);

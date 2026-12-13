@@ -5037,6 +5037,20 @@ function DynastyStateView({
   );
 }
 
+const programSourceLabels: Partial<Record<RouteId, string>> = {
+  "week-dashboard": "Home",
+  "live-game": "Game",
+  schedule: "Schedule",
+  "league-overview": "League",
+  programs: "Program directory",
+  rankings: "Rankings",
+  "national-tournament": "Tournament",
+  "inbox-news": "Inbox",
+  scores: "Scores",
+  history: "History",
+  standings: "Standings"
+};
+
 export function App({
   initialPreviewState
 }: {
@@ -5235,10 +5249,26 @@ export function App({
   const navigationRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const previousRoute = useRef<RouteId>(state.route);
   const leagueScroll = useRef(0);
+  const scoutingFromGame =
+    state.route === "program-detail" &&
+    state.programDetailReturnRoute === "live-game";
+  const gameScroll = useRef(0);
+  function scoutGameTeam(programId: string) {
+    gameScroll.current = workboardRef.current?.scrollTop ?? 0;
+    dispatch({
+      type: "open-program-detail",
+      programId,
+      returnRoute: "live-game"
+    });
+  }
   const scouting =
     state.route === "program-detail" ||
     (state.route === "live-game" && gameSourceRoute === "program-detail");
-  const leagueSource = scouting ? state.programDetailReturnRoute : state.route;
+  const leagueSource = scoutingFromGame
+    ? state.programBehindGame?.programDetailReturnRoute
+    : scouting
+      ? state.programDetailReturnRoute
+      : state.route;
   function openSchool(programId: string, tab: "Feed" | "Players" = "Feed") {
     leagueScroll.current = workboardRef.current?.scrollTop ?? 0;
     dispatch({
@@ -6805,6 +6835,16 @@ export function App({
       return;
     }
     if (liveGameActionInFlight.current || calendarInFlight.current) return;
+    const currentGame = liveGameRuntime.analytics?.game;
+    if (
+      scoutingFromGame &&
+      currentGame?.gameId === gameId &&
+      currentGame.seasonId === seasonId
+    ) {
+      dispatch({ type: "close-program-detail", returnToGame: true });
+      return;
+    }
+    gameScroll.current = 0;
     suspendCurrentGame();
     const requestToken = gameAnalyticsRequestToken.current + 1;
     gameAnalyticsRequestToken.current = requestToken;
@@ -6827,7 +6867,15 @@ export function App({
     setLiveGameRuntime((current) =>
       beginGameAnalyticsRequest(current, { gameId, seasonId, returnRoute })
     );
-    dispatch({ type: "navigate", route: "live-game" });
+    dispatch({
+      type: "navigate",
+      route: "live-game",
+      ...(scoutingFromGame &&
+      gameSourceRoute &&
+      gameSourceRoute !== "program-detail"
+        ? { replacedGameSource: gameSourceRoute }
+        : {})
+    });
     try {
       const result = await api.getGameAnalytics({
         contractVersion: CONTRACT_VERSION,
@@ -6979,11 +7027,11 @@ export function App({
   }, [dynastyRuntime.status, restoredGameDestination]);
 
   useEffect(() => {
-    if (state.route !== "live-game") {
+    if (state.route !== "live-game" && !scoutingFromGame) {
       clearStoredGameDestination();
       setGameSourceRoute(undefined);
     }
-  }, [state.route]);
+  }, [state.route, scoutingFromGame]);
 
   // On-demand workspace slice loading: fetch only the data required by the
   // active route for the current hydration token instead of hydrating all
@@ -7209,7 +7257,7 @@ export function App({
     if (previousRoute.current !== state.route) {
       const returning =
         previousRoute.current === "program-detail" &&
-        ["standings", "programs", "rankings"].includes(state.route);
+        ["standings", "programs", "rankings", "schedule"].includes(state.route);
       workboardRef.current?.scrollTo({
         top: returning ? leagueScroll.current : 0,
         left: 0
@@ -7225,9 +7273,12 @@ export function App({
       ? "live"
       : "preview";
   useLayoutEffect(() => {
-    if (isPhone && state.route === "live-game")
-      workboardRef.current?.scrollTo({ top: 0, left: 0 });
-  }, [gameScreen, isPhone, state.route]);
+    if (state.route === "live-game") {
+      if (isPhone || gameScroll.current)
+        workboardRef.current?.scrollTo({ top: gameScroll.current, left: 0 });
+      gameScroll.current = 0;
+    } else if (!scoutingFromGame) gameScroll.current = 0;
+  }, [gameScreen, isPhone, state.route, scoutingFromGame]);
 
   function handleNavigationKeyDown(event: KeyboardEvent<HTMLElement>): void {
     if (
@@ -8142,6 +8193,7 @@ export function App({
                 dynastyRuntime.dashboard !== undefined &&
                 previewGame !== undefined && (
                   <PregameFunnel
+                    onScout={scoutGameTeam}
                     activeRoute={state.route}
                     allocatedMinutes={allocatedMinutes}
                     availablePlayers={availablePlayers}
@@ -8577,80 +8629,85 @@ export function App({
                     runtime={dynastyRuntime}
                   />
                 ))}
-              {state.route === "live-game" &&
+              {(state.route === "live-game" || scoutingFromGame) &&
                 (runtimeIsDemo || runtimeIsReady ? (
-                  <LiveGameSkeletonView
-                    activeProgramId={activeProgram?.id}
-                    coach={
-                      dynastyRuntime.programOperations?.controlledCoach ===
-                        null ||
-                      dynastyRuntime.programOperations?.controlledCoach ===
-                        undefined ||
-                      activeProgram === undefined
-                        ? undefined
+                  <Activity mode={scoutingFromGame ? "hidden" : "visible"}>
+                    <LiveGameSkeletonView
+                      onScout={runtimeIsReady ? scoutGameTeam : undefined}
+                      activeProgramId={activeProgram?.id}
+                      coach={
+                        dynastyRuntime.programOperations?.controlledCoach ===
+                          null ||
+                        dynastyRuntime.programOperations?.controlledCoach ===
+                          undefined ||
+                        activeProgram === undefined
+                          ? undefined
+                          : {
+                              colors: {
+                                primary: activeProgram.primaryColor,
+                                secondary: activeProgram.secondaryColor
+                              },
+                              gameManagement:
+                                dynastyRuntime.programOperations.controlledCoach
+                                  .abilities.game_management,
+                              identityKey:
+                                dynastyRuntime.programOperations.controlledCoach
+                                  .id,
+                              preferredStyle:
+                                dynastyRuntime.programOperations.controlledCoach
+                                  .preferred_style
+                            }
+                      }
+                      dueGameId={playableLiveGameId}
+                      resumeMode={dynastyRuntime.dashboard?.resumableGame?.mode}
+                      launchBlockReason={liveGameLaunch.blockReason}
+                      latestCompletedGameId={latestCompletedGameId}
+                      analyticsGameIdWitness={
+                        liveGameIdentityWitness.current.analyticsGameId
+                      }
+                      finishRequestCount={liveGameBoundaryCounts.current.finish}
+                      onAdvance={advanceAuthoritativeLiveGame}
+                      onChangeCoverage={changeAuthoritativeCoverage}
+                      onChangeTempo={changeAuthoritativeTempo}
+                      onClose={closeAuthoritativeLiveGame}
+                      onFinish={finishAuthoritativeLiveGame}
+                      onModeChange={setLiveGameMode}
+                      onOpenLatestAnalytics={openLatestGameAnalytics}
+                      {...(liveGameRuntime.analyticsRequest === undefined
+                        ? {}
                         : {
-                            colors: {
-                              primary: activeProgram.primaryColor,
-                              secondary: activeProgram.secondaryColor
-                            },
-                            gameManagement:
-                              dynastyRuntime.programOperations.controlledCoach
-                                .abilities.game_management,
-                            identityKey:
-                              dynastyRuntime.programOperations.controlledCoach
-                                .id,
-                            preferredStyle:
-                              dynastyRuntime.programOperations.controlledCoach
-                                .preferred_style
-                          }
-                    }
-                    dueGameId={playableLiveGameId}
-                    resumeMode={dynastyRuntime.dashboard?.resumableGame?.mode}
-                    launchBlockReason={liveGameLaunch.blockReason}
-                    latestCompletedGameId={latestCompletedGameId}
-                    analyticsGameIdWitness={
-                      liveGameIdentityWitness.current.analyticsGameId
-                    }
-                    finishRequestCount={liveGameBoundaryCounts.current.finish}
-                    onAdvance={advanceAuthoritativeLiveGame}
-                    onChangeCoverage={changeAuthoritativeCoverage}
-                    onChangeTempo={changeAuthoritativeTempo}
-                    onClose={closeAuthoritativeLiveGame}
-                    onFinish={finishAuthoritativeLiveGame}
-                    onModeChange={setLiveGameMode}
-                    onOpenLatestAnalytics={openLatestGameAnalytics}
-                    {...(liveGameRuntime.analyticsRequest === undefined
-                      ? {}
-                      : {
-                          onRetryAnalytics: () =>
-                            openGameAnalytics(
-                              liveGameRuntime.analyticsRequest?.gameId,
-                              liveGameRuntime.analyticsRequest?.seasonId
-                            )
-                        })}
-                    {...(runtimeIsReady &&
-                    !resumable &&
-                    !offseasonReview &&
-                    !playableLiveGameId &&
-                    dynastyRuntime.dashboard?.upcomingGames.some(
-                      (g) => g.gameId === previewGame?.gameId
-                    )
-                      ? { onSimToGame: requestSeasonSimulation }
-                      : {})}
-                    onStart={startAuthoritativeLiveGame}
-                    onSubstitute={substituteAuthoritativePlayers}
-                    previewGame={previewGame}
-                    returnRoute={resolveLiveGameReturnRoute(
-                      gameSourceRoute,
-                      liveGameRuntime.analyticsRequest
-                    )}
-                    runtime={liveGameRuntime}
-                    sessionGameIdWitness={
-                      liveGameIdentityWitness.current.sessionGameId
-                    }
-                    startRequestCount={liveGameBoundaryCounts.current.start}
-                    storedGameDestinationWitness={storedGameDestinationWitness}
-                  />
+                            onRetryAnalytics: () =>
+                              openGameAnalytics(
+                                liveGameRuntime.analyticsRequest?.gameId,
+                                liveGameRuntime.analyticsRequest?.seasonId
+                              )
+                          })}
+                      {...(runtimeIsReady &&
+                      !resumable &&
+                      !offseasonReview &&
+                      !playableLiveGameId &&
+                      dynastyRuntime.dashboard?.upcomingGames.some(
+                        (g) => g.gameId === previewGame?.gameId
+                      )
+                        ? { onSimToGame: requestSeasonSimulation }
+                        : {})}
+                      onStart={startAuthoritativeLiveGame}
+                      onSubstitute={substituteAuthoritativePlayers}
+                      previewGame={previewGame}
+                      returnRoute={resolveLiveGameReturnRoute(
+                        gameSourceRoute,
+                        liveGameRuntime.analyticsRequest
+                      )}
+                      runtime={liveGameRuntime}
+                      sessionGameIdWitness={
+                        liveGameIdentityWitness.current.sessionGameId
+                      }
+                      startRequestCount={liveGameBoundaryCounts.current.start}
+                      storedGameDestinationWitness={
+                        storedGameDestinationWitness
+                      }
+                    />
+                  </Activity>
                 ) : (
                   <DynastyStateView
                     dispatch={dispatch}
@@ -8658,7 +8715,7 @@ export function App({
                     runtime={dynastyRuntime}
                   />
                 ))}
-              {state.route === "schedule" &&
+              {leagueSource === "schedule" &&
                 (runtimeIsDemo ? (
                   <SeasonGamesView
                     action={calendarAction}
@@ -8668,24 +8725,27 @@ export function App({
                     variant="schedule"
                   />
                 ) : runtimeIsReady && dynastyRuntime.dashboard !== undefined ? (
-                  <SeasonGamesView
-                    action={calendarAction}
-                    dashboard={dynastyRuntime.dashboard}
-                    onAdvance={() => void advanceAuthoritativeCalendar()}
-                    onChooseGame={() =>
-                      dueLiveGameId === undefined
-                        ? undefined
-                        : openUpcomingGame(dueLiveGameId)
-                    }
-                    onCommitOffseason={() =>
-                      void advanceAuthoritativeCalendar("commit")
-                    }
-                    onOpenLatestResult={() => void openLatestGameAnalytics()}
-                    onOpenResult={(gameId) => void openGameAnalytics(gameId)}
-                    onOpenUpcomingGame={openUpcomingGame}
-                    programs={dynastyRuntime.programs}
-                    variant="schedule"
-                  />
+                  <Activity mode={scouting ? "hidden" : "visible"}>
+                    <SeasonGamesView
+                      onScout={openSchool}
+                      action={calendarAction}
+                      dashboard={dynastyRuntime.dashboard}
+                      onAdvance={() => void advanceAuthoritativeCalendar()}
+                      onChooseGame={() =>
+                        dueLiveGameId === undefined
+                          ? undefined
+                          : openUpcomingGame(dueLiveGameId)
+                      }
+                      onCommitOffseason={() =>
+                        void advanceAuthoritativeCalendar("commit")
+                      }
+                      onOpenLatestResult={() => void openLatestGameAnalytics()}
+                      onOpenResult={(gameId) => void openGameAnalytics(gameId)}
+                      onOpenUpcomingGame={openUpcomingGame}
+                      programs={dynastyRuntime.programs}
+                      variant="schedule"
+                    />
+                  </Activity>
                 ) : (
                   <DynastyStateView
                     dispatch={dispatch}
@@ -9011,24 +9071,10 @@ export function App({
                     }
                     program={programDetailProgram}
                     sourceLabel={
-                      state.programDetailReturnRoute === "week-dashboard" &&
-                      !state.programTrail?.length
-                        ? "Home"
-                        : state.programTrail?.length
-                          ? state.programTrail.at(-1)!.tab
-                          : state.programDetailReturnRoute === "league-overview"
-                            ? "League"
-                            : state.programDetailReturnRoute === "programs"
-                              ? "Program directory"
-                              : state.programDetailReturnRoute === "rankings"
-                                ? "Rankings"
-                                : state.programDetailReturnRoute ===
-                                    "national-tournament"
-                                  ? "Tournament"
-                                  : state.programDetailReturnRoute ===
-                                      "inbox-news"
-                                    ? "Inbox"
-                                    : "Standings"
+                      state.programTrail?.at(-1)?.tab ??
+                      programSourceLabels[
+                        state.programDetailReturnRoute ?? "programs"
+                      ]
                     }
                   />
                 ))}
