@@ -6,6 +6,8 @@ import type {
 } from "@cbb/contracts";
 import {
   projectRotationAssignments,
+  optimizePositionFlow,
+  type PositionSplits,
   ROTATION_POSITION_ORDER as positions
 } from "./rotation-projection.js";
 
@@ -19,6 +21,7 @@ export type Plan = {
   minutes: Record<string, number>;
   coaching: RotationCoaching;
   assignments?: RotationRoster["assignments"];
+  splits?: PositionSplits;
 };
 export const positionLabel: Record<Position, string> = {
   pointGuard: "PG",
@@ -94,6 +97,18 @@ export function samePlan(a: Plan, b: Plan) {
   const { starters, groups } = a.coaching;
   return (
     sameIds(starters, b.coaching.starters) &&
+    Object.keys(a.splits ?? {}).length === Object.keys(b.splits ?? {}).length &&
+    Object.entries(a.splits ?? {}).every(([id, split]) => {
+      const other = b.splits?.[id];
+      return (
+        other?.length === split.length &&
+        split.every(
+          (item, i) =>
+            item.position === other[i]?.position &&
+            item.minutes === other[i]?.minutes
+        )
+      );
+    }) &&
     Object.keys(a.minutes).length === Object.keys(b.minutes).length &&
     Object.entries(a.minutes).every(([id, n]) => n === b.minutes[id]) &&
     groups.length === b.coaching.groups.length &&
@@ -119,6 +134,7 @@ export function exchangeRotation(
   second: string
 ): Plan {
   return {
+    ...plan,
     minutes: {
       ...plan.minutes,
       [first]: plan.minutes[second]!,
@@ -209,6 +225,107 @@ export function coachingIssue(
   return undefined;
 }
 
+// Force the requested starter into his slot, then preserve the other four
+// where possible. A direct swap isn't enough if a third player has to move.
+export function changeStarter(
+  plan: Plan,
+  players: Player[],
+  slot: number,
+  id: string
+) {
+  const current = plan.coaching.starters;
+  const active = players.filter((p) => available(p) && plan.minutes[p.id]);
+  const result = optimizePositionFlow(
+    active,
+    () => 1,
+    {
+      minute: (playerId) => -(plan.minutes[playerId] ?? 0),
+      position: (playerId, position) => {
+        const index = positions.indexOf(position);
+        if (index === slot) return playerId === id ? 0 : 100000;
+        if (current[index] === playerId) return 0;
+        return current.includes(playerId) ? 1000 : 10000;
+      }
+    },
+    1
+  );
+  if (!result.ok) return;
+  const next = defaultStarters(result.assignments);
+  return next[slot] === id ? next : undefined;
+}
+
+// Keep explicit position choices fixed. First try the current player totals.
+// Only if that fails, rebalance the smallest number of teammate minutes.
+export function setPositionMinutes(
+  roster: RotationRoster,
+  plan: Plan,
+  player: Player,
+  split: RotationAssignmentInput["positionMinutes"],
+  limit: (p: Player) => number,
+  auto: boolean
+): Plan | undefined {
+  const total = split.reduce((sum, item) => sum + item.minutes, 0);
+  if (
+    !available(player) ||
+    total > limit(player) ||
+    total > 40 ||
+    new Set(split.map((item) => item.position)).size !== split.length ||
+    split.some(
+      (item) =>
+        !canPlay(player, item.position) ||
+        !Number.isInteger(item.minutes) ||
+        item.minutes < 0
+    )
+  )
+    return;
+  const splits = {
+    ...plan.splits,
+    [player.id]: split.filter((item) => item.minutes > 0)
+  };
+  const minutes = { ...plan.minutes, [player.id]: total };
+  const next = { ...plan, splits, minutes };
+  if (!auto || projectRotationAssignments(roster, minutes, splits).ok)
+    return next;
+
+  const required = new Set([
+    ...plan.coaching.starters,
+    ...plan.coaching.groups.flatMap((g) => g.playerIds)
+  ]);
+  const players = roster.players.filter(available);
+  // All 200 minutes together cost less than missing a single fixed minute.
+  const result = optimizePositionFlow(
+    players,
+    (p) => (splits[p.id] ? minutes[p.id]! : limit(p)),
+    {
+      position: () => 0,
+      minute: (id, n) => {
+        if (splits[id] || (n === 1 && required.has(id))) return -100000;
+        if (n <= minutes[id]!) return 0;
+        return minutes[id] ? 100 : 101;
+      }
+    },
+    40,
+    splits
+  );
+  if (!result.ok) return;
+  const totals = new Map(
+    result.assignments.map((a) => [
+      a.playerId,
+      a.positionMinutes.reduce((sum, m) => sum + m.minutes, 0)
+    ])
+  );
+  for (const id of Object.keys(minutes)) {
+    const value = totals.get(id) ?? 0;
+    if (
+      (splits[id] && value !== minutes[id]) ||
+      (required.has(id) && !value && !splits[id])
+    )
+      return;
+    minutes[id] = value;
+  }
+  return next;
+}
+
 // Try active players with a matching position first. The flow solver can also
 // move a swing player between positions to make a transfer feasible.
 export function redistribute(
@@ -225,7 +342,7 @@ export function redistribute(
     ...plan.coaching.groups.flatMap((g) => g.playerIds)
   ]);
   const candidates = roster.players.filter(
-    (p) => p.id !== target.id && available(p)
+    (p) => p.id !== target.id && available(p) && !plan.splits?.[p.id]
   );
   const priority = (p: Player) =>
     (next[p.id] ? 0 : 1000) +
@@ -252,7 +369,8 @@ export function redistribute(
     });
     while (low < high) {
       const n = Math.ceil((low + high) / 2);
-      if (projectRotationAssignments(roster, attempt(n)).ok) low = n;
+      if (projectRotationAssignments(roster, attempt(n), plan.splits).ok)
+        low = n;
       else high = n - 1;
     }
     Object.assign(next, attempt(low));
