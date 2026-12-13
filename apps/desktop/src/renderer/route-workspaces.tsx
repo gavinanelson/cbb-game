@@ -1,3 +1,4 @@
+import { usePhone } from "./phone-navigation.js";
 import type { LeagueSnapshotView, ProgramView } from "@cbb/contracts";
 import {
   type KeyboardEvent,
@@ -324,6 +325,7 @@ export function FinanceWorkspace({
   onOpenFacilities?: (() => void) | undefined;
   playerLedger: ReactNode;
 }): React.JSX.Element {
+  const phone = usePhone();
   const [activeSection, setActiveSection] =
     useState<FinanceSection>("player-ledger");
 
@@ -337,20 +339,20 @@ export function FinanceWorkspace({
       description: "Agreements & market",
       icon: "nil-retention",
       id: "player-ledger",
-      label: "Player ledger"
+      label: phone ? "Players" : "Player ledger"
     },
     {
       content: boosterOperations,
       description: "Institutional support",
       icon: "finances-boosters",
       id: "booster-operations",
-      label: "Booster operations"
+      label: phone ? "Boosters" : "Booster operations"
     }
   ];
 
   return (
     <div className="finance-capital-workspace">
-      {capitalSummary === undefined ? null : (
+      {!phone && capitalSummary !== undefined && (
         <CapitalPlanningLoop
           activeArea="finance"
           onOpenFacilities={() => onOpenFacilities?.()}
@@ -367,6 +369,22 @@ export function FinanceWorkspace({
         title="Commitments and institutional leverage"
         workspace="finance"
       />
+      {phone && capitalSummary && (
+        <details className="phone-facilities">
+          <summary>Facility costs and projects</summary>
+          <CapitalPlanningLoop
+            activeArea="finance"
+            onOpenFacilities={() => onOpenFacilities?.()}
+            onOpenFinance={() => undefined}
+            summary={capitalSummary}
+          />
+          {onOpenFacilities && (
+            <button type="button" onClick={onOpenFacilities}>
+              Open facilities
+            </button>
+          )}
+        </details>
+      )}
     </div>
   );
 }

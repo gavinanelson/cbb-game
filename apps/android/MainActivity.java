@@ -57,6 +57,10 @@ public final class MainActivity extends Activity {
         getWindow().setStatusBarColor(0xff10141c);
         getWindow().setNavigationBarColor(0xff10141c);
         frame.setBackgroundColor(0xff10141c);
+        if (android.os.Build.VERSION.SDK_INT >= 29) {
+            getWindow().setStatusBarContrastEnforced(false);
+            getWindow().setNavigationBarContrastEnforced(false);
+        }
         web.setVerticalScrollBarEnabled(false);
         if (android.os.Build.VERSION.SDK_INT >= 35) {
             frame.setOnApplyWindowInsetsListener((view, insets) -> {
@@ -136,6 +140,20 @@ public final class MainActivity extends Activity {
         }
 
         @JavascriptInterface public boolean hasCopies() { return profiles.getAll().size() > 0; }
+
+        @JavascriptInterface public void newDynasty() {
+            runOnUiThread(() -> new AlertDialog.Builder(MainActivity.this)
+                .setTitle("Start a new Division I dynasty?")
+                .setMessage("Your current dynasty stays in Saved copies. Choose a school on the next screens.")
+                .setNegativeButton("Cancel", null)
+                .setPositiveButton("Start new", (dialog, which) -> {
+                    String id = UUID.randomUUID().toString();
+                    String label = "Started " + DateFormat.getDateTimeInstance().format(new Date());
+                    if (profiles.edit().putString("copy:" + id, label).putString("active", id).commit()) {
+                        recreate();
+                    } else notice("Could not create a new profile.");
+                }).show());
+        }
 
         @JavascriptInterface public void copies() {
             runOnUiThread(() -> {

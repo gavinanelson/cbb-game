@@ -13,6 +13,7 @@ declare global {
       request(id: number, domain: string, json: string): void;
       exportSave(): void;
       importSave(): void;
+      newDynasty(): void;
       hasCopies(): boolean;
       copies(): void;
     };

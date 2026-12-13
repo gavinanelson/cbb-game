@@ -107,6 +107,7 @@ const more = [
   ["practice-development", "Practice"],
   ["schemes", "Playbook"],
   ["program-overview", "Program"],
+  ["finances-boosters", "Finances"],
   ["league-overview", "League"],
   ["standings", "Standings"],
   ["scores", "Scores"],
@@ -117,6 +118,7 @@ export function PhoneNavigation({
   active,
   actions = [],
   onNavigate,
+  mark,
   program,
   season
 }: {
@@ -127,6 +129,7 @@ export function PhoneNavigation({
     onClick?: () => void;
   }>;
   onNavigate: (route: RouteId) => void;
+  mark?: ReactNode;
   program: string;
   season: string;
 }) {
@@ -176,6 +179,7 @@ export function PhoneNavigation({
           </svg>
         </button>
       )}
+      {mark}
       {home ? (
         <strong>{program}</strong>
       ) : (
@@ -254,6 +258,12 @@ export function PhoneNavigation({
                 Saved copies
               </button>
             )}
+            <button
+              type="button"
+              onClick={() => choose(() => host.newDynasty())}
+            >
+              New Division I dynasty
+            </button>
           </section>
         )}
       </dialog>

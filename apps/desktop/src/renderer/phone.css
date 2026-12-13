@@ -23,7 +23,7 @@
     gap: 8px;
     font-size: 17px;
   }
-  .phone-header > span {
+  .phone-header > span:not(.team-mark) {
     margin-left: auto;
     color: var(--dynasty-chalk-muted);
     font-size: 13px;
@@ -1418,6 +1418,377 @@
     }
     .ia-shell .workboard .play-by-play-preview li {
       padding-block: 10px !important;
+    }
+    .ia-shell .phone-header > .team-mark {
+      width: 28px;
+      height: 28px;
+      margin: 0;
+      flex: none;
+    }
+    .ia-shell .phone-header > :is(button[aria-label="Home"], strong) {
+      min-width: 0;
+      overflow-wrap: anywhere;
+    }
+    .ia-shell .phone-header > span:not(.team-mark) {
+      white-space: nowrap;
+    }
+    .ia-shell .phone-roster .rating-badge small {
+      display: none !important;
+    }
+    .ia-shell .phone-roster .rating-badge strong {
+      white-space: nowrap !important;
+      overflow-wrap: normal !important;
+      font-weight: 500 !important;
+    }
+    .ia-shell .live-game-mode-picker label {
+      flex-direction: row !important;
+      justify-content: space-between !important;
+      text-align: left !important;
+    }
+    .ia-shell .live-game-mode-picker .experience-copy {
+      align-items: flex-start !important;
+      text-align: left !important;
+      flex: 1;
+    }
+    .ia-shell .phone-minutes header > div {
+      min-height: 48px;
+    }
+    .ia-shell
+      .live-game-skeleton
+      :is(
+        .game-context-preview,
+        .play-by-play-preview,
+        .gamecast-preview,
+        .game-box-score,
+        .live-game-lineup-groups,
+        .on-floor-list
+      ) {
+      height: auto !important;
+      max-height: none !important;
+      overflow: visible !important;
+    }
+    .ia-shell
+      .workboard
+      :is(
+        .live-game-team-box,
+        .live-game-lineup-groups header,
+        .on-floor-list li,
+        .play-by-play-preview li,
+        .game-scoreboard__shot-clock,
+        .fixture-disclaimer,
+        .game-controls-preview__actions button:not(.live-game-control-primary),
+        .game-controls-preview__state,
+        .pregame-funnel__game,
+        .strategy-pace label,
+        .player-drawer .drawer-summary > div,
+        .command-confirmation__copy
+      ) {
+      outline: none !important;
+      box-shadow: none !important;
+      border: 0 !important;
+      background: transparent !important;
+    }
+    .ia-shell
+      .game-controls-preview__actions
+      button:not(.live-game-control-primary) {
+      color: var(--dynasty-chalk-muted) !important;
+      font-weight: 400 !important;
+    }
+    .ia-shell .play-by-play-preview li {
+      grid-template-columns: 48px minmax(0, 1fr) !important;
+      padding-inline: 0 !important;
+    }
+    .ia-shell .play-by-play-preview :is(li > b, li p strong),
+    .ia-shell .game-scoreboard__shot-clock small {
+      display: none !important;
+    }
+    .ia-shell .game-scoreboard__shot-clock {
+      color: var(--dynasty-chalk-muted) !important;
+    }
+    .ia-shell .game-scoreboard__team :is(span, strong) {
+      text-transform: none !important;
+      letter-spacing: 0 !important;
+    }
+    .ia-shell
+      .workboard
+      :is(
+        .route-workspace__switcher,
+        .route-workspace__tabs,
+        .route-workspace__tabs button,
+        .route-state,
+        .route-workspace__panel,
+        .capital-planning-loop,
+        .capital-planning-loop__metrics,
+        .capital-planning-loop__metrics > div,
+        .capital-planning-loop__boundary,
+        .strategy-matchup__teams,
+        .strategy-team,
+        .strategy-pace,
+        .strategy-scope-selector > div
+      ) {
+      background: none !important;
+      border: 0 !important;
+      outline: none !important;
+      box-shadow: none !important;
+      padding-inline: 0 !important;
+      max-width: 100% !important;
+      min-width: 0 !important;
+    }
+    .ia-shell
+      .workboard
+      :is(
+        .route-workspace__count,
+        .route-workspace__heading,
+        .route-workspace__tabs svg,
+        .route-workspace__tabs small,
+        .route-state__mark,
+        .route-state .section-kicker,
+        .phone-facilities .capital-planning-loop__heading,
+        .phone-facilities .capital-planning-loop__routes,
+        .strategy-section-heading p,
+        .strategy-priorities__calls,
+        .strategy-pace > p,
+        .strategy-matchup__versus,
+        .strategy-team small,
+        .strategy-emphasis__read,
+        .economy-workbench__hero > div,
+        .economy-workbench .section-kicker,
+        .economy-authority-rail > span
+      ) {
+      display: none !important;
+    }
+    .ia-shell .workboard .route-workspace__switcher {
+      display: block !important;
+      height: auto !important;
+      padding: 0 !important;
+      position: static !important;
+    }
+    .ia-shell .workboard .route-workspace__tabs {
+      display: flex !important;
+      gap: 24px !important;
+      flex-wrap: wrap !important;
+      overflow: visible !important;
+    }
+    .ia-shell .workboard .route-workspace__tabs button {
+      display: block !important;
+      min-height: 48px !important;
+      width: auto !important;
+      flex: none !important;
+      padding: 0 !important;
+    }
+    .ia-shell .workboard .route-workspace__tabs strong {
+      color: var(--dynasty-chalk-muted) !important;
+      font-size: 16px !important;
+      font-weight: 400 !important;
+    }
+    .ia-shell .workboard .route-workspace__tabs [aria-selected="true"] strong {
+      color: var(--phone-action) !important;
+      font-weight: 500 !important;
+    }
+    .ia-shell .workboard .route-state {
+      display: block !important;
+      min-height: 0 !important;
+      padding-block: 18px !important;
+    }
+    .ia-shell .workboard .route-state h2 {
+      font-size: 20px !important;
+      font-weight: 500 !important;
+    }
+    .ia-shell .workboard .route-state p {
+      font-size: 15px !important;
+      line-height: 1.5 !important;
+      color: var(--dynasty-chalk-muted) !important;
+    }
+    .ia-shell .workboard .route-state__actions {
+      margin-top: 16px !important;
+    }
+    .ia-shell .workboard .route-state__actions button {
+      padding: 0 !important;
+      background: none !important;
+      color: var(--phone-action) !important;
+      border: none !important;
+      font-size: 16px !important;
+      min-height: 48px !important;
+    }
+    .ia-shell .phone-facilities summary {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      min-height: 52px;
+      color: var(--dynasty-chalk-muted);
+      font-size: 16px;
+    }
+    .ia-shell .phone-facilities summary::after {
+      content: "⌄";
+    }
+    .ia-shell .phone-facilities[open] summary::after {
+      transform: rotate(180deg);
+    }
+    .ia-shell .phone-facilities button {
+      background: none !important;
+      border: 0 !important;
+      color: var(--phone-action);
+      padding: 0;
+      min-height: 48px;
+      font-size: 16px;
+    }
+    .ia-shell
+      .workboard
+      :is(
+        .economy-workbench,
+        .programs-operations,
+        .development-workspace,
+        .strategy-workspace,
+        .settings-workspace,
+        .recruiting-war-room,
+        .league-workspace
+      )
+      :is(
+        section,
+        article,
+        header,
+        aside,
+        form,
+        fieldset,
+        dl,
+        dd,
+        li,
+        footer,
+        nav,
+        div:not(.player-identity, .team-mark),
+        .strategy-emphasis,
+        .strategy-pace label
+      ) {
+      background-color: transparent !important;
+      background-image: none !important;
+      border-color: transparent !important;
+      box-shadow: none !important;
+    }
+    .ia-shell
+      .workboard
+      :is(
+        .economy-workbench,
+        .programs-operations,
+        .development-workspace,
+        .strategy-workspace,
+        .settings-workspace,
+        .recruiting-war-room,
+        .league-workspace
+      )
+      :is(section, article, header, aside, fieldset, li, div, label):not(
+        :focus-visible
+      ) {
+      outline: none !important;
+    }
+    .ia-shell
+      .workboard
+      :is(
+        .economy-workbench,
+        .programs-operations,
+        .development-workspace,
+        .strategy-workspace,
+        .settings-workspace,
+        .recruiting-war-room,
+        .league-workspace
+      )
+      :is(.recruiting-inspector, .command-confirmation, .player-drawer) {
+      background: var(--phone-ink) !important;
+    }
+    .ia-shell
+      .workboard
+      :is(
+        .economy-workbench__hero,
+        .economy-proposal__fields,
+        .economy-proposal-grid,
+        .economy-section-heading,
+        .programs-form-grid,
+        .economy-ledger-section,
+        .economy-market-board,
+        .economy-market-command,
+        .economy-obligation-list li,
+        .economy-authority-rail,
+        .strategy-pace > div,
+        .capital-planning-loop__metrics
+      ) {
+      display: grid !important;
+      grid-template-columns: minmax(0, 1fr) !important;
+      padding-inline: 0 !important;
+      height: auto !important;
+      max-height: none !important;
+      gap: 12px !important;
+    }
+    .ia-shell
+      .workboard
+      :is(
+        .economy-workbench__hero dl,
+        .economy-driver-strip,
+        .strategy-matchup__teams
+      ) {
+      display: grid !important;
+      grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+      padding: 0 !important;
+      gap: 14px !important;
+    }
+    .ia-shell
+      .workboard
+      :is(
+        .economy-workbench,
+        .programs-operations,
+        .strategy-workspace,
+        .development-workspace,
+        .settings-workspace
+      )
+      :is(input, select, textarea, button) {
+      min-width: 0 !important;
+      max-width: 100% !important;
+      white-space: normal !important;
+    }
+    .ia-shell
+      .workboard
+      :is(
+        .economy-workbench,
+        .programs-operations,
+        .strategy-workspace,
+        .development-workspace,
+        .settings-workspace
+      )
+      :is(
+        input:not([type="radio"], [type="checkbox"], [type="range"]),
+        select,
+        textarea
+      ) {
+      min-height: 46px !important;
+      font-size: 16px !important;
+    }
+    .ia-shell .workboard .strategy-pace label {
+      display: flex !important;
+      align-items: center !important;
+      gap: 12px;
+      padding: 4px 0 !important;
+      min-height: 54px !important;
+    }
+    .ia-shell .workboard .strategy-pace label input {
+      position: static !important;
+      appearance: auto !important;
+      opacity: 1 !important;
+      accent-color: var(--phone-action);
+      height: 18px !important;
+      width: 18px !important;
+      flex: none;
+    }
+    .ia-shell .workboard .strategy-pace label small {
+      font-size: 14px !important;
+      font-weight: 400 !important;
+    }
+    .ia-shell .workboard .strategy-team {
+      display: flex !important;
+      flex-direction: column !important;
+      align-items: center !important;
+      gap: 4px !important;
+      text-align: center !important;
+    }
+    .ia-shell .workboard .strategy-team__copy strong {
+      white-space: normal !important;
     }
   }
 }

@@ -1075,20 +1075,30 @@ function StandardPageHeader({
   const selectedTab = tabs.find((tab) => tab.active);
   if (phone && copyOverride === undefined && route !== "week-dashboard") {
     const title =
-      route === "rotation"
-        ? "Minutes"
-        : route === "my-team" || route === "roster"
-          ? "Roster"
-          : route === "schedule"
-            ? "Schedule"
-            : route === "live-game"
-              ? "Game day"
-              : routeCopy[route].title;
+      route === "finances-boosters"
+        ? "Finances"
+        : route === "rotation"
+          ? "Minutes"
+          : route === "my-team" || route === "roster"
+            ? "Roster"
+            : route === "schedule"
+              ? "Schedule"
+              : route === "live-game"
+                ? "Game day"
+                : routeCopy[route].title;
     const showSections =
       tabs.length > 1 &&
-      !["my-team", "roster", "rotation", "schedule", "inbox-news"].includes(
-        route
-      );
+      ![
+        "my-team",
+        "roster",
+        "rotation",
+        "schedule",
+        "inbox-news",
+        "finances-boosters",
+        "game-plan",
+        "practice-development",
+        "schemes"
+      ].includes(route);
     return (
       <header className="phone-title">
         <h1
@@ -2039,7 +2049,8 @@ export function MyTeamView({
                       <span>
                         <strong>{player.name}</strong>
                         <small>
-                          {player.position} · {player.classYear} ·{" "}
+                          #{player.number} · {player.position} ·{" "}
+                          {player.classYear} ·{" "}
                           {player.availability === "eligible"
                             ? player.height
                             : player.availabilityLabel}
@@ -6714,6 +6725,15 @@ export function App({
         <PhoneNavigation
           actions={headerActions}
           active={state.route}
+          mark={
+            activeProgram && (
+              <ProgramMark
+                decorative
+                programId={activeProgram.id}
+                displayName={activeProgram.displayName}
+              />
+            )
+          }
           program={activeProgram?.shortName ?? "CBB Dynasty"}
           season={
             seasonSummary

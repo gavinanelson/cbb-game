@@ -23,6 +23,12 @@ it before leaving the page. The top-right menu opens the other screens.
 Android Back closes a player profile or the menu first, then returns to
 the previous screen.
 
+The phone uses the same Division I data and logos as the Mac game for new
+dynasties. An imported dynasty keeps its original schools and players.
+To start fresh while keeping your old save, choose **Menu → New Division I
+dynasty**, then **Start new** and create your league. Return to the older
+profile with **Menu → Saved copies**.
+
 ## Continue a dynasty
 
 1. Keep a separate copy of your last good save. Pick **Import dynasty** and
