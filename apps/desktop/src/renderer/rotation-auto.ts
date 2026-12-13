@@ -5,7 +5,6 @@ import {
   coachingIssue,
   defaultStarters,
   groupMatches,
-  playerName,
   type Plan,
   type Player,
   type RotationRoster
@@ -195,15 +194,11 @@ export function autoRotation(
       g.targetMinutes &&
       g.playerIds.some((id) => minutes[id]! < g.targetMinutes!)
   );
-  const leader = active.reduce((best, p) =>
-    minutes[p.id]! > minutes[best.id]! ? p : best
-  );
-  const detail = short
-    ? `Review the shared goal for ${short.name}.`
-    : `${playerName(leader)} leads with ${minutes[leader.id]} min.`;
   return {
     plan,
-    message: `${active.length} players · ${groups.length ? "Groups kept" : "Groups added"}. ${detail}`
+    message: short
+      ? `Review the shared goal for ${short.name}.`
+      : `${active.length} players · Groups kept`
   };
 }
 

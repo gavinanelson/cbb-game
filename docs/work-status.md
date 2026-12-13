@@ -6068,3 +6068,20 @@ Separate work is bounded to the simulator and Rotation editor.
   source independently on a frozen package, including the high-zoom header,
   stress states, shared preview and outstanding full game-loop evidence.
   SYS-ROT and PAGE-003A stay IN_REVIEW. The release P0 remains open.
+
+### 2026-12-13 · Rotation controls (SYS-ROT, PAGE-003A)
+
+- IN_REVIEW. Gavin requested clearer priorities, less boxed selection, a
+  replacement for the steppers and larger adjustment targets. A small inline
+  slider made phone editing unclear. The phone now expands one full player
+  row into a wide slider with an exact number field. Tab selection uses a
+  baseline, group membership uses a checkmark, and Auto-balance is a switch.
+  See docs/page-purpose-ia.md for the updated inventory. Updated the desktop
+  route audit to use the slider's ArrowLeft key and check the one-minute delta.
+- Preflight on 61a3b2d plus local changes. 38 focused Vitest and 12 FND-006
+  tests passed, along with formatting, lint (warnings) and typechecks.
+  `output/rotation/run-instant-V1qG32` exercised a draft at 320, 340 and
+  390 px, drag, exact entry, Undo, high-priority group, save, cold start,
+  Instant 60–54 and shared minutes. The review caught a residual hover fill
+  and duplicate minute value. Removed both and made group fields flat on
+  desktop as well. New checks needed for those final visual changes.

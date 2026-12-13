@@ -1073,10 +1073,18 @@ async function runRotationLifecycleLane({
       action: await inspectNamedButton(session.page, config.label),
       minutes: await rotationMinuteSnapshot(session.page)
     };
-    result.prerequisite = await clickVisibleEnabledButton(
-      session.page,
-      "Decrease Ari A. Alden minutes"
-    );
+    const label = "Adjust minutes for Ari A. Alden";
+    const slider = session.page.getByRole("slider", {
+      name: label,
+      exact: true
+    });
+    const before = Number(await slider.inputValue());
+    await slider.press("ArrowLeft");
+    result.prerequisite = {
+      label,
+      key: "ArrowLeft",
+      adjusted: Number(await slider.inputValue()) === before - 1
+    };
     result.afterPrerequisite = {
       action: await inspectNamedButton(session.page, config.label),
       minutes: await rotationMinuteSnapshot(session.page)
@@ -1174,7 +1182,7 @@ async function runRotationLifecycleLane({
     config.laneId === "rotation-save" ? prerequisiteMinutes : initialMinutes;
   result.transitionSucceeded =
     result.initial?.action.disabled === true &&
-    result.prerequisite?.clicked === true &&
+    result.prerequisite?.adjusted === true &&
     initialMinutes !== prerequisiteMinutes &&
     result.afterPrerequisite?.action.enabled === true &&
     result.action?.clicked === true &&

@@ -418,13 +418,13 @@ The staff chooses substitutions during play. Live Coach allows manual changes.
 | --- | --- | --- |
 | Roster → Edit rotation, Menu → Rotation | Open the current program’s rotation. | Navigation |
 | Auto-set | Draft 200 minutes and five starters from position fit, eligibility, limits, stamina, fatigue and workload. Retain groups or propose a closing five and guard coverage. Undo reverses the recommendation. | Draft |
-| Change starters, Hide | Expand or collapse the five starter selectors on a phone. | View only |
+| Change starters, Hide starters | Expand or collapse the five starter selectors on a phone. | View only |
 | Swap role and minutes | Tap a player, choose an eligible swap and verify both targets and starting roles. Keep group membership attached to players. | Draft |
 | Compare shared minutes, Player | Open Groups for the selected player or switch the comparison subject. | View only |
 | Minutes, Groups, Fives, Results on phones / Plan, Projected fives, Season results on desktop | Inspect the draft, estimated overlap or completed regular-season games. Unbalanced plans explain missing projections. | View only |
 | Starting PG, SG, SF, PF, C | Select eligible starters with minutes. A duplicate or missing starter blocks saving. | Draft |
 | Player row, Compare with | Inspect one player and select another active player to compare time together, apart and resting. | View only |
-| Auto-balance, decrease, target field, increase | Step within the displayed limits or enter minutes. Enter accepts and Escape cancels an entry. A failed transfer leaves targets intact. | Draft |
+| Auto-balance, minute bar, target field | On a phone, tap anywhere on the player row to reveal the full-width slider. Drag or use arrow keys to change minutes. Tap the number to type an exact target. A drag is one undoable change. Enter accepts and Escape cancels an entry. A failed transfer leaves targets intact. | Draft |
 | Add group, Edit, Remove, Priority | Add up to 12 groups, change or remove a group and reprioritize it. Remove a group to make space. | Draft |
 | Group name, Instruction, Priority, player checkboxes | Choose two to five active players. Check eligibility and position conflicts. | Group editor |
 | Shared minute goal, Maximum on the floor | Set an optional goal for Play together or a cap below group size for Limit overlap. | Group editor |
