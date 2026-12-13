@@ -804,6 +804,17 @@ The staff chooses substitutions during play. Live Coach allows manual changes.
   backup catalog/integrity/restore preview, command receipts.
 - **Location:** Settings at the bottom of the command rail.
 
+#### Game accent controls
+
+In Settings → Game, choose basketball orange, court gold, green, blue,
+purple or varsity red. A check marks the selected swatch. Hex accepts six
+digits with or without a leading #. Invalid edits keep the last valid choice.
+Dark colors keep their entered value and show the lighter tint used for text.
+Reset returns to basketball orange. Check the selected tab, navigation,
+focus outline and text actions immediately and after relaunch. Other coach
+preferences, team colors, ratings and results stay unchanged. Android keeps
+these local preferences separate for each dynasty.
+
 ### New Dynasty onboarding
 
 - **Purpose:** create one valid saved world and choose who the player controls.

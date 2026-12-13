@@ -10,6 +10,8 @@ interface Outcome {
 declare global {
   interface Window {
     CbbAndroid?: {
+      loadCoachPreferences(): string | null;
+      saveCoachPreferences(json: string): boolean;
       request(id: number, domain: string, json: string): void;
       installedVersion(): string;
       exportSave(): void;

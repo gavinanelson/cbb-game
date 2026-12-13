@@ -352,6 +352,15 @@
     gap: 0;
     padding: 0;
   }
+  @media (max-width: 370px) {
+    .app-shell.ia-shell .workboard .settings-tabs {
+      justify-content: space-between;
+      gap: 2px;
+    }
+    .app-shell.ia-shell .workboard .settings-tabs button {
+      padding-inline: 2px;
+    }
+  }
   .app-shell.ia-shell .workboard .dynasty-program-card {
     grid-template-columns: 42px minmax(0, 1fr) !important;
     gap: 12px;
