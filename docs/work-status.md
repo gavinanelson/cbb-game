@@ -296,7 +296,17 @@ There is no acceptance manifest or independent runtime sign-off.
   No acceptance run. All nine cut lines matched after the roster update.
   Coordinator, roster and bracketology tests, Auburn archive, contract,
   navigation and shared design tests passed. See main-331559a.log and
-  menu-test.log. The following main integration changes rotation only.
+  menu-test.log. Rotation integration passed 27 focused tests and typecheck.
+- 574ff96 integrates the shared selector from 90383ca. Signed Android
+  APK 457b49ec64c746f21661e671869c590d0901d891929dc900fa4dabc6a8705f70.
+  Reopened the day 236 save on Android 15 at 390×812. Home → Media →
+  Sort by → Schedule strength preserved published ranks, including
+  No. 5 BYU and No. 20 Memphis, and dismissing the wheel kept the order.
+  Development Electron at 1440×900 on day 233 sorted all 25 rows,
+  retained the choice on Escape and opened 76 projected entrants.
+  Both apps closed. Typecheck and 23 focused tests passed. See local
+  output/rankings/selector-build.log, selector-phone.log, selector-desktop.log,
+  selectorWheel.png, selectorDismiss.png and selector-applied.png.
 
 Next for this slice, independently exercise the current package on a
 physical phone and packaged desktop through selection with the full
