@@ -1010,6 +1010,9 @@ function RotationPlanEditor({
                 key={view}
                 type="button"
                 aria-current={tab === view ? "page" : undefined}
+                data-return-to-group={
+                  editing && view === "Groups" && tab !== view ? "" : undefined
+                }
                 onClick={() => changeView(view)}
               >
                 {phone
