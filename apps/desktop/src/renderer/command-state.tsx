@@ -122,6 +122,7 @@ export function CommandConfirmationDialog({
   confirmLabel,
   description,
   onCancel,
+  onDismiss,
   onConfirm,
   returnFocusRef,
   subject,
@@ -134,6 +135,7 @@ export function CommandConfirmationDialog({
   confirmLabel: string;
   description: string;
   onCancel: () => void;
+  onDismiss?: () => void;
   onConfirm: () => void;
   returnFocusRef?: RefObject<HTMLElement | null> | undefined;
   subject: string;
@@ -159,7 +161,7 @@ export function CommandConfirmationDialog({
       if (dialog === null) return;
       if (event.key === "Escape" && !busy) {
         event.preventDefault();
-        onCancel();
+        (onDismiss ?? onCancel)();
         return;
       }
       if (event.key !== "Tab") return;
@@ -189,7 +191,7 @@ export function CommandConfirmationDialog({
       document.removeEventListener("keydown", handleKeyDown);
       previousFocus?.focus({ preventScroll: true });
     };
-  }, [busy, cancelButtonRef, onCancel, returnFocusRef]);
+  }, [busy, cancelButtonRef, onCancel, onDismiss, returnFocusRef]);
 
   return (
     <div className="command-confirmation-layer">

@@ -5,6 +5,7 @@ Last updated: 2026-12-13
 Overall status: **IN PROGRESS — DO NOT CLAIM PLAYABLE OR POLISHED**
 
 **SYS-REC, REC-001 through REC-004, PAGE-004 — IN_REVIEW.** See
+[Weekly recruiting reminders](#weekly-recruiting-reminders),
 [NIL and on-court roles](#nil-and-on-court-roles) and the earlier
 [Android 0.12.0 decision flow](#android-recruiting-decision-flow).
 Physical phone checks and formal certification remain open.
@@ -172,11 +173,11 @@ ledger records execution state and immutable run links; it may not weaken them.
 | DEV-001 | P1 | TODO | — | — | Planning/allocation. |
 | DEV-002 | P1 | TODO | — | — | Resolution/outcomes. |
 | DEV-003 | P1 | TODO | — | — | Gameplay/rollover projection. |
-| SYS-REC | P1 | IN_REVIEW | nil-recruiting | [preflight](#nil-and-on-court-roles) | Integration epic; child evidence required. |
+| SYS-REC | P1 | IN_REVIEW | recruiting 3b3d | [Weekly reminders](#weekly-recruiting-reminders) | Integration epic; child evidence required. |
 | REC-001 | P1 | IN_REVIEW | nil-recruiting | [preflight](#nil-and-on-court-roles) | Discovery/dossier. |
 | REC-002 | P1 | IN_REVIEW | recruiting 2c26 | 67dd7c8b Android preflight below | Board/scouting. |
-| REC-003 | P1 | IN_REVIEW | nil-recruiting | [preflight](#nil-and-on-court-roles) | Offers/visits/resources. |
-| REC-004 | P1 | IN_REVIEW | nil-recruiting | [preflight](#nil-and-on-court-roles) | Resolution/signing/reload. |
+| REC-003 | P1 | IN_REVIEW | recruiting 3b3d | [Weekly reminders](#weekly-recruiting-reminders) | Offers/visits/resources. |
+| REC-004 | P1 | IN_REVIEW | recruiting 3b3d | [Weekly reminders](#weekly-recruiting-reminders) | Resolution/signing/reload. |
 | SYS-INBOX | P1 | TODO | — | — | — |
 | SYS-STAFF | P1 | TODO | — | — | Integration epic; child evidence required. |
 | STAFF-001 | P1 | TODO | — | — | Projection/responsibilities. |
@@ -203,7 +204,7 @@ ledger records execution state and immutable run links; it may not weaken them.
 | PAGE-003A | P1 | IN_REVIEW | /root | pending | Phone rotation editor and group controls in preflight. Full visual review pending. |
 | PAGE-003B | P1 | TODO | — | — | Strategy/Game Plan/Schemes. |
 | PAGE-003C | P1 | TODO | — | — | Practice/Development. |
-| PAGE-004 | P1 | IN_REVIEW | nil-recruiting | [preflight](#nil-and-on-court-roles) | Recruiting. |
+| PAGE-004 | P1 | IN_REVIEW | recruiting 3b3d | [Weekly reminders](#weekly-recruiting-reminders) | Recruiting. |
 | PAGE-005 | P1 | TODO | — | — | Program-page integration epic. |
 | PAGE-005A | P1 | TODO | — | — | Overview/Staff/Career. |
 | PAGE-005B | P1 | TODO | — | — | Facilities/Finance. |
@@ -6630,3 +6631,84 @@ statistics evidence. No P0 closure or certification claim.
   left open. Next reverify LOOP-002 on a physical phone and independently
   reproduce LOOP-003–005 and downstream season state on a frozen build.
   Game-start P0 remains open.
+
+### Weekly recruiting reminders
+
+SYS-REC, REC-003, REC-004, PAGE-004. Home reminder also touches the
+PAGE-001 checklist only. Base 215c71b. Phone and desktop development.
+
+- Independent source review on 215c71b with local edits. No tracked changes
+  by reviewer, game, commands beyond source inspection, ports or run IDs.
+  First defect was a visit marked due after the signing window closed.
+  Also retry a failed Home read before advancing. Next check both conditions
+  and exercise the week boundary on an isolated Android save.
+- Same review also found redundant Home reads when Advance crossed
+  intermediate phase markers. Suppress reads until idle and recheck the
+  phone advance flow. Same source-only scope, no new runs or processes.
+- Producer Android 15 offline ARM64 emulator at 390×812, Auburn day 178,
+  f63f218, APK SHA-256 3cbe663b15893473624ecb4a88c095a2910af00410f9185b2a92c35b12a6173a.
+  Used `mac-queue game -- bash output/mobile/emu.sh`. Advance warned at
+  80 points before Nov 23. Android Back and Review recruiting both kept
+  the date. Pitched 30 to Lawson and 30 then 20 to Price, booked Price
+  for W26. At zero, Advance opened Nov 24 Lipscomb without a warning.
+  Home showed 100 points and two visits after a full restart. Completing
+  Price left one visit. Instant recorded a 51–27 win, then Advance warned
+  before Clemson. See output/mobile/{home,warning,review,allspent,nowarn,
+  relaunch,visitslist,onevisit,warnvisit}.png. Emulator 5574 closed. One
+  Chromium cache-index warning during upgrade in diagnostics.txt. No fatal
+  runtime errors. No network permission.
+- Fixed the source review findings and shortened the phone prompt. Integrated
+  main through 2300fd5. Native tests on f63f218 passed 9/9 with
+  `cargo test -j 2 -p sim-bindings recruiting --lib`. Rustfmt and diff
+  checks passed. After integration, 81 focused Vitest checks and desktop
+  type checking passed. Android native build and signed packaging passed.
+  No save schema change. The first desktop 1280×800 fixture put the
+  dossier below the viewport. Integrated the reminder into the summary
+  and restored the weekly confirmation's resolution details. Reviewed
+  Electron fixture captures via `npm run pr:screenshots` for Home and
+  Recruiting at 1280×800 and Recruiting at 1680×909. See
+  output/mobile/{desktop-final,final-checks}.log and output/pr-screenshots/.
+- Independent check on 51074f1, Android 15 ARM64 390×812, signed APK
+  4f320a4c94cbe3a73f234cd11955f732e3a8f67a8da2c91e5e0f8a1a57d79ccf,
+  `mac-queue game -- bash output/mobile/emu.sh`. Auburn day 183 showed
+  100 points, Nov 30 and one visit. Back dismissed the matching warning,
+  Review opened W26 with Trey Warren due, day unchanged. Advance anyway
+  opened Clemson day 190. Force-stop and relaunch retained day 190,
+  Dec 7 reset and the same due visit. Android am start -W timed out at
+  10s during boot, app appeared at 11.7s. Cold restart 316ms. No tracked
+  changes by reviewer. See output/mobile/final{Ready,Warning,Back,Review,
+  Visits,ReviewReturn,Advance,Reset,Restart}.png. Emulator 5574 retained
+  for same-week check. No acceptance manifests.
+- Independent follow-up, same fingerprint, device and command. Instant
+  finished Auburn 75–57 Clemson. With 100 points and one due visit, a
+  single Advance opened Eastern Kentucky on Dec 6 with no warning before
+  the Dec 7 reset. Home showed “Resets tomorrow”. See output/mobile/
+  final{Instant,Clemson,SameWeek,NoWarning,Tomorrow}.png and
+  finalPhoneDiagnostics.txt, no matched runtime, console or network errors.
+  No tracked changes by reviewer. Exited 0, ports 5574–5575 closed.
+  Scratch save left at day 195. Reviewed additional desktop fixtures at
+  1024×768 and 1680×909. Preflight only, no certification run IDs.
+- Integrated main 52e1674 in 8768e27. Kept Home independent of the lazy
+  recruiting workspace. Signed Android APK SHA-256
+  183ce9a7d198749faabc282ca658b7f3619a19971bf599842bb326411c6937fc.
+  `mac-queue game -- bash output/mobile/merge-emu.sh`, offline Android 15
+  ARM64 390×812. Auburn day 195 Home and Recruiting showed 100 points,
+  Dec 7 reset and one due visit. After Instant vs Eastern Kentucky, Advance
+  warned and Review kept the date. Pitches of 30, 30, 30 and 10 to Trey
+  Warren left only his visit in the warning. Completed his visit and
+  advanced without a prompt to day 202. Force-stop and restart retained
+  Dec 13, 100 new points, Dec 14 reset and no due visit. See output/mobile/
+  merge{Home,Board,Warning,Review,DueOnly,Clear,NewGame,Restart}.png.
+  WebView reported cache initialization errors in mergeDiagnostics.txt.
+  No AndroidRuntime crash. Emulator 5574 closed. Preflight only.
+- Typecheck, 89 focused tests and 119 verification tests passed. First
+  Electron capture matched the Home shortcut before the board loaded.
+  Scoped readiness to the recruiting workspace with an enabled prospect.
+  Repeated `npm run pr:screenshots` with keyboard, paging and week confirmation
+  checks. Reviewed Home at 1280×800 and Recruiting at 1024×768, 1280×800
+  and 1680×909. Logs in output/mobile/merge-{checks,build,verification,
+  desktop,desktop-scoped,desktop-widths}.log. No certification run.
+- Next REC-003/004 check the final offer opportunity and repeat the fully
+  spent crossing on the final build on a physical phone. Complete the
+  remaining desktop zoom and viewport checks and certify independently.
+  The Home reminder is one part of PAGE-001, which remains TODO.
