@@ -4,7 +4,7 @@ Last updated: 2026-12-13
 
 Overall status: **IN PROGRESS — DO NOT CLAIM PLAYABLE OR POLISHED**
 
-**SYS-REC, REC-001 through REC-004, PAGE-004 — IN_REVIEW.** See
+**SYS-REC, REC-001 through REC-004, PAGE-004 — IN_REVIEW.** [Class depth, freshman production, NIL funding and mobile recruiting](#recruiting-balance-and-discovery) on 4b22f2d. Earlier preflight is historical. See
 [Weekly recruiting reminders](#weekly-recruiting-reminders),
 [NIL and on-court roles](#nil-and-on-court-roles) and the earlier
 [Android 0.12.0 decision flow](#android-recruiting-decision-flow).
@@ -66,6 +66,94 @@ manifest. The control inventory is under Home in docs/page-purpose-ia.md.
 - Next verify a ranked program crossing a release on physical hardware.
   Packaged desktop, formal independent certification and the remaining
   PAGE-001 and SYS-INBOX scope stay open.
+
+### Recruiting balance and discovery
+
+SYS-REC, REC-001–004 and PAGE-004 IN_REVIEW. Development preflight on
+4b22f2d rebased onto 2f6c545. Local evidence under output/balance/.
+No acceptance manifest or certification claim.
+
+- Android 15 ARM64 emulator with real SQLite save, 390×812 and 340×812.
+  Signed 0.13.0 APK SHA-256
+  6ca6f133bc8815e823d5c7f3dbc66102485438c156be7e0fcd91b01582903ff3.
+  Alabama retained 15 targets and Theo Lawson’s $62,500 reservation,
+  $7,279,375 remaining and 95 points after update. Class → PG →
+  Recommended → high school → reverse NIL sort returned ten. Added
+  Isaiah Clark in place, force-stopped, launched and found only Clark
+  with rank 4 in 16 saved targets. At 340px search 4999 returned zero
+  and Clear filters restored 16. Reviewed saved-offer.png, hs4.png,
+  clark.png, empty4.png and clear4.png. No game ANR or fatal exception
+  in phone4-log.txt. Android launcher Quickstep stalled at boot and
+  was dismissed. Emulator 5578 closed.
+- Earlier development APKs on 60d0a89 plus working edits, historical.
+  Initial NDK lookup under the emulator SDK failed. Used the installed
+  build toolchain and the shared emulator. Android system input failed
+  on first boot at 5586. Retried with readiness checks. Open, off board →
+  page two → Theo Lawson → Add to targets held the next row in place.
+  Scouting and a minimum offer persisted after restart (page2.png,
+  afterpage2.png, scout.png, reloaded.png). The first Recommended filter
+  matched 395 of 401 Alabama shooting guards. Bounded by price and position,
+  it returned 12 on the same save (choicesfilters.png).
+- Independent REC-001–003, PAGE-004 preflight on 4b22f2d. No tracked edits.
+  Ran mac-queue game -- mise exec node@24.18.0 -- node
+  output/balance/review/check.cjs on Electron with the staged release module.
+  Akron had 12 recommended high school centers, four with a $250K cap.
+  Added Ezra Vega (13 → 14 targets), quit and reopened. My board search
+  #884 returned only Vega on Watch, $244K ask and $5,588,750 budget intact.
+  No failure, console, page or request errors. Both processes exited zero.
+  See review/hash.txt and review/cbb_REC_Independent.tmY5ZJ/{events.log,
+  limit-settled.png,restored.png}. No open ports. Next verify on hardware.
+- Native and renderer preflight passed. See clippy4.log, board4.log (six
+  native tests), production4.log ([16,227 game calibration](recruiting-calibration.md)),
+  desktop-ts4.log (492 tests), types4.log and electron4.log. Earlier focused
+  tests passed in domains2.log (70), roster.log, enroll3.log, twoyears2.log,
+  all-ts.log, checks.log and trace.log. The first enrollment test build
+  missed a module qualifier and the new price ranges triggered a Clippy
+  overlap warning. Both were corrected. The initial production-mode Electron
+  harness could not locate the staged loader. Use test mode and its absolute
+  release loader path for development runs.
+- Electron desktop development app, Alabama, staged release module SHA-256
+  c4c1537aef2c03ac4c422c197a5c5391fb0e630c6bd687373deff47b36604a31.
+  Recommended → SG → NIL ask → three or more stars and $1M cap → eight
+  players. Reversed, cleared filters, added Malik Diaz from Open, off
+  board, quit and relaunched. My board search #5 returned only Diaz.
+  Diagnostic arrays empty. See desktop-run2.log and desktop-reloaded.png.
+  Reviewed desk-{720,800,900,1050,1080}.png at the five desktop sizes.
+  Native captures nativezoom-{1,1.25,1.5,2}.png replace cropped browser
+  zoom captures. Smaller heights and high zoom require vertical scrolling.
+  Fixture premium-recruiting-1680 passed. All sessions closed.
+- Next verify a recruiting week and signing on physical Android and
+  packaged desktop, then check the upper scoring tail with normal
+  development and injuries. Formal acceptance, the full control inventory
+  and independent certification remain open.
+
+- REC-003 funding handoff on 60d0a89, development only. Changes in
+  sim-economy src/{engine,production}.rs and tests/production_rollover.rs.
+  Arithmetic over 45 tier/variation combinations found 45.3–46.2% more
+  spendable room, unchanged reserves. Prior budgets receive future funding
+  at rollover. Rustfmt and git diff --check clean. No runtime, run IDs,
+  processes or ports. Next run the economy tests and verify an offer.
+
+- REC-001/002, PAGE-004 board handoff on 60d0a89, development only.
+  sim-bindings/src/recruiting.rs, contracts/src/index and tests, renderer
+  recruiting-filters, recruiting-view, phone-recruiting, recruiting.css and
+  phone tests. Node 24 typecheck, 54 Vitest cases, Oxlint, Prettier and
+  git diff --check passed. No runtime, run IDs, processes or ports. Next
+  run native recruiting tests and check Recommended → filter → sort by NIL
+  → add target → Targets across a cold restart on Android.
+- REC-004 initial preflight output/balance/first.log. After roster turnover
+  129–140 freshmen averaged 15 points in three separate 5,409-game samples.
+  Multi-position workloads and usage need adjustment before review.
+
+- REC-001–004 and PAGE-004 independent source review on 60d0a89 plus
+  working changes. The reviewer used git diff, rg, sed, nl and git diff
+  --check (clean). No edits, processes, evidence runs or ports. Found an
+  inconsistent standalone generation version in production.rs and lost
+  place after adding from Open, off board beyond page one. Shared the
+  calendar/version setup and retained the next visible prospect for both
+  inline and dossier actions in phone-recruiting and recruiting-view.
+  No journal compatibility defect found. Next exercise the Android list
+  and cold reload.
 
 ### NIL and on-court roles
 
@@ -220,11 +308,11 @@ ledger records execution state and immutable run links; it may not weaken them.
 | DEV-001 | P1 | TODO | — | — | Planning/allocation. |
 | DEV-002 | P1 | TODO | — | — | Resolution/outcomes. |
 | DEV-003 | P1 | TODO | — | — | Gameplay/rollover projection. |
-| SYS-REC | P1 | IN_REVIEW | recruiting 3b3d | [Weekly reminders](#weekly-recruiting-reminders) | Integration epic; child evidence required. |
-| REC-001 | P1 | IN_REVIEW | nil-recruiting | [preflight](#nil-and-on-court-roles) | Discovery/dossier. |
-| REC-002 | P1 | IN_REVIEW | recruiting 2c26 | 67dd7c8b Android preflight below | Board/scouting. |
-| REC-003 | P1 | IN_REVIEW | recruiting 3b3d | [Weekly reminders](#weekly-recruiting-reminders) | Offers/visits/resources. |
-| REC-004 | P1 | IN_REVIEW | recruiting 3b3d | [Weekly reminders](#weekly-recruiting-reminders) | Resolution/signing/reload. |
+| SYS-REC | P1 | IN_REVIEW | recruiting balance | [preflight](#recruiting-balance-and-discovery) | Integration epic; child evidence required. |
+| REC-001 | P1 | IN_REVIEW | recruiting balance | [preflight](#recruiting-balance-and-discovery) | Discovery/dossier. |
+| REC-002 | P1 | IN_REVIEW | recruiting balance | [preflight](#recruiting-balance-and-discovery) | Board/scouting. |
+| REC-003 | P1 | IN_REVIEW | recruiting balance | [preflight](#recruiting-balance-and-discovery) | Offers/visits/resources. |
+| REC-004 | P1 | IN_REVIEW | recruiting balance | [preflight](#recruiting-balance-and-discovery) | Resolution/signing/reload. |
 | SYS-INBOX | P1 | TODO | — | — | — |
 | SYS-STAFF | P1 | TODO | — | — | Integration epic; child evidence required. |
 | STAFF-001 | P1 | TODO | — | — | Projection/responsibilities. |
@@ -251,7 +339,7 @@ ledger records execution state and immutable run links; it may not weaken them.
 | PAGE-003A | P1 | IN_REVIEW | /root | pending | Phone rotation editor and group controls in preflight. Full visual review pending. |
 | PAGE-003B | P1 | TODO | — | — | Strategy/Game Plan/Schemes. |
 | PAGE-003C | P1 | TODO | — | — | Practice/Development. |
-| PAGE-004 | P1 | IN_REVIEW | recruiting 3b3d | [Weekly reminders](#weekly-recruiting-reminders) | Recruiting. |
+| PAGE-004 | P1 | IN_REVIEW | recruiting balance | [preflight](#recruiting-balance-and-discovery) | Recruiting. |
 | PAGE-005 | P1 | TODO | — | — | Program-page integration epic. |
 | PAGE-005A | P1 | TODO | — | — | Overview/Staff/Career. |
 | PAGE-005B | P1 | TODO | — | — | Facilities/Finance. |

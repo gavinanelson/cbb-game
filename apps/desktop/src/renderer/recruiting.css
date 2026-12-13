@@ -190,7 +190,7 @@
   scrollbar-color: var(--dynasty-rule) transparent;
 }
 .rc-scroll {
-  max-height: max(212px, calc(var(--rc-space, 420px) - 80px));
+  max-height: max(212px, calc(var(--rc-space, 420px) - 124px));
 }
 .rc-office .rc-table {
   width: 100%;
@@ -244,6 +244,7 @@
   display: none;
 }
 .rc-office .rc-table .recruiting-prospect-identity {
+  display: block;
   width: 100%;
   background: transparent;
   padding: 0;
@@ -413,7 +414,7 @@
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
   .rc-scroll {
-    max-height: max(185px, calc(var(--rc-space, 420px) - 116px));
+    max-height: max(185px, calc(var(--rc-space, 420px) - 160px));
   }
   .rc-office .rc-table :is(th, td):first-child {
     display: none;
@@ -440,5 +441,180 @@
   }
   .rc-plan {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.rc-filters {
+  display: grid;
+  gap: 6px;
+}
+.rc-order-row,
+.rc-order,
+.rc-extra-filters {
+  display: flex;
+  gap: 6px;
+  min-width: 0;
+}
+.rc-extra-filters {
+  flex-wrap: wrap;
+}
+.rc-office .rc-extra-filters select {
+  flex: 1 1 114px;
+}
+.rc-office .rc-order-row > select {
+  width: 144px;
+}
+.rc-office .rc-order {
+  width: 185px;
+}
+.rc-office .rc-order button {
+  min-width: 36px;
+}
+.rc-filter-space {
+  flex: 1;
+}
+.rc-office .rc-table .recruiting-prospect-identity > small {
+  margin-top: 4px;
+}
+@container recruiting (max-width: 905px) {
+  .rc-order-row {
+    flex-wrap: wrap;
+  }
+}
+
+.ia-shell .workboard .phone-list.phone-class {
+  & .list-tabs {
+    margin: 8px 0;
+  }
+  & .rc-filters {
+    gap: 0;
+    border-block: 1px solid var(--dynasty-rule);
+  }
+  & .rc-filters .rc-tools {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    border-bottom: 1px solid var(--dynasty-rule-soft);
+  }
+  & .rc-filters input {
+    width: 100%;
+    font-size: 16px;
+  }
+  & .rc-filters input::placeholder {
+    color: var(--dynasty-chalk-muted);
+  }
+  & .rc-filters select {
+    color: var(--phone-action);
+    font-size: clamp(13px, 3.8vw, 16px);
+    text-overflow: ellipsis;
+    width: 100%;
+  }
+  & .rc-positions {
+    display: grid;
+    align-items: center;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    padding: 3px 0;
+  }
+  & .rc-positions button {
+    color: var(--dynasty-chalk-muted);
+    min-height: 44px;
+    border-radius: var(--dynasty-radius-control);
+  }
+  & .rc-positions button[aria-pressed="true"] {
+    background: var(--dynasty-clipboard);
+    color: var(--phone-action);
+    font-weight: 600;
+  }
+  & .rc-order-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+  }
+  & .rc-order button {
+    flex: 0 0 44px;
+    font-size: 21px;
+  }
+  & .rc-order:only-child {
+    grid-column: 1 / -1;
+  }
+  & .rc-extra-filters {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0 14px;
+    border-top: 1px solid var(--dynasty-rule-soft);
+  }
+  & .rc-filters small {
+    margin: 0 0 8px;
+  }
+  & .rc-result-line,
+  & .rc-player-line {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 4px 8px;
+  }
+  & .rc-result-line {
+    align-items: center;
+    min-height: 32px;
+    flex-wrap: wrap;
+  }
+  & .rc-result-line small {
+    margin: 0;
+  }
+  & .rc-result-line button {
+    font-size: 14px;
+  }
+  & .rc-player {
+    border-top: 1px solid var(--dynasty-rule-soft);
+    padding: 12px 0 8px;
+    font-weight: 400;
+    overflow-wrap: anywhere;
+  }
+  & .rc-player-open {
+    display: block;
+    text-align: left;
+    width: 100%;
+    color: var(--dynasty-chalk);
+    font-weight: 400;
+    font-size: 14px;
+  }
+  & .rc-player-open:active {
+    opacity: 0.75;
+  }
+  & .rc-player-open strong {
+    font-weight: 600;
+    font-size: 17px;
+  }
+  & .rc-player-open strong span,
+  & .rc-grade {
+    color: var(--dynasty-chalk-muted);
+    font-weight: 500;
+    font-size: 14px;
+  }
+  & .rc-player-line > :last-child {
+    white-space: nowrap;
+  }
+  & .rc-player-open .rating-badge {
+    display: inline;
+  }
+  & .rc-player-open small + .rc-player-line {
+    margin-top: 3px;
+  }
+  & .rc-player-race {
+    align-items: center;
+    min-height: 44px;
+    font-size: 13px;
+    color: var(--dynasty-chalk-muted);
+    margin-top: 2px;
+  }
+  & .rc-player-race div {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px 14px;
+  }
+  & .rc-player-race b {
+    color: var(--dynasty-chalk);
+    font-weight: 550;
+  }
+  & .rc-player-race button {
+    flex: none;
   }
 }

@@ -5,6 +5,11 @@ import {
   weekWarning
 } from "./recruiting-week.js";
 import { usePhone } from "./phone-navigation.js";
+import {
+  RecruitingFilters,
+  hasFilters,
+  regionName
+} from "./recruiting-filters.js";
 import { PhoneRecruiting } from "./phone-recruiting.js";
 import {
   CONTRACT_VERSION,
@@ -598,7 +603,8 @@ export function RecruitingView({
   async function runMutation(
     label: string,
     command: () => Promise<RecruitingCommandResult>,
-    advance = false
+    advance = false,
+    focus = selectedId
   ): Promise<void> {
     const ticket = requestCoordinatorRef.current.beginMutation();
     if (ticket === undefined) {
@@ -623,14 +629,13 @@ export function RecruitingView({
       if (
         advance ||
         Object.keys(query).length ||
-        (selectedId &&
-          !result.board?.prospects.some((p) => p.playerId === selectedId))
+        (focus && !result.board?.prospects.some((p) => p.playerId === focus))
       ) {
         try {
           const refreshed = await window.cbb!.loadRecruitingBoard({
             contractVersion: CONTRACT_VERSION,
             requestId: requestId("update-list"),
-            query: { ...nextQuery, focus: selectedId },
+            query: { ...nextQuery, focus },
             limit: pageSize
           });
           if (requestCoordinatorRef.current.isCurrent(ticket))
@@ -729,7 +734,11 @@ export function RecruitingView({
       list.scrollTop += bounds.top - box.top - header;
   }, [selectedId, offset, query, board?.revision]);
 
-  function takeAction(p: RecruitingProspectView, a: RecruitAction) {
+  function takeAction(
+    p: RecruitingProspectView,
+    a: RecruitAction,
+    focus = p.playerId
+  ) {
     if (!board || searching || status === "busy") return;
     const api = window.cbb!;
     const base = { ...mutationBase(a.kind), playerId: p.playerId };
@@ -757,7 +766,12 @@ export function RecruitingView({
     }
     switch (a.kind) {
       case "board":
-        void runMutation("Added " + name, () => api.addToRecruitingBoard(base));
+        void runMutation(
+          "Added " + name,
+          () => api.addToRecruitingBoard(base),
+          false,
+          focus
+        );
         break;
       case "remove":
         confirm(
@@ -1074,6 +1088,7 @@ export function RecruitingView({
           prospects={filtered}
           selected={selected}
           select={setSelectedId}
+          addTarget={(p, focus) => takeAction(p, { kind: "board" }, focus)}
           query={query}
           search={search}
           setSearch={setSearch}
@@ -1301,70 +1316,14 @@ export function RecruitingView({
           className={"rc-layout" + (selected ? "" : " rc-full")}
         >
           <div className="rc-list">
-            <div className="rc-tools">
-              <input
-                aria-label="Search prospects"
-                type="search"
-                maxLength={100}
-                value={search}
-                disabled={status === "busy"}
-                placeholder="Name, region or archetype"
-                onChange={(e) => setSearch(e.target.value)}
-              />
-              <select
-                aria-label="Filter by recruiting pool"
-                value={query.pool ?? ""}
-                disabled={busy}
-                onChange={(e) =>
-                  void show({
-                    ...query,
-                    pool: (e.target.value ||
-                      undefined) as RecruitingBoardQuery["pool"]
-                  })
-                }
-              >
-                <option value="">All pools</option>
-                {Object.entries(poolName).map(([k, v]) => (
-                  <option key={k} value={k}>
-                    {v}
-                  </option>
-                ))}
-              </select>
-              <select
-                aria-label="Filter by position"
-                value={query.position ?? ""}
-                disabled={busy}
-                onChange={(e) =>
-                  void show({
-                    ...query,
-                    position: (e.target.value ||
-                      undefined) as RecruitingBoardQuery["position"]
-                  })
-                }
-              >
-                <option value="">All positions</option>
-                {recruitingPositions.map((pos) => (
-                  <option key={pos}>{pos}</option>
-                ))}
-              </select>
-              <select
-                aria-label="Sort prospects"
-                value={query.sort ?? "rank"}
-                disabled={busy}
-                onChange={(e) =>
-                  void show({
-                    ...query,
-                    sort: e.target.value as RecruitingBoardQuery["sort"]
-                  })
-                }
-              >
-                <option value="rank">National rank</option>
-                <option value="interest">Best chance</option>
-                <option value="overall">Evaluation</option>
-                <option value="deadline">Signing week</option>
-                <option value="priority">Priority</option>
-              </select>
-            </div>
+            <RecruitingFilters
+              query={query}
+              search={search}
+              setSearch={setSearch}
+              filter={(next) => void show(next)}
+              busy={busy}
+              budgetReady={ready}
+            />
             <div className="rc-count recruiting-page-window">
               <strong>
                 {desk === "board"
@@ -1440,14 +1399,19 @@ export function RecruitingView({
                               name={fullName(p)}
                               detail={
                                 p.position +
+                                " #" +
+                                p.positionRank +
                                 " · " +
                                 poolName[p.pool] +
                                 " · " +
-                                "★".repeat(p.stars) +
-                                " · " +
-                                money(p.marketCents)
+                                regionName(p.originRegion)
                               }
                             />
+                            <small>
+                              {p.archetype} · {"★".repeat(p.stars)}{" "}
+                              {(p.publicGrade / 10).toFixed(1)} · NIL{" "}
+                              {money(p.marketCents)}
+                            </small>
                           </button>
                         </th>
                         <td>
@@ -1519,7 +1483,7 @@ export function RecruitingView({
               </table>
               {!filtered.length && (
                 <div className="rc-empty">
-                  {query.search || query.pool || query.position
+                  {hasFilters(query)
                     ? "No prospects match these filters."
                     : desk === "recap"
                       ? "Advance a week to see results for your targets."

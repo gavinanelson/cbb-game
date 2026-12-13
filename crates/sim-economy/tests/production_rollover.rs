@@ -79,6 +79,60 @@ fn production_rollover_preserves_financial_authority_and_advances_context_once()
 }
 
 #[test]
+fn legacy_funding_starts_with_the_next_recruiting_cycle_and_never_compounds() {
+    use sim_economy::ResourceSource;
+    let team = "prg_rollover";
+    let mut legacy = production_state();
+    legacy.simulation_version = "production-economy-v1".into();
+    let original = legacy.authoritative_digest().unwrap();
+    let year = SeasonId::new("ssn_00002027").unwrap();
+    let rolled = rollover_production_economy(&legacy, &year, 2027).unwrap();
+    assert_eq!(legacy.authoritative_digest().unwrap(), original);
+    assert_eq!(
+        rolled,
+        rollover_production_economy(&legacy, &year, 2027).unwrap()
+    );
+    assert_eq!(rolled.agreements, legacy.agreements);
+    let before = &legacy.programs[team];
+    let after = &rolled.programs[team];
+    assert_eq!(after.cap_charges, before.cap_charges);
+    assert_eq!(after.budgets[&2026], before.budgets[&2026]);
+    assert_eq!(after.budgets[&2027], before.budgets[&2027]);
+    // $12M + 37.5% for each of 2028 and 2029, with $500k still set aside.
+    assert_eq!(
+        rolled.recruiting_budget(team).unwrap(),
+        (dollars(16_000_000), 0)
+    );
+    assert_eq!(after.ledger.entries.len(), before.ledger.entries.len() + 1);
+    assert_eq!(
+        after.cash_balance(ResourceSource::Collective).unwrap(),
+        before.cash_balance(ResourceSource::Collective).unwrap() + dollars(9_000_000)
+    );
+    let reopened: EconomyState =
+        serde_json::from_slice(&serde_json::to_vec(&rolled).unwrap()).unwrap();
+    assert_eq!(
+        reopened.authoritative_digest().unwrap(),
+        rolled.authoritative_digest().unwrap()
+    );
+    let next =
+        rollover_production_economy(&reopened, &SeasonId::new("ssn_00002028").unwrap(), 2028)
+            .unwrap();
+    assert_eq!(&next.programs[team], after);
+    let extended =
+        rollover_production_economy(&next, &SeasonId::new("ssn_00002029").unwrap(), 2029).unwrap();
+    assert_eq!(
+        extended.recruiting_budget(team).unwrap(),
+        (dollars(16_000_000), 0)
+    );
+    assert_eq!(
+        extended.programs[team]
+            .cash_balance(ResourceSource::Collective)
+            .unwrap(),
+        after.cash_balance(ResourceSource::Collective).unwrap() + dollars(16_500_000)
+    );
+}
+
+#[test]
 fn production_rollover_fails_closed_on_wrong_year_context_or_missing_budget() {
     let current = production_state();
     let next_season_id = SeasonId::new("ssn_00002027").expect("next season");
