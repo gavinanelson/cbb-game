@@ -840,6 +840,69 @@ describe("phone game stats", () => {
       filterShots(shots, { player: "", period: 0, zone: "", outcome: "all" })
     ).toEqual(shots);
   });
+  it("opens Game with both box scores, full scoring history and paired shot filters", () => {
+    const base = completedRuntime.analytics!;
+    const analytics = {
+      ...base,
+      away: { ...base.away, points: 3 },
+      home: { ...base.home, points: 1 },
+      scoringPlays: [
+        {
+          teamId: base.away.programId,
+          playerId: "player-7",
+          period: 1,
+          gameClockSeconds: 755,
+          points: 3
+        },
+        {
+          teamId: base.home.programId,
+          playerId: "player-0",
+          period: 2,
+          gameClockSeconds: 100,
+          points: 1
+        }
+      ]
+    };
+    const markup = renderToStaticMarkup(
+      <PhoneGameStats
+        game={analytics.game}
+        analytics={analytics}
+        controlled="away-program"
+        shots={[
+          {
+            sequence: 1,
+            playerId: "player-7",
+            teamId: base.away.programId,
+            period: 1,
+            clock: 755,
+            made: true,
+            xTenths: 0,
+            yTenths: 300
+          }
+        ]}
+        names={new Map()}
+        section="Game"
+        onSection={() => undefined}
+        nav={null}
+      />
+    );
+    expect(markup).toContain('data-section="Game" aria-pressed="true"');
+    for (const label of [
+      "Away statistics",
+      "Home statistics",
+      "Differential",
+      "Head-to-head",
+      "Inspect Away shots, 1 attempts",
+      "Inspect Home shots, 0 attempts",
+      "H1",
+      "H2",
+      "Makes",
+      "Misses",
+      "Best player streaks",
+      "Home Arena"
+    ])
+      expect(markup).toContain(label);
+  });
   it("opens on the controlled side with totals, real shooting splits and per-player shots", () => {
     const analytics = completedRuntime.analytics!;
     const markup = renderToStaticMarkup(
