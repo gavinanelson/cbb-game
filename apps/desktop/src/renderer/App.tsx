@@ -5466,7 +5466,7 @@ export function App({
         : {})
     }));
     try {
-      let result = await api.advanceCalendar(
+      const result = await api.advanceCalendar(
         buildAdvanceCalendarRequest(
           programId,
           nextRequestId(
@@ -5474,28 +5474,32 @@ export function App({
           ),
           offseasonAction
         )
-      );
-      // New schools cross preseason markers before their first fixture.
-      // Only continue across a strictly advancing phase with the same game ahead.
-      const target = dynastyRuntime.dashboard?.nextGame?.gameId;
-      if (isPhone && target && !offseasonAction) {
-        while (
-          result.stoppedFor === "phase-boundary" &&
-          result.advanced &&
-          result.toDay > result.fromDay &&
-          result.dashboard.nextGame?.gameId === target &&
-          !result.dashboard.advanceBlockedByGameId
-        ) {
-          setDynastyRuntime((current) => ({
-            ...current,
-            summary: result.dashboard.summary,
-            dashboard: result.dashboard
-          }));
-          result = await api.advanceCalendar(
-            buildAdvanceCalendarRequest(programId, nextRequestId("advance"))
-          );
+      ).then(async (first) => {
+        let latest = first;
+        // New schools cross preseason markers before their first fixture.
+        // Only continue across a strictly advancing phase with the same game ahead.
+        const target = dynastyRuntime.dashboard?.nextGame?.gameId;
+        if (isPhone && target && !offseasonAction) {
+          while (
+            latest.stoppedFor === "phase-boundary" &&
+            latest.advanced &&
+            latest.toDay > latest.fromDay &&
+            latest.dashboard.nextGame?.gameId === target &&
+            !latest.dashboard.advanceBlockedByGameId
+          ) {
+            const { dashboard } = latest;
+            setDynastyRuntime((current) => ({
+              ...current,
+              summary: dashboard.summary,
+              dashboard
+            }));
+            latest = await api.advanceCalendar(
+              buildAdvanceCalendarRequest(programId, nextRequestId("advance"))
+            );
+          }
         }
-      }
+        return latest;
+      });
       const [
         leagueRefresh,
         leagueMemoryRefresh,
