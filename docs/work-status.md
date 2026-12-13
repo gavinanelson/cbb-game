@@ -176,6 +176,28 @@ ledger records execution state and immutable run links; it may not weaken them.
 
 ## Session log
 
+### 2026-12-12 — Rust verification and Windows backup checks
+
+IN_REVIEW on `t3/investigate-rust-check-stall` from `f8e3ff9`. The earlier
+[Linux run](https://github.com/gavinanelson/cbb-game/actions/runs/49064910891/job/150924986282)
+failed reading an ignored Careers report. The
+[Windows run](https://github.com/gavinanelson/cbb-game/actions/runs/49064910890/job/150924926915)
+reported access denied on the pending backup. The Careers test uses the
+versioned fixture from `63639c2`. The storage flush opens existing staging
+files with write access. Both workflows align Cargo settings. PRs show
+compilation separately and check storage recovery on Windows.
+
+Independent preflight by `rust_check_review` on the working diff against
+`f8e3ff9` reviewed the file handles, fixture blob `0cd9247d`, cache keys and
+scope. Workflow policy, six focused Node tests, YAML and shell syntax, and
+locked Cargo metadata selection for sim-soak and sim-storage passed.
+Local macOS preflight passed actionlint, Rust formatting, all 19 storage
+recovery tests and three Careers tests without generated evidence. The
+release-only calibration remained opt-in. No game processes, ports or
+acceptance runs. Next check Windows recovery and
+Linux PR results, then main verification, package jobs and subsequent cache
+restores. No product acceptance status changes.
+
 ### 2026-12-12 — Campus Dome application identity
 
 IN_REVIEW on `t3/game-logo-options` from `d4203c3`. The main logo uses the
