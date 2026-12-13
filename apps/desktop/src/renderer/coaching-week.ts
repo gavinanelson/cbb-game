@@ -4,6 +4,7 @@ import type {
   ProgramRosterView,
   WeekDashboard
 } from "@cbb/contracts";
+import { slateDate } from "./season-date.js";
 import { economyAgreementEligibility } from "./economy-eligibility.js";
 import {
   recruitingBrief,
@@ -37,7 +38,7 @@ export function advanceDestination(dashboard: WeekDashboard, phone: boolean) {
 export function coachingWeek(
   dashboard: WeekDashboard,
   phone: boolean,
-  recruiting?: RecruitingCheck,
+  recruiting?: RecruitingCheck | "checking",
   roster?: ProgramRosterView,
   economy?: EconomyView,
   development?: DevelopmentView | "unknown"
@@ -46,7 +47,15 @@ export function coachingWeek(
   const rows: WeekDecision[] = [];
   const today = dashboard.calendarDay ?? dashboard.summary.day;
   const destination = advanceDestination(dashboard, phone);
-  if (
+  if (recruiting === "checking") {
+    rows.push({
+      route: "recruiting",
+      title: "Recruiting",
+      attention: true,
+      state: "Checking",
+      detail: "Checking points, visits and offer deadlines…"
+    });
+  } else if (
     recruiting !== undefined &&
     (typeof recruiting === "string" || recruiting.weekPlan?.open !== false)
   ) {
@@ -71,7 +80,9 @@ export function coachingWeek(
                 : "Weekly",
       detail:
         recruitingBrief(recruiting) +
-        (resets > 1 ? ` · Advancing skips ${resets} recruiting weeks` : "")
+        (resets > 1
+          ? ` · Advancing to ${slateDate(destination, dashboard.summary.seasonYear)} skips ${resets} recruiting weeks`
+          : "")
     });
   }
   if (

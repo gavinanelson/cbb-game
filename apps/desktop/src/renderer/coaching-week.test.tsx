@@ -92,6 +92,29 @@ describe("coaching week", () => {
         ?.attention
     ).toBe(false);
   });
+  it("keeps a pending check visible and explains differing advance destinations", () => {
+    const pending = coachingWeek(dashboard, true, "checking");
+    expect(
+      renderToStaticMarkup(<InboxNewsView {...props} decisions={pending} />)
+    ).toContain("Checking points");
+    const preseason = {
+      ...dashboard,
+      calendarDay: 0,
+      nextAdvanceDay: 119,
+      nextGame: { ...game, day: 161 }
+    };
+    const early = {
+      ...board,
+      day: 0,
+      weekPlan: { ...board.weekPlan, resetDay: 7, resetLabel: "Jun 1" }
+    };
+    expect(coachingWeek(preseason, true, early)[0]?.detail).toContain(
+      "Nov 2 skips 23"
+    );
+    expect(coachingWeek(preseason, false, early)[0]?.detail).toContain(
+      "Sep 21 skips 17"
+    );
+  });
   it("keeps last offers visible after spending and distinguishes a closed board from a failed read", () => {
     const due = {
       ...board,

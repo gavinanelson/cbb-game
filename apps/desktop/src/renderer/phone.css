@@ -3243,14 +3243,24 @@
   .ia-shell .workboard .economy-workbench .economy-due-summary strong {
     color: var(--dynasty-chalk);
   }
-  .ia-shell .workboard .economy-workbench .economy-section-heading h3 {
+  .ia-shell .workboard .economy-workbench .economy-section-heading h3,
+  .ia-shell .workboard .economy-workbench .economy-market-board > header h3 {
     font: 600 18px/1.3 var(--font-interface);
+    text-transform: none;
+    letter-spacing: normal;
+  }
+  .ia-shell .workboard .economy-workbench .economy-market-board > header {
+    padding-inline: 0;
+  }
+  .ia-shell .workboard .economy-market-board > header > dl {
+    gap: 12px;
   }
   .ia-shell
     .workboard
     .economy-workbench
     :is(
       .economy-workbench__hero dl > div,
+      .economy-market-board > header > dl > div,
       .economy-obligation-list > li > header,
       .economy-obligation-list > li > dl > div
     ) {

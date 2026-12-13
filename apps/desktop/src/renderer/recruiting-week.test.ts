@@ -33,6 +33,20 @@ const spent = { ...board, attentionRemaining: 0 };
 describe("weekly recruiting reminders", () => {
   afterEach(() => vi.unstubAllGlobals());
 
+  it("requires an explicit choice when the calendar is waiting for a stalled read", async () => {
+    vi.useFakeTimers();
+    try {
+      const result = checkBeforeAdvance(
+        { program: board.program, summary: { seasonYear: 2026, day: 185 } },
+        new Promise(() => {})
+      );
+      await vi.advanceTimersByTimeAsync(4000);
+      expect(weekWarning(await result, 188, 185)).toContain("couldn’t check");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("retries a transient read but shares a good Home check", async () => {
     const dashboard = {
       program: board.program,

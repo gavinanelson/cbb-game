@@ -963,7 +963,7 @@ export function authoritativeWeekDashboardRouteCopy(
 ): { description: string; kicker: string; title: string } {
   const shared = {
     kicker: `${season.seasonYear} season · ${programShortName}`,
-    title: `Day ${season.day} · ${seasonPhaseLabel(season.phase)}`
+    title: `${slateDate(season.day, season.seasonYear)} · ${seasonPhaseLabel(season.phase)}`
   };
   if (season.phase === "seasonArchive") {
     return {
@@ -5143,16 +5143,26 @@ export function App({
   const [weekDevelopment, setWeekDevelopment] = useState<
     DevelopmentView | "unknown"
   >();
+  // Both routes show the same saved week. Switching between them must not
+  // erase completed checks or enqueue new reads behind a recovery scan.
+  const onWeekFeed =
+    state.route === "week-dashboard" || state.route === "inbox-news";
   const weekDecisions = dynastyRuntime.dashboard
     ? coachingWeek(
         dynastyRuntime.dashboard,
         isPhone,
-        recruitingCheck,
+        recruitingCheck ??
+          (onWeekFeed &&
+          dynastyRuntime.status === "ready" &&
+          calendarAction.status !== "busy"
+            ? "checking"
+            : undefined),
         dynastyRuntime.roster,
         dynastyRuntime.economy,
         weekDevelopment
       )
     : [];
+  const [checkingAdvance, setCheckingAdvance] = useState(false);
   const [recruitingWarning, setRecruitingWarning] = useState<string>();
   const homeCheck = useRef<Promise<RecruitingCheck> | undefined>(undefined);
   const calendarScope = useRef(0);
@@ -5163,13 +5173,18 @@ export function App({
     setRecruitingWarning(undefined);
     const dashboard = dynastyRuntime.dashboard;
     if (
-      (state.route !== "week-dashboard" && state.route !== "inbox-news") ||
+      !onWeekFeed ||
       !dashboard ||
       dashboard.offseasonReview ||
       calendarAction.status === "busy" ||
       dynastyRuntime.status !== "ready"
     )
       return;
+    const pending = checkRecruiting(dashboard);
+    homeCheck.current = pending;
+    void pending.then((check) => {
+      if (calendarScope.current === scope) setRecruitingCheck(check);
+    });
     const api = desktopApi();
     if (api?.loadDevelopment) {
       void api
@@ -5188,16 +5203,11 @@ export function App({
             setWeekDevelopment("unknown");
         });
     }
-    const pending = checkRecruiting(dashboard);
-    homeCheck.current = pending;
-    void pending.then((check) => {
-      if (calendarScope.current === scope) setRecruitingCheck(check);
-    });
     return () => {
       homeCheck.current = undefined;
     };
   }, [
-    state.route,
+    onWeekFeed,
     dynastyRuntime.dashboard,
     dynastyRuntime.status,
     calendarAction.status
@@ -6115,7 +6125,9 @@ export function App({
       if (destination > today) {
         const scope = calendarScope.current;
         calendarInFlight.current = true;
+        setCheckingAdvance(true);
         const check = await checkBeforeAdvance(dashboard, homeCheck.current);
+        setCheckingAdvance(false);
         calendarInFlight.current = false;
         if (scope !== calendarScope.current) return;
         const warning = weekWarning(check, destination, today);
@@ -7668,11 +7680,12 @@ export function App({
           program={activeProgram?.shortName ?? "CBB Dynasty"}
           season={
             seasonSummary
-              ? slateDate(
+              ? (postseasonContext(dynastyRuntime.dashboard) ??
+                slateDate(
                   dynastyRuntime.dashboard?.calendarDay ?? seasonSummary.day,
                   seasonSummary.seasonYear,
                   true
-                )
+                ))
               : "Schedule"
           }
           onNavigate={(route) => dispatch({ type: "navigate", route })}
@@ -7847,7 +7860,7 @@ export function App({
                     {state.route === "week-dashboard"
                       ? activeProgram?.displayName
                       : (postseasonContext(dynastyRuntime.dashboard) ??
-                        `Day ${seasonSummary.day} · ${seasonPhaseLabel(seasonSummary.phase)}`)}
+                        `${slateDate(seasonSummary.day, seasonSummary.seasonYear)} · ${seasonPhaseLabel(seasonSummary.phase)}`)}
                   </span>
                 </>
               )}
@@ -7932,7 +7945,11 @@ export function App({
               ) && (
                 <button
                   className="season-advance"
-                  disabled={!runtimeIsReady || calendarAction.status === "busy"}
+                  disabled={
+                    !runtimeIsReady ||
+                    checkingAdvance ||
+                    calendarAction.status === "busy"
+                  }
                   onClick={() => {
                     if (offseasonReview !== undefined) {
                       void advanceAuthoritativeCalendar("commit");
@@ -7944,17 +7961,19 @@ export function App({
                   }}
                   type="button"
                 >
-                  {calendarAction.status === "busy"
-                    ? offseasonReview === undefined
-                      ? "Advancing calendar…"
-                      : "Committing offseason…"
-                    : offseasonReview !== undefined
-                      ? `Start ${offseasonReview.seasonYear + 1}`
-                      : seasonIsArchived
-                        ? "Continue postseason"
-                        : dueLiveGameId === undefined
-                          ? "Advance"
-                          : "Choose how to play"}
+                  {checkingAdvance
+                    ? "Checking recruiting…"
+                    : calendarAction.status === "busy"
+                      ? offseasonReview === undefined
+                        ? "Advancing calendar…"
+                        : "Committing offseason…"
+                      : offseasonReview !== undefined
+                        ? `Start ${offseasonReview.seasonYear + 1}`
+                        : seasonIsArchived
+                          ? "Continue postseason"
+                          : dueLiveGameId === undefined
+                            ? "Advance"
+                            : "Choose how to play"}
                   <span aria-hidden="true">→</span>
                 </button>
               )}
@@ -8166,15 +8185,18 @@ export function App({
                     phoneAdvance={
                       isPhone
                         ? {
-                            label:
-                              calendarAction.status === "busy"
+                            label: checkingAdvance
+                              ? "Checking recruiting…"
+                              : calendarAction.status === "busy"
                                 ? "Advancing…"
                                 : offseasonReview
                                   ? `Start ${(seasonSummary?.seasonYear ?? 0) + 1}`
                                   : seasonIsArchived
                                     ? "Continue postseason"
                                     : "Advance to next game",
-                            busy: calendarAction.status === "busy",
+                            busy:
+                              checkingAdvance ||
+                              calendarAction.status === "busy",
                             error:
                               calendarAction.status === "error"
                                 ? calendarAction.message

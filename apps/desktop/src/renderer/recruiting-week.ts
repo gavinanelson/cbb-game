@@ -61,8 +61,23 @@ export async function checkBeforeAdvance(
   dashboard: RecruitingCalendar,
   cached?: Promise<RecruitingCheck>
 ): Promise<RecruitingCheck> {
-  const check = await cached;
-  return !check || check === "unknown" ? checkRecruiting(dashboard) : check;
+  // A slow save read must not leave the advance button inert. The fallback
+  // still requires an explicit choice, and the feed can finish loading later.
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    const read = async () => {
+      const check = await cached;
+      return !check || check === "unknown" ? checkRecruiting(dashboard) : check;
+    };
+    return await Promise.race([
+      read(),
+      new Promise<RecruitingCheck>((resolve) => {
+        timer = setTimeout(() => resolve("unknown"), 4000);
+      })
+    ]);
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 function resetDate(b: Week, plan: NonNullable<Week["weekPlan"]>) {

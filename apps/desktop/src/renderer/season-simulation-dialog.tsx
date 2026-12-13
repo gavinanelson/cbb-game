@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { WeekDashboard } from "@cbb/contracts";
 import { type SeasonProgress, type SimulationPlan } from "./simulate-season.js";
+import { slateDate } from "./season-date.js";
 import "./season-simulation.css";
 
 export interface SeasonRun {
@@ -148,8 +149,8 @@ export function SeasonSimulationDialog({
               </dd>
             </div>
             <div>
-              <dt>Day</dt>
-              <dd>{p.day}</dd>
+              <dt>Date</dt>
+              <dd>{slateDate(p.day, run.year)}</dd>
             </div>
             <div>
               <dt>Games simulated</dt>

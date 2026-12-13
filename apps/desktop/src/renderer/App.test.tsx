@@ -446,7 +446,7 @@ describe("M1/M2 renderer surfaces", () => {
 
     expect(copy).toEqual({
       kicker: "2026 season · Copper Bay",
-      title: "Day 0 · Offseason",
+      title: "May 25 · Offseason",
       description: "No game is scheduled. Complete program work, then advance."
     });
     expect(Object.values(copy).join(" ")).not.toMatch(
