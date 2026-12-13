@@ -4,6 +4,16 @@ import { dirname, isAbsolute, join } from "node:path";
 
 import { DEVELOPMENT_PREVIEW_VIEW } from "../renderer/development-preview.js";
 
+const developmentRosterIdentities = [
+  ["ply_00000001", "Marcus", "Cole", "pointGuard", "senior", 85],
+  ["ply_00000002", "Tariq", "Benton", "pointGuard", "junior", 82],
+  ["ply_00000003", "Jalen", "Okafor", "center", "sophomore", 83],
+  ["ply_00000004", "Amir", "Bell", "shootingGuard", "sophomore", 79],
+  ["ply_00000005", "DeShawn", "Price", "smallForward", "senior", 81],
+  ["ply_00000006", "Malik", "Reed", "powerForward", "junior", 80],
+  ["ply_00000007", "Theo", "Vaughn", "pointGuard", "freshman", 74]
+] as const;
+
 interface VisualCaptureEvidence {
   captures: Array<{
     file: string;
@@ -4041,8 +4051,15 @@ async function verifyRosterIdentityKeyboard(
     throw new Error("Could not start roster keyboard identity verification");
   }
   await wait(80);
+  const moraleByName = Object.fromEntries(
+    developmentRosterIdentities.map(([, first, last], index) => [
+      first + " " + last,
+      Math.round(DEVELOPMENT_PREVIEW_VIEW.players[index]!.morale / 10) + "%"
+    ])
+  );
   const result = await evaluate<{
     described: boolean;
+    matchesDevelopment: boolean;
     drawerHasAuthoritativeFields: boolean;
     drawerHasExactStatus: boolean;
     focusedCurrent: boolean;
@@ -4051,9 +4068,16 @@ async function verifyRosterIdentityKeyboard(
     window,
     `(() => {
       const focused = document.activeElement;
-      const drawerText =
-        document.querySelector(".player-drawer")?.textContent ?? "";
+      const drawer = document.querySelector(".player-drawer");
+      const drawerText = drawer?.textContent ?? "";
+      const name = focused?.querySelector(".player-identity__copy strong")?.textContent?.trim();
+      const expected = ${JSON.stringify(moraleByName)}[name];
+      const morale = [...document.querySelectorAll(".player-drawer dt")].filter(term => term.textContent === "Morale");
       return {
+        matchesDevelopment:
+          !!expected && morale.length === 1 &&
+          morale[0].closest(".player-facts details") !== null &&
+          morale[0].nextElementSibling?.textContent === expected,
         described:
           focused?.getAttribute("aria-describedby") ===
           "roster-identity-keyboard-help",
@@ -4071,7 +4095,6 @@ async function verifyRosterIdentityKeyboard(
           focused.getAttribute("aria-current") === "true",
         leakedPreviewFields:
           drawerText.includes("NIL estimate") ||
-          drawerText.includes("Morale") ||
           drawerText.includes("Chemistry") ||
           drawerText.includes("Authoritative player model")
       };
@@ -4079,6 +4102,7 @@ async function verifyRosterIdentityKeyboard(
   );
   if (
     !result.described ||
+    !result.matchesDevelopment ||
     !result.drawerHasAuthoritativeFields ||
     !result.drawerHasExactStatus ||
     !result.focusedCurrent ||
@@ -4132,7 +4156,7 @@ async function verifyRosterIdentityKeyboard(
   );
   await wait(80);
   console.log(
-    "verified roster people: arrow-key focus, current selection, exact authoritative status fields, and selection restoration"
+    "verified roster people: arrow-key focus, current selection, saved morale, exact authoritative status fields, and selection restoration"
   );
 }
 
@@ -5201,15 +5225,7 @@ function createInitialFixturePreload(
       }
     };
     const developmentSource = ${developmentFixtureSource};
-    const developmentRosterIdentities = [
-      ["ply_00000001", "Marcus", "Cole", "pointGuard", "senior", 85],
-      ["ply_00000002", "Tariq", "Benton", "pointGuard", "junior", 82],
-      ["ply_00000003", "Jalen", "Okafor", "center", "sophomore", 83],
-      ["ply_00000004", "Amir", "Bell", "shootingGuard", "sophomore", 79],
-      ["ply_00000005", "DeShawn", "Price", "smallForward", "senior", 81],
-      ["ply_00000006", "Malik", "Reed", "powerForward", "junior", 80],
-      ["ply_00000007", "Theo", "Vaughn", "pointGuard", "freshman", 74]
-    ];
+    const developmentRosterIdentities = ${JSON.stringify(developmentRosterIdentities)};
     const development = {
       ...developmentSource,
       seasonId: summary.seasonId,

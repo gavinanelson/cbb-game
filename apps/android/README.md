@@ -21,6 +21,11 @@ players. The lineup uses your saved starting five and minute targets. Tap **OVR*
 or a season statistic to rank the team. Tap the same column to reverse it,
 or **Show lineup** to restore the groups. MIN is the rotation plan. The
 other statistics use recorded games. Tap a player for their profile.
+The same illustrated face follows a recruit onto the roster. Check the
+minutes under each position or tap a recent opponent for a shot chart.
+Expand **Conditioning** or **Season totals & efficiency** for the numbers.
+Set up **Practice** to see **Skill ratings** and **Development**, including
+potential, training focus, morale and transfer risk.
 
 **Edit rotation** opens the same plan as **Menu → Rotation**. Tap **Auto-set**
 to draft five starters and 200 minutes. It uses eligible positions, ratings,

@@ -311,6 +311,7 @@ function Priority({
 }
 
 function PhoneMinuteBar({
+  portrait,
   name,
   value,
   max,
@@ -320,6 +321,7 @@ function PhoneMinuteBar({
   change,
   children
 }: {
+  portrait: ReactNode;
   name: string;
   value: number;
   max: number;
@@ -407,6 +409,7 @@ function PhoneMinuteBar({
             }
           )}
         </span>
+        {portrait}
         <span>
           {name}
           {children}
@@ -850,6 +853,21 @@ function RotationPlanEditor({
       choose(p.id);
       setExpanded(open ? undefined : p.id);
     }
+    const portrait = phone && (
+      <CharacterAvatar
+        name={playerName(p)}
+        identityKey={p.id}
+        badge={p.jerseyNumber}
+        size="row"
+        baseline={false}
+        colors={
+          authoritativeRoster && {
+            primary: authoritativeRoster.program.primaryColor,
+            secondary: authoritativeRoster.program.secondaryColor
+          }
+        }
+      />
+    );
     const metadata = (
       <>
         {phone && (
@@ -870,6 +888,7 @@ function RotationPlanEditor({
       >
         {phone && available(p) ? (
           <PhoneMinuteBar
+            portrait={portrait}
             name={playerName(p)}
             value={value}
             max={limit(p)}
@@ -888,6 +907,7 @@ function RotationPlanEditor({
             aria-expanded={phone ? open : undefined}
             onClick={toggle}
           >
+            {portrait}
             {!phone && (
               <>
                 <Jersey number={p.jerseyNumber} starter={starter >= 0} />

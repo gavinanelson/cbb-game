@@ -1,3 +1,4 @@
+import { CharacterAvatar } from "./identity-system.js";
 import type { GameAnalyticsView } from "@cbb/contracts";
 import { useRef, useState, type ReactNode } from "react";
 import { ProgramMark } from "./program-mark.js";
@@ -234,7 +235,13 @@ function Box({
               aria-label={`See ${p.displayName} shots`}
               onClick={() => onPlayer(p.playerId)}
             >
-              {p.displayName}
+              <CharacterAvatar
+                size="micro"
+                name={p.displayName}
+                identityKey={p.playerId}
+                baseline={false}
+              />
+              <span>{p.displayName}</span>
             </button>
           )}
         </th>

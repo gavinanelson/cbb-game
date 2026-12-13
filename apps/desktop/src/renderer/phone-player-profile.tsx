@@ -1,4 +1,10 @@
 import {
+  rosterSeasonLine,
+  shootingRate as rate
+} from "./player-profile-data.js";
+import { PlayerScouting, Production } from "./player-profile-details.js";
+import { CharacterAvatar } from "./identity-system.js";
+import {
   CONTRACT_VERSION,
   type GameAnalyticsView,
   type ProgramRosterView,
@@ -41,52 +47,10 @@ type ProfileProps = {
   position: string;
   row?: PlayerSeasonStatisticsRow | undefined;
   bio?: Bio;
+  roster?: ProgramRosterView;
   dashboard?: WeekDashboard | undefined;
   onClose: () => void;
 };
-const rate = (made: number, attempts: number) =>
-  attempts ? ((100 * made) / attempts).toFixed(1) + "%" : "—";
-function Shirt({ bio, team }: { bio: Bio | undefined; team: Team }) {
-  return (
-    <div className="profile-shirt">
-      {bio && (
-        <svg viewBox="0 0 88 94" aria-hidden="true">
-          <path
-            d="M27 4Q44 25 61 4L74 9Q69 33 84 39L79 89Q44 94 9 89L4 39Q19 33 14 9Z"
-            fill={bio.primary}
-            stroke="#a8b2c1"
-            strokeWidth="1.5"
-          />
-          <path
-            d="M26 7Q44 31 62 7M18 10Q22 33 7 42M70 10Q66 33 81 42M11 85Q44 89 77 85"
-            stroke={bio.trim}
-            strokeWidth="3"
-            fill="none"
-          />
-          <text
-            x="44"
-            y="65"
-            textAnchor="middle"
-            fontSize="36"
-            fontWeight="800"
-            fill="white"
-            stroke="#000"
-            strokeWidth="3"
-            paintOrder="stroke"
-          >
-            {bio.number}
-          </text>
-        </svg>
-      )}
-      <ProgramMark
-        className={bio ? "profile-emblem small" : "profile-emblem"}
-        decorative
-        programId={team.programId}
-        displayName={team.displayName}
-      />
-    </div>
-  );
-}
 function Shooting({ row }: { row: PlayerSeasonStatisticsRow }) {
   const lines: [string, number, number][] = [
     ["Field goals", row.fieldGoalsMade, row.fieldGoalsAttempted],
@@ -120,6 +84,7 @@ export function PhonePlayerProfile({
   season,
   row,
   bio,
+  roster,
   position,
   dashboard,
   onClose
@@ -230,7 +195,22 @@ export function PhonePlayerProfile({
         <small>{season}</small>
       </header>
       <div className="profile-intro">
-        <Shirt bio={bio} team={team} />
+        <div className="profile-portrait">
+          <CharacterAvatar
+            identityKey={playerId}
+            name={name}
+            size="profile"
+            baseline={false}
+            badge={bio?.number}
+            colors={bio && { primary: bio.primary, secondary: bio.trim }}
+          />
+          <ProgramMark
+            className="profile-emblem"
+            decorative
+            programId={team.programId}
+            displayName={team.displayName}
+          />
+        </div>
         <div>
           <h2 id="phone-profile-title">{name}</h2>
           <p>
@@ -378,6 +358,8 @@ export function PhonePlayerProfile({
               Season stats appear after the first recorded appearance.
             </p>
           )}
+          {roster && <PlayerScouting roster={roster} playerId={playerId} />}
+          {row && <Production row={row} />}
         </>
       )}
     </dialog>
@@ -402,16 +384,11 @@ export function RosterProfile({
   const p = roster.players.find((player) => player.id === playerId)!;
   const team = roster.program;
   const season = roster.summary.seasonYear;
-  const row =
-    statistics?.scope === "current" && statistics.season === season
-      ? statistics.players.find(
-          (item) =>
-            item.playerId === playerId && item.program.programId === team.id
-        )
-      : undefined;
+  const row = rosterSeasonLine(roster, playerId, statistics);
   return (
     <PhonePlayerProfile
       key={playerId}
+      roster={roster}
       name={p.firstName + " " + p.lastName}
       team={{
         programId: team.id,

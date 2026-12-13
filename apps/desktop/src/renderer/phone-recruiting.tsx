@@ -1,3 +1,4 @@
+import { CharacterAvatar } from "./identity-system.js";
 import {
   boardReminder,
   signed,
@@ -222,6 +223,13 @@ export function PhoneRecruiting(props: Props) {
             </span>
           </div>
           <div className="prospect-title">
+            <CharacterAvatar
+              role="prospect"
+              identityKey={p.playerId}
+              size="card"
+              name={name(p)}
+              baseline={false}
+            />
             <div>
               <h2>{name(p)}</h2>
               <small>
@@ -431,6 +439,13 @@ export function PhoneRecruiting(props: Props) {
                     select(r.playerId);
                   }}
                 >
+                  <CharacterAvatar
+                    role="prospect"
+                    identityKey={r.playerId}
+                    size="row"
+                    name={name(r)}
+                    baseline={false}
+                  />
                   <span className="rc-player-line">
                     <strong>
                       <span>#{r.nationalRank}</span> {name(r)}

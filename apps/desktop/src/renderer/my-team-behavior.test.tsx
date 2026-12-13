@@ -12,12 +12,47 @@ import {
   rosterKeyboardTargetIndex,
   type AuthoritativeRotationDraft
 } from "./App.js";
+import { PlayerScouting, Training } from "./player-profile-details.js";
+import { DEVELOPMENT_PREVIEW_VIEW } from "./development-preview.js";
 import { createInitialPreviewState } from "./preview-model.js";
 import { reallocateRotationMinutes } from "./rotation-minutes.js";
 
 type RosterPlayer = ProgramRosterView["players"][number];
 
 describe("My Team roster behavior", () => {
+  it("keeps the selected player's positional minutes and zero workload, including older saves", () => {
+    const roster = authoritativeRoster();
+    const starter = roster.players[0]!;
+    const render = () =>
+      renderToStaticMarkup(
+        <PlayerScouting roster={roster} playerId={starter.id} />
+      );
+    expect(render()).not.toContain("Position ratings");
+    Object.assign(starter, {
+      positionOveralls: [91, 84, 72, 64, 54],
+      stamina: 92,
+      workload: 0
+    });
+    const html = render();
+    expect(html).toContain("PG 91");
+    expect(html).toContain("C 54");
+    expect(html).toContain("30 min");
+    expect(html).toContain("0%");
+    expect(html).not.toContain("Fatigue");
+  });
+
+  it("shows saved skill ratings and scales development scores only once", () => {
+    const player = DEVELOPMENT_PREVIEW_VIEW.players[0]!;
+    const html = renderToStaticMarkup(
+      <Training player={{ ...player, morale: 750, portalRisk: 0 }} />
+    );
+    expect(html).toContain("75%");
+    expect(html).toContain("0%");
+    expect(html).toContain("Basketball IQ");
+    expect(html).toContain(player.potentialRange.join("–"));
+    expect(html).toContain("Passing");
+  });
+
   it("derives a stable position-based starting five and keeps saved minutes read-only", () => {
     const roster = authoritativeRoster();
     const markup = renderToStaticMarkup(

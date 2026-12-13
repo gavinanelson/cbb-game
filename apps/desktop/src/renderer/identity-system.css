@@ -36,19 +36,19 @@
 }
 
 .character-avatar[data-skin="5"] {
-  --avatar-skin-color: #7a4935;
+  --avatar-skin-color: #90553e;
 }
 
 .character-avatar[data-skin="6"] {
-  --avatar-skin-color: #503027;
+  --avatar-skin-color: #70432f;
 }
 
 .character-avatar[data-hair="1"] {
-  --avatar-hair-color: #141619;
+  --avatar-hair-color: #29272a;
 }
 
 .character-avatar[data-hair="2"] {
-  --avatar-hair-color: #2b211e;
+  --avatar-hair-color: #382823;
 }
 
 .character-avatar[data-hair="3"] {
@@ -153,6 +153,14 @@
   stroke: color-mix(in srgb, var(--avatar-skin-color) 48%, #111);
   stroke-linecap: round;
   stroke-width: 1.2px;
+}
+
+.character-avatar__brow {
+  stroke: var(--avatar-hair-color);
+  stroke-width: 2.3px;
+}
+.character-avatar__mouth {
+  stroke-width: 1.7px;
 }
 
 .character-avatar__hair-detail {

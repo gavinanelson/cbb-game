@@ -1,3 +1,4 @@
+import { CharacterAvatar } from "./identity-system.js";
 import { useMemo, useState } from "react";
 import { RatingBadge } from "./data-grammar.js";
 import type { PlayerPreview } from "./preview-model.js";
@@ -73,12 +74,14 @@ const year: Record<string, string> = {
 export function PhoneRoster({
   rows,
   starters,
+  colors,
   slots,
   statistics,
   open,
   edit
 }: {
   rows: Row[];
+  colors?: { primary: string; secondary: string } | undefined;
   starters: ReadonlySet<string>;
   slots?: ReadonlyMap<string, string> | undefined;
   statistics: readonly PlayerSeasonStatisticsRow[];
@@ -197,13 +200,22 @@ export function PhoneRoster({
                   onClick={(e) => open(p.id, e.currentTarget)}
                 >
                   <span className="list-name">
-                    <span>
-                      {grouped ? (slots?.get(p.id) ?? p.position) : i + 1}
-                    </span>
+                    <CharacterAvatar
+                      size="row"
+                      name={p.name}
+                      identityKey={p.id}
+                      badge={p.number}
+                      colors={colors}
+                      appearance={p.appearance}
+                      baseline={false}
+                    />
                     <span>
                       <strong>{p.name}</strong>
                       <small>
-                        {grouped ? "#" + p.number : p.position} ·{" "}
+                        {grouped
+                          ? (slots?.get(p.id) ?? p.position)
+                          : i + 1 + ". " + p.position}{" "}
+                        · {grouped && "#" + p.number + " · "}
                         {year[p.classYear] ?? p.classYear} ·{" "}
                         {p.availability !== "eligible"
                           ? p.availabilityLabel

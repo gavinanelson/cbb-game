@@ -115,6 +115,8 @@ import {
   type StrategySaveStateKind
 } from "./game-plan-schemes-view.js";
 import { type PlayerSeasonStatisticsView } from "./player-season-statistics-view.js";
+import { PlayerScouting, Production } from "./player-profile-details.js";
+import { rosterSeasonLine } from "./player-profile-data.js";
 import { RosterProfile } from "./phone-player-profile.js";
 import { PlayerDossierOverlay } from "./player-dossier-overlay.js";
 import { createPlayerSeasonStatisticsLoader } from "./player-season-statistics-loader.js";
@@ -2138,6 +2140,13 @@ export function MyTeamView({
   const selectedAuthoritativePlayer = authoritativeRoster?.players.find(
     (player) => player.id === selectedPlayer.id
   );
+  const teamColors = authoritativeRoster && {
+    primary: authoritativeRoster.program.primaryColor,
+    secondary: authoritativeRoster.program.secondaryColor
+  };
+  const selectedSeason =
+    authoritativeRoster &&
+    rosterSeasonLine(authoritativeRoster, selectedPlayer.id, statistics);
   const rosterRows: TeamRosterRow[] = teamRoster.map((player) => ({
     player,
     minutes: teamMinutes[player.id] ?? 0
@@ -2263,6 +2272,7 @@ export function MyTeamView({
         {phone ? (
           <PhoneRoster
             rows={rosterRows}
+            colors={teamColors}
             starters={stableStarterIds}
             slots={slots}
             statistics={
@@ -2429,6 +2439,7 @@ export function MyTeamView({
                             <PlayerIdentity
                               appearance={player.appearance}
                               badge={player.number}
+                              colors={teamColors}
                               identityKey={player.id}
                               name={player.name}
                               variant="row"
@@ -2526,6 +2537,7 @@ export function MyTeamView({
             identity={{
               appearance: selectedPlayer.appearance,
               badge: selectedPlayer.number,
+              colors: teamColors,
               classYear: selectedPlayer.classYear,
               identityKey: selectedPlayer.id,
               name: selectedPlayer.name,
@@ -2633,6 +2645,14 @@ export function MyTeamView({
                       .join(" · ")}
                   </strong>
                 </section>
+                {selectedSeason && <Production row={selectedSeason} />}
+                {authoritativeRoster && (
+                  <PlayerScouting
+                    key={selectedPlayer.id}
+                    roster={authoritativeRoster}
+                    playerId={selectedPlayer.id}
+                  />
+                )}
               </>
             )}
           </PlayerDossierOverlay>
