@@ -38,6 +38,8 @@ import {
   savedPlan,
   samePlan,
   redistribute,
+  changeStarter,
+  setPositionMinutes,
   coachingIssue,
   groupIssue,
   groupLabel,
@@ -48,6 +50,7 @@ import {
 import { minuteDrag } from "./rotation-minute-drag.js";
 import { usePhone } from "./phone-navigation.js";
 import { autoRotation, tryExchangeRotation } from "./rotation-auto.js";
+import { PositionChart, PositionMinutes } from "./rotation-positions.js";
 import { RotationResults } from "./rotation-results.js";
 
 interface Props {
@@ -638,6 +641,7 @@ function RotationPlanEditor({
     workspace.current?.closest(".workboard")?.scrollTo({ top: 0 });
   }
   const [notice, setNotice] = useState("");
+  const [pendingSplit, setPendingSplit] = useState(false);
   const [auto, setAuto] = useState(true);
   const [saving, setSaving] = useState(false);
   const [confirm, setConfirm] = useState(false);
@@ -653,9 +657,10 @@ function RotationPlanEditor({
           players: roster.players,
           assignments: plan.assignments ?? roster.assignments
         },
-        minutes
+        minutes,
+        plan.splits
       ),
-    [roster, minutes, plan.assignments]
+    [roster, minutes, plan.assignments, plan.splits]
   );
   const fives = useMemo(
     () => (projection.ok ? projectedFives(projection.assignments, groups) : []),
@@ -664,16 +669,18 @@ function RotationPlanEditor({
   const remaining = Math.abs(total - 200);
   const issue = gameInProgress
     ? "Resume and finish your current game before saving a new rotation."
-    : total !== 200
-      ? `${total > 200 ? "Remove" : "Assign"} ${remaining} minute${remaining === 1 ? "" : "s"} before saving.`
-      : !projection.ok
-        ? (projection.failure.unmetPositions
-            ?.map(
-              (p) =>
-                `${positionLabel[p.position]} needs ${p.minutes} more minutes.`
-            )
-            .join(" ") ?? "Check availability and position coverage.")
-        : coachingIssue(plan, roster.players);
+    : pendingSplit
+      ? "Apply or cancel your position edits before saving."
+      : total !== 200
+        ? `${total > 200 ? "Remove" : "Assign"} ${remaining} minute${remaining === 1 ? "" : "s"} before saving.`
+        : !projection.ok
+          ? (projection.failure.unmetPositions
+              ?.map(
+                (p) =>
+                  `${positionLabel[p.position]} needs ${p.minutes} more minutes.`
+              )
+              .join(" ") ?? "Check availability and position coverage.")
+          : coachingIssue(plan, roster.players);
   const players = useMemo(
     () =>
       [...roster.players].sort(
@@ -704,13 +711,13 @@ function RotationPlanEditor({
   const neither = 40 - shared - one;
   const assignments = projection.ok ? projection.assignments : [];
   // The comparison subject can change while a different minute row stays open.
+  const allocation = (player: Player) =>
+    plan.splits?.[player.id] ??
+    assignments.find((a) => a.playerId === player.id)?.positionMinutes;
   const split = (player: Player) =>
-    assignments
-      .find((a) => a.playerId === player.id)
-      ?.positionMinutes.map(
-        (p) => positionLabel[p.position] + " " + p.minutes + "m"
-      )
-      .join(" · ") ??
+    allocation(player)
+      ?.map((p) => positionLabel[p.position] + " " + p.minutes + "m")
+      .join(" · ") ||
     (!available(player)
       ? "Unavailable"
       : minutes[player.id]
@@ -738,8 +745,10 @@ function RotationPlanEditor({
       return;
     }
     if (value === minutes[p.id]) return;
+    const splits = { ...plan.splits };
+    delete splits[p.id];
     const next = auto
-      ? redistribute(roster, plan, p, value, limit)
+      ? redistribute(roster, { ...plan, splits }, p, value, limit)
       : { ...minutes, [p.id]: value };
     if (!next) {
       setNotice(
@@ -751,7 +760,12 @@ function RotationPlanEditor({
       const n = next[player.id]! - minutes[player.id]!;
       return n === 0 ? [] : [`${playerName(player)} ${n > 0 ? "+" : ""}${n}`];
     });
-    commit({ ...plan, minutes: next }, delta.join(" · ") + " min");
+    commit(
+      { ...plan, splits, minutes: next },
+      delta.join(" · ") +
+        " min" +
+        (plan.splits?.[p.id] ? " · Auto split restored" : "")
+    );
     choose(p.id);
   }
   function limit(p: Player) {
@@ -838,6 +852,55 @@ function RotationPlanEditor({
       Auto-balance
     </label>
   );
+  function positionEditor(p: Player) {
+    if (!available(p) || !p.secondaryPositions.length) return null;
+    const fixed = !!plan.splits?.[p.id];
+    const initial = allocation(p) ?? [
+      { position: p.primaryPosition, minutes: minutes[p.id] ?? 0 }
+    ];
+    return (
+      <PositionMinutes
+        key={JSON.stringify([p.id, fixed, initial])}
+        player={p}
+        max={limit(p)}
+        fixed={fixed}
+        onPending={setPendingSplit}
+        initial={initial}
+        apply={(values) => {
+          const next = setPositionMinutes(roster, plan, p, values, limit, auto);
+          if (!next) return false;
+          if (!samePlan(plan, next)) {
+            const summary = values
+              .map((m) => positionLabel[m.position] + " " + m.minutes)
+              .join(" · ");
+            commit(next, playerName(p) + " · " + summary);
+          }
+          return true;
+        }}
+        release={() => {
+          const splits = { ...plan.splits };
+          delete splits[p.id];
+          commit(
+            { ...plan, splits },
+            "Auto split restored for " + playerName(p) + "."
+          );
+        }}
+      />
+    );
+  }
+  function editPosition(id: string) {
+    choose(id);
+    if (phone) setExpanded(id);
+    requestAnimationFrame(() => {
+      const target = workspace.current?.querySelector<HTMLElement>(
+        phone ? ".rp-ledger li.is-selected" : ".rp-inspector"
+      );
+      target?.scrollIntoView({ block: "center" });
+      target
+        ?.querySelector<HTMLElement>(".rp-position-edit input")
+        ?.focus({ preventScroll: true });
+    });
+  }
   function row(p: Player) {
     const value = minutes[p.id] ?? 0;
     const delta = value - (baseline.minutes[p.id] ?? 0);
@@ -868,12 +931,18 @@ function RotationPlanEditor({
         }
       />
     );
+    const slots = allocation(p);
+    const openingSlot = positions[starter];
     const metadata = (
       <>
         {phone && (
           <small className="rp-meta">
-            {positionLabel[positions[starter] ?? p.primaryPosition]} · #
-            {p.jerseyNumber} · <RatingBadge value={p.overall} />
+            {slots && slots.length > 1
+              ? split(p)
+              : positionLabel[
+                  slots?.[0]?.position ?? openingSlot ?? p.primaryPosition
+                ]}{" "}
+            · #{p.jerseyNumber} · <RatingBadge value={p.overall} />
           </small>
         )}
         {p.availability === "limited" && (
@@ -946,7 +1015,9 @@ function RotationPlanEditor({
         )}
         {open && (
           <div className="rp-player-detail">
+            {positionEditor(p)}
             <p>
+              {openingSlot && `Starts at ${positionLabel[openingSlot]} · `}
               {split(p)}
               {p.stamina != null &&
                 ` · Stamina ${p.stamina} · Fatigue ${p.fatigue ?? 0}%`}
@@ -1155,16 +1226,13 @@ function RotationPlanEditor({
                   value={starters[i]}
                   onChange={(e) => {
                     const id = e.target.value;
-                    const next = [...starters];
-                    const swapped = next.indexOf(id);
-                    const prior = byId.get(next[i]!);
-                    if (
-                      swapped !== -1 &&
-                      prior &&
-                      canPlay(prior, positions[swapped]!)
-                    )
-                      next[swapped] = prior.id;
-                    next[i] = id;
+                    const next = changeStarter(plan, players, i, id);
+                    if (!next) {
+                      setNotice(
+                        "Give another eligible player minutes to cover the open starting position."
+                      );
+                      return;
+                    }
                     coach(
                       { starters: next },
                       `${playerName(byId.get(id)!)} starts at ${positionLabel[position]}.`
@@ -1194,6 +1262,11 @@ function RotationPlanEditor({
                   {balanceControl}
                 </div>
               )}
+              <PositionChart
+                assignments={assignments}
+                players={byId}
+                edit={editPosition}
+              />
               {!auto && (
                 <p>
                   Balance all five positions before saving or switching
@@ -1403,6 +1476,7 @@ function RotationPlanEditor({
                   </div>
                   <RatingBadge value={selected.overall} />
                 </div>
+                {!phone && positionEditor(selected)}
                 {partner && minutes[selected.id] !== 0 && fives.length > 0 && (
                   <>
                     <label className="rp-row">
