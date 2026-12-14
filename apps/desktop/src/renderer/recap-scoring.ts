@@ -6,7 +6,11 @@ type Play = NonNullable<GameAnalyticsView["scoringPlays"]>[number];
 type Run = { side: Side; points: number; start: Play; end: Play };
 
 export function periodName(period: number) {
-  return period <= 2 ? "H" + period : "OT" + (period - 2);
+  return period === 1
+    ? "1st half"
+    : period === 2
+      ? "2nd half"
+      : "OT " + (period - 2);
 }
 
 export function playTime(play: Play) {

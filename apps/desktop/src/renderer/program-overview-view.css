@@ -11,7 +11,7 @@
   overflow: hidden;
   background: var(--surface-main);
   border: 1px solid var(--arena-border);
-  border-radius: 6px;
+  border-radius: var(--dynasty-radius-panel);
 }
 
 .program-overview__identity {

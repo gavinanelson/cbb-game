@@ -9,7 +9,10 @@ import {
   type EconomySignAgreementRequest,
   type EconomySignEndorsementRequest,
   type EconomyView,
-  type ProgramRosterView
+  type ProgramRosterView,
+  type RecruitingProspectView,
+  type LoadRecruitingBoardRequest,
+  type RecruitingCommandResult
 } from "@cbb/contracts";
 import {
   useCallback,
@@ -27,6 +30,9 @@ import {
   type CommandStatusState
 } from "./command-state.js";
 import { PlayerIdentity } from "./identity-system.js";
+import { economyAgreementEligibility } from "./economy-eligibility.js";
+export { economyAgreementEligibility } from "./economy-eligibility.js";
+export type { EconomyAgreementEligibility } from "./economy-eligibility.js";
 import { createRendererRequestId } from "./request-id.js";
 import "./economy-view.css";
 
@@ -102,6 +108,21 @@ function money(cents: number): string {
   }).format(cents / 100);
 }
 
+export async function findAgreementProspect(
+  loadBoard: (
+    request: LoadRecruitingBoardRequest
+  ) => Promise<RecruitingCommandResult>,
+  id: string
+): Promise<RecruitingProspectView | undefined> {
+  const result = await loadBoard({
+    contractVersion: CONTRACT_VERSION,
+    requestId: requestId("agreement-prospect"),
+    query: { desk: "board", focus: id },
+    limit: 1
+  });
+  return result.board?.prospects.find((prospect) => prospect.playerId === id);
+}
+
 function buyoutClauseLabel(agreement: EconomyAgreement): string {
   switch (agreement.buyout.clause) {
     case "none":
@@ -145,15 +166,6 @@ interface EconomyMutationWitness {
   expectedDigest: string;
   expectedRevision: number;
   requestId: string;
-}
-
-export interface EconomyAgreementEligibility {
-  completedYears: number;
-  paymentAmount: number;
-  payable: boolean;
-  paymentReason: string;
-  quoteable: boolean;
-  yearIndex: number;
 }
 
 export interface EconomyAgreementProposal {
@@ -201,43 +213,6 @@ export function economyMutationWitness(
     expectedDigest: view.digest,
     expectedRevision: view.revision,
     requestId: commandRequestId
-  };
-}
-
-export function economyAgreementEligibility(
-  view: EconomyView,
-  agreement: EconomyAgreement
-): EconomyAgreementEligibility {
-  const termYears = Math.min(
-    agreement.terms.institutional_annual.length,
-    agreement.terms.collective_annual.length
-  );
-  const rawYearIndex = view.currentSeason - agreement.start_season;
-  const yearIndex = Math.max(0, Math.min(rawYearIndex, termYears));
-  const withinCurrentTerm = rawYearIndex >= 0 && rawYearIndex < termYears;
-  const sameProgram = agreement.program_id === view.programId;
-  const active = agreement.status === "active";
-  const alreadyPaid = agreement.paid_year_indices.includes(rawYearIndex);
-  const paymentAmount = withinCurrentTerm
-    ? agreement.terms.institutional_annual[rawYearIndex]! +
-      agreement.terms.collective_annual[rawYearIndex]!
-    : 0;
-  const paymentReason = !sameProgram
-    ? "Agreement belongs to a different program ledger."
-    : !active
-      ? `Agreement is ${agreement.status}; only active obligations can be paid.`
-      : !withinCurrentTerm
-        ? "The current season is outside this agreement term."
-        : alreadyPaid
-          ? `Season ${view.currentSeason} has already been paid.`
-          : "The current-season installment is due now.";
-  return {
-    completedYears: yearIndex,
-    paymentAmount,
-    payable: sameProgram && active && withinCurrentTerm && !alreadyPaid,
-    paymentReason,
-    quoteable: sameProgram && active,
-    yearIndex: rawYearIndex
   };
 }
 
@@ -1050,6 +1025,7 @@ export function EconomyViewRoute({
   initialView,
   namedCoach,
   onOpenSchedule,
+  onOpenProspect,
   onOpenStaff,
   onOpenTransfers,
   programId,
@@ -1058,6 +1034,7 @@ export function EconomyViewRoute({
   initialView?: EconomyView | undefined;
   namedCoach?: EconomyNamedCoach | undefined;
   onOpenSchedule?: (() => void) | undefined;
+  onOpenProspect?: ((id: string) => void) | undefined;
   onOpenStaff?: (() => void) | undefined;
   onOpenTransfers?: (() => void) | undefined;
   programId: string | undefined;
@@ -1088,6 +1065,46 @@ export function EconomyViewRoute({
       ),
     [roster]
   );
+
+  const [prospectsById, setProspectsById] = useState<
+    Map<string, RecruitingProspectView>
+  >(new Map());
+  useEffect(() => {
+    let cancelled = false;
+    setProspectsById(new Map());
+    const api = window.cbb;
+    const ids = [
+      ...new Set(
+        (view?.agreements ?? [])
+          .map((agreement) => agreement.player_id)
+          .filter((id) => !rosterPlayers.has(id))
+      )
+    ];
+    if (!api || ids.length === 0) return;
+    // Focus resolves an exact prospect even when that player is far beyond the
+    // first page or is no longer on the target list.
+    void Promise.all(
+      ids.map(async (id) => {
+        try {
+          return await findAgreementProspect(api.loadRecruitingBoard, id);
+        } catch {
+          return undefined;
+        }
+      })
+    ).then((prospects) => {
+      if (!cancelled)
+        setProspectsById(
+          new Map(
+            prospects
+              .filter((p): p is RecruitingProspectView => p !== undefined)
+              .map((p) => [p.playerId, p])
+          )
+        );
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [programId, rosterPlayers, view?.agreements]);
 
   const load = useCallback(async (): Promise<void> => {
     const ticket = requestCoordinatorRef.current.begin();
@@ -1526,26 +1543,34 @@ export function EconomyViewRoute({
       >
         <div className="economy-due-summary">
           <span>
-            <strong>{dueAgreements.length} due now</strong>
-            <small>{money(dueTotal)} scheduled</small>
+            <strong>
+              {dueAgreements.length
+                ? `${dueAgreements.length} due now`
+                : "No payments due"}
+            </strong>
+            {dueAgreements.length > 0 && (
+              <small>{money(dueTotal)} scheduled</small>
+            )}
           </span>
-          <button
-            className="text-button"
-            disabled={dueAgreements.length === 0 || commandLocked}
-            onClick={() => {
-              const next = dueAgreements[0];
-              if (next === undefined) return;
-              paymentButtonRefs.current
-                .get(next.agreement.id)
-                ?.scrollIntoView({ behavior: "smooth", block: "center" });
-              paymentButtonRefs.current
-                .get(next.agreement.id)
-                ?.focus({ preventScroll: true });
-            }}
-            type="button"
-          >
-            Review next payment
-          </button>
+          {dueAgreements.length > 0 && (
+            <button
+              className="text-button"
+              disabled={commandLocked}
+              onClick={() => {
+                const next = dueAgreements[0];
+                if (next === undefined) return;
+                paymentButtonRefs.current
+                  .get(next.agreement.id)
+                  ?.scrollIntoView({ behavior: "smooth", block: "center" });
+                paymentButtonRefs.current
+                  .get(next.agreement.id)
+                  ?.focus({ preventScroll: true });
+              }}
+              type="button"
+            >
+              Review next payment
+            </button>
+          )}
         </div>
         <button
           className="text-button"
@@ -1591,12 +1616,14 @@ export function EconomyViewRoute({
         </dl>
       </header>
 
-      <CommandStatus
-        className="economy-command-status"
-        label={noticePresentation.label}
-        message={commandNotice.message}
-        state={noticePresentation.state}
-      />
+      {commandNotice.kind !== "idle" && (
+        <CommandStatus
+          className="economy-command-status"
+          label={noticePresentation.label}
+          message={commandNotice.message}
+          state={noticePresentation.state}
+        />
+      )}
 
       <section
         aria-labelledby="economy-agreements-title"
@@ -1618,6 +1645,12 @@ export function EconomyViewRoute({
           <ol className="economy-obligation-list">
             {activeView.agreements.map((agreement) => {
               const player = rosterPlayers.get(agreement.player_id);
+              const prospect = prospectsById.get(agreement.player_id);
+              const displayName = player
+                ? playerName(player, agreement.player_id)
+                : prospect
+                  ? `${prospect.firstName} ${prospect.lastName}`
+                  : playerName(undefined, agreement.player_id);
               const eligibility = economyAgreementEligibility(
                 activeView,
                 agreement
@@ -1667,32 +1700,52 @@ export function EconomyViewRoute({
                             }
                       }
                       identityKey={agreement.player_id}
-                      name={playerName(player, agreement.player_id)}
+                      name={displayName}
                       overall={player?.overall}
                       position={position}
-                      status={agreement.status}
+                      status={
+                        agreement.status.charAt(0).toUpperCase() +
+                        agreement.status.slice(1)
+                      }
                       variant="row"
                     />
+                    {prospect && onOpenProspect && (
+                      <button
+                        type="button"
+                        onClick={() => onOpenProspect(prospect.playerId)}
+                      >
+                        Open prospect dossier
+                      </button>
+                    )}
                   </header>
                   <dl>
                     <div>
                       <dt>Term</dt>
                       <dd>
-                        {agreement.terms.institutional_annual.length} years ·{" "}
-                        {agreement.start_season}
+                        {agreement.terms.institutional_annual.length} year
+                        {agreement.terms.institutional_annual.length === 1
+                          ? ""
+                          : "s"}{" "}
+                        · {agreement.start_season}
                       </dd>
                     </div>
                     <div>
-                      <dt>Entered obligation</dt>
+                      <dt>
+                        {agreement.status === "offered"
+                          ? "Reserved offer"
+                          : "Entered obligation"}
+                      </dt>
                       <dd>{money(totalGuarantee)}</dd>
                     </div>
-                    <div>
-                      <dt>Paid years</dt>
-                      <dd>
-                        {agreement.paid_year_indices.length} /{" "}
-                        {agreement.terms.institutional_annual.length}
-                      </dd>
-                    </div>
+                    {agreement.status !== "offered" && (
+                      <div>
+                        <dt>Paid years</dt>
+                        <dd>
+                          {agreement.paid_year_indices.length} /{" "}
+                          {agreement.terms.institutional_annual.length}
+                        </dd>
+                      </div>
+                    )}
                     <div>
                       <dt>Buyout</dt>
                       <dd>
@@ -1703,56 +1756,61 @@ export function EconomyViewRoute({
                       </dd>
                     </div>
                   </dl>
-                  <div className="economy-obligation-actions">
-                    <span>
-                      <strong>
-                        {eligibility.payable
-                          ? `${money(eligibility.paymentAmount)} due`
-                          : "No payment due"}
-                      </strong>
-                      <small>{eligibility.paymentReason}</small>
-                    </span>
-                    <button
-                      className="button button--primary"
-                      disabled={!eligibility.payable || commandLocked}
-                      onClick={() => {
-                        const request = buildEconomyPayAgreementRequest(
-                          activeView,
-                          agreement,
-                          requestId("pay-agreement")
-                        );
-                        setPendingCommand({
-                          confirmLabel: "Post scheduled payment",
-                          description: `Pay ${money(eligibility.paymentAmount)} for agreement year ${eligibility.yearIndex + 1} from the institutional and collective accounts.`,
-                          kind: "pay-agreement",
-                          request,
-                          subject: playerName(player, agreement.player_id),
-                          title: "Pay this scheduled obligation?"
-                        });
-                      }}
-                      ref={(element) => {
-                        if (element === null) {
-                          paymentButtonRefs.current.delete(agreement.id);
-                        } else {
-                          paymentButtonRefs.current.set(agreement.id, element);
-                        }
-                      }}
-                      type="button"
-                    >
-                      Pay current year
-                    </button>
-                    <button
-                      className="button button--secondary"
-                      disabled={!eligibility.quoteable || commandLocked}
-                      onClick={() => void inspectBuyout(agreement)}
-                      type="button"
-                    >
-                      Review buyout
-                    </button>
-                  </div>
+                  {agreement.status !== "offered" && (
+                    <div className="economy-obligation-actions">
+                      <span>
+                        <strong>
+                          {eligibility.payable
+                            ? `${money(eligibility.paymentAmount)} due`
+                            : "No payment due"}
+                        </strong>
+                        <small>{eligibility.paymentReason}</small>
+                      </span>
+                      <button
+                        className="button button--primary"
+                        disabled={!eligibility.payable || commandLocked}
+                        onClick={() => {
+                          const request = buildEconomyPayAgreementRequest(
+                            activeView,
+                            agreement,
+                            requestId("pay-agreement")
+                          );
+                          setPendingCommand({
+                            confirmLabel: "Post scheduled payment",
+                            description: `Pay ${money(eligibility.paymentAmount)} for agreement year ${eligibility.yearIndex + 1} from the institutional and collective accounts.`,
+                            kind: "pay-agreement",
+                            request,
+                            subject: displayName,
+                            title: "Pay this scheduled obligation?"
+                          });
+                        }}
+                        ref={(element) => {
+                          if (element === null) {
+                            paymentButtonRefs.current.delete(agreement.id);
+                          } else {
+                            paymentButtonRefs.current.set(
+                              agreement.id,
+                              element
+                            );
+                          }
+                        }}
+                        type="button"
+                      >
+                        Pay current year
+                      </button>
+                      <button
+                        className="button button--secondary"
+                        disabled={!eligibility.quoteable || commandLocked}
+                        onClick={() => void inspectBuyout(agreement)}
+                        type="button"
+                      >
+                        Review buyout
+                      </button>
+                    </div>
+                  )}
                   {matchingQuote === undefined ? null : (
                     <section
-                      aria-label={`Buyout quote for ${playerName(player, agreement.player_id)}`}
+                      aria-label={`Buyout quote for ${displayName}`}
                       className="economy-buyout-receipt"
                     >
                       <span className="section-kicker">
@@ -1781,14 +1839,14 @@ export function EconomyViewRoute({
                         onClick={() => {
                           setPendingCommand({
                             confirmLabel: "Release player",
-                            description: `Release ${playerName(player, agreement.player_id)} at the quoted ${money(matchingQuote.effective_buyout)} buyout. The game will confirm that the available balance and contract terms are still current before posting.`,
+                            description: `Release ${displayName} at the quoted ${money(matchingQuote.effective_buyout)} buyout. The game will confirm that the available balance and contract terms are still current before posting.`,
                             kind: "cut-player",
                             request: buildEconomyCutPlayerRequest(
                               activeView,
                               agreement,
                               requestId("cut-player")
                             ),
-                            subject: playerName(player, agreement.player_id),
+                            subject: displayName,
                             title: "Release this player?"
                           });
                         }}

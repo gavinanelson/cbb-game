@@ -224,6 +224,7 @@ describe("connected season flow", () => {
         <SeasonGamesView
           action={{ status: "idle", message: "Ready" }}
           dashboard={dashboardFixture({ blocked: true })}
+          onScout={vi.fn()}
           onAdvance={vi.fn()}
           onChooseGame={vi.fn()}
           onOpenLatestResult={vi.fn()}
@@ -233,6 +234,12 @@ describe("connected season flow", () => {
         />
       );
       expect(markup).toContain('class="phone-schedule"');
+      expect(markup).toContain("Open Northstar Mesa program");
+      expect(markup).toContain(
+        "Open Day 48 Northstar Mesa box score, Home, W 81–69"
+      );
+      expect(markup).toContain("Open Dawn Bend program");
+      expect(markup).toContain("Open Day 51 Dawn Bend game preview");
       expect(markup).toContain('<li data-game-id="game-final-northstar">');
       expect(markup).toContain('<li data-game-id="game-dawn-bend">');
     } finally {
@@ -302,7 +309,7 @@ describe("connected season flow", () => {
     expect(markup).not.toContain("next-season command required");
   });
 
-  it("shows five retained authorities and an explicit offseason commit gate", () => {
+  it("leads with the program, latest final and next step before league detail", () => {
     const dashboard = dashboardFixture();
     dashboard.summary = {
       ...dashboard.summary,
@@ -354,7 +361,16 @@ describe("connected season flow", () => {
       />
     );
 
-    expect(markup).toContain("2026 season review");
+    expect(markup).toContain("2026 season complete");
+    expect(markup).toContain("Quartz Falls Comets · 22–6");
+    expect(markup).toContain("Last result · W 81–69 vs Northstar Mesa");
+    expect(markup.indexOf("Last result")).toBeLessThan(
+      markup.indexOf("Start 2027")
+    );
+    expect(markup.indexOf("Start 2027")).toBeLessThan(
+      markup.indexOf("National results and offseason areas")
+    );
+    expect(markup).toContain("<details");
     expect(markup).toContain("Season review complete");
     expect(markup).toContain("132 games resolved");
     expect(markup).toContain("Redwood State Arrows");
@@ -362,7 +378,7 @@ describe("connected season flow", () => {
     expect(markup).not.toContain(">prg-national-champion<");
     expect(markup).not.toContain(">prg-secondary-champion<");
     expect(markup.match(/data-program-mark-status/g)).toHaveLength(2);
-    expect(markup).toContain("5 program areas reviewed");
+    expect(markup).toContain("3 of 5 program areas used");
     expect(markup.match(/data-authority-state="retained"/g)).toHaveLength(3);
     expect(
       markup.match(/data-authority-state="not-initialized"/g)

@@ -1,3 +1,5 @@
+import { slateDate } from "./season-date.js";
+export { slateDate } from "./season-date.js";
 import type {
   LeagueSnapshotView,
   ProgramView,
@@ -12,14 +14,6 @@ type Team = Projection["teams"][number];
 type Entry = LeagueSnapshotView["polls"]["media"][number];
 type Poll = keyof LeagueSnapshotView["polls"];
 type ProgramAction = ((id: string) => void) | undefined;
-
-export function slateDate(day: number, year: number): string {
-  // Later seasons reuse the 2026 schedule offsets.
-  return new Date(Date.UTC(year, 10, 1 + day - 160)).toLocaleDateString(
-    "en-US",
-    { month: "short", day: "numeric", timeZone: "UTC" }
-  );
-}
 
 function school(
   program: ProgramView | undefined,

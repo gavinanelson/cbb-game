@@ -4,7 +4,80 @@ Last updated: 2026-12-13
 
 Overall status: **IN PROGRESS — DO NOT CLAIM PLAYABLE OR POLISHED**
 
-**SYS-REC, REC-001 through REC-004, PAGE-004 — IN_REVIEW.** [Class depth, freshman production, NIL funding and mobile recruiting](#recruiting-balance-and-discovery) on 4b22f2d. Earlier preflight is historical. See
+### Recruiting class planning and weekly points
+
+**SYS-REC / PAGE-004 — IN_REVIEW.** Class Plan is the default for ordinary
+Recruiting visits on phone and desktop. A prospect link still opens the
+requested player. Targets remains available in priority order when a roster
+outlook is missing. Based on 034efd6, source and test diff ff45f88d501a.
+All 33 focused recruiting tests, desktop type checks, script syntax and
+whitespace checks passed. The packaged journey now checks the opening
+selection and switching to Targets and back.
+
+Runtime preflight is blocked at `mac-queue storage` before game launch.
+The file open stalled during the access check. See the local process sample
+in output/recruiting-plan/storage-sample.txt. No game, port or acceptance
+manifest. Next verify storage access, then check Menu → Recruiting → Targets
+→ Class Plan and re-entry on the isolated Zephyr Springs save. Android touch
+checks remain in the combined phone wave. No save or download change.
+
+SYS-REC, REC-001 through REC-004 and PAGE-004 IN_REVIEW on
+t3/recruiting-planning-quality-life from e186077. Phone-first roster outlook,
+replacement groups, pending pitch impact and opponent estimates. Root owns
+shared contracts, recruiting bindings, integration and preflight. Prior results
+below remain historical. No Android release requested.
+
+SYS-REC, REC-001–004, PAGE-004 points handoff on e186077 plus
+sim-recruiting diff 7f43b3905944. engine.rs, models.rs, production.rs
+and tests/coaching.rs cover queued interest, prior-save digest and removal.
+cargo test -p sim-recruiting passed 27, Clippy, formatting and diff clean.
+No failure, ports, active jobs or acceptance IDs. Next check board bindings,
+phone layout and real relaunch.
+
+SYS-REC and PAGE-004 outlook handoff on e186077 plus sim-bindings
+recruiting/outlook.rs and sim-careers production.rs and engine.rs.
+Two initial recruiting::outlook tests, formatting and diff checks passed.
+No failed step, live process, port or acceptance run. Next rerun binding
+suite with pressure labels and persisted Careers reopen assertions.
+
+Independent development review for SYS-REC, REC-001–004 and PAGE-004
+on 7ddc53c plus d5f92dc8dc4b. No edits, processes, ports or acceptance IDs.
+First failure in source review was inactive signees in the assignment list.
+A second issue kept First page focused on a later recruit. Both corrected.
+Recruiting renderer 31 tests, contracts 27 tests and git diff --check passed.
+Next exercise the exact target and reload, check search and paging and review
+phone layouts. Reuse the roster read only across matching checkpoints.
+
+Root preflight on 7ddc53c plus these edits, native-dev c5b4bc5d3048,
+renderer recruiting-view-0KT7uj4E and index-BBBtpC9m. Evidence in
+output/recruiting-plan. No certification manifest or PASS. Zephyr Springs,
+recruiting-week seed 3003006, isolated development Electron profile.
+
+- first.log and relaunch.log show two targets for Darius A. Alden,
+  10 points spent on Zaire Zhou, 5,284 settled and +428 pending after
+  quitting and reopening. Third assignment saved in 1.32s after skipping
+  the extra list reload. Initial saves took 10s and 32s. Filtered search
+  took 1.23s. These single timings do not certify performance.
+- Advance recruiting week through the visible confirmation yielded 5,712
+  and 100/100 attention. final.log rechecked Week 1 after process restart,
+  all three links for the same guard, no queued interest, and desktop
+  navigation to the exact #32 target then First page. No console, request
+  or page errors. First run viewport reset during capture. Use final/
+  for the 390 and 340 phone layouts, five desktop sizes and four emulated
+  scales. Viewport review only. Each run retained separately.
+- Nine recruiting binding tests passed in bindings.log including invalid
+  roster IDs, grouped links on a one-player page, clearing a link, private
+  rival scores, legacy reads, portal decisions and Careers reopen. Desktop
+  build, type checks and 31 focused recruiting tests passed.
+- ts.log passed 686 Vitest cases and four native staging checks. Strict
+  Clippy passed for sim-careers, sim-bindings and sim-recruiting. The
+  1280x800 Recruiting fixture passed paging, focus and confirmation
+  checks in fixture.log. All preflight processes closed.
+- Next verify touch selection, Back, week reset and upgrade on Android in
+  the combined wave, then independent packaged search-to-sign and relaunch
+  on one fingerprint. No release or phone download change.
+
+**Earlier SYS-REC, REC-001 through REC-004, PAGE-004 — IN_REVIEW.** [Class depth, freshman production, NIL funding and mobile recruiting](#recruiting-balance-and-discovery) on 4b22f2d. Earlier preflight is historical. See
 [Weekly recruiting reminders](#weekly-recruiting-reminders),
 [NIL and on-court roles](#nil-and-on-court-roles) and the earlier
 [Android 0.12.0 decision flow](#android-recruiting-decision-flow).
@@ -19,6 +92,376 @@ This is the mutable session ledger. `docs/orchestrator-worklist.md` defines the
 stable scope and acceptance criteria. Only the root orchestrator updates task
 states after reviewing evidence. At session start, any existing `IN_PROGRESS`
 or `INTERRUPTED` task must be audited and resumed before unrelated work begins.
+
+### Opponent programs from games
+
+PAGE-002, PAGE-005D and PAGE-006C · IN_REVIEW on t3/opponent-program-view
+from e186077. Phone schedule, pregame, live and final school links open the
+selected program’s current season. Scores and game tabs retain box scores.
+No phone release, persistence change or acceptance manifest.
+
+- Independent preflight, scouting_review on e186077 plus renderer edits.
+  Inspected the App, preview reducer, game, schedule and phone Back changes
+  with git diff -w, rg and sed. git diff --check passed. No edits, run IDs,
+  processes or ports. Found that reopening the source final from a Feed
+  could lose the game’s original return route and that Schedule button
+  labels masked the date, venue and result. Both fixed and checked below.
+- Root development preflight in output/opponent on the isolated 2026 Auburn
+  director save. auburn.log records 390px Electron Schedule → SE Louisiana
+  → Players, pregame → opponent, Live Coach Lineups → opponent → same
+  possession digest, Sim to final, 88–60 in gam_163e401920798. Verified
+  visiting Auburn from the game opened on SE Louisiana’s Schedule and
+  returning through both. Reopening the source final from its Feed
+  preserved the game tab and returned to Schedule. Accessible result names
+  included date, opponent, venue and score. Also tested a scrolled row and
+  West Virginia at 320px. confirm.log records a relaunch, desktop keyboard
+  interaction and reduced-motion recap layouts at 320, 390, 430 and five
+  desktop sizes at four emulated scales. These are viewport checks only.
+- Updated the stale recap heading, persisted state and team ownership
+  assertions, checked distinct program links and removed a rounded partial
+  border found by capture. Retained fixtures.log and fixtures2.log.
+  fixtures3.log passed Schedule and both recap widths. publish.log and
+  publish/ on index-BOMij0SB.js and index-DR_jkv3B.css after relaunch show
+  prg_00002545, 0–1, 16 players, Tyler Rolison’s line, game and shot filter
+  return, and desktop school links. No console errors, page exceptions
+  or failed requests recorded. Sessions closed. Earlier setup and locator
+  retries remain in the same output directory.
+- Desktop build, typecheck, 115 focused tests, formatting and 120
+  verification tests passed. 593 desktop tests passed before the border
+  fix. Game contract passed. Three unrelated fixture source checks still
+  fail for retention, salary and offseason commit counts on both e186077
+  and this branch (base.log, contracts2.log). Next independently reproduce
+  on a frozen package and check touch, Watch playback, system Back and
+  relaunch in the next combined Android build. No PASS claim.
+
+### Game-wide visual rules
+
+UX-002, UX-003, UX-005, UX-006, PAGE-003A and PAGE-003C follow-up
+IN_REVIEW on t3/consistent-visual-rules from 19976d2. Shared geometry,
+flat rows and tabs, gutters, selection and data color are documented in
+DESIGN.md. Renderer source checks cover every stylesheet. Electron capture
+checks inspect computed corners, edge consistency, tab decoration, shadows
+and rating frames. Product acceptance and Android checks remain open.
+No phone download change. Preserve earlier saves and the exhibition handoff.
+
+PAGE-003A/C, practice_visual on 19976d2 plus edits. Changed development.css
+and rotation-management-workspace.css for flat controls, fewer boxes,
+and slider and picker corners. UX-002/003/005/006, fixture_visual on
+the same base added computed style checks in visual-capture-fixture.ts.
+Both ran git diff --check successfully. Source-only changes, no runtime
+or failure yet, no process, port or acceptance runs. Next check actual
+phone and desktop cascade, portraits, minute sliders and fixture detection.
+
+UX-002/003/005/006 and PAGE-003A/C, visual_review on 19976d2 plus edits.
+Read-only inspection of output/ui-rules/after PNGs at 390 and 1280 in
+development Electron. No files changed, processes, ports or certification
+runs. Flagged the minute meter against the bottom edge, varying range
+thumbs, Practice data color and the dim Game Plan preview. Next check
+the meaning of the data, inset the functional meter and unify controls.
+
+Root preflight on 19976d2 plus the visual changes. The first real
+Electron sweep found a partial Settings outline. Extending the check
+to more elements also caught the Roster footer, Playbook grid and
+Finances proposals. Fixed those edges and text clipping in finance
+and backup detail. In development Electron, the isolated Abilene
+Christian dynasty went through 60 captures in output/ui-rules/verified
+including 320 and 390 phone layouts, 1280 desktop and Home size variants.
+No shape, clipping, small text or page overflow flags. The full-page
+zoom PNGs cropped the viewport, so use output/ui-rules/zoom-review for
+the separate 20 Home viewport captures on the Auburn save at five
+desktop sizes and 100, 125, 150 and 200 percent. No overflow flags.
+After the last phone focus adjustment, repeated 11 affected checks
+in output/ui-rules/focus-confirm on renderer index-BuK0p-nI.css.
+Changed Practice intensity from 60 to 59 and back without saving,
+verified the entire focus ring and matching fill across five selected
+cells, switched to Chemistry and checked Game Plan and Playbook.
+These are development checks only. No acceptance manifest or PASS.
+Next verify touch, focus, scrolling, sliders and overlays on the next
+combined Android build, then independently reproduce required states.
+
+Additional preflight corrected stale fixture expectations for the
+July 16 reset, due-game entry and the four live buttons plus coverage
+and tempo selects. The expanded fixture checks then caught the shot
+chart ledger and player drawer edges. Removed both partial outlines
+and applied the shared primary action color to Next checkpoint.
+Development logs in output/ui-rules include fixture-confirm.log
+(Home, Schedule, appointment), fixture-detail*.log (prior diagnostics)
+and fixture-publish.log (Recruiting, Live Coach, player drawer on
+index-CkF-ho2L.css). All six fixture routes passed in their respective
+runs. all-final.log records typecheck, 679 Vitest cases, four staging
+checks, formatting, lint with warnings and 120 verification tests.
+last-focused.log records 53 passing checks after the action color edit.
+No native or save changes. No certification or device evidence.
+
+Final development Electron run on index-CkF-ho2L.css, 19 captures
+in output/ui-rules/publish from the Abilene Christian save. Reviewed
+Home, Rotation and its minutes editor, Practice and Chemistry, Game
+Plan and Settings. No computed shape, clipping, page overflow, console
+or request failures in this sample. All owned sessions closed.
+
+### Coaching week and playtest fixes
+
+IN_REVIEW on t3/gameplay-quality-audit from 5228e49. PAGE-001 and
+LOOP-009A are the first priority. Root owns Home, Inbox, App.tsx, shared
+styles, navigation, calendar and integration. Parallel follow-ups cover
+SYS-DEV and PAGE-003C, PAGE-006A/B and LOOP-008, PAGE-002 and LOOP-005.
+Then check PAGE-004, PAGE-005B/C and PAGE-008. The same-revision Android
+and Electron playtests are preflight at output/gameplay-audit/review/playtest.md.
+The reported save remains unverified. The older exhibition timing handoff
+is separate. No prior active task or acceptance evidence is being replaced.
+
+PAGE-006A/B and LOOP-008, leaguefix on 5228e49 plus working edits.
+Changed league-memory-view and test, league-view, league-scores.css and
+league.css. CPU finals no longer open nonexistent boxes. Previous reads
+older finals. Focused Vitest 13 passed, renderer tsc and whitespace clean.
+No acceptance IDs, ports or processes. Next verify pagination, retry, links
+and swipe in runtime. PAGE-004 and PAGE-005B/C finance follow-up started.
+
+PAGE-002 and LOOP-005, courtfix on 5228e49 plus working edits.
+Live-game-view, phone-game-stats, recap-scoring, scrimmage, scoped CSS,
+tests and sim-core analytics changes expose tactic values, improve half and
+play labels and abbreviate the HUD. Focused Vitest 32 passed, tsc passed.
+Next exercise new callbacks, paging and title alignment with the integrated
+runtime. No remaining process, port or acceptance run. PAGE-008A/C started.
+
+PAGE-004 and PAGE-005B/C leaguefix on 5228e49 plus working edits.
+Economy-view, economy-eligibility, recruiting-view, phone-recruiting and
+scoped styles/tests. Offers resolve current recruits by ID, signed players
+by roster. Historical identities missing from both remain unavailable.
+32 focused Vitest cases, renderer tsc and whitespace passed. Next verify
+the exact dossier through relaunch and compact controls. No process, port
+or acceptance run.
+
+PAGE-008A/C and PAGE-002 courtfix on 5228e49 plus working edits.
+Recovery settings view, CSS and tests, program picker and tests, game text
+in live-game-view and sim-core analytics. Scan and verification times tied
+to matching files. Appointment explains control. Focused Vitest 53 passed,
+desktop tsc passed. No release or acceptance ID. Next confirm phone layout
+and check verified snapshot after reloading. PAGE-008B started.
+
+PAGE-008B leaguefix on 5228e49 plus working edits. Season-flow-view,
+test and season-simulation.css lead with the controlled team's actual record
+and last result and count initialized domains. Vitest 10 passed and tsc passed.
+Next confirm season-end layout and busy status on a narrow screen. No
+remaining process, port or acceptance run.
+
+SYS-DEV and PAGE-003C devfix on 5228e49 plus working edits. Development
+binding and dynasty OVR helper, sim-development production, development view,
+tests and CSS. Native shared_floor_persists_and_reloads_with_roster_overalls
+passed after fixing two test fixture mismatches. Two reversed writes survived
+SQLite reopen with matching digest and totals. Renderer tsc and 12 tests
+passed. Next test the visible receipt and OVR in runtime. UI reports added
+work, not accumulated totals. No processes, ports or acceptance run.
+
+PAGE-001 and LOOP-009A independent source review by devfix on 5228e49
+plus working edits. No edits, process or run ID. Four leads for root to
+test and fix in App and coaching-week are the missing postseason action,
+partial advance errors, stale recruiting checks and away-result wording.
+
+PAGE-001, PAGE-004 and PAGE-005B/C. Independent courtfix used queued
+development Electron at 390 × 812 with the Alabama 050Rbh profile on
+5228e49 plus the 15:02 build. FirstWindow timed out, then plain Node
+reached Home after a 21.6s recovery scan. Inbox to Recruiting, Jay search
+13 to 2, Finances → exact Jay Garcia dossier and $994,000 offer persisted
+after restart. See output/coaching-week/finance-run/1797192197217–226,
+run.log and electron-stderr.log. No tracked edits, ports, processes or
+acceptance ID. Next tighten obligation spacing and check dates on Android.
+
+PAGE-003C, PAGE-008C. Independent leaguefix, 15:02 development build
+from 5228e49, queued 390px Electron on H0Kkhj. Startup timeout then an
+early stdin close, plain Node TTY retry succeeded. Roster and Practice
+both 59, confirmed 100 possessions and two practices, no totals on reload.
+Verified backup 1 matched active save in Preview. See output/coaching-week/
+practice-run/1797192221788–1801 and run.log. No tracked reviewer edits,
+process, port or acceptance run. Next show stored totals, align Chemistry
+and fit backup list on phone.
+
+PAGE-002, PAGE-006A/B and LOOP-005. Independent devfix tested the
+QSmGyF Auburn profile in 390px development Electron from 5228e49 plus
+working changes. No tracked edits. A rebuilt renderer removed a lazy asset
+mid-run. Relaunch recovered Scores, Previous and Standings. The Arizona
+recap showed 646 plays, 327 in the first half. A preview wait missed the
+already open game. Tactics enabled at the checkpoint. Drop and Fast saved
+before a 106–88 win over West Virginia. Full restart kept 3–1 and Kansas
+next. output/coaching-week/court-run/1797192375169–183 and run.log.
+No running processes, ports or acceptance ID. Next check the corrected
+neutral venue label and phone layout on the rebuilt renderer.
+
+PAGE-001 and LOOP-009A. Independent courtfix source review of the
+integrated tree on 5228e49 found an unopened board could skip an entire
+recruiting week silently despite the Home cue. No edits, commands beyond
+inspection, ports, processes or acceptance evidence. Next align weekWarning
+and coachingWeek and test the seven-day boundary.
+
+SYS-DEV independent leaguefix review on 5228e49 with changes. Source
+review only, no files changed, commands beyond inspection, processes,
+ports or run IDs. Prior empty maps keep their digest. Downgrading after
+a pair is recorded cannot be guaranteed. Next exercise the same request
+again after the second write and verify the totals did not double.
+
+PAGE-002 devfix source and snapshot review of tree 2b802d5. No edits
+or process, port or acceptance ID. Arizona log court-run/1797192375172–173
+showed three substitutions after a miss and the first-half screen reader
+status using the final. Next retain substitutions in the details and label
+the row and status using the filtered outcome.
+
+PAGE-001, PAGE-003C. Courtfix reviewed 2b802d5 and prior snapshots,
+no changed files, process, port or runtime. Confirmed dates, reminders
+and selected player, but failure to load Practice suppressed alerts and
+inbox wording implied unsupported actions. Next expose an actionable load
+error and list the saved staff suggestions as guidance.
+
+PAGE-003C, PAGE-004, PAGE-005B/C and PAGE-008C. Leaguefix compared
+2b802d5 to practice-run/1797192221790,1797192221799 and finance-run/
+1797192197223. No edits, process, port or fresh runtime. Recheck clipped
+backup timestamps, tall metrics, detached offer and return navigation,
+including the previously absent desktop Finances return.
+
+Integration preflight on staged app tree eb2c4a5, base 5228e49. Root
+reviewed the 196 distinct playtest captures in output/coaching-week/sheet0–5.
+Home, Inbox and Scores use shared week boundaries. Player alerts list
+staff suggestions, link to the affected player and distinguish a failed
+read from first-time setup. Final logs support period and possession views.
+An initial native play wording change broke current and legacy package
+digests in final-build.log. Removed that change and retained UI formatting.
+All 38 sim-core and 10 sim-development tests passed, one ignored, in
+output/coaching-week/compatible.log. Confirmed native pair reload and
+200 possessions over four practices in final-build.log. Extra replay
+assertion and final UI rechecks pending. Initial intermediate failures
+and superseded Android packages are not certification evidence.
+
+PAGE-001, LOOP-009A, PAGE-003C and PAGE-008C. Leaguefix preflight
+on 4059846 with queued Electron H0Kkhj. output/coaching-week/final-run/
+1797193839119–132. Home, warning, Escape and stored 100/2 totals seen.
+Five desktop widths fit. First failure was omitted Inbox recruiting while
+the read was pending. Backup scan remained loading at 320 and 390. TTY
+interrupted after exit waited on scan. No associated process, port or
+acceptance run. Next share Home and Inbox read and show a pending cue.
+Phone advances to the game, desktop to the next calendar stop. Name both
+destinations to explain why the same save skips 23 or 17 resets.
+
+PAGE-002 and PAGE-006A. Devfix 4059846, queued 390×812 Electron
+on QSmGyF, no edits. output/coaching-week/recap/1797194004249–253.
+Neutral score showed WVU vs AUB, 173 groups, seven-event expansion, 92
+first-half rows and correct first-half announcement. Horizontal pan
+revealed text bleeding through the sticky school column. Next give it
+an opaque backing and recheck. No process, port or acceptance ID.
+
+PAGE-001 and PAGE-005B/C. Courtfix rerun on 4059846, queued 390px
+Electron Alabama 050Rbh, output/coaching-week/obligations/1797194145425–431.
+Home loaded after 50s. No recruiting response to Advance after 25s and
+Finances still loading after 26s. No logged console or page errors. No
+edits or processes remain. Next prioritize recruiting before development,
+show immediate pending feedback, provide the existing manual review choice
+on a slow read and retry finance with more time. No certification evidence.
+
+Root Android 15 on emulator-5592, 780×1624, local 0.13.0 from
+4059846. Installed in place on isolated ACU 0–3, APK SHA-256
+2712af6b41bfdc6ecafd9819c6122c3acc97b4966e315abb6e9064168eaa622a.
+Slow system boot blocked early installs. Practice showed Cade 59 OVR,
+saved 100 possessions and two practices with Rivera and retained both
+after full app relaunch. Home and Inbox agreed on Missouri State, 100
+points and Nov 18. Android reported system UI and app input timeouts.
+Wait recovered the game. See output/coaching-week/android/{anr.log,
+restart-dialog.png,totals-restarted.png,home-after.png,inbox.png}.
+Emulator stopped. No phone release change. Electron season-run on
+cbb-season-audit-lUKn25, 1797194310715–725, recruiting pause explicitly
+off. ACU finished 17–12, reviewed 70–82 vs UT Arlington, opened 2028 at
+0–0. Left that profile closed. Replaced misleading postseason calendar
+cursor date with the season state and gave simulation progress a date.
+
+Final renderer preflight, output/coaching-week/last-pass.log. Typecheck,
+678 TypeScript tests, four staging checks and 120 verification tests
+passed. Queue replay.log confirmed the earlier request after a second
+write did not double count the pair. Reviewed prior failures retained.
+Local APK d978340fdb06cac9835939710b8501f3c6de1bd2904e491fa9e0c828acb85a7c
+includes additional shared reminders, timeout, date and sticky table
+changes. This later APK has not had an Android runtime pass.
+
+PAGE-006A. Devfix independent Electron rerun, 4059846 plus opaque
+standings changes. Queued QSmGyF 390×812, horizontal wheel gesture.
+output/coaching-week/final-standings/1797194505191–192 confirmed no
+numbers show through names. No tracked edits, process, port or acceptance
+run. Touch swipe remains open.
+
+PAGE-001, PAGE-004, PAGE-005B/C. Courtfix queued 390×812 Electron
+Alabama 050Rbh on 4059846 plus final reminders. Home, warning, Escape
+and Inbox agreed on 100 points, Jun 8 reset and 22 weeks before Nov 3.
+Finances opened Jay Garcia, his reserved $994,000 and returned to the
+same amount via Finances. output/coaching-week/final-finance/
+1797194545436–442. No edits, process, port or acceptance run. Slow fallback
+tested with fake timers. Next verify desktop link and final spacing.
+
+Integrated handoff, app tree 129d801f on 4059846. PAGE-001, LOOP-009A,
+SYS-DEV, PAGE-003C, PAGE-002, LOOP-005, PAGE-004, PAGE-005B/C, PAGE-006A/B,
+LOOP-008 and PAGE-008A/B/C changes IN_REVIEW. Root queued development
+Electron, output/coaching-week/final-feed/1797194508976–994, H0Kkhj.
+Home and Inbox showed the same 23 weeks. Cancel retained May 25. Checked
+Home at five desktop widths. Backup 1 matched the active database in
+read-only preview. After adjusting phone.css and recovery-settings-view.css,
+the local Android build passed in style-refresh.log, APK SHA-256
+00fe26416e3242aab89c8237f75c277ecea252b453dd30810994b7e686ffe488.
+Electron post/1797194725308–309 confirmed a single selected backup row
+at 390 and 320px. post-money/1797194726411–416 confirmed the exact Jay
+Garcia round trip at 390 and 1280px with $994,000 unchanged. No restore
+performed. All owned game sessions closed. No acceptance manifest.
+Next reproduce the reported saved tipoff in all three modes, then repeat
+Android cold relaunch with the latest APK and inspect input timeouts.
+Physical phone, zoom and stress matrix, and independent packaged checks
+remain open. Keep a pre-change backup for older clients.
+
+PR #42 follow-up on c9047c3, app tree aa74355. PAGE-001 and PAGE-008A
+remain IN_REVIEW. Root reproduced the Electron screenshot job failure.
+visual-capture-fixture.ts expected Day 48 where Home now shows Jul 12.
+Corrected the fixture date and waited for the exact Quartz Falls card
+before testing the lazy picker. The 1024px preview exposed a sticky
+footer covering program names. Added an overlap check, reproduced its
+failure, and let the footer follow the scrollable list in
+setup-offseason-recovery-polish.css. Queued npm run pr:screenshots
+passed for Dashboard and Schedule, plus separate 1280/1024 Home and
+1680/1024 appointment runs including Home, End and confirmation. Electron
+tsc, configured Prettier, oxlint and whitespace passed. Local diagnostics
+in output/coaching-week/pr-fixture-{first,other,widths,overlap,footer,ci}.log
+and pre-footer/. Final fixtures in output/pr-screenshots/. No running
+process, port or acceptance ID. Next check CI on the new head. The
+reported save and Android cold relaunch checks remain open.
+
+### Position chart and player split options
+
+SYS-ROT and PAGE-003A follow-up IN_REVIEW from f7469a1. Root changed the
+rotation editor, draft logic, styles, tests and control inventory. Verify
+moving minutes to an eligible reserve without changing another position
+and previewing a guard split at the same total. Independent rotation_review
+on e69e45f reproduced an equal-total Save bug via Node and esbuild,
+output/splits/review-same-plan.log. After trading five PG and SG minutes
+and releasing both locks, Save vanished while the projection remained
+changed. No tracked reviewer edits or acceptance run. Independent
+mac-queue game Node test of phone-navigation.test.mjs passed transfer,
+eligibility, limits, cancel, preset and undo at 340 px in Chromium.
+See output/splits/review-touch.log. No processes or ports left by
+reviewer. Root added a projected comparison and an equal-total regression.
+
+- On 93f6bd5 the queued 340 px Chromium regression traded five PG and
+  SG minutes between Andrés Reyes and Marcus Cole. Both chose Auto split,
+  Save opened the confirmation, Keep editing and four Undos restored the
+  original minutes. Limit, Cancel, 17/17 preview and manual edits passed.
+  See output/splits/guard-touch.log and guard.log (52 focused tests).
+- Chromium fixture review in output/splits/final.log and final-*.png at
+  390, 340 and 320 px, five desktop sizes and four effective zoom widths.
+  No detected overflow in the changed controls or logged console, page
+  or failed request errors. Early preview1.log targeted ineligible Hart.
+  Rechecked with eligible Cole. Initial Electron capture timed out in the
+  queue (fixture.log). npm run pr:screenshots passed on retry for Rotation
+  at 1680 × 909, with the development CSP warning (fixture2.log).
+  Typecheck, lint with existing warnings, 658 Vitest and 120 verification
+  tests passed (suites3.log). No remaining processes or ports for this task.
+- Next on the combined Android build use a disposable dynasty. Open
+  Rotation → Minutes by position, move five minutes to an eligible reserve,
+  check the other four positions, try a guard preset, review teammate
+  deltas and commit. Restart and verify exact shares and 200 minutes.
+  Repeat the released-lock guard swap. Android, packaged desktop, stress
+  states, real save and independent certification remain open. Development
+  preflight only, no acceptance manifests or phone build.
 
 ### Shorter swipes and draggable phone navigation
 
@@ -852,9 +1295,19 @@ Development evidence under output/accent. No acceptance manifests.
 
 ### Private Android updates
 
-REL-006 supporting work IN_REVIEW after integrating f7469a1 with 5fd5811. Owner
+REL-006 supporting work IN_REVIEW after integrating b7c79a2 with 64ccf30. Owner
 root, independent workflow review play_review. The full release gate
 stays TODO. No certification manifests. Development evidence in output/play.
+
+- Kept main’s Android 0.14.0 (16) and the Play target SDK 36. The bundle
+  script rejects codes at or below the sideload APK code. The first-upload
+  example uses 20 to exceed local diagnostics through 19. Manifest checks,
+  ten version cases, workflow policy and 11 publisher and workflow tests
+  passed. See manifest/version.log and manifest/tests.log. The storage
+  access probe stalled in file open. Stopped that probe and preserved
+  manifest/storage-sample.txt. No build, runtime session, phone handoff or
+  Play upload. Next confirm mac-queue storage succeeds before the combined
+  upgrade and relaunch checks. Human release review remains pending.
 
 - Resolved the navigation guide conflict. Programs remains in League and
   What’s new follows Settings on Android. Reviewed programs/menu390,
@@ -1823,7 +2276,7 @@ ledger records execution state and immutable run links; it may not weaken them.
 | PAGE-005A | P1 | TODO | — | — | Overview/Staff/Career. |
 | PAGE-005B | P1 | TODO | — | — | Facilities/Finance. |
 | PAGE-005C | P1 | TODO | — | — | NIL/Retention. |
-| PAGE-005D | P1 | TODO | — | — | Personal Schedule. |
+| PAGE-005D | P1 | IN_REVIEW | /root | [Opponent links](#opponent-programs-from-games) | Personal Schedule. |
 | PAGE-006 | P1 | TODO | — | — | League-page integration epic. |
 | PAGE-006A | P1 | TODO | — | — | Overview/Scores. |
 | PAGE-006B | P1 | IN_REVIEW | — | [Preflight](#rankings-and-bracketology) | Standings/Rankings. |

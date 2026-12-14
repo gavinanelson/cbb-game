@@ -33,6 +33,7 @@
   --dynasty-radius-control: 8px;
   --dynasty-radius-panel: 12px;
   --dynasty-radius-dialog: 16px;
+  --dynasty-overlay-shadow: 0 12px 36px rgb(0 0 0 / 32%);
   --dynasty-sidebar-width: 216px;
   --dynasty-gutter: 24px;
   --dynasty-font-ui: system-ui, "Segoe UI", sans-serif;
@@ -546,7 +547,7 @@ body,
   line-height: 1.35;
 }
 
-.ia-shell :is(table, .data-table) tbody tr:last-child td {
+.ia-shell :is(table, .data-table) tbody tr:last-child > :is(th, td) {
   border-bottom: 0;
 }
 
@@ -563,13 +564,13 @@ body,
   )
   tbody
   tr:hover
-  td {
+  > :is(th, td) {
   background: var(--dynasty-clipboard-hover) !important;
 }
 
-.ia-shell :is(table, .data-table) tbody tr[aria-selected="true"] td,
-.ia-shell :is(table, .data-table) tbody tr.is-selected td,
-.ia-shell .recruiting-board-table tr[aria-selected="true"] td {
+.ia-shell :is(table, .data-table) tbody tr[aria-selected="true"] > :is(th, td),
+.ia-shell :is(table, .data-table) tbody tr.is-selected > :is(th, td),
+.ia-shell .recruiting-board-table tr[aria-selected="true"] > :is(th, td) {
   background: var(--dynasty-current-week-soft) !important;
 }
 
@@ -638,7 +639,7 @@ body,
   color: var(--dynasty-on-action);
   background: var(--dynasty-game-plan) !important;
   border: 0;
-  border-radius: 7px;
+  border-radius: var(--dynasty-radius-panel);
 }
 
 .ia-shell .pregame-step__number {
@@ -736,7 +737,7 @@ body,
   color: var(--dynasty-on-action);
   background: var(--dynasty-game-plan) !important;
   border: 0;
-  border-radius: 7px;
+  border-radius: var(--dynasty-radius-panel);
   box-shadow: none !important;
 }
 
@@ -768,7 +769,7 @@ body,
 .ia-shell .recruiting-scorebar__mark,
 .ia-shell .recruiting-schools__mark,
 .ia-shell .recruiting-prospect-identity .character-avatar {
-  border-radius: 10px;
+  border-radius: var(--dynasty-radius-control);
   box-shadow: none !important;
 }
 
@@ -776,7 +777,7 @@ body,
 .ia-shell .recruiting-class-construction {
   background: var(--dynasty-scouting-desk) !important;
   border: 1px solid var(--dynasty-rule);
-  border-radius: 12px;
+  border-radius: var(--dynasty-radius-panel);
   box-shadow: none !important;
 }
 
@@ -836,7 +837,7 @@ body,
 .ia-shell .recruiting-scorebar progress {
   overflow: hidden;
   background: var(--dynasty-clipboard) !important;
-  border-radius: 999px;
+  border-radius: var(--dynasty-radius-panel);
   box-shadow: none !important;
 }
 
@@ -852,7 +853,6 @@ body,
   gap: 14px;
 }
 
-.ia-shell .team-command-actions,
 .ia-shell .rotation-workspace__commandbar {
   padding: 14px 16px;
   background: var(--dynasty-scouting-desk) !important;
@@ -881,10 +881,10 @@ body,
 .ia-shell .careers-player-button,
 .ia-shell .development-player-button {
   color: var(--dynasty-chalk);
-  background: var(--dynasty-clipboard) !important;
+  background: transparent !important;
   background-image: none !important;
-  border: 1px solid transparent;
-  border-radius: 10px;
+  border: 0;
+  border-radius: 0;
   box-shadow: none !important;
   font-family: var(--dynasty-font-ui);
 }
@@ -894,14 +894,13 @@ body,
 .ia-shell .rotation-ledger__rows > button:hover,
 .ia-shell .rotation-player-picker button:hover {
   background: var(--dynasty-clipboard-hover) !important;
-  border-color: var(--dynasty-rule);
 }
 
 .ia-shell .rotation-player-card__select[aria-pressed="true"],
 .ia-shell .team-player-button[aria-selected="true"],
 .ia-shell .rotation-ledger__rows > button[aria-selected="true"] {
   background: var(--dynasty-current-week-soft) !important;
-  border-color: var(--dynasty-current-week);
+  font-weight: 700;
 }
 
 .ia-shell .player-drawer,
@@ -942,7 +941,7 @@ body,
   background: var(--dynasty-clipboard) !important;
   background-image: none !important;
   border: 1px solid var(--dynasty-rule);
-  border-radius: 9px;
+  border-radius: var(--dynasty-radius-control);
   box-shadow: none !important;
 }
 
@@ -961,7 +960,7 @@ body,
 .ia-shell input[type="range"] {
   min-height: 22px;
   padding: 0;
-  accent-color: var(--dynasty-game-plan);
+  accent-color: var(--dynasty-info);
   background: transparent !important;
   border: 0;
 }
@@ -986,21 +985,20 @@ body,
 
 .ia-shell .strategy-team,
 .ia-shell .strategy-source-ledger,
-.ia-shell .strategy-scheme-card,
 .ia-shell .strategy-installed-call,
 .ia-shell .strategy-emphasis {
   color: var(--dynasty-chalk);
   background: var(--dynasty-clipboard) !important;
   background-image: none !important;
   border: 1px solid var(--dynasty-rule-soft);
-  border-radius: 11px;
+  border-radius: var(--dynasty-radius-panel);
   box-shadow: none !important;
 }
 
 .ia-shell .strategy-team__mark,
 .ia-shell .strategy-command-deck__mark,
 .ia-shell .strategy-source-ledger__identity .program-mark {
-  border-radius: 10px;
+  border-radius: var(--dynasty-radius-control);
   box-shadow: none !important;
 }
 
@@ -1009,7 +1007,7 @@ body,
   background: var(--dynasty-clipboard) !important;
   background-image: none !important;
   border: 1px solid var(--dynasty-rule);
-  border-radius: 8px;
+  border-radius: var(--dynasty-radius-control);
   box-shadow: none !important;
 }
 
@@ -1025,7 +1023,7 @@ body,
   background: var(--dynasty-clipboard) !important;
   background-image: none !important;
   border: 1px solid var(--dynasty-warning);
-  border-radius: 12px;
+  border-radius: var(--dynasty-radius-dialog);
   box-shadow: none !important;
 }
 
@@ -1079,7 +1077,7 @@ body,
   background: var(--dynasty-clipboard) !important;
   background-image: none !important;
   border: 1px solid var(--dynasty-rule);
-  border-radius: 12px;
+  border-radius: var(--dynasty-radius-control);
   box-shadow: none !important;
 }
 
@@ -1236,7 +1234,7 @@ body,
   background: var(--dynasty-clipboard) !important;
   background-image: none !important;
   border: 1px solid var(--dynasty-rule-soft);
-  border-radius: var(--dynasty-radius-control);
+  border-radius: 0;
   box-shadow: none !important;
 }
 

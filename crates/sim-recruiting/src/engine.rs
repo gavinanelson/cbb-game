@@ -8,8 +8,8 @@ use crate::models::{
     BoardEntry, BoardPriority, BuyoutTerm, ChallengeOutcome, ChallengeTrigger,
     CommitmentHistoryEntry, CommitmentLevel, CommitmentReasonVector, CommitmentState,
     ConsiderationStage, ExpectedRole, FlipDecision, InterestContribution, InterestDimension,
-    InterestEvaluation, InterestVector, NamedContribution, PitchCoach, ProgramCourtship,
-    PromiseImportance, PromiseKind, PromiseStatus, Prospect, ProspectRecruitment,
+    InterestEvaluation, InterestVector, NamedContribution, PendingAttention, PitchCoach,
+    ProgramCourtship, PromiseImportance, PromiseKind, PromiseStatus, Prospect, ProspectRecruitment,
     RecruitingAuditEvent, RecruitingBoard, RecruitingOffer, RecruitingPitch, RecruitingPromise,
     RecruitingState, ScheduledVisit, Score, ScoutedTalentProfile, ScoutedValue, ScoutingEvidence,
     ScoutingExplanation, ScoutingReport, SigningException, TalentProfile, VisitOutcome,
@@ -222,6 +222,28 @@ pub enum ActionResult {
     Scouting(ScoutingReport),
 }
 
+impl ProgramCourtship {
+    // Decay only prior weeks' work. The coach's queued points and the AI's
+    // new allocations both enter at full value before weekly decisions.
+    fn retained_momentum(&self) -> Score {
+        self.momentum.saturating_mul(60) / 100
+    }
+
+    fn retained_relationship(&self) -> Score {
+        self.relationship.saturating_mul(97) / 100
+    }
+
+    fn pending_gains(&self) -> PendingAttention {
+        let planned = self.pending_attention.unwrap_or_default();
+        PendingAttention {
+            momentum: planned.momentum.min(MAX_SCORE - self.retained_momentum()),
+            relationship: planned
+                .relationship
+                .min(MAX_SCORE - self.retained_relationship()),
+        }
+    }
+}
+
 impl RecruitingState {
     pub fn new(
         simulation_version: impl Into<String>,
@@ -308,6 +330,19 @@ impl RecruitingState {
                     )));
                 }
                 validate_courtship(courtship)?;
+                if let Some(pending) = courtship.pending_attention
+                    && (self
+                        .production_context
+                        .as_ref()
+                        .is_none_or(|context| context.user_program_id.as_str() != program_id)
+                        || self.boards[program_id].entries[prospect_id].attention_this_week == 0
+                        || !(0..=MAX_SCORE).contains(&pending.momentum)
+                        || !(0..=MAX_SCORE).contains(&pending.relationship))
+                {
+                    return Err(RecruitingError::InvalidModel(
+                        "Invalid pending recruiting attention.".to_owned(),
+                    ));
+                }
                 if let Some(pitch) = &courtship.last_pitch
                     && (pitch.week > self.week
                         || pitch.points == 0
@@ -376,6 +411,13 @@ impl RecruitingState {
                         "program {program_id} has invalid board entry {prospect_id}"
                     )));
                 }
+                if let Some(player_id) = &entry.replacement_for
+                    && (!entry.active || sim_models::PlayerId::new(player_id.clone()).is_err())
+                {
+                    return Err(RecruitingError::InvalidModel(
+                        "Invalid recruiting replacement assignment.".to_owned(),
+                    ));
+                }
             }
         }
 
@@ -428,6 +470,17 @@ impl RecruitingState {
         candidate.validate()?;
         *self = candidate;
         Ok(results)
+    }
+
+    /// This week's queued points, excluding any decay of prior weeks' work.
+    pub fn pending_interest(&self, prospect_id: &str, program_id: &str) -> Score {
+        self.prospects
+            .get(prospect_id)
+            .and_then(|r| r.courtships.get(program_id))
+            .map_or(0, |courtship| {
+                let gains = courtship.pending_gains();
+                gains.momentum + gains.relationship
+            })
     }
 
     pub fn evaluate_interest(
@@ -815,6 +868,7 @@ impl RecruitingState {
                 prospect_id: prospect_id.to_owned(),
                 priority,
                 active: true,
+                replacement_for: None,
                 attention_this_week: 0,
                 total_attention: 0,
             },
@@ -856,6 +910,7 @@ impl RecruitingState {
             });
         }
         entry.active = false;
+        entry.replacement_for = None;
         self.audit.push(RecruitingAuditEvent {
             week: self.week,
             event: "prospect-removed-from-board".to_owned(),
@@ -986,10 +1041,25 @@ impl RecruitingState {
         } else {
             raw
         };
-        let before = courtship.momentum + courtship.relationship;
-        courtship.momentum = clamp_score(courtship.momentum.saturating_add(marginal_impact));
-        courtship.relationship =
-            clamp_score(courtship.relationship.saturating_add(marginal_impact / 3));
+        let deferred = self
+            .production_context
+            .as_ref()
+            .is_some_and(|context| context.user_program_id.as_str() == program_id);
+        let impact = if deferred {
+            let before = courtship.pending_gains();
+            courtship.pending_attention = Some(PendingAttention {
+                momentum: clamp_score(before.momentum + marginal_impact),
+                relationship: clamp_score(before.relationship + marginal_impact / 3),
+            });
+            let after = courtship.pending_gains();
+            after.momentum + after.relationship - before.momentum - before.relationship
+        } else {
+            let before = courtship.momentum + courtship.relationship;
+            courtship.momentum = clamp_score(courtship.momentum.saturating_add(marginal_impact));
+            courtship.relationship =
+                clamp_score(courtship.relationship.saturating_add(marginal_impact / 3));
+            courtship.momentum + courtship.relationship - before
+        };
 
         let marginal_rate = marginal_impact / Score::from(points);
         if let Some((coach, theme)) = pitch {
@@ -998,14 +1068,18 @@ impl RecruitingState {
                 points,
                 coach,
                 theme,
-                impact: courtship.momentum + courtship.relationship - before,
+                impact,
             });
         }
         let explanations = vec![
             named(
                 "attention",
                 marginal_impact,
-                "Finite weekly coach attention created recruiting momentum.",
+                if deferred {
+                    "Coach attention will add interest at the end of the week."
+                } else {
+                    "Finite weekly coach attention created recruiting momentum."
+                },
             ),
             named(
                 "diminishing-returns",
@@ -1046,9 +1120,11 @@ impl RecruitingState {
         }
         for recruitment in self.prospects.values_mut() {
             for courtship in recruitment.courtships.values_mut() {
-                courtship.momentum = courtship.momentum.saturating_mul(60) / 100;
+                let gains = courtship.pending_gains();
+                courtship.momentum = courtship.retained_momentum() + gains.momentum;
                 courtship.visit_impact = courtship.visit_impact.saturating_mul(85) / 100;
-                courtship.relationship = courtship.relationship.saturating_mul(97) / 100;
+                courtship.relationship = courtship.retained_relationship() + gains.relationship;
+                courtship.pending_attention = None;
             }
         }
     }

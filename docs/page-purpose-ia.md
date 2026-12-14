@@ -23,11 +23,13 @@ names and selected state across phone and desktop.
 | Inbox | Update row | Due decisions precede unread news. The latest final opens that exact box score. |
 | Final on phones | Game, Plays and Shots | Open the summary by default. Switch to the play feed or the selected team’s shot details. Back returns to Game before leaving the recap. |
 | Game shot chart | All, period, Makes, Misses and each court | Filter both courts together. Tap a court to inspect the same selection for that team. |
+| Schedule | School name, Preview or result | Open the opponent’s program from its name. Preview opens the scheduled game and a result opens the exact box score. |
+| Game preview, live scoreboard and final | Team name or mark | Open that team’s current season Feed. Players shows the full roster. Back returns to the game with its selected view intact. |
 | Phone box score | Score or team abbreviation, player row, Full box score | Select either team, open one player’s shot details or expand the sortable table with all splits. |
 | Practice on phones | Change player | Expand the roster, choose a player and return focus to the trigger. Desktop keeps the roster alongside the selected player. |
 | Practice | Ratings, eligibility and workload | Expand or collapse the selected player's report. Close it when the player changes. |
 | Practice | Save training plan and Run weekly checkpoint | A changed plan enables Save. A saved plan enables the checkpoint confirmation. |
-| Recruiting | Targets, Class, Visits, Offers, Commits and Review | Open Targets by priority, then restore the applied search, filters and sort when returning to a list. Empty lists link to the relevant source list. |
+| Recruiting | Targets, Class Plan, Class, Visits, Offers, Commits and Review | Open Class Plan when roster outlook is available. Direct prospect links open that recruit. Targets starts in priority order. Restore search, filters and sort when returning to a list. |
 | Scores on phones | Season and filters | Reveal season, team, conference and matchup choices. Keep the week control visible. |
 | Team statistics | National team leaders | Toggle the national breakdown without replacing the team table or its sort. |
 | Program | Priority action | Open the relevant staff, facilities, schedule or history destination. |
@@ -38,6 +40,11 @@ names and selected state across phone and desktop.
 | Surface | Control | Expected result |
 | --- | --- | --- |
 | Home menu or desktop header | Sim season | Review the stopping point and recruiting choice before advancing. |
+| Live coach | Tempo, Defense | Show the saved choices at the checkpoint. Apply the selected tactic and reflect the result when the save returns. |
+| Final → Plays | Period, Show, event details | Filter by half or overtime. Switch to Possessions to expand a sequence. All plays and All periods restore the whole log. |
+| Scores | Previous, Box score | Fetch earlier results when needed. Only present a box for a recorded game. |
+| Finances → Players | Offered recruit, Back to Finances | Inspect the named recruit by ID and return to the obligation. |
+| Practice → Chemistry & people | Partner, Record shared-floor work, Confirm | Add the stated work to this pair. Reselecting either order after relaunch shows the saved totals. |
 | Future game preview | Sim to this game | Preselect this game by ID. Cancel leaves the calendar unchanged. |
 | Simulation | Stopping point | One or five saved games, next loss, next postseason game, selected tipoff or season review. A tipoff is never simulated past the selected game. |
 | Simulation | Pause for recruiting | Read the active board before crossing a reset. Stop for usable points, visits, expiring offers or an unknown board. Unchecked skips reminders. |
@@ -417,6 +424,12 @@ Division I save before and after a weekly release.
 
 | Action | Visible control and condition | Expected result and relaunch |
 | --- | --- | --- |
+| home.week | This week → Inbox | Review outstanding decisions before news. Both views read the same saved state. |
+| home.recruiting | Recruiting, Review recruiting, Advance anyway | Open the board to spend points, handle visits and make offers. Warn before crossing a deadline. Only the explicit override skips the warning. |
+| home.rotation | Rotation | Open assignments to fill 200 minutes or replace ineligible players. Recalculate the reminder from saved assignments. |
+| home.practice | Practice for fatigue or a saved player decision | Open the named player. Lead with Chemistry & people for pending eligibility, injury, discipline, transfer, leadership or role issues. |
+| home.finances | Finances when an installment is payable | Open team finances. Exclude outstanding offers and previously paid installments. |
+| home.resume | Resume game, Continue postseason | Resume the saved game or advance to the next postseason decision when no matchup is scheduled. |
 | home.media-poll | Home → Media Top 25, below Recruiting, or Inbox → Rankings. Available when the saved dashboard provides the poll schedule. | Open League → Rankings on Media. Show the next release through the final regular-season edition. Keep New until the rankings data loads. A skipped edition omits movement. |
 | home.latest-final | Home → Schedule → New · Box score, or Inbox → Latest final, after a new controlled game finishes. | Open that game’s recap. Loading or a failed request leaves the cue intact. Only the matching recap clears it. Omit the result row before the first final. |
 
@@ -461,11 +474,12 @@ dates and game links usable. Neither action changes dynasty data.
 
 | Control | Result |
 | --- | --- |
-| Prospect row | Expand one race at a time. Show leading schools, offers and interest scores, including the controlled program at its actual rank. Tap again or go Back to collapse. |
+| Prospect row | Expand one race at a time. Show leading schools and offers, our settled interest and rank, pending pitch gains and estimated rival interest in 50-point ranges. Tap again or go Back to collapse. |
 | Add to targets | Save the selected off-board recruit. Open, off board keeps the adjacent player in view. |
 | Scout player | Spend five points once. Show saved scouting and weekly points on the same row. |
 | Pitch, Schedule visit, Make offer | Open the selected recruit’s editor. Keep costs, eligibility, confirmation and cancellation behavior from the full profile. |
 | Complete visit | Resolve the selected visit when due. |
+| Replacing | On a target, choose a roster player by ID. Select Unassigned to remove the link. Changes save immediately. |
 | Full profile | Open the same prospect’s report, priority controls, offer details and visit management. Back returns to the expanded row. |
 
 #### Class discovery and opening targets
@@ -494,6 +508,12 @@ dates and game links usable. Neither action changes dynasty data.
   decimal grade show public evaluation. Estimated OVR reflects present
   ability on the roster scale, using only a public projection until
   scouted. See [class calibration](recruiting-calibration.md).
+
+Pitch attention comes out of the weekly budget on submission. Interest from
+all of this week’s pitches posts once at the weekly reset, after prior gains
+fade and before decisions. The Review list shows the net change. Scouting
+spends attention immediately and adds no interest. Offers and visits keep
+their own timing. Earlier saves retain interest already credited.
 
 #### Annual market values
 
@@ -542,6 +562,19 @@ not represent a player's actual contracts or a whole roster budget.
 - **Data:** roster class years/eligibility/transfer/draft risk, commitments,
   projected roles, positional minutes, board prospects, class limits.
 - **Location:** Recruiting / Class Plan; cross-linked from Team/Roster.
+
+#### Class Plan controls
+
+| Control | Result |
+| --- | --- |
+| Class Plan beside Targets | Show next season’s roster by position and group current players by outlook. Portal risk is the staff estimate of entering the portal. A known decision takes precedence. |
+| Assign target | Choose an active target to cover a specific player. Repeat for backups. The plan includes targets outside the current page and filters. Changing priority keeps the link. Removing a target clears it. |
+| Replacement or unassigned prospect row | Open that exact prospect on the Class list. |
+| Find prospects | Open unassigned off-board prospects at the incumbent’s position sorted by interest. Use + Target, then Replacing to save the link. |
+
+Only commitments change incoming depth. At-risk players remain in the
+projection until a departure is confirmed. Several backup options for one
+player create no extra openings, offers or commitments.
 
 ### Recruiting · Visits
 
@@ -623,6 +656,8 @@ The staff chooses substitutions during play. Live Coach allows manual changes.
 | Minutes, Groups, Fives, Results on phones / Plan, Projected fives, Season results on desktop | Inspect the draft, estimated overlap or completed regular-season games. Unbalanced plans explain missing projections. | View only |
 | Starting PG, SG, SF, PF, C | Select eligible starters with minutes. Moving a starter fills his old slot with an eligible teammate when possible. A missing replacement leaves the five unchanged. | Draft |
 | Minutes by position, player names under each bar | Expand the five 40-minute bars. Select a player to open his editor. Compare his share across positions. | View only |
+| Position bar or Edit, minus and plus, exact minutes, Apply position split, Cancel | Show all eligible players including reserves, their position rating (OVR when unavailable), starter role, total and remaining capacity. Move minutes in steps up to five or type a number. Keep 40 at this position and leave the other four intact. Enforce player limits and keep starters and group members active. Cancel or Back discards this edit. Apply holds the changed splits. Undo reverses one transfer. | Draft, then existing rotation save |
+| Suggested splits | Choose a full position or a pair at the current total. Two-position players also get weighted options. Preview teammate changes by position before Apply split. Check Cancel edits, exact entry and Undo. | Player editor |
 | Position minute fields, Apply split, Cancel edits, Auto split | Give a multi-position player whole minutes at each eligible position, including zero. Apply updates his total and holds those minutes during teammate edits. Unapplied changes block Save until applied or canceled. Auto-balance fits the remaining minutes. Manual mode allows incomplete drafts. Auto split or editing that player’s total releases the constraint. Auto-set replaces the draft. Verify Undo and save a changed split with the same total. | Exact position minutes save with the rotation. Locks are local to this editor session. |
 | Player row, Compare with | Inspect one player and select another active player to compare time together, apart and resting. | View only |
 | Auto-balance, minute bar, target field | On a phone, press anywhere on an eligible player’s name bar and slide left or right to preview fewer or more minutes. Each notch marks five minutes up to the player’s limit. Release to apply in one-minute increments. Scrolling or cancelling leaves the draft intact. Tap to reveal the full-width slider. Drag or use arrow keys to change minutes. Tap the number to type an exact target. A drag is one undoable change. Enter accepts and Escape cancels an entry. A failed transfer leaves targets intact. | Draft |

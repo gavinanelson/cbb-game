@@ -37,6 +37,7 @@ import {
   available,
   savedPlan,
   samePlan,
+  projectPlan,
   redistribute,
   changeStarter,
   setPositionMinutes,
@@ -648,20 +649,9 @@ function RotationPlanEditor({
   const saveRef = useRef<HTMLButtonElement>(null);
   const { minutes, coaching } = plan;
   const { starters, groups } = coaching;
-  const isDirty = !samePlan(plan, baseline);
+  const isDirty = !samePlan(plan, baseline, roster);
   const total = Object.values(minutes).reduce((a, b) => a + b, 0);
-  const projection = useMemo(
-    () =>
-      projectRotationAssignments(
-        {
-          players: roster.players,
-          assignments: plan.assignments ?? roster.assignments
-        },
-        minutes,
-        plan.splits
-      ),
-    [roster, minutes, plan.assignments, plan.splits]
-  );
+  const projection = useMemo(() => projectPlan(roster, plan), [roster, plan]);
   const fives = useMemo(
     () => (projection.ok ? projectedFives(projection.assignments, groups) : []),
     [projection, groups]
@@ -818,7 +808,7 @@ function RotationPlanEditor({
   }
   function recommend() {
     const result = autoRotation(roster, groups, limit);
-    if (!result.plan || samePlan(plan, result.plan)) {
+    if (!result.plan || samePlan(plan, result.plan, roster)) {
       setNotice(
         result.plan ? "Already using the recommended rotation." : result.message
       );
@@ -853,8 +843,8 @@ function RotationPlanEditor({
     </label>
   );
   function positionEditor(p: Player) {
-    if (!available(p) || !p.secondaryPositions.length) return null;
     const fixed = !!plan.splits?.[p.id];
+    if (!available(p) || (!p.secondaryPositions.length && !fixed)) return null;
     const initial = allocation(p) ?? [
       { position: p.primaryPosition, minutes: minutes[p.id] ?? 0 }
     ];
@@ -866,16 +856,44 @@ function RotationPlanEditor({
         fixed={fixed}
         onPending={setPendingSplit}
         initial={initial}
-        apply={(values) => {
+        preview={(values) => {
           const next = setPositionMinutes(roster, plan, p, values, limit, auto);
-          if (!next) return false;
-          if (!samePlan(plan, next)) {
+          if (!next) return;
+          const changes = [];
+          const projected = projectPlan(roster, next);
+          if (!projected.ok)
+            return auto
+              ? undefined
+              : { plan: next, changes: [], balanced: false };
+          for (const teammate of players) {
+            if (teammate.id === p.id) continue;
+            const before = allocation(teammate);
+            const after = projected.assignments.find(
+              (a) => a.playerId === teammate.id
+            )?.positionMinutes;
+            const delta = positions.flatMap((pos) => {
+              const n =
+                (after?.find((m) => m.position === pos)?.minutes ?? 0) -
+                (before?.find((m) => m.position === pos)?.minutes ?? 0);
+              return n
+                ? [positionLabel[pos] + " " + (n > 0 ? "+" : "") + n]
+                : [];
+            });
+            if (delta.length)
+              changes.push({
+                name: playerName(teammate),
+                delta: delta.join(" · ")
+              });
+          }
+          return { plan: next, changes, balanced: true };
+        }}
+        apply={(next, values) => {
+          if (!samePlan(plan, next, roster)) {
             const summary = values
               .map((m) => positionLabel[m.position] + " " + m.minutes)
               .join(" · ");
             commit(next, playerName(p) + " · " + summary);
           }
-          return true;
         }}
         release={() => {
           const splits = { ...plan.splits };
@@ -895,7 +913,8 @@ function RotationPlanEditor({
       const target = workspace.current?.querySelector<HTMLElement>(
         phone ? ".rp-ledger li.is-selected" : ".rp-inspector"
       );
-      target?.scrollIntoView({ block: "center" });
+      target?.scrollIntoView({ block: phone ? "start" : "center" });
+      if (phone) return;
       target
         ?.querySelector<HTMLElement>(".rp-position-edit input")
         ?.focus({ preventScroll: true });
@@ -922,7 +941,6 @@ function RotationPlanEditor({
         identityKey={p.id}
         badge={p.jerseyNumber}
         size="row"
-        baseline={false}
         colors={
           authoritativeRoster && {
             primary: authoritativeRoster.program.primaryColor,
@@ -1263,6 +1281,11 @@ function RotationPlanEditor({
                 </div>
               )}
               <PositionChart
+                roster={roster}
+                plan={plan}
+                limit={limit}
+                apply={commit}
+                pending={pendingSplit}
                 assignments={assignments}
                 players={byId}
                 edit={editPosition}

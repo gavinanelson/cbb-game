@@ -66,11 +66,16 @@ eligible guards cover 40 minutes, a ball-handler group.
   Each notch marks five minutes. Slide between notches for single minutes.
   Lift your finger to apply the change. Tap to open the slider, type an exact
   target or swap roles with a compatible teammate.
-  Open **Minutes by position** for five 40-minute bars. Tap a name under
-  a bar or open the player’s row. For a guard who plays both spots, enter
-  **20** at PG and **10** at SG, then tap **Apply split**. That gives him
-  30 total. Auto-balance fits teammates around his split. Turn it off to
-  adjust several players by hand before saving.
+  Open **Minutes by position** to see all five 40-minute bars.
+  - Tap a bar to see everyone eligible at that spot. To give a backup five
+    PG minutes, tap **−5** on the starter and **+5** on the backup. You can
+    also type exact amounts. Check the new totals and tap **Apply PG split**.
+    The other four positions keep their minutes.
+  - Tap a name under a bar or open the player’s row. For a 30-minute guard,
+    choose **PG 20 · SG 10** to keep his total or type a custom split.
+    Check how teammates’ minutes will change, then tap **Apply split**.
+    Turn off Auto-balance to make several edits by hand before saving.
+
   **Auto split** or changing his total returns that player to automatic
   allocation. **Auto-set** replaces the whole draft. The saved plan keeps
   each position’s minutes. Manual split locks last for this editing session.
@@ -114,9 +119,15 @@ score-only rows for other programs. **Awards** shows trophies and season honors.
 seasons. Choose a year to revisit it. In **Tournament**, the published
 field shows your selection result and the opening matchup when known.
 
-**Recruiting** opens **Targets**. Check next year's openings, position needs
-and available NIL. A new cycle starts with a short, editable list covering
-each position at two price levels and a few national leaders.
+**Recruiting** opens **Class Plan** when roster outlook is available.
+Check who's leaving, who may transfer and where you need depth. Assign
+several targets to one player to compare options for the same opening.
+Links to a specific recruit still open that player.
+
+Tap **Targets** to work through your list in priority order. A new cycle
+starts with a short, editable list covering each position at two price
+levels and a few national leaders. Your pitch gains stay pending until
+the week ends. Rival schools' interest appears as an estimated range.
 
 Each target shows priority, estimated OVR, NIL ask and points spent this
 week. Read the four marks from left to right for scouting, pitch, visit

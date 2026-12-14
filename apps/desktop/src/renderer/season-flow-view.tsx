@@ -1,3 +1,4 @@
+import { GameProgramLink } from "./game-program-link.js";
 import { PhoneFilters, usePhone } from "./phone-navigation.js";
 import type {
   OffseasonDomainRef,
@@ -30,6 +31,7 @@ interface SeasonProgressionPanelProps {
 }
 
 interface SeasonGamesViewProps {
+  onScout?: ((programId: string) => void) | undefined;
   dashboard?: WeekDashboard;
   variant: "schedule" | "scores";
   action: CalendarActionView;
@@ -105,13 +107,18 @@ function OffseasonReviewSeal({
     program: programs?.find((program) => program.id === id)
   }));
 
+  const usedAreas = Object.values(review.domainRefs).filter(
+    (ref) => ref !== null
+  ).length;
+
   return (
-    <section
-      aria-label="Offseason review summary"
+    <details
+      aria-label="National results and offseason areas"
       className="offseason-review-seal"
     >
+      <summary>National results and offseason areas</summary>
       <header>
-        <span className="section-kicker">Season review complete</span>
+        <span className="section-kicker">Tournament results</span>
         <strong>
           {review.postseasonGamesSimulated} games resolved across all
           tournaments
@@ -135,7 +142,7 @@ function OffseasonReviewSeal({
       </div>
       <div className="offseason-review-seal__witness-heading">
         <span>Offseason checklist</span>
-        <strong>5 program areas reviewed</strong>
+        <strong>{usedAreas} of 5 program areas used</strong>
       </div>
       <dl>
         {(
@@ -159,7 +166,7 @@ function OffseasonReviewSeal({
           </div>
         ))}
       </dl>
-    </section>
+    </details>
   );
 }
 
@@ -406,6 +413,9 @@ export function SeasonProgressionPanel({
     dashboard.summary.phase === "seasonArchive" && !gameReady;
   const offseasonReview = action.offseasonReview;
   const reviewingOffseason = offseasonReview !== undefined;
+  const latestFinal = dashboard.recentGames
+    .filter((game) => game.status === "final")
+    .toSorted((a, b) => b.day - a.day)[0];
   return (
     <section
       aria-labelledby="season-flow-title"
@@ -413,40 +423,56 @@ export function SeasonProgressionPanel({
         reviewingOffseason ? " season-flow-panel--offseason-review" : ""
       }`}
     >
-      <div className="season-flow-panel__copy">
-        <div className="season-flow-panel__identity">
-          <CoachIdentity
-            badge="HC"
-            detail={`${dashboard.program.shortName} staff · season desk`}
-            identityKey={`${dashboard.program.id}:head-coach`}
-            roleLabel="Head coach"
-          />
+      {reviewingOffseason ? (
+        <div className="season-review-lead">
+          <span className="section-kicker">Season review complete</span>
+          <h2 id="season-flow-title">
+            {dashboard.program.displayName} · {dashboard.wins}–
+            {dashboard.losses}
+          </h2>
+          <p>{offseasonReview.seasonYear} season complete</p>
+          {latestFinal && (
+            <p>
+              Last result · {formatDashboardResult(latestFinal)}{" "}
+              {latestFinal.venue === "away"
+                ? "at"
+                : latestFinal.venue === "home"
+                  ? "vs"
+                  : "against"}{" "}
+              {latestFinal.opponentName}
+            </p>
+          )}
         </div>
-        <span className="section-kicker">
-          {dashboard.program.displayName} · {dashboard.wins}–{dashboard.losses}
-        </span>
-        <h2 id="season-flow-title">
-          {reviewingOffseason
-            ? `${offseasonReview.seasonYear} season review`
-            : seasonArchived
+      ) : (
+        <div className="season-flow-panel__copy">
+          <div className="season-flow-panel__identity">
+            <CoachIdentity
+              badge="HC"
+              detail={`${dashboard.program.shortName} staff · season desk`}
+              identityKey={`${dashboard.program.id}:head-coach`}
+              roleLabel="Head coach"
+            />
+          </div>
+          <span className="section-kicker">
+            {dashboard.program.displayName} · {dashboard.wins}–
+            {dashboard.losses}
+          </span>
+          <h2 id="season-flow-title">
+            {seasonArchived
               ? "Postseason"
               : gameReady
                 ? `${dashboard.nextGame?.opponentName ?? "Your next opponent"} is ready`
                 : "Ready for the next decision"}
-        </h2>
-        <p>
-          {reviewingOffseason
-            ? `Check the champions and your program’s offseason checklist before starting ${offseasonReview.seasonYear + 1}.`
-            : seasonArchived
+          </h2>
+          <p>
+            {seasonArchived
               ? "Advance to the next tournament matchup or season review."
               : gameReady
                 ? "Choose Instant, Watch, or Live Coach to play the matchup."
                 : "Advance to the next decision or game. You will always stop before a playable matchup."}
-        </p>
-      </div>
-      {reviewingOffseason ? (
-        <OffseasonReviewSeal programs={programs} review={offseasonReview} />
-      ) : null}
+          </p>
+        </div>
+      )}
       <div className="season-flow-panel__action">
         <button
           className="button button--primary season-flow-cta"
@@ -516,6 +542,9 @@ export function SeasonProgressionPanel({
           />
         )}
       </div>
+      {reviewingOffseason && (
+        <OffseasonReviewSeal programs={programs} review={offseasonReview} />
+      )}
       {action.seasonTransition !== undefined && (
         <SeasonTransitionBanner transition={action.seasonTransition} />
       )}
@@ -524,12 +553,14 @@ export function SeasonProgressionPanel({
 }
 
 function GamesList({
+  onScout,
   emptyMessage,
   games,
   kind,
   onOpenUpcomingGame,
   onOpenResult
 }: {
+  onScout?: ((programId: string) => void) | undefined;
   emptyMessage?: string | undefined;
   games: readonly DashboardGame[];
   kind: "results" | "schedule" | "upcoming";
@@ -558,11 +589,11 @@ function GamesList({
               : `Day ${game.day}`;
           return (
             <li data-game-id={game.gameId} key={game.gameId}>
-              <button
-                type="button"
-                onClick={() =>
-                  (final ? onOpenResult : onOpenUpcomingGame)(game.gameId)
-                }
+              <GameProgramLink
+                className="schedule-school"
+                onScout={onScout}
+                name={game.opponentName}
+                programId={game.opponentProgramId}
               >
                 <ProgramMark
                   decorative
@@ -578,7 +609,15 @@ function GamesList({
                       : ""}
                   </small>
                 </span>
-                <span>{final ? formatDashboardResult(game) : null}</span>
+              </GameProgramLink>
+              <button
+                type="button"
+                aria-label={`Open ${date} ${game.opponentName} ${final ? "box score" : "game preview"}, ${venueLabel(game.venue)}${final ? ", " + formatDashboardResult(game) : ""}`}
+                onClick={() =>
+                  (final ? onOpenResult : onOpenUpcomingGame)(game.gameId)
+                }
+              >
+                <span>{final ? formatDashboardResult(game) : "Preview"}</span>
                 <span aria-hidden="true">›</span>
               </button>
             </li>
@@ -606,7 +645,12 @@ function GamesList({
               ? game.dateLabel
               : `Day ${game.day}`}
           </time>
-          <div className="season-game-opponent">
+          <GameProgramLink
+            className="season-game-opponent"
+            onScout={onScout}
+            name={game.opponentName}
+            programId={game.opponentProgramId}
+          >
             <strong>{game.opponentName}</strong>
             <span>
               {venueLabel(game.venue)}
@@ -614,7 +658,7 @@ function GamesList({
                 ? ` · ${game.eventName}`
                 : ""}
             </span>
-          </div>
+          </GameProgramLink>
           {kind === "results" ||
           (kind === "schedule" && game.status === "final") ? (
             <ResultScore game={game} />
@@ -667,6 +711,7 @@ function GamesList({
 }
 
 export function SeasonGamesView({
+  onScout,
   dashboard,
   variant,
   action,
@@ -922,6 +967,7 @@ export function SeasonGamesView({
             emptyMessage="No games match this schedule filter."
             games={seasonLedger}
             kind="schedule"
+            onScout={onScout}
             {...(isDemo || onOpenUpcomingGame === undefined
               ? {}
               : { onOpenUpcomingGame })}

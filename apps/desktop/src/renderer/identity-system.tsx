@@ -268,7 +268,6 @@ function Outfit({
 
 export function CharacterAvatar({
   appearance,
-  baseline = true,
   badge,
   className,
   colors,
@@ -279,7 +278,6 @@ export function CharacterAvatar({
   size = "card"
 }: {
   appearance?: CharacterAppearance | undefined;
-  baseline?: boolean | undefined;
   badge?: string | undefined;
   className?: string | undefined;
   colors?: CharacterColors | undefined;
@@ -319,7 +317,6 @@ export function CharacterAvatar({
     colors === undefined
       ? undefined
       : ({
-          "--avatar-baseline": colors.primary,
           "--avatar-highlight": colors.secondary,
           "--avatar-main": colors.primary
         } as CSSProperties);
@@ -327,7 +324,6 @@ export function CharacterAvatar({
     <span
       {...accessibility}
       className={classNames}
-      data-baseline={baseline}
       data-skin={resolved.skinTone}
       data-hair={resolved.hairColor}
       data-hair-style={resolved.hairStyle}

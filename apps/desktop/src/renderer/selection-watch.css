@@ -94,7 +94,7 @@
 .watch-sort select {
   color: inherit;
   border: 0;
-  border-radius: var(--radius-md, 10px);
+  border-radius: var(--dynasty-radius-control);
   min-height: 44px;
   padding: 6px 10px;
   font: inherit;

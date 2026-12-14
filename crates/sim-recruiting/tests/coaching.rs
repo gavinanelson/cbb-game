@@ -117,6 +117,7 @@ fn scouting_and_targeted_pitches_share_one_budget() {
         before,
         state.evaluate_interest(PLAYER, SCHOOL).unwrap().total
     );
+    assert_eq!(state.pending_interest(PLAYER, SCHOOL), 0);
     let after_scout = state.clone();
     assert!(state.apply_action(scout()).is_err());
     assert_eq!(state, after_scout);
@@ -130,8 +131,9 @@ fn scouting_and_targeted_pitches_share_one_budget() {
             .impact;
         assert_eq!(
             copy.evaluate_interest(PLAYER, SCHOOL).unwrap().total,
-            before + impact
+            before
         );
+        assert_eq!(copy.pending_interest(PLAYER, SCHOOL), impact);
         impact
     };
     let aligned = test_pitch(PitchCoach::Assistant, InterestDimension::Development);
@@ -146,6 +148,146 @@ fn scouting_and_targeted_pitches_share_one_budget() {
         Err(RecruitingError::AttentionBudgetExceeded { .. })
     ));
     assert_eq!(state, snapshot);
+}
+
+#[test]
+fn mixed_attention_survives_reload_and_posts_once_at_the_weekly_checkpoint() {
+    let mut state = cycle(0);
+    advance_production_recruiting_week(&mut state, vec![]).unwrap();
+    let before = state.evaluate_interest(PLAYER, SCHOOL).unwrap().total;
+    state
+        .apply_action(pitch(PitchCoach::Assistant, InterestDimension::Development))
+        .unwrap();
+    let pitch_gain = state.pending_interest(PLAYER, SCHOOL);
+    state
+        .apply_action(RecruitingAction::AllocateAttention {
+            program_id: SCHOOL.into(),
+            prospect_id: PLAYER.into(),
+            points: 5,
+        })
+        .unwrap();
+    // The next five points earn 5 × 15 momentum and 25 relationship.
+    let gain = pitch_gain + 100;
+    assert_eq!(state.pending_interest(PLAYER, SCHOOL), gain);
+    assert_eq!(
+        state.evaluate_interest(PLAYER, SCHOOL).unwrap().total,
+        before
+    );
+    let mut restored: RecruitingState =
+        serde_json::from_slice(&serde_json::to_vec(&state).unwrap()).unwrap();
+    assert_eq!(
+        restored.authoritative_digest().unwrap(),
+        state.authoritative_digest().unwrap()
+    );
+    assert_eq!(restored.pending_interest(PLAYER, SCHOOL), gain);
+    // A failed resolution must leave the entire week's work intact.
+    assert!(
+        advance_production_recruiting_week(
+            &mut restored,
+            vec![RecruitingAction::AllocateAttention {
+                program_id: "prg_missing".into(),
+                prospect_id: PLAYER.into(),
+                points: 1,
+            }]
+        )
+        .is_err()
+    );
+    assert_eq!(restored, state);
+    advance_production_recruiting_week(&mut restored, vec![]).unwrap();
+    assert_eq!(restored.pending_interest(PLAYER, SCHOOL), 0);
+    let entry = &restored.boards[SCHOOL].entries[PLAYER];
+    assert_eq!(entry.attention_this_week, 0);
+    assert_eq!(entry.total_attention, 15);
+    let resolved = &restored.prospects[PLAYER].courtships[SCHOOL];
+    let recap = resolved.last_week.as_ref().unwrap();
+    assert_eq!(recap.previous_score, before);
+    assert_eq!(recap.score, before + gain);
+    let retained = resolved.momentum * 60 / 100 + resolved.relationship * 97 / 100;
+    advance_production_recruiting_week(&mut restored, vec![]).unwrap();
+    assert_eq!(
+        restored.evaluate_interest(PLAYER, SCHOOL).unwrap().total,
+        before + retained
+    );
+}
+
+#[test]
+fn previously_applied_midweek_points_are_not_replayed_and_new_ones_respect_caps() {
+    let mut state = cycle(0);
+    let before = state.evaluate_interest(PLAYER, SCHOOL).unwrap().total;
+    // A pre-change save can contain both a pitch and spent attention without
+    // a queue. Non-production actions still follow that immediate path.
+    let context = state.production_context.take();
+    state
+        .apply_action(pitch(PitchCoach::Assistant, InterestDimension::Development))
+        .unwrap();
+    state.production_context = context;
+    let json = serde_json::to_string(&state).unwrap();
+    assert!(!json.contains("pending_attention"));
+    let mut restored: RecruitingState = serde_json::from_str(&json).unwrap();
+    let previous = &restored.prospects[PLAYER].courtships[SCHOOL];
+    let retained = previous.momentum * 60 / 100 + previous.relationship * 97 / 100;
+    assert_eq!(restored.pending_interest(PLAYER, SCHOOL), 0);
+    advance_production_recruiting_week(&mut restored, vec![]).unwrap();
+    assert_eq!(
+        restored.evaluate_interest(PLAYER, SCHOOL).unwrap().total,
+        before + retained
+    );
+
+    let current = restored
+        .prospects
+        .get_mut(PLAYER)
+        .unwrap()
+        .courtships
+        .get_mut(SCHOOL)
+        .unwrap();
+    current.momentum = 1000;
+    current.relationship = 1000;
+    restored
+        .apply_action(pitch(PitchCoach::Assistant, InterestDimension::Development))
+        .unwrap();
+    // Prior work decays to 600 and 970, leaving room for exactly 430.
+    assert_eq!(restored.pending_interest(PLAYER, SCHOOL), 430);
+    advance_production_recruiting_week(&mut restored, vec![]).unwrap();
+    assert_eq!(
+        restored.evaluate_interest(PLAYER, SCHOOL).unwrap().total,
+        before + 2000
+    );
+}
+
+#[test]
+fn dropping_a_target_clears_only_the_replacement_assignment() {
+    let mut state = cycle(0);
+    let incumbent = "ply_00000099";
+    state
+        .boards
+        .get_mut(SCHOOL)
+        .unwrap()
+        .entries
+        .get_mut(PLAYER)
+        .unwrap()
+        .replacement_for = Some(incumbent.into());
+    state
+        .apply_action(pitch(PitchCoach::Assistant, InterestDimension::Development))
+        .unwrap();
+    let mut restored: RecruitingState =
+        serde_json::from_slice(&serde_json::to_vec(&state).unwrap()).unwrap();
+    assert_eq!(
+        restored.boards[SCHOOL].entries[PLAYER]
+            .replacement_for
+            .as_deref(),
+        Some(incumbent)
+    );
+    restored
+        .apply_action(RecruitingAction::RemoveFromBoard {
+            program_id: SCHOOL.into(),
+            prospect_id: PLAYER.into(),
+        })
+        .unwrap();
+    let entry = &restored.boards[SCHOOL].entries[PLAYER];
+    assert!(entry.replacement_for.is_none());
+    assert!(!entry.active);
+    assert_eq!(entry.attention_this_week, 10);
+    assert!(restored.pending_interest(PLAYER, SCHOOL) > 0);
 }
 
 #[test]
@@ -276,6 +418,8 @@ fn transfer_window_closes_in_the_offseason_and_existing_saves_keep_their_deadlin
     state.production_context.as_mut().unwrap().offseason_end_day = None;
     let legacy = serde_json::to_string(&state).unwrap();
     for field in [
+        "pending_attention",
+        "replacement_for",
         "last_pitch",
         "last_week",
         "pre_offer_fit",

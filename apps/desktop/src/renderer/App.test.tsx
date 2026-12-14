@@ -146,12 +146,23 @@ describe("M1/M2 renderer surfaces", () => {
     } as LiveGameSessionView;
     const firstAnalytics = {
       game: { gameId: "game-exact", seasonId: "season-2026" },
+      playByPlay: Array.from({ length: 100 }, (_, eventSequence) => ({
+        eventSequence
+      })),
+      playByPlayOffset: 0,
       playByPlayTotal: 145
     } as unknown as GameAnalyticsView;
     const tailAnalytics = {
       ...firstAnalytics,
-      playByPlayOffset: 45
+      playByPlay: Array.from({ length: 45 }, (_, index) => ({
+        eventSequence: index + 100
+      })),
+      playByPlayOffset: 100
     } as GameAnalyticsView;
+    const wholeLog = {
+      ...firstAnalytics,
+      playByPlay: [...firstAnalytics.playByPlay, ...tailAnalytics.playByPlay]
+    };
     const finishResult = {
       contractVersion: 1,
       requestId: "finish-result",
@@ -206,7 +217,7 @@ describe("M1/M2 renderer surfaces", () => {
       "close"
     ]);
     expect(result).toEqual({
-      analytics: tailAnalytics,
+      analytics: wholeLog,
       hydrated: true,
       session: persistedSession
     });
@@ -218,13 +229,13 @@ describe("M1/M2 renderer surfaces", () => {
     });
     expect(getGameAnalytics).toHaveBeenCalledWith({
       contractVersion: 1,
-      requestId: "request-live-analytics-tail",
+      requestId: "request-live-analytics-page",
       gameId: "game-exact",
       seasonId: "season-2026",
-      playByPlayOffset: 45,
+      playByPlayOffset: 100,
       playByPlayLimit: 100
     });
-    expect(onPersisted).toHaveBeenCalledWith(persistedSession, tailAnalytics);
+    expect(onPersisted).toHaveBeenCalledWith(persistedSession, wholeLog);
     expect(closeLiveGameSession).toHaveBeenCalledWith({
       contractVersion: 1,
       requestId: "request-live-close-after-save",
@@ -242,7 +253,9 @@ describe("M1/M2 renderer surfaces", () => {
     } as unknown as LiveGameSessionView;
     const analytics = {
       game: { gameId: "game-exact", seasonId: "season-2026" },
-      playByPlayTotal: 20
+      playByPlay: [],
+      playByPlayOffset: 0,
+      playByPlayTotal: 0
     } as unknown as GameAnalyticsView;
     const closeLiveGameSession = vi.fn();
     const onPersisted = vi.fn();
@@ -433,7 +446,7 @@ describe("M1/M2 renderer surfaces", () => {
 
     expect(copy).toEqual({
       kicker: "2026 season · Copper Bay",
-      title: "Day 0 · Offseason",
+      title: "May 25 · Offseason",
       description: "No game is scheduled. Complete program work, then advance."
     });
     expect(Object.values(copy).join(" ")).not.toMatch(
@@ -739,7 +752,7 @@ describe("M1/M2 renderer surfaces", () => {
     );
     expect(markup).toContain("Postseason");
     expect(markup).toContain(
-      'aria-label="Open Day 300 Oak Ridge game preview"'
+      'aria-label="Open game preview · Oak Ridge · Day 300"'
     );
     expect(markup).not.toMatch(/day 364|season archive/i);
   });
@@ -798,7 +811,8 @@ describe("M1/M2 renderer surfaces", () => {
     );
     expect(
       markup.match(/aria-label="Open Day 165 Stone Falls game preview"/g)
-    ).toHaveLength(2);
+    ).toHaveLength(1);
+    expect(markup).toContain("Open game preview · Stone Falls · Day 165");
     expect(markup).toMatch(/aria-current="date"[^>]*><span>Day 165<\/span>/);
   });
 
@@ -1165,19 +1179,24 @@ describe("M1/M2 renderer surfaces", () => {
 
 it("only requests an optional financial ledger for consumers of the shared economy view", () => {
   for (const route of [
-    "week-dashboard",
     "schedule",
     "live-game",
     "history",
     "statistics"
   ] as const)
     expect(routeNeedsEconomy(route)).toBe(false);
-  for (const route of ["staff", "facilities", "program-overview"] as const)
+  for (const route of [
+    "staff",
+    "facilities",
+    "program-overview",
+    "week-dashboard",
+    "inbox-news"
+  ] as const)
     expect(routeNeedsEconomy(route)).toBe(true);
 });
 
 it("defers non-home workspace slices until a consuming route is active on phones", () => {
-  expect(routeNeedsRoster("week-dashboard")).toBe(false);
+  expect(routeNeedsRoster("week-dashboard")).toBe(true);
   expect(routeNeedsRoster("my-team")).toBe(true);
   expect(routeNeedsRoster("rotation")).toBe(true);
   expect(routeNeedsPostseasonHistory("week-dashboard")).toBe(false);

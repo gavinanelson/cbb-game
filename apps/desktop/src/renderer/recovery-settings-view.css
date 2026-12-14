@@ -1,0 +1,99 @@
+.ia-shell
+  .recovery-settings
+  :is(
+    .recovery-hero,
+    .recovery-scan,
+    .recovery-card,
+    .recovery-selected__number,
+    .recovery-replacement-candidate,
+    .recovery-restore-policy
+  ) {
+  border-radius: var(--radius-card);
+}
+
+@media (max-width: 700px), (pointer: coarse) and (max-width: 1100px) {
+  .ia-shell .recovery-hero__metrics {
+    gap: 12px;
+  }
+  .ia-shell .recovery-selected__number,
+  .ia-shell .recovery-replacement-candidate {
+    padding: 12px;
+    border-radius: var(--dynasty-radius-control);
+  }
+  .ia-shell .recovery-restore-button {
+    min-height: 44px;
+    width: calc(100% - 20px);
+  }
+  .ia-shell .recovery-card__actions .button {
+    min-height: 44px;
+  }
+  .ia-shell .workboard .recovery-settings .recovery-table-scroll,
+  .ia-shell .workboard .recovery-settings .recovery-table,
+  .ia-shell .workboard .recovery-settings .recovery-table tbody {
+    display: block;
+    min-width: 0;
+    width: 100%;
+    max-width: 100%;
+    border: 0;
+    border-radius: 0;
+  }
+  .ia-shell .workboard .recovery-settings .recovery-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+    overflow: hidden;
+  }
+  .ia-shell .workboard .recovery-settings .recovery-table tbody tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    padding: 12px;
+    gap: 6px 10px;
+    border-radius: 0;
+    border: 0;
+    border-bottom: 1px solid var(--dynasty-rule-soft);
+  }
+  .ia-shell .workboard .recovery-settings .recovery-table tbody tr.is-selected {
+    background: var(--dynasty-scouting-desk);
+  }
+  .ia-shell
+    .workboard
+    .recovery-settings
+    .recovery-table
+    tbody
+    tr
+    :is(td, th):nth-child(n) {
+    width: auto;
+    font: 400 14px/1.35 var(--font-interface);
+    padding: 0;
+    white-space: normal;
+    height: auto !important;
+    min-height: 0 !important;
+    background: transparent !important;
+    border: none;
+    text-align: left;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .ia-shell
+    .workboard
+    .recovery-settings
+    .recovery-table
+    tbody
+    td:nth-child(3) {
+    grid-column: 2;
+    grid-row: 1;
+    color: var(--dynasty-chalk-muted);
+  }
+  .ia-shell
+    .workboard
+    .recovery-settings
+    .recovery-table
+    tbody
+    td:not(:nth-child(3)) {
+    grid-column: 1 / -1;
+  }
+  .ia-shell .workboard .recovery-table .backup-integrity {
+    white-space: normal;
+  }
+}

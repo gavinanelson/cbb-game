@@ -5,7 +5,12 @@ work=$1
 tools=$2
 jar=$3
 code=${CBB_VERSION_CODE:?Set CBB_VERSION_CODE for Play builds}
-[[ "$code" =~ ^[1-9][0-9]{0,9}$ && "$code" -ge 16 && "$code" -le 2100000000 ]] || exit 1
+apk_code=$(sed -nE 's/.*android:versionCode="([0-9]+)".*/\1/p' apps/android/AndroidManifest.xml)
+if ! [[ "$apk_code" =~ ^[1-9][0-9]{0,9}$ && "$code" =~ ^[1-9][0-9]{0,9}$ &&
+        "$code" -gt "$apk_code" && "$code" -le 2100000000 ]]; then
+  echo "Play version code must exceed the sideload APK code ($apk_code) and be at most 2100000000." >&2
+  exit 1
+fi
 bundletool="${CBB_SCRATCH:-$work}/bundletool-all-1.18.3.jar"
 if [[ ! -f "$bundletool" ]]; then
   curl -fsSL --retry 3 https://github.com/google/bundletool/releases/download/1.18.3/bundletool-all-1.18.3.jar -o "$work/bundletool.jar"

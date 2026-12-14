@@ -11,12 +11,29 @@ import {
   recruitingClassConstruction,
   recruitingDeadlineSummary,
   recruitingDeskMatches,
+  recruitingEntry,
   recruitingErrorMessage,
   recruitingRatingBand,
   recruitingRosterCoverage,
   resolveSelectedRecruitingProspect,
   shouldInitializeRecruitingCycle
 } from "./recruiting-view.js";
+
+describe("Recruiting entry", () => {
+  it("opens Class Plan with Targets ready in priority order", () => {
+    expect(recruitingEntry()).toEqual({
+      planning: true,
+      query: { desk: "targets", sort: "priority" }
+    });
+  });
+
+  it("opens a linked prospect directly", () => {
+    expect(recruitingEntry("ply_linked")).toEqual({
+      planning: false,
+      query: { desk: "board", focus: "ply_linked" }
+    });
+  });
+});
 
 describe("Recruiting renderer request safety", () => {
   it("admits only one mutation synchronously and rejects stale completions", () => {
@@ -254,9 +271,9 @@ describe("Coaching decisions", () => {
     ).toMatch(/visit/);
   });
   it("separates the current race from the prior weekly close", () => {
-    expect(leadText(p)).toBe("70 behind");
+    expect(leadText(p)).toBe("Chasing · 850–899");
     expect(leadText({ ...p, standing: 1, interestScore: 942 })).toBe(
-      "132 ahead"
+      "Leading · 800–849"
     );
     expect(recap(p, b)).toBe("Up 2 to #2 · +99 pts");
     expect(

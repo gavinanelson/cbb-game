@@ -48,7 +48,7 @@
   padding: 5px 10px;
   background: transparent;
   border: 0;
-  border-radius: 8px;
+  border-radius: 0;
 }
 
 .ia-shell:has(.rotation-workspace) .pregame-step:hover,
@@ -74,7 +74,7 @@
 
 .ia-shell:has(.rotation-workspace) .advance-button,
 .ia-shell:has(.rotation-workspace) .page-header__actions button {
-  border-radius: 8px;
+  border-radius: var(--dynasty-radius-control);
 }
 
 .ia-shell:has(.rotation-workspace) .pregame-step__icon {
@@ -318,7 +318,7 @@
 .ia-shell .rotation-workspace .rp-auto input[type="checkbox"] {
   width: 34px;
   background: var(--rotation-rule-strong) !important;
-  border-radius: 12px !important;
+  border-radius: var(--dynasty-radius-control) !important;
   order: 1;
 }
 .ia-shell .rotation-workspace .rp-auto input:checked {
@@ -449,7 +449,7 @@
   position: absolute;
   inset-inline: 0;
   height: 3px;
-  border-radius: 3px;
+  border-radius: var(--dynasty-radius-control);
   background: var(--rotation-rule);
 }
 .rp-track i {
@@ -463,7 +463,7 @@
 }
 .rp-overlap i {
   background: var(--rotation-rule-strong);
-  border-radius: 4px;
+  border-radius: var(--dynasty-radius-control);
 }
 .ia-shell .rotation-workspace .rp-target input:is([type="number"], [type="range"]) {
   margin: 0;
@@ -618,7 +618,7 @@
   content: "";
   width: 8px;
   height: 8px;
-  border-radius: 2px;
+  border-radius: 0;
   background: var(--dynasty-rule);
   margin-right: 5px;
 }
@@ -911,38 +911,29 @@
     align-items: center;
     justify-content: space-between;
     gap: 8px;
-    padding: 8px 12px calc(8px + var(--minute-rail));
+    padding: 8px 12px calc(13px + var(--minute-rail));
     border-radius: var(--rotation-surface-radius);
     background: color-mix(in srgb, var(--rotation-surface-raised) 60%, var(--rotation-canvas));
     overflow-wrap: anywhere;
   }
-  .rp-minute-meter,
-  .rp-minute-fill {
-    position: absolute;
-    inset: 0;
-    pointer-events: none;
-  }
   .rp-minute-meter {
-    z-index: -1;
-  }
-  /* Keep the tint dark enough for the red end of the shared rating scale. */
-  .rp-minute-fill {
-    background: color-mix(in srgb, var(--rotation-bench-light) 13%, var(--rotation-canvas));
-  }
-  .rp-minute-meter::before,
-  .rp-minute-fill::after,
-  .rp-minute-notch {
-    content: "";
     position: absolute;
-    inset-inline: 0;
-    bottom: 0;
+    inset-inline: 12px;
+    bottom: 6px;
     height: var(--minute-rail);
+    overflow: hidden;
+    pointer-events: none;
     background: var(--rotation-rule-strong);
+    border-radius: var(--rotation-control-radius);
   }
-  .rp-minute-fill::after {
+  .rp-minute-fill {
+    display: block;
+    height: 100%;
     background: var(--rotation-bench-light);
   }
   .rp-minute-notch {
+    position: absolute;
+    inset-block: 0;
     width: 2px;
     transform: translateX(-50%);
     background: var(--rotation-canvas);
@@ -1040,12 +1031,108 @@
   font-weight: 600;
 }
 .rp-position-line {
-  display: grid;
-  grid-template-columns: 26px minmax(0,1fr);
-  gap: 0 8px;
-  align-items: center;
-  margin-top: 12px;
   font-size: 13px;
+}
+.ia-shell .rotation-workspace button.rp-depth-toggle {
+  display: grid;
+  width: 100%;
+  grid-template-columns: 26px minmax(0, 1fr) auto;
+  gap: 8px;
+  align-items: center;
+  min-height: 44px;
+  background: transparent;
+  border: 0;
+  padding: 0;
+  text-align: left;
+}
+.rp-depth-toggle > span:last-child {
+  color: var(--rotation-bench-light);
+}
+.ia-shell .rotation-workspace dialog.rp-depth {
+  color: var(--rotation-ink);
+  background: var(--rotation-surface);
+  border: 1px solid var(--rotation-rule);
+  border-radius: var(--dynasty-radius-dialog);
+  width: min(480px, calc(100vw - 20px));
+  max-width: 100%;
+  max-height: 92dvh;
+  margin: auto;
+  padding: 0;
+  overscroll-behavior: contain;
+}
+.rp-depth::backdrop {
+  background: rgb(0 0 0 / 60%);
+}
+.rp-depth form {
+  display: flex;
+  flex-direction: column;
+  max-height: 90dvh;
+  padding-inline: clamp(12px, 4vw, 20px);
+}
+.rp-depth header, .rp-depth footer {
+  padding-block: 14px;
+}
+.rp-depth header b {
+  font-size: 17px;
+}
+.rp-depth-rows {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-block: 1px solid var(--rotation-rule);
+}
+.rp-depth-row {
+  display: grid;
+  align-items: center;
+  grid-template-columns: minmax(0, 1fr) 44px 48px 44px;
+  gap: 4px;
+  padding-block: 12px;
+}
+.rp-depth-row + .rp-depth-row {
+  border-top: 1px solid var(--rotation-rule);
+}
+.rp-depth-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 8px;
+  color: var(--rotation-secondary);
+  font-size: 12px;
+}
+.ia-shell .rotation-workspace .rp-depth :is(button,input),
+.ia-shell .rotation-workspace .rp-options button {
+  min-height: 44px;
+  padding-inline: 8px;
+}
+.ia-shell .rotation-workspace .rp-depth input {
+  appearance: textfield;
+  text-align: center;
+  font-size: 18px;
+  padding-inline: 0;
+  background: transparent;
+  border-color: var(--rotation-rule-strong);
+}
+.rp-depth input::-webkit-inner-spin-button { appearance: none; }
+.rp-depth footer .rp-row { margin-top: 8px; }
+.ia-shell .rotation-workspace .rp-depth button[type="submit"] {
+  color: var(--rotation-bench-light);
+  font-weight: 650;
+}
+.rp-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+.ia-shell .rotation-workspace .rp-options button {
+  flex: 1 0 auto;
+  color: var(--rotation-secondary);
+  background: var(--rotation-surface-raised);
+  font-size: 13px;
+}
+.ia-shell .rotation-workspace .rp-options button[aria-pressed="true"] {
+  background: var(--rotation-bench-wash);
+  color: var(--rotation-bench-light);
+  font-weight: 700;
 }
 .rp-position-bar, .rp-position-names {
   display: flex;
@@ -1060,7 +1147,7 @@
   background: var(--rotation-bench-light);
 }
 .rp-position-names {
-  grid-column: 2;
+  margin-inline-start: 34px;
   flex-wrap: wrap;
   column-gap: 14px;
 }
@@ -1087,7 +1174,7 @@
 .rp-position-names i {
   flex: 0 0 8px;
   height: 8px;
-  border-radius: 2px;
+  border-radius: 0;
 }
 .rp-position-names b {
   flex: none;
@@ -1123,7 +1210,7 @@
   appearance: textfield;
 }
 .rp-position-fields input::-webkit-inner-spin-button { appearance: none; }
-.ia-shell .rotation-workspace .rp-position-edit button {
+.ia-shell .rotation-workspace .rp-position-edit > .rp-row button {
   min-height: 44px;
   padding-inline: 0;
   background: transparent;
@@ -1131,3 +1218,16 @@
   font-size: 14px;
 }
 .rp-position-edit button[type="submit"] { margin-left: auto; }
+.rp-phone .rp-ledger li.is-selected { scroll-margin-top: 104px; }
+.rp-change {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 8px;
+}
+.rp-change + .rp-change { margin-top: 4px; }
+.rp-change span:last-child { color: var(--rotation-ink); }
+@media (max-height: 500px) {
+  .rp-depth header, .rp-depth footer { padding-block: 6px; }
+  .rp-depth header p { display: none; }
+}

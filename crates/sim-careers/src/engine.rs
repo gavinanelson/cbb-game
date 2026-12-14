@@ -1809,7 +1809,8 @@ fn update_mock_draft_for_player(
     Ok(evaluation)
 }
 
-fn evaluate_risk(
+/// Use the saved Careers seed and day when evaluating a bounded roster projection.
+pub fn evaluate_risk(
     seed: u64,
     day: Day,
     player: &PlayerCareer,

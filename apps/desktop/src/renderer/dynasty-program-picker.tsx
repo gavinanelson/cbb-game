@@ -89,9 +89,7 @@ export function DynastyProgramPicker({
   const roleLabel = mode === "coach" ? "Head coach" : "Program director";
   const roleBadge = mode === "coach" ? "HC" : "AD";
   const roleDetail =
-    mode === "coach"
-      ? "Career follows the coach"
-      : "Control stays with the institution";
+    mode === "coach" ? "Career follows the coach" : "Stay with this program";
   const roleOrigin =
     mode === "coach"
       ? "Start your career as the selected program’s head coach."
@@ -337,7 +335,7 @@ export function DynastyProgramPicker({
                 label={submitting ? "Signing appointment" : "League saved"}
                 message={
                   submitting
-                    ? "Writing program control before opening the first week."
+                    ? "Opening your program’s first week."
                     : (message ?? "The league is saved.")
                 }
                 state={submitting ? "pending" : "saved"}
@@ -377,12 +375,13 @@ export function DynastyProgramPicker({
         <CommandConfirmationDialog
           busy={submitting}
           cancelLabel="Keep choosing"
+          kicker="Your appointment"
           confirmLabel="Confirm appointment"
-          description={`${roleLabel} control will be written to ${selectedProgram.displayName}. ${
+          description={`You’ll join ${selectedProgram.displayName} as ${roleLabel.toLowerCase()}. ${
             mode === "coach"
               ? "Your career follows the head coach through future job changes."
-              : "You continue managing this program through future staff changes."
-          } After the save succeeds, the game will open the Week Dashboard with this program’s current schedule, roster, and program state.`}
+              : "You’ll stay at this program even if the head coach leaves."
+          } Your schedule and roster will be ready on the Week Dashboard.`}
           onCancel={() => setConfirmationOpen(false)}
           onConfirm={() => {
             void confirm().finally(() => setConfirmationOpen(false));

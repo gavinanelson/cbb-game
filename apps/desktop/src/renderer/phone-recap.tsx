@@ -1,3 +1,4 @@
+import { GameProgramLink } from "./game-program-link.js";
 import { useId, useState, type CSSProperties } from "react";
 import type { GameAnalyticsView } from "@cbb/contracts";
 import { CharacterAvatar } from "./identity-system.js";
@@ -9,14 +10,14 @@ import {
   sides,
   type Side
 } from "./recap-scoring.js";
-import { slateDate } from "./selection-watch.js";
+import { slateDate } from "./season-date.js";
 import type { PhoneShot } from "./phone-game-stats.js";
 
 type Program = GameAnalyticsView["game"]["home"];
 type Player = GameAnalyticsView["home"]["players"][number];
 type Summary = NonNullable<ReturnType<typeof scoringSummary>>;
 type Props = { analytics: GameAnalyticsView };
-function code(team: Program) {
+export function teamCode(team: Program) {
   return (
     divisionOneSchool(team.id, team.displayName)?.abbreviation ??
     team.shortName.slice(0, 4).toUpperCase()
@@ -32,12 +33,14 @@ export function Mark({ team }: { team: Program }) {
   );
 }
 export function FinalScore({
+  onScout,
   analytics,
   choose,
   section,
   side,
   onSection
 }: Props & {
+  onScout?: ((programId: string) => void) | undefined;
   choose: (side: Side) => void;
   section: string | undefined;
   side: Side;
@@ -47,23 +50,33 @@ export function FinalScore({
   function score(key: Side) {
     const team = game[key];
     return (
-      <button
-        type="button"
-        className="recap-score"
-        data-won={team.id === recap.winnerId}
-        onClick={() => choose(key)}
-        aria-label={`${team.shortName} ${analytics[key].points}, view box score`}
-      >
-        <Mark team={team} />
-        <strong>{analytics[key].points}</strong>
-        <span>{team.shortName}</span>
-      </button>
+      <div className="recap-side" data-won={team.id === recap.winnerId}>
+        <GameProgramLink
+          className="recap-program"
+          name={team.shortName}
+          programId={team.id}
+          onScout={onScout}
+        >
+          <Mark team={team} />
+          <strong>{team.shortName}</strong>
+        </GameProgramLink>
+        <button
+          type="button"
+          className="recap-score"
+          onClick={() => choose(key)}
+          aria-label={`${team.shortName} ${analytics[key].points}, view box score`}
+        >
+          <strong>{analytics[key].points}</strong>
+        </button>
+      </div>
     );
   }
   return (
     <div className="recap-header" data-compact={section !== "Game"}>
       <div className="recap-matchup">
-        {code(game.away)} @ {code(game.home)}
+        {teamCode(game.away)}{" "}
+        {game.arenaName === game.home.arenaName ? "@" : "vs"}{" "}
+        {teamCode(game.home)}
       </div>
       <div className="recap-final">
         {score("away")}
@@ -96,7 +109,7 @@ export function FinalScore({
             aria-pressed={section === "Box score" && key === side}
             onClick={() => choose(key)}
           >
-            {code(game[key])}
+            {teamCode(game[key])}
           </button>
         ))}
       </nav>
@@ -452,7 +465,6 @@ export function GameOverview({
                     <span key={s}>
                       <CharacterAvatar
                         size="micro"
-                        baseline={false}
                         colors={{
                           primary: game[s].primaryColor,
                           secondary: game[s].secondaryColor

@@ -50,6 +50,7 @@ describe("touch recruiting", () => {
       playerId: "new-player",
       onBoard: false,
       standing: 2,
+      interestScore: 410,
       nationalRank: 84,
       positionRank: 14,
       heightInches: 77,
@@ -93,9 +94,14 @@ describe("touch recruiting", () => {
       reload: () => {},
       advance: () => {}
     } as const;
-    const render = (player: RecruitingProspectView) =>
+    const render = (player: RecruitingProspectView, expanded = false) =>
       renderToStaticMarkup(
-        <PhoneRecruiting {...props} needs={["SG ×1"]} prospects={[player]} />
+        <PhoneRecruiting
+          {...props}
+          needs={["SG ×1"]}
+          prospects={[player]}
+          selected={expanded ? player : undefined}
+        />
       );
     return { r, render, props };
   }
@@ -130,10 +136,12 @@ describe("touch recruiting", () => {
     const { r, render } = classList();
     const suggested = render({ ...r, onBoard: true });
     expect(suggested).toContain("Target · Priority");
-    expect(suggested).toContain("Not scouted");
-    expect(suggested).toContain("No pitch");
-    expect(suggested).toContain("No visit");
-    expect(suggested).toContain("No offer");
+    expect(suggested).not.toContain("Not scouted");
+    const suggestedDetail = render({ ...r, onBoard: true }, true);
+    expect(suggestedDetail).toContain("Not scouted");
+    expect(suggestedDetail).toContain("No pitch");
+    expect(suggestedDetail).toContain("No visit");
+    expect(suggestedDetail).toContain("No offer");
     expect(suggested).not.toContain("is-done");
     const worked: RecruitingProspectView = {
       ...r,
@@ -159,7 +167,7 @@ describe("touch recruiting", () => {
       attentionThisWeek: 15,
       totalAttention: 25
     };
-    const activity = render(worked);
+    const activity = render(worked, true);
     for (const label of [
       "Must have",
       "15 pts this week",
@@ -175,12 +183,15 @@ describe("touch recruiting", () => {
     expect(render({ ...worked, marketCents: 99_400_000 })).toContain(
       "Ask $994K"
     );
-    const due = render({
-      ...worked,
-      attentionThisWeek: 0,
-      pitch: { ...worked.pitch!, week: 24 },
-      scheduledVisits: [{ visitId: "due", week: 25, status: "scheduled" }]
-    });
+    const due = render(
+      {
+        ...worked,
+        attentionThisWeek: 0,
+        pitch: { ...worked.pitch!, week: 24 },
+        scheduledVisits: [{ visitId: "due", week: 25, status: "scheduled" }]
+      },
+      true
+    );
     for (const label of [
       "Visit due",
       "Must have",
@@ -190,20 +201,26 @@ describe("touch recruiting", () => {
     ])
       expect(due).toContain(label);
     expect(due).not.toContain("Pitched this week");
-    const offerOnly = render({
-      ...r,
-      onBoard: true,
-      offer: worked.offer
-    });
+    const offerOnly = render(
+      {
+        ...r,
+        onBoard: true,
+        offer: worked.offer
+      },
+      true
+    );
     expect(offerOnly).toContain("Offered $250,000");
     expect(offerOnly).toContain("0 pts this week");
     expect(offerOnly).not.toContain("No actions yet");
-    const offBoard = render({
-      ...worked,
-      onBoard: false,
-      offer: undefined,
-      scheduledVisits: []
-    });
+    const offBoard = render(
+      {
+        ...worked,
+        onBoard: false,
+        offer: undefined,
+        scheduledVisits: []
+      },
+      true
+    );
     expect(offBoard).toContain("Off board");
     expect(offBoard).not.toContain("Must have");
     expect(offBoard).toContain("Scouted");
@@ -235,7 +252,7 @@ describe("touch recruiting", () => {
     expect(markup.match(/aria-expanded="true"/g)).toHaveLength(1);
     expect(markup).toContain('aria-controls="race-new-player"');
     expect(markup).toContain("Recruiting race");
-    expect(markup).toContain("190 behind vs Ohio");
+    expect(markup).toContain("Ohio · Est. 600–649");
     expect(expand({ ...row, commitmentStatus: "Finalist" })).toContain(
       "Finalist"
     );

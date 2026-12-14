@@ -44,18 +44,21 @@ upload keystore lives in `~/.android/cbb-dynasty/upload/` as `upload.p12`
 (alias `upload`) with a separate `password` file. Keep a secure backup.
 The publisher never needs the private app signing key.
 
+Choose a code above the sideload APK, the installed build and every prior
+Play upload. The example uses 20 to cover APK 16 and local test builds
+through 19. Keep bootstrap codes below 1000 for the automated sequence.
+
 ```sh
 mac-queue status
+mac-queue storage
 mac-queue build -- bash -ec '
   export CARGO_TARGET_DIR="$CBB_SCRATCH/target"
-  CBB_PLAY_BUNDLE=1 CBB_VERSION_CODE=16 bash apps/android/native.sh
+  CBB_PLAY_BUNDLE=1 CBB_VERSION_CODE=20 bash apps/android/native.sh
   bash apps/android/sign-bundle.sh
 '
 ```
 
-Use 16 only for the first upload over version 15. Choose a fresh higher code
-below 1000 for any replacement bootstrap build. To re-export the public
-upload certificate on the Mac, run
+To re-export the public upload certificate on the Mac, run
 
 ```sh
 mkdir -p output/play

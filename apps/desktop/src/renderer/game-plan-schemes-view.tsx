@@ -1,13 +1,6 @@
 import { usePhone } from "./phone-navigation.js";
 import type { GamePlanStrategy, GamePlanView } from "@cbb/contracts";
-import {
-  useEffect,
-  useId,
-  useRef,
-  useState,
-  type CSSProperties,
-  type KeyboardEvent
-} from "react";
+import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 
 import { ProgramMark } from "./program-mark.js";
 import "./game-plan-schemes-view.css";
@@ -543,11 +536,8 @@ function EmphasisControl({
 }): React.JSX.Element {
   const inputId = useId().replaceAll(":", "");
   const boundedValue = clampEmphasis(value);
-  const style = {
-    "--strategy-emphasis": `${boundedValue}%`
-  } as CSSProperties;
   return (
-    <label className="strategy-emphasis" htmlFor={inputId} style={style}>
+    <label className="strategy-emphasis" htmlFor={inputId}>
       <span className="strategy-emphasis__heading">
         <strong>{label}</strong>
         <b>{boundedValue}</b>

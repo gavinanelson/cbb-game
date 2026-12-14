@@ -154,7 +154,7 @@ div.book-final {
   max-width: 360px;
   font-size: 1rem;
   color: inherit;
-  border-radius: var(--radius-md);
+  border-radius: var(--dynasty-radius-control);
   background: var(--dynasty-clipboard);
   border: none;
   padding-inline: 12px;

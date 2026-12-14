@@ -13,9 +13,8 @@
   padding: 10px 14px;
   color: #ffffff;
   background: #172431;
-  border: 2px solid var(--program-accent, #f06418);
-  border-radius: 6px;
-  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.42);
+  border: 1px solid var(--program-accent, #f06418);
+  border-radius: var(--dynasty-radius-control);
   font-family: var(--font-body);
   font-size: 0.875rem;
   font-weight: 700;

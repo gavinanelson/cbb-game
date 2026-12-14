@@ -18,7 +18,7 @@
   color: var(--text-primary);
   background: var(--surface-main);
   border: 1px solid var(--border-subtle);
-  border-radius: 3px;
+  border-radius: var(--dynasty-radius-panel);
 }
 
 .ia-shell .history-context-strip__identity {
@@ -108,7 +108,7 @@
   overflow: hidden;
   background: var(--surface-main);
   border: 1px solid var(--border-subtle);
-  border-radius: 3px;
+  border-radius: 0;
 }
 
 .ia-shell .history-perspective-tabs > button {
@@ -193,7 +193,7 @@
   overflow-x: auto;
   background: var(--surface-main);
   border: 1px solid var(--border-subtle);
-  border-radius: 3px;
+  border-radius: 0;
   scrollbar-color: var(--border-strong) var(--surface-main);
 }
 
@@ -256,7 +256,7 @@
   overflow: hidden;
   background: #101b22;
   border: 1px solid var(--arena-border);
-  border-radius: 8px;
+  border-radius: var(--dynasty-radius-panel);
 }
 
 .ia-shell .history-workspace .connected-season-hero__identity {
@@ -294,7 +294,7 @@
   padding: 8px;
   background: #0c161c;
   border: 1px solid var(--arena-border);
-  border-radius: 8px;
+  border-radius: 0;
 }
 
 .ia-shell .history-perspective-tabs > button {
@@ -308,7 +308,7 @@
   color: #8fa2ad;
   background: transparent;
   border: 1px solid transparent;
-  border-radius: 5px;
+  border-radius: var(--dynasty-radius-control);
   text-align: left;
   cursor: pointer;
 }
@@ -401,7 +401,7 @@
   padding: 18px 20px;
   background: #101b22;
   border: 1px solid var(--arena-border);
-  border-radius: 7px;
+  border-radius: var(--dynasty-radius-control);
 }
 
 .ia-shell .history-national-actions h3 {
@@ -430,7 +430,7 @@
   color: #a9bdc7;
   background: #14242d;
   border: 1px solid rgba(176, 195, 205, 0.18);
-  border-radius: 4px;
+  border-radius: var(--dynasty-radius-control);
   font: 700 0.69rem/1 var(--font-interface);
   cursor: pointer;
 }
@@ -453,7 +453,7 @@
   overflow: hidden;
   background: #101b22;
   border: 1px solid var(--arena-border);
-  border-radius: 7px;
+  border-radius: var(--dynasty-radius-panel);
 }
 
 .ia-shell .history-national-ledgers .season-section-heading {
@@ -548,7 +548,7 @@
   padding: 15px 17px;
   background: #0f1a21;
   border: 1px solid rgba(72, 143, 190, 0.38);
-  border-radius: 6px;
+  border-radius: var(--dynasty-radius-panel);
 }
 
 .ia-shell .history-record-room-door > span {
@@ -816,7 +816,7 @@
   padding: 3px 7px;
   color: var(--dynasty-info);
   border: 1px solid color-mix(in srgb, var(--interactive) 42%, transparent);
-  border-radius: 3px;
+  border-radius: var(--dynasty-radius-panel);
   font-size: 0.7rem;
   font-weight: 700;
   letter-spacing: 0.05em;
@@ -977,7 +977,7 @@
   padding: 6px 9px;
   color: var(--dynasty-info);
   border: 1px solid color-mix(in srgb, var(--interactive) 42%, transparent);
-  border-radius: 3px;
+  border-radius: var(--dynasty-radius-control);
   font: 700 0.7rem/1 var(--font-interface);
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -1225,7 +1225,7 @@
   color: var(--text-secondary);
   background: transparent;
   border: 1px solid var(--arena-border);
-  border-radius: 4px;
+  border-radius: var(--dynasty-radius-control);
   font: 700 0.7rem/1 var(--font-interface);
   white-space: nowrap;
 }
@@ -1268,13 +1268,7 @@
   gap: var(--space-3);
   padding: 12px var(--space-4);
   color: var(--text-secondary);
-  background:
-    linear-gradient(
-      90deg,
-      color-mix(in srgb, var(--interactive) 10%, transparent),
-      transparent 58%
-    ),
-    var(--surface-main);
+  background: var(--surface-main);
   border-block: 1px solid var(--arena-border);
 }
 
@@ -1310,7 +1304,7 @@
   padding: 4px 8px;
   color: var(--dynasty-info);
   border: 1px solid color-mix(in srgb, var(--interactive) 34%, transparent);
-  border-radius: 999px;
+  border-radius: 0;
   font: 700 0.7rem/1 var(--font-interface);
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -1325,7 +1319,7 @@
   padding: var(--space-4);
   background: var(--surface-main);
   border: 1px solid var(--arena-border);
-  border-radius: 6px;
+  border-radius: var(--dynasty-radius-control);
 }
 
 .archive-record-index__empty {
@@ -1601,7 +1595,7 @@
   color: var(--text-secondary);
   background: var(--surface-raised);
   border: 1px solid var(--arena-border);
-  border-radius: 999px;
+  border-radius: 0;
   font: 700 0.7rem/1.1 var(--font-interface);
   text-align: center;
 }
@@ -1809,7 +1803,7 @@
   overflow: hidden;
   background: var(--surface-main);
   border: 1px solid var(--border-subtle);
-  border-radius: 3px;
+  border-radius: var(--dynasty-radius-panel);
 }
 
 .ia-shell .history-context-strip__identity {
@@ -1898,7 +1892,7 @@
   overflow: hidden;
   background: var(--surface-main);
   border: 1px solid var(--border-subtle);
-  border-radius: 3px;
+  border-radius: 0;
 }
 
 .ia-shell .history-perspective-tabs > button {
@@ -1975,7 +1969,7 @@
   overflow-x: auto;
   background: var(--surface-main);
   border: 1px solid var(--border-subtle);
-  border-radius: 3px;
+  border-radius: 0;
 }
 
 .ia-shell #history-perspective-panel .history-season-picker button {
@@ -2042,7 +2036,7 @@
   overflow: hidden;
   background: var(--surface-main);
   border: 1px solid var(--border-subtle);
-  border-radius: 3px;
+  border-radius: var(--dynasty-radius-panel);
 }
 
 .ia-shell .history-program-header,
@@ -2107,7 +2101,7 @@
   padding: 3px 6px;
   background: var(--surface-elevated);
   border-color: var(--border-strong);
-  border-radius: 3px;
+  border-radius: var(--dynasty-radius-panel);
   font-size: 0.69rem;
 }
 
@@ -2119,7 +2113,7 @@
   padding: 10px 12px;
   background: var(--surface-main);
   border: 1px solid var(--border-subtle);
-  border-radius: 3px;
+  border-radius: var(--dynasty-radius-control);
 }
 
 .ia-shell .history-national-actions h3 {
@@ -2142,7 +2136,7 @@
   color: var(--text-secondary);
   background: var(--surface-elevated);
   border: 1px solid var(--border-strong);
-  border-radius: 3px;
+  border-radius: var(--dynasty-radius-control);
   font: 700 0.69rem/1 var(--font-interface);
 }
 
@@ -2158,7 +2152,7 @@
   overflow: hidden;
   background: var(--surface-main);
   border: 1px solid var(--border-subtle);
-  border-radius: 3px;
+  border-radius: var(--dynasty-radius-panel);
 }
 
 .ia-shell .tournament-workspace .connected-season-hero__identity {
@@ -2172,7 +2166,7 @@
   height: 28px;
   color: var(--text-tertiary);
   border: 0;
-  border-radius: 2px;
+  border-radius: var(--dynasty-radius-panel);
 }
 
 .ia-shell .tournament-workspace .connected-season-hero__icon svg {
@@ -2209,7 +2203,7 @@
 .ia-shell .tournament-workspace .connected-season-tabs {
   background: var(--surface-main);
   border: 1px solid var(--border-subtle);
-  border-radius: 3px;
+  border-radius: 0;
 }
 
 .ia-shell .tournament-workspace .connected-season-tabs button {
@@ -2246,7 +2240,7 @@
   padding: 6px 8px;
   background: var(--surface-elevated);
   border: 1px solid var(--border-subtle);
-  border-radius: 3px;
+  border-radius: var(--dynasty-radius-panel);
 }
 
 .ia-shell .tournament-workspace .season-section-heading {
@@ -2255,7 +2249,7 @@
   padding: 7px 10px;
   background: var(--surface-main);
   border: 1px solid var(--border-subtle);
-  border-radius: 3px;
+  border-radius: var(--dynasty-radius-panel);
 }
 
 .ia-shell .tournament-workspace .season-section-heading h3 {
@@ -2273,7 +2267,7 @@
   overflow: hidden;
   background: var(--surface-main);
   border: 1px solid var(--border-subtle);
-  border-radius: 3px;
+  border-radius: var(--dynasty-radius-panel);
 }
 
 .ia-shell .tournament-workspace .resume-board li {
@@ -2329,7 +2323,7 @@
   padding: 9px 11px;
   background: var(--surface-main);
   border-color: var(--border-subtle);
-  border-radius: 3px;
+  border-radius: var(--dynasty-radius-panel);
 }
 
 .ia-shell .history-record-room-door > span {
@@ -2338,7 +2332,7 @@
   color: var(--text-tertiary);
   background: var(--surface-elevated);
   border-color: var(--border-subtle);
-  border-radius: 2px;
+  border-radius: var(--dynasty-radius-panel);
 }
 
 @media (max-width: 980px) {

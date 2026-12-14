@@ -1,3 +1,5 @@
+mod outlook;
+
 use std::cmp::Reverse;
 use std::path::Path;
 
@@ -195,6 +197,8 @@ struct LoadBoardRequest {
     limit: u16,
     #[serde(default)]
     query: BoardQuery,
+    #[serde(default)]
+    include_outlook: bool,
 }
 
 #[derive(Debug, Deserialize)]
@@ -397,6 +401,15 @@ struct PriorityRequest {
     base: MutationBase,
     player_id: String,
     priority: BoardPriority,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    replacement: Option<Replacement>,
+}
+
+// No replacement field keeps the existing assignment. An empty object clears it.
+#[derive(Debug, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct Replacement {
+    player_id: Option<String>,
 }
 
 #[derive(Debug, Deserialize, Serialize)]
@@ -551,20 +564,28 @@ fn execute(
             let world = store
                 .load_world_snapshot()?
                 .ok_or(RecruitingBoundaryError::NotFound)?;
+            let mut board = build_board_page(
+                &state,
+                &world,
+                &checkpoint,
+                economy.as_ref(),
+                request.cursor.as_deref(),
+                request.limit,
+                &request.query,
+            )?;
+            if request.include_outlook {
+                let context = state
+                    .production_context
+                    .as_ref()
+                    .ok_or(RecruitingBoundaryError::Validation)?;
+                board.outlook = Some(outlook::load(&store, &context.user_program_id)?);
+            }
             encode(&RecruitingCommandResult {
                 contract_version: CONTRACT_VERSION,
                 request_id: request.request_id,
                 status: CommandStatus::Loaded,
                 idempotent_replay: false,
-                board: Some(build_board_page(
-                    &state,
-                    &world,
-                    &checkpoint,
-                    economy.as_ref(),
-                    request.cursor.as_deref(),
-                    request.limit,
-                    &request.query,
-                )?),
+                board: Some(board),
                 blocker: economy.is_none().then(economy_blocker).flatten(),
             })
         }
@@ -624,6 +645,19 @@ fn execute(
             let player_id = request.player_id.clone();
             let priority = request.priority;
             let request_hash = request_hash(&request)?;
+            let replacement = request.replacement;
+            // Validate against the roster for the save's controlled program while
+            // holding the command lease. A plan never moves a player or reserves a spot.
+            let roster = if replacement.as_ref().is_some_and(|r| r.player_id.is_some()) {
+                Some(
+                    SaveStore::open(database_path)?
+                        .load_basketball_snapshot()?
+                        .ok_or(RecruitingBoundaryError::NotFound)?
+                        .rosters,
+                )
+            } else {
+                None
+            };
             mutate(
                 contract_version,
                 request.base,
@@ -632,6 +666,25 @@ fn execute(
                 "set-board-priority",
                 0,
                 move |state, program_id| {
+                    if let Some(replacement) = replacement {
+                        if let Some(id) = &replacement.player_id
+                            && !roster.iter().flatten().any(|r| {
+                                r.program_id.as_str() == program_id
+                                    && r.player_ids.iter().any(|p| p.as_str() == id)
+                            })
+                        {
+                            return Err(
+                                "Replacement must refer to a current roster player".to_owned()
+                            );
+                        }
+                        let entry = state
+                            .boards
+                            .get_mut(program_id)
+                            .and_then(|b| b.entries.get_mut(&player_id))
+                            .filter(|e| e.active)
+                            .ok_or_else(|| "Assignment requires an active target".to_owned())?;
+                        entry.replacement_for = replacement.player_id;
+                    }
                     state
                         .apply_action(RecruitingAction::SetBoardPriority {
                             program_id: program_id.to_owned(),
@@ -1936,12 +1989,28 @@ struct RecruitingBoardView {
     available_cents: i64,
     reserved_cents: i64,
     class_plan: Vec<ClassPosition>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    outlook: Option<Vec<outlook::PlayerOutlook>>,
+    plan_targets: Vec<PlanTarget>,
     day: u16,
     can_advance_week: bool,
     page_limit: u16,
     #[serde(skip_serializing_if = "Option::is_none")]
     next_cursor: Option<String>,
     prospects: Vec<RecruitingProspectView>,
+}
+
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+struct PlanTarget {
+    player_id: String,
+    name: String,
+    position: String,
+    priority: BoardPriority,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    replacement_for: Option<String>,
+    overall: u16,
+    status: &'static str,
 }
 
 #[derive(Debug, Serialize)]
@@ -1995,6 +2064,7 @@ struct RecruitingProspectView {
     on_board: bool,
     priority: BoardPriority,
     attention_this_week: u16,
+    pending_interest: i32,
     total_attention: u32,
     interest_score: i32,
     standing: u16,
@@ -2153,6 +2223,7 @@ fn build_board_page(
         .filter(|a| a.program_id == user && a.status == AgreementStatus::Offered)
         .map(|a| a.player_id.as_str())
         .collect::<std::collections::BTreeSet<_>>();
+    let mut plan_targets = Vec::new();
     let mut class_plan = ["PG", "SG", "SF", "PF", "C"].map(|position| ClassPosition {
         position,
         promised_minutes: 0,
@@ -2230,6 +2301,30 @@ fn build_board_page(
             .iter_mut()
             .find(|p| p.position == prospect.position)
             .ok_or(RecruitingBoundaryError::Validation)?;
+        // Project from the entire board before filters and pagination.
+        if active {
+            plan_targets.push(PlanTarget {
+                player_id: prospect.id.clone(),
+                name: format!("{} {}", identity.first_name, identity.last_name),
+                position: prospect.position.clone(),
+                priority: entry.priority,
+                replacement_for: entry.replacement_for.clone(),
+                overall: scouting_summary(state, recruitment, user).2 / 10,
+                status: if ours && signed {
+                    "Signed"
+                } else if ours {
+                    "Verbal"
+                } else if signed || state.week >= deadline {
+                    "Closed"
+                } else if owner.is_some() {
+                    "Rival verbal"
+                } else if offered {
+                    "Offered"
+                } else {
+                    "Target"
+                },
+            });
+        }
         pos.targets += usize::from(active);
         pos.commitments += usize::from(ours);
         pos.offers += usize::from(offered);
@@ -2464,6 +2559,13 @@ fn build_board_page(
                 .courtships
                 .get(context.user_program_id.as_str())
                 .ok_or(RecruitingBoundaryError::Validation)?;
+            // Preserve the real ordering but release only the lower bound of
+            // each rival's 50-point interval, including after signing.
+            for school in &mut schools {
+                if school.program_id != user {
+                    school.score = school.score.div_euclid(50) * 50;
+                }
+            }
             let mut preferences = InterestDimension::ALL;
             preferences.sort_by_key(|dimension| Reverse(prospect.priorities.get(*dimension)));
             let priorities = &preferences[..if report.is_some() { 3 } else { 1 }];
@@ -2535,6 +2637,7 @@ fn build_board_page(
                 on_board: entry.active,
                 priority: entry.priority,
                 attention_this_week: entry.attention_this_week,
+                pending_interest: state.pending_interest(&prospect.id, user),
                 total_attention: entry.total_attention,
                 interest_score,
                 standing,
@@ -2589,6 +2692,8 @@ fn build_board_page(
         week_plan.final_offers = 0;
     }
     Ok(RecruitingBoardView {
+        outlook: None,
+        plan_targets,
         week_plan,
         revision: state.revision,
         digest: state
@@ -3343,6 +3448,87 @@ mod tests {
                 < 256 * 1024,
             "the paged full-universe recruiting response must fit the native JSON boundary"
         );
+    }
+
+    #[test]
+    fn replacement_groups_survive_filtered_reads_and_pending_interest_is_private() {
+        let root = tempfile::tempdir().unwrap();
+        let (path, program) = create_save(&root, "class-plan.sqlite", 91);
+        run(
+            &path,
+            "initialize-recruiting",
+            json!({
+                "contractVersion":1,"requestId":"plan-init","programId":program,"checkpointAction":"continue"
+            }),
+        );
+        let read = |id: &str, limit: usize| {
+            run(
+                &path,
+                "load-recruiting-board",
+                json!({
+                    "contractVersion":1,"requestId":id,"includeOutlook":true,"limit":limit,"query":{"desk":"targets"}
+                }),
+            )
+        };
+        let loaded = read("plan-initial", 100);
+        let initial = board(&loaded);
+        let roster_id = &initial["outlook"][0]["playerId"];
+        assert!(roster_id.is_string());
+        let first = &initial["prospects"][0];
+        let second = &initial["prospects"][1];
+        for school in first["topSchools"].as_array().unwrap() {
+            if school["programId"] == program {
+                assert_eq!(school["score"], first["interestScore"]);
+            } else {
+                assert_eq!(school["score"].as_i64().unwrap() % 50, 0);
+            }
+        }
+        let assign = |b: &Value, id: &str, target: &Value, replacement: Value| {
+            let mut request = mutation_request(b, id, "continue");
+            request["playerId"] = target["playerId"].clone();
+            request["priority"] = target["priority"].clone();
+            request["replacement"] = replacement;
+            run_result(&path, "set-board-priority", request)
+        };
+        assert!(
+            assign(
+                initial,
+                "bad-link",
+                first,
+                json!({"playerId":second["playerId"]})
+            )
+            .is_err()
+        );
+        let link = json!({"playerId":roster_id});
+        let one = assign(initial, "link-one", first, link.clone()).unwrap();
+        let two = assign(board(&one), "link-two", second, link).unwrap();
+        let filtered = read("plan-page", 1);
+        let grouped = |result: &Value| {
+            board(result)["planTargets"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .filter(|t| t["replacementFor"] == *roster_id)
+                .count()
+        };
+        assert_eq!(grouped(&filtered), 2);
+        assert_eq!(board(&two)["vacancies"], initial["vacancies"]);
+        let mut request = mutation_request(board(&filtered), "plan-spend", "continue");
+        request["playerId"] = first["playerId"].clone();
+        request["points"] = json!(10);
+        run(&path, "allocate-attention", request);
+        let after = read("plan-after", 100);
+        let pending = board(&after)["prospects"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|p| p["playerId"] == first["playerId"])
+            .unwrap();
+        assert_eq!(pending["interestScore"], first["interestScore"]);
+        assert!(pending["pendingInterest"].as_i64().unwrap() > 0);
+        assert_eq!(grouped(&after), 2);
+        let cleared = assign(board(&after), "unlink", first, json!({})).unwrap();
+        assert_eq!(grouped(&cleared), 1);
     }
 
     #[test]
