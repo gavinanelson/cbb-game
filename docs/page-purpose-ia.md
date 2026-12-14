@@ -29,7 +29,7 @@ names and selected state across phone and desktop.
 | Practice on phones | Change player | Expand the roster, choose a player and return focus to the trigger. Desktop keeps the roster alongside the selected player. |
 | Practice | Ratings, eligibility and workload | Expand or collapse the selected player's report. Close it when the player changes. |
 | Practice | Save training plan and Run weekly checkpoint | A changed plan enables Save. A saved plan enables the checkpoint confirmation. |
-| Recruiting | Targets, Class, Visits, Offers, Commits and Review | Open Targets by priority, then restore the applied search, filters and sort when returning to a list. Empty lists link to the relevant source list. |
+| Recruiting | Targets, Class Plan, Class, Visits, Offers, Commits and Review | Open Class Plan when roster outlook is available. Direct prospect links open that recruit. Targets starts in priority order. Restore search, filters and sort when returning to a list. |
 | Scores on phones | Season and filters | Reveal season, team, conference and matchup choices. Keep the week control visible. |
 | Team statistics | National team leaders | Toggle the national breakdown without replacing the team table or its sort. |
 | Program | Priority action | Open the relevant staff, facilities, schedule or history destination. |

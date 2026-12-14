@@ -82,7 +82,7 @@ type Props = {
   coverage: { currentCount: number; seniorCount: number } | undefined;
   needs: string[];
   classPlan?: ReactNode;
-  togglePlan?: () => void;
+  openPlan?: () => void;
   initialize: () => void;
   reload: () => void;
   advance: () => void;
@@ -523,7 +523,7 @@ export function PhoneRecruiting(props: Props) {
                     type="button"
                     disabled={busy}
                     aria-pressed={!!props.classPlan}
-                    onClick={props.togglePlan}
+                    onClick={props.openPlan}
                   >
                     Class Plan
                   </button>

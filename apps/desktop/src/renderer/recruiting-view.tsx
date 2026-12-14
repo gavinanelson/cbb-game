@@ -299,6 +299,16 @@ export function resolveSelectedRecruitingProspect(
   );
 }
 
+export function recruitingEntry(prospectId?: string): {
+  planning: boolean;
+  query: RecruitingBoardQuery;
+} {
+  // Keep Targets ready behind the plan, including saves without an outlook.
+  return prospectId
+    ? { planning: false, query: { desk: "board", focus: prospectId } }
+    : { planning: true, query: { desk: "targets", sort: "priority" } };
+}
+
 export function RecruitingView({
   programId,
   roster,
@@ -323,11 +333,8 @@ export function RecruitingView({
   >([]);
   const [message, setMessage] = useState("Loading the recruiting board…");
   const [search, setSearch] = useState("");
-  const [query, setQuery] = useState<RecruitingBoardQuery>(() =>
-    initialProspectId
-      ? { desk: "board", focus: initialProspectId }
-      : { desk: "targets", sort: "priority" }
-  );
+  const entry = recruitingEntry(initialProspectId);
+  const [query, setQuery] = useState(entry.query);
   const priorLists = useRef<
     Partial<Record<RecruitingDesk, RecruitingBoardQuery>>
   >({});
@@ -336,7 +343,7 @@ export function RecruitingView({
   );
   const returnFocusRef = useRef<HTMLElement | null>(null);
   const [confirmation, setConfirmation] = useState<Confirmation>();
-  const [planning, setPlanning] = useState(false);
+  const [planning, setPlanning] = useState(entry.planning);
   const [searching, setSearching] = useState(false);
   const [offset, setOffset] = useState(0);
   const rowRefs = useRef<Array<HTMLButtonElement | null>>([]);
@@ -459,12 +466,10 @@ export function RecruitingView({
 
   useEffect(() => {
     priorLists.current = {};
-    const nextQuery: RecruitingBoardQuery = initialProspectId
-      ? { desk: "board", focus: initialProspectId }
-      : { desk: "targets", sort: "priority" };
-    setQuery(nextQuery);
+    setPlanning(entry.planning);
+    setQuery(entry.query);
     setSelectedId(initialProspectId);
-    void loadBoard(nextQuery);
+    void loadBoard(entry.query);
     return () => requestCoordinatorRef.current.invalidate();
   }, [programId, initialProspectId]);
 
@@ -1230,7 +1235,7 @@ export function RecruitingView({
       <>
         <PhoneRecruiting
           classPlan={planPanel}
-          togglePlan={() => setPlanning(!planning)}
+          openPlan={() => setPlanning(true)}
           initialProspectId={initialProspectId}
           onReturnToFinances={onReturnToFinances}
           findAlternatives={findAlternatives}
@@ -1460,7 +1465,7 @@ export function RecruitingView({
                 <button
                   disabled={busy}
                   aria-pressed={!!planPanel}
-                  onClick={() => setPlanning(!planning)}
+                  onClick={() => setPlanning(true)}
                 >
                   Class Plan
                 </button>
