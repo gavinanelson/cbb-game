@@ -6,6 +6,21 @@ Overall status: **IN PROGRESS — DO NOT CLAIM PLAYABLE OR POLISHED**
 
 ### Recruiting class planning and weekly points
 
+**SYS-REC / PAGE-004 — IN_REVIEW.** Class Plan is the default for ordinary
+Recruiting visits on phone and desktop. A prospect link still opens the
+requested player. Targets remains available in priority order when a roster
+outlook is missing. Based on 034efd6, source and test diff ff45f88d501a.
+All 33 focused recruiting tests, desktop type checks, script syntax and
+whitespace checks passed. The packaged journey now checks the opening
+selection and switching to Targets and back.
+
+Runtime preflight is blocked at `mac-queue storage` before game launch.
+The file open stalled during the access check. See the local process sample
+in output/recruiting-plan/storage-sample.txt. No game, port or acceptance
+manifest. Next verify storage access, then check Menu → Recruiting → Targets
+→ Class Plan and re-entry on the isolated Zephyr Springs save. Android touch
+checks remain in the combined phone wave. No save or download change.
+
 SYS-REC, REC-001 through REC-004 and PAGE-004 IN_REVIEW on
 t3/recruiting-planning-quality-life from e186077. Phone-first roster outlook,
 replacement groups, pending pitch impact and opponent estimates. Root owns

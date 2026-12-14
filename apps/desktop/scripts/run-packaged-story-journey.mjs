@@ -799,11 +799,16 @@ async function inspectRecruiting(page, evidencePrefix = "") {
     await initialize.click();
   }
   await board.waitFor();
+  const plan = board.getByRole("button", { name: "Class Plan", exact: true });
+  const targets = board.getByRole("button", { name: /^Targets/ });
+  await board.getByRole("table", { name: "Next season by position" }).waitFor();
+  assert.equal(await plan.getAttribute("aria-pressed"), "true");
   const bodyText = await page.locator("main").innerText();
-  await board
-    .getByRole("button", { name: /^Targets/, pressed: true })
-    .waitFor();
   assert.match(bodyText, /Weekly points left/i);
+  await targets.click();
+  assert.equal(await targets.getAttribute("aria-pressed"), "true");
+  await plan.click();
+  assert.equal(await plan.getAttribute("aria-pressed"), "true");
   return {
     screenshot: await screenshot(page, `${evidencePrefix}recruiting`),
     visibleText: bodyText.slice(0, 1_500)
