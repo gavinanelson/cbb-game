@@ -13,6 +13,7 @@ declare global {
       loadCoachPreferences(): string | null;
       saveCoachPreferences(json: string): boolean;
       request(id: number, domain: string, json: string): void;
+      installedVersion(): string;
       exportSave(): void;
       importSave(): void;
       newDynasty(): void;

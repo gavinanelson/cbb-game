@@ -51,18 +51,19 @@ from the Cargo locks and compiler inputs.
 
 ## Signing and publication policy
 
-All current packages are deliberately unsigned:
+The desktop packages are deliberately unsigned. The separate
+[Android internal test](../apps/android/PLAY.md) has its own signing and access policy.
 
 - Electron Builder disables code signing, macOS identity discovery and
   notarization. Windows resource editing embeds the application icon and
   version metadata with `signExecutable: false`.
 - CI sets `CSC_IDENTITY_AUTO_DISCOVERY=false`.
-- No workflow reads signing secrets, grants contents write permission,
+- No desktop workflow reads signing secrets, grants contents write permission,
   publishes an Electron artifact, or creates a GitHub release.
 - `npm run ci:check` rejects mutable/unreviewed actions, privileged pull-request
   triggers, contents write permissions, shell secret interpolation, and publication.
 
-A future signing lane must be a separate protected workflow with an explicit
+A future desktop signing lane must be a separate protected workflow with an explicit
 approval environment, least-privilege release permission, platform-scoped
 credentials, credential-presence preflight, and no secret values in commands or
 evidence. It must produce a distinct signed artifact inventory. Merely adding

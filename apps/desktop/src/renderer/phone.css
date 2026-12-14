@@ -108,6 +108,12 @@
     content: "✓" / "";
     margin-inline-start: 8px;
   }
+  .ia-shell .phone-header .phone-notes p {
+    margin: 18px 0 0;
+    font-size: 17px;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+  }
   .phone-header dialog > section button {
     color: var(--dynasty-chalk-muted);
     font-size: 16px;

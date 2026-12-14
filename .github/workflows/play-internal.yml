@@ -1,0 +1,119 @@
+name: Android internal testing
+
+on:
+  workflow_dispatch:
+    inputs:
+      revision:
+        description: Full main commit SHA approved for this phone update
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+env:
+  NODE_VERSION: 24.18.0
+  NPM_VERSION: 11.16.0
+  RUST_VERSION: 1.97.1
+
+jobs:
+  bundle:
+    if: >-
+      vars.PLAY_INTERNAL_ENABLED == 'true' &&
+      github.ref == 'refs/heads/main' &&
+      inputs.revision == github.sha
+    permissions:
+      contents: read
+      actions: read
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    concurrency:
+      group: play-bundle
+      cancel-in-progress: true
+    outputs:
+      code: ${{ steps.build.outputs.code }}
+    steps:
+      - name: Require successful main verification for this revision
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          result=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?branch=main&event=push&head_sha=$GITHUB_SHA&per_page=1" --jq '.workflow_runs[0].conclusion')
+          [[ "$result" == success ]]
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - run: npm install --global npm@${{ env.NPM_VERSION }}
+      - run: npm ci
+      - name: Build and validate the offline ARM64 bundle
+        id: build
+        run: |
+          set -euo pipefail
+          export JAVA_HOME="$JAVA_HOME_17_X64"
+          export PATH="$JAVA_HOME/bin:$PATH"
+          export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/27.1.12297006"
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'platforms;android-36' 'build-tools;36.0.0' 'ndk;27.1.12297006'
+          rustup toolchain install "$RUST_VERSION" --profile minimal --target aarch64-linux-android
+          export CBB_VERSION_CODE=$((1000 + GITHUB_RUN_NUMBER))
+          echo "code=$CBB_VERSION_CODE" >> "$GITHUB_OUTPUT"
+          CBB_PLAY_BUNDLE=1 bash apps/android/native.sh
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: android-${{ github.sha }}
+          path: output/mobile/unsigned.aab
+          if-no-files-found: error
+          retention-days: 1
+
+  publish:
+    needs: bundle
+    runs-on: ubuntu-24.04
+    environment: play-internal
+    concurrency:
+      group: play-publish
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      id-token: write
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0
+        with:
+          name: android-${{ github.sha }}
+          path: output/mobile
+      - name: Skip superseded builds
+        id: latest
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          head=$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)
+          if [[ "$head" == "$GITHUB_SHA" ]]; then echo "current=true" >> "$GITHUB_OUTPUT"; fi
+      - name: Sign with the Play upload key
+        if: steps.latest.outputs.current == 'true'
+        env:
+          PLAY_UPLOAD_KEY: ${{ secrets.PLAY_UPLOAD_KEY }}
+          PLAY_UPLOAD_PASSWORD: ${{ secrets.PLAY_UPLOAD_PASSWORD }}
+        run: JAVA_HOME="$JAVA_HOME_17_X64" bash apps/android/sign-bundle.sh
+      - uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093
+        if: steps.latest.outputs.current == 'true'
+        id: google
+        with:
+          workload_identity_provider: ${{ vars.PLAY_PROVIDER }}
+          service_account: ${{ vars.PLAY_PUBLISHER }}
+          create_credentials_file: false
+          token_format: access_token
+          access_token_scopes: https://www.googleapis.com/auth/androidpublisher
+      - name: Publish only to the existing internal track
+        if: steps.latest.outputs.current == 'true'
+        env:
+          PLAY_TOKEN: ${{ steps.google.outputs.access_token }}
+          CBB_VERSION_CODE: ${{ needs.bundle.outputs.code }}
+        run: node apps/android/publish.mjs

@@ -198,10 +198,14 @@ cancel the group when its editor is visible.
 Close and Android Back dismiss the menu and keep the current page. Season
 contains Home, Schedule and Inbox. Team contains Roster, Rotation, Game plan,
 Practice, Playbook and Recruiting. Program contains Program and Finances.
-League contains League, Programs, Standings, Rankings, Tournament, Scores and History.
-Settings and the device's save actions follow. Each destination closes the menu and opens
-its named route. The current route carries a check and an accessible current
-state. On desktop, Player, OVR and Minutes sort the roster and reverse on
+League contains League, Programs, Standings, Rankings, Tournament, Scores
+and History. Settings appears below the League group. On Android, What’s new
+sits between Settings and the save actions. It shows the installed version
+and release notes offline. Tap Close, press Escape or Android Back, or swipe
+right a quarter of the screen to dismiss the notes and keep the current page.
+Each destination closes the menu and opens its named route. The current
+route carries a check and an accessible current state. On desktop, Player,
+OVR and Minutes sort the roster and reverse on
 repeat. Show lineup restores the saved groups without clearing the filter.
 
 ### Desktop navigation

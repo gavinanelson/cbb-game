@@ -95,6 +95,12 @@ test("a right swipe backs out one step before opening the phone menu", async (t)
       <div id="stats" style="overflow-x:auto"><div style="width:900px;height:60px">Stats</div></div>
       <dialog style="width:90%;height:80%">Player</dialog>
     </main>`);
+  await page.evaluate(() => {
+    window.CbbAndroid = {
+      hasCopies: () => false,
+      installedVersion: () => "0.14.0 (18)"
+    };
+  });
   await page.addStyleTag({ path: renderer + "phone.css" });
   await page.addStyleTag({
     content:
@@ -109,7 +115,8 @@ test("a right swipe backs out one step before opening the phone menu", async (t)
     session.send("Input.dispatchTouchEvent", { type, touchPoints });
   const settled = () =>
     page.waitForFunction(() => !document.querySelector("[data-swiping]"));
-  const menuSheet = page.locator(".phone-header dialog");
+  const menuSelector = '.phone-header dialog[aria-label="Dynasty menu"]';
+  const menuSheet = page.locator(menuSelector);
   async function position(locator, x) {
     await page.waitForFunction(
       ([selector, expected]) =>
@@ -131,12 +138,12 @@ test("a right swipe backs out one step before opening the phone menu", async (t)
   // Check live positions, reversal and release before any navigation occurs.
   await touch("touchStart", { x: 50, y: 400 });
   await touch("touchMove", { x: 170, y: 400 });
-  await position(".phone-header dialog", -270);
+  await position(menuSelector, -270);
   await touch("touchMove", { x: 290, y: 400 });
-  await position(".phone-header dialog", -150);
+  await position(menuSelector, -150);
   assert.equal(await menuSheet.evaluate((el) => el.inert && !el.open), true);
   await touch("touchMove", { x: 90, y: 400 });
-  await position(".phone-header dialog", -350);
+  await position(menuSelector, -350);
   await touch("touchEnd");
   await settled();
   assert.equal(await menuSheet.isVisible(), false);
@@ -145,14 +152,14 @@ test("a right swipe backs out one step before opening the phone menu", async (t)
   await page.mouse.move(270, 360);
   await page.mouse.down();
   await page.mouse.move(150, 360, { steps: 4 });
-  await position(".phone-header dialog", -120);
+  await position(menuSelector, -120);
   await page.mouse.up();
   await settled();
   assert.equal(await menuSheet.isVisible(), false);
   await page.mouse.move(60, 370);
   await page.mouse.down();
   await page.mouse.move(190, 370, { steps: 4 });
-  await position(".phone-header dialog", -260);
+  await position(menuSelector, -260);
   await page.mouse.up();
   await menu.waitFor();
   // Dragging within the same button must suppress the synthesized click.
@@ -253,6 +260,14 @@ test("a right swipe backs out one step before opening the phone menu", async (t)
     assert.equal(await menu.isVisible(), false);
   };
   await page.setViewportSize({ width: 340, height: 812 });
+  await button.tap();
+  await tap("What’s new");
+  const notes = page.getByRole("dialog", { name: "What’s new" });
+  await notes.getByText("CBB Dynasty 0.14.0 (18)").waitFor();
+  await swipe(60, 360, 84);
+  assert.equal(await notes.isVisible(), true);
+  await backTo("my-team");
+  assert.equal(await notes.isVisible(), false);
   await touch("touchStart", { x: 60, y: 360 });
   await touch("touchMove", { x: 144, y: 360 });
   await position(".app-shell", 84);

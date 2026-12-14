@@ -1,13 +1,17 @@
 # CBB Dynasty for Android
 
 This experimental build targets ARM64 phones with Android 9 or later and a
-current Android System WebView. Install the signed APK, then open CBB Dynasty.
+current Android System WebView. Use the [private Play test](PLAY.md) once
+enrolled, or install the signed APK for local development.
 The game runs on the phone. Its manifest requests no internet or shared
 storage permission. The Android file picker can use Drive when you are online.
 
 ## Play on a phone
 
-To update, open the new APK in Downloads and choose **Update**. Keep the
+For Play builds, enable automatic updates in the Play Store. In the game,
+**Menu → What’s new** shows the installed version and recent changes offline.
+
+For a sideloaded update, open the new APK in Downloads and choose **Update**. Keep the
 installed app and its data. If Android asks to uninstall the old app, cancel
 and export any dynasty you want to keep first.
 

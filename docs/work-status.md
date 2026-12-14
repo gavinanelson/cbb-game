@@ -1293,6 +1293,141 @@ Development evidence under output/accent. No acceptance manifests.
   fixtures then passed together in fixtures-both.log. Electron closed.
   Physical phone, packaged desktop and formal certification remain open.
 
+### Private Android updates
+
+REL-006 supporting work IN_REVIEW after integrating b7c79a2 with 64ccf30. Owner
+root, independent workflow review play_review. The full release gate
+stays TODO. No certification manifests. Development evidence in output/play.
+
+- Kept main’s Android 0.14.0 (16) and the Play target SDK 36. The bundle
+  script rejects codes at or below the sideload APK code. The first-upload
+  example uses 20 to exceed local diagnostics through 19. Manifest checks,
+  ten version cases, workflow policy and 11 publisher and workflow tests
+  passed. See manifest/version.log and manifest/tests.log. The storage
+  access probe stalled in file open. Stopped that probe and preserved
+  manifest/storage-sample.txt. No build, runtime session, phone handoff or
+  Play upload. Next confirm mac-queue storage succeeds before the combined
+  upgrade and relaunch checks. Human release review remains pending.
+
+- Resolved the navigation guide conflict. Programs remains in League and
+  What’s new follows Settings on Android. Reviewed programs/menu390,
+  menu340, notes390 and notes340 PNGs from a Chromium Roster fixture
+  with a simulated Android bridge. Tapped through the menu and closed
+  the notes at 390 and 340 px. The swipe regression, 14 renderer tests,
+  11 workflow and publisher tests, typecheck, build and lint passed.
+  See programs/{preview,gestures,renderer,validation}.log. Browsers closed.
+  macOS still blocks the shared emulator library. No Android build or
+  delivery for this documentation merge. Check the combined menu, swipe,
+  upgrade and offline relaunch on the next Android build after SDK access
+  is restored. Human release review is pending.
+
+- Integrated draggable navigation and the phone update batching rule.
+  The menu test targets the menu dialog separately from What’s new.
+  On a 340 px Chromium touch viewport, an 84 px drag kept the notes
+  open and 85 px dismissed them to Roster. See drag/gestures.log.
+  The Play workflow now requires a manual request for a specific main
+  SHA and checks its push verification before building. A merge alone
+  cannot start a Play build. Publishing remains off. Human review must
+  cover the revised trigger. See drag/validation.log and actionlint.log
+  for policy, lint, formatting, 11 publisher and workflow tests and
+  simulated verification results. Only success allowed the build.
+  The 14 renderer tests passed. Rebuilt stale contract declarations
+  for scoringPlays before repeating the renderer typecheck successfully.
+  See drag/package.log and rebuilt.log.
+- Diagnostic 0.14.0 (19) AAB SHA-256
+  f6f2504c2721c2d3b10e230cfe1b7100a77c838576c8262c57de5605f2997f82.
+  Bundle, upload signature, device split signers and 16 KB alignment
+  passed. No delivery or checkpoint change. The emulator could not
+  initialize graphics as CBBWork unmounted. Stopped, reported and
+  confirmed storage recovered with mac-queue storage. On retry macOS
+  blocked libandroid-emu-metrics.dylib in the shared SDK. Both attempts
+  stopped before install. See drag/{20261213-102821,20261213-102933}/boot.log.
+  No emulator left running. Next restore SDK access, install the retained
+  drag-phone splits over 18 on PlayUpdate, check the saved dynasty and
+  quarter-screen swipe from What’s new, then relaunch offline.
+- Chromium preview with a simulated Android bridge and built CSS.
+  Reviewed drag/menu390, notes390 and narrow340 PNGs. Text fit on both
+  widths. Kept the tiled capture after resize, the timed-out retry and
+  the mid-transition menu locally. A fresh 340 px viewport rendered
+  the notes once. See drag/preview.log, narrow.log and compact.log.
+  Browser closed. Physical phone and updated Android preflight remain open.
+
+- Resolved the phone navigation conflict by keeping the release notes
+  dialog and main’s one-step Back gesture. Updated the gesture instructions.
+  Built signed 0.14.0 (18), AAB SHA-256
+  15579eddee6a0666d0c7409a8c0e0da780a36052e43632b05090ba291a3c8769.
+  Android 15 ARM64 emulator in airplane mode, same signer over build 17.
+  Cold launch retained Alabama A&M day 168, the blue accent, the 57–88
+  DePaul result and West Florida next. Opened What’s new from that recap.
+  Three right swipes returned to the recap, then Home, then opened Menu.
+  Reviewed notes18, dismissed, home, opened and small18 at 390 and 340
+  logical px in swipe/20261213-091412. See upgrade.log and logcat.log.
+  WebView seed and cache errors, no game ANR or fatal exception. First
+  attempt launched before Android storage unlocked (swipe/20261213-091035).
+  Confirmed unlock manually on retry and closed emulator 5618 after capture.
+  In swipe/tests.log, package.log and bundle.log, 11 publisher and workflow
+  tests, 14 renderer tests, typecheck, policy, signature, bundle validation
+  and 16 KB alignment passed. The Chromium touch regression also
+  dismissed What’s new without leaving Roster (swipe/gestures.log).
+
+- Integrated the accent settings change from main. Only this ledger
+  conflicted. Preserved both entries. Built and verified signed 0.14.0
+  (17), AAB SHA-256 96d04cca30ee88f174db5930de2c4725b7313dae49ffe33b66a7987a70225a06.
+  On the Android 15 ARM64 emulator, installed both splits over build 16
+  offline. Alabama A&M retained day 168, the 57–88 DePaul result and
+  West Florida next. Chose blue in Game settings, force-stopped and
+  relaunched. Home and What’s new retained blue. Reviewed stable,
+  relaunched, notes17 and notes17-small at 390 and 340 logical px in
+  integration/20261213-085654. Emulator 5618 closed. Launcher and
+  permission controller hangs at boot, WebView seed and cache errors,
+  no game ANR or fatal exception. See upgrade.log and logcat.log.
+  In integration/tests.log and package.log, 14 renderer and 11 workflow
+  and publisher tests, renderer typecheck, bundle signature and alignment
+  checks passed. Focused lint clean. Prior export comparison below is
+  specific to the original build 15 to 16 upgrade.
+
+- Android 15 ARM64 emulator 5618 in airplane mode. Created an Alabama A&M
+  program on 0.13.0 (15), advanced to DePaul, played Instant and exported
+  the dynasty. Installed both locally generated device splits over the
+  original data with the same app certificate. Opened Menu → What’s new,
+  dismissed with Android Back, force-stopped and cold launched 0.14.0
+  (16). Same day 168, 0–1, West Florida next. Exported again, opened the
+  saved 57–88 loss and checked Graham’s 23 points and eight rebounds.
+  Close returned to the recap at 340 px. Reviewed 20261213-083908/
+  before, updated, menu, whats-new, notes340, closed and recap PNGs.
+  Both exports passed SQLite integrity and foreign key checks and were
+  byte-identical, SHA-256 458dd7ac9f1d1d85e688d2cd8bff7e9c997651f4bd2146f50e215a1bb90cbfcc.
+  See compare.log and upgrade.log. Emulator closed. Logcat recorded
+  system phone, setup and calendar hangs on boot and WebView seed errors,
+  no game ANR, fatal exception or console error.
+- AAB SHA-256 2953b456433dc3c2e3d6fa71f3d85037b0c6934c97acfb8d2c309140451b1677.
+  Bundletool validation, strict upload signature, app certificate
+  comparisons and 16 KB alignment checks passed. See bundle.log and
+  package.log. Actionlint, workflow policy, 11 workflow and publisher
+  tests, eight renderer tests, typecheck, focused lint and Chromium
+  menu swipe passed. See validate.log and swipe.log. npm audit reported
+  13 moderate advisories, none high. Desktop does not expose this action.
+- The GitHub play-internal environment is main-only. It has the separate
+  upload credentials. Publishing is off. Next complete Play registration,
+  renew Cloud authentication (sign-in timed out), import the existing
+  app identity through Play App Signing and verify the first internal
+  test on the owner's phone. Human release review, live publishing,
+  independent device verification and the broader visual matrix remain
+  open. See [setup](../apps/android/PLAY.md).
+
+- play_review, REL-006, read-only preflight on 1b270af plus working tree.
+  First failure in publish.mjs and the mocked Play tests. The documented
+  internal track identifier is qa. Verify the existing track before upload
+  and cover both known responses. Narrow unsigned policy wording in testing
+  and release-matrix to the desktop workflow. No reviewer processes,
+  ports or evidence runs. Review also reproduced four missed workflow
+  mutations. Root changed workflow-policy.mjs to parse job guards,
+  permissions and freshness checks and added regression coverage.
+  Reviewer digest 6a1bffd6c9b44624e1ae2804cb20a0618750d9b4efe2eb2a0d88e9a55ccc890f.
+  Reviewer reproduced 11 offline tests, npm run ci:check, shell syntax
+  and git diff --check. Root reran all six policy tests including those
+  mutations successfully. Subsequent device preflight recorded above.
+
 ### In-place wheel selectors
 
 UX-003 and UX-006 blur refinement IN_REVIEW on b6da50f. Root changed

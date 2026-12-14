@@ -11,10 +11,14 @@ trap 'rm -rf "$work"' EXIT
 mkdir -p "$work"/{res/drawable,res/values,classes,lib/arm64-v8a} output/mobile
 cp apps/android/theme.xml "$work/res/values/theme.xml"
 cp apps/desktop/assets/brand/platform/linux/512x512.png "$work/res/drawable/icon.png"
-cp target/aarch64-linux-android/release/libsim_bindings.so "$work/lib/arm64-v8a/"
+cp "${CARGO_TARGET_DIR:-target}/aarch64-linux-android/release/libsim_bindings.so" "$work/lib/arm64-v8a/"
 javac --release 11 -encoding UTF-8 -cp "$jar" -d "$work/classes" apps/android/MainActivity.java
 "$tools/d8" --lib "$jar" --min-api 28 --output "$work" "$work"/classes/game/cbb/dynasty/*.class
 "$tools/aapt2" compile --dir "$work/res" -o "$work/res.zip"
+if [[ "${CBB_PLAY_BUNDLE:-0}" == 1 ]]; then
+  bash apps/android/bundle.sh "$work" "$tools" "$jar"
+  exit 0
+fi
 "$tools/aapt2" link -I "$jar" --manifest apps/android/AndroidManifest.xml -A apps/desktop/dist -o "$work/app.apk" "$work/res.zip"
 (cd "$work" && zip -q app.apk classes.dex lib/arm64-v8a/libsim_bindings.so)
 "$tools/zipalign" -f -P 16 4 "$work/app.apk" "$work/aligned.apk"
