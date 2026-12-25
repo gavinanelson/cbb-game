@@ -871,6 +871,13 @@
   gap: 8px;
 }
 
+@media (max-width: 760px) {
+  .ia-shell .player-statistics__controls > label:first-child {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+  }
+}
+
 .ia-shell .player-statistics__controls input[type="search"] {
   min-height: 30px;
 }

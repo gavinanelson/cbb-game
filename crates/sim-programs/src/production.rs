@@ -525,6 +525,72 @@ fn initial_program_prestige(
     clamp_score((conference_base + roster_score + arena_score + variation).clamp(150, 965))
 }
 
+/// Computes the deterministic initial historical prestige (0..=1000) for every
+/// program in `world` before the institutional Programs domain is initialized.
+#[must_use]
+pub fn initial_program_prestige_map(
+    world: &WorldSnapshot,
+    basketball: &BasketballSnapshot,
+) -> BTreeMap<String, u16> {
+    let seed = u64::from_str_radix(
+        world
+            .save_seed
+            .trim_start_matches("0x")
+            .trim_start_matches("0X"),
+        16,
+    )
+    .unwrap_or(0);
+    let conferences_by_id = world
+        .universe
+        .conferences
+        .iter()
+        .map(|conference| (conference.id.as_str(), conference))
+        .collect::<BTreeMap<_, _>>();
+    let arenas_by_id = world
+        .universe
+        .arenas
+        .iter()
+        .map(|arena| (arena.id.as_str(), arena))
+        .collect::<BTreeMap<_, _>>();
+    let player_overalls = basketball
+        .players
+        .iter()
+        .map(|player| (player.id.as_str(), player.attributes.average()))
+        .collect::<BTreeMap<_, _>>();
+    let rosters_by_program = basketball
+        .rosters
+        .iter()
+        .map(|roster| (roster.program_id.as_str(), roster.player_ids.as_slice()))
+        .collect::<BTreeMap<_, _>>();
+
+    world
+        .universe
+        .programs
+        .iter()
+        .enumerate()
+        .map(|(program_index, program)| {
+            let conference = conferences_by_id.get(program.conference_id.as_str());
+            let arena_capacity = arenas_by_id
+                .get(program.arena_id.as_str())
+                .map_or(7_500, |arena| arena.capacity);
+            let roster_top8_average_x10 = rosters_by_program
+                .get(program.id.as_str())
+                .map_or(650, |player_ids| {
+                    roster_top8_overall_x10(player_ids, &player_overalls)
+                });
+            let variation = stable_variation(seed, program_index, 0);
+            let prestige = initial_program_prestige(
+                conference.map_or("", |entry| entry.display_name.as_str()),
+                conference.map_or("", |entry| entry.short_name.as_str()),
+                roster_top8_average_x10,
+                arena_capacity,
+                variation,
+            );
+            (program.id.to_string(), prestige)
+        })
+        .collect()
+}
+
 fn production_program(input: ProductionProgramInput<'_>) -> ProgramInstitution {
     let variation = stable_variation(input.seed, input.program_index, 0);
     let prestige = initial_program_prestige(

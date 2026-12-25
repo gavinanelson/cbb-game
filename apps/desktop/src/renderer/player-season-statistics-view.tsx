@@ -248,7 +248,11 @@ function RateCell({
 }): React.JSX.Element {
   return (
     <span className="player-statistics__rate">
-      <strong>{total.toLocaleString("en-US")}</strong>
+      <strong>
+        {Number.isInteger(total)
+          ? total.toLocaleString("en-US")
+          : total.toFixed(1)}
+      </strong>
       <small>{decimal(perGame(total, games))}/G</small>
     </span>
   );
@@ -352,8 +356,10 @@ export function PlayerStatisticsDossier({
         <div>
           <dt>Minutes</dt>
           <dd>
-            {player.minutes.toLocaleString("en-US")} ·{" "}
-            {decimal(perGame(player.minutes, player.games))}/G
+            {Number.isInteger(player.minutes)
+              ? player.minutes.toLocaleString("en-US")
+              : player.minutes.toFixed(1)}{" "}
+            · {decimal(perGame(player.minutes, player.games))}/G
           </dd>
         </div>
         <div>
@@ -495,6 +501,7 @@ function PlayerSeasonStatisticsReady({
   onSelectProgram?: ((programId: string) => void) | undefined;
   view: PlayerSeasonStatisticsView;
 }): React.JSX.Element {
+  const isPhone = usePhone();
   const [query, setQuery] = useState("");
   const [qualifiedOnly, setQualifiedOnly] = useState(true);
   const [sortKey, setSortKey] =
@@ -751,9 +758,11 @@ function PlayerSeasonStatisticsReady({
                                   name={player.playerName}
                                   position={player.position}
                                   status={
-                                    qualified
-                                      ? "Qualified"
-                                      : `Below ${view.minimumGames}-game minimum`
+                                    isPhone && qualified
+                                      ? undefined
+                                      : qualified
+                                        ? "Qualified"
+                                        : `Below ${view.minimumGames}-game minimum`
                                   }
                                   variant="row"
                                 />

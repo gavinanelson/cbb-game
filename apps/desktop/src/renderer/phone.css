@@ -3144,10 +3144,11 @@
     min-height: 0;
   }
   .ia-shell .workboard .league-overview__table :is(th, td) {
-    padding-inline: 2px;
+    padding-inline: 8px;
+    white-space: nowrap;
   }
-  .ia-shell .workboard .league-overview__table:not(.league-overview__table--polls) th:first-child {
-    width: 32px;
+  .ia-shell .workboard .league-overview__table thead th {
+    white-space: nowrap;
   }
   .ia-shell .workboard .league-overview__table--polls th:first-child {
     width: 42%;

@@ -377,11 +377,13 @@
   .league-overview__table {
     width: max-content;
     min-width: 100%;
+    table-layout: auto;
   }
 
   .league-overview__table th,
   .league-overview__table td {
     padding: 6px 8px;
+    white-space: nowrap;
   }
 
   .league-overview__table thead th:first-child,

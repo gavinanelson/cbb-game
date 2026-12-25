@@ -1191,15 +1191,23 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: var(--space-4);
+  gap: 10px;
   min-height: 55px;
-  padding: 8px var(--space-3);
+  padding: 8px 0;
   border-bottom: 1px solid var(--arena-border);
+  min-width: 0;
 }
 
-.history-result-list li > span:first-child {
-  display: grid;
+.history-result-list li > :first-child {
+  flex: 1 1 auto;
   min-width: 0;
+}
+
+.history-result-list li > :first-child strong,
+.history-result-list li > :first-child span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .history-result-list small {
@@ -1210,6 +1218,8 @@
   display: grid;
   gap: 6px;
   justify-items: end;
+  flex: 0 0 auto;
+  white-space: nowrap;
 }
 
 .history-result-actions > span {

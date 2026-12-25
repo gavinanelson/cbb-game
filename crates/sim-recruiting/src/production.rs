@@ -101,20 +101,19 @@ impl RecruitingState {
             };
         }
         // All production recruiting pools resolve inside the Offseason window
-        // before preseason and regular-season games tip off, keeping recruiting
-        // focused in a crisp 6-week offseason sprint.
-        let offseason_weeks = context
+        // in 4 crisp Campus Hoops-style offseason waves before games tip off.
+        let offseason_waves = context
             .offseason_end_day
             .unwrap_or(119)
             .saturating_sub(context.anchor_day)
             / 7;
-        let pool_weeks = match pool {
-            RecruitingPool::TransferPortal => 4,
-            RecruitingPool::JuniorCollege => 5,
-            RecruitingPool::International => 5,
-            RecruitingPool::HighSchool => 6,
+        let pool_waves = match pool {
+            RecruitingPool::TransferPortal
+            | RecruitingPool::JuniorCollege
+            | RecruitingPool::International
+            | RecruitingPool::HighSchool => 4,
         };
-        pool_weeks.min(offseason_weeks)
+        pool_waves.min(offseason_waves)
     }
 }
 
@@ -732,7 +731,7 @@ fn resolve_production_prospect_decisions(
             })?;
             summary.consideration_updates = summary.consideration_updates.saturating_add(1);
         }
-        if state.week >= deadline.saturating_sub(4)
+        if state.week >= deadline.saturating_sub(3)
             && matches!(
                 state.prospects[&prospect_id].commitment,
                 CommitmentState::Interested { .. }
@@ -745,7 +744,7 @@ fn resolve_production_prospect_decisions(
             })?;
             summary.consideration_updates = summary.consideration_updates.saturating_add(1);
         }
-        if state.week >= deadline.saturating_sub(3)
+        if state.week >= deadline.saturating_sub(2)
             && matches!(
                 state.prospects[&prospect_id].commitment,
                 CommitmentState::TopGroup { .. }

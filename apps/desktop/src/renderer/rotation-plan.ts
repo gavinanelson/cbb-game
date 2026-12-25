@@ -278,6 +278,39 @@ export function changeStarter(
   return next[slot] === id ? next : undefined;
 }
 
+// Promote any available eligible player into a starting slot. If the player
+// currently has 0 minutes, swap minutes with the outgoing starter (or assign
+// 24 minutes) so changing a starter works in one tap.
+export function promoteStarter(
+  plan: Plan,
+  players: Player[],
+  slot: number,
+  id: string,
+  limit: (p: Player) => number = () => 40
+): Plan | undefined {
+  const incoming = players.find((p) => p.id === id);
+  if (!incoming || !available(incoming) || !canPlay(incoming, positions[slot]!))
+    return undefined;
+  const minutes = { ...plan.minutes };
+  const outgoingId = plan.coaching.starters[slot];
+  if (!minutes[id]) {
+    const outgoingMin =
+      outgoingId && outgoingId !== id ? (minutes[outgoingId] ?? 0) : 0;
+    const grant = Math.min(limit(incoming), outgoingMin > 0 ? outgoingMin : 24);
+    minutes[id] = Math.max(1, grant);
+    if (outgoingId && outgoingId !== id && outgoingMin > 0) {
+      minutes[outgoingId] = Math.max(0, outgoingMin - minutes[id]!);
+    }
+  }
+  const candidatePlan: Plan = { ...plan, minutes };
+  const starters = changeStarter(candidatePlan, players, slot, id);
+  if (!starters) return undefined;
+  return {
+    ...candidatePlan,
+    coaching: { ...plan.coaching, starters }
+  };
+}
+
 // Each option is ordered like the eligible positions in the editor.
 export function splitOptions(total: number, count: number): number[][] {
   if (!total || count < 2) return [];
@@ -508,7 +541,49 @@ export function redistribute(
     Object.assign(next, attempt(low));
     if (next[target.id] === requested) return next;
   }
-  return undefined;
+  // Fallback to global min-cost flow holding target fixed at requested minutes
+  // so multi-position shifts succeed instead of rejecting the user's edit.
+  const eligible = roster.players.filter((p) => available(p));
+  const flow = optimizePositionFlow(
+    eligible,
+    (p) =>
+      p.id === target.id
+        ? requested
+        : plan.splits?.[p.id]
+          ? (plan.minutes[p.id] ?? 0)
+          : limit(p),
+    {
+      position: () => 0,
+      minute: (id, n) => {
+        if (id === target.id) return -100000;
+        if (plan.splits?.[id] || (n === 1 && required.has(id))) return -100000;
+        const cur = plan.minutes[id] ?? 0;
+        if (n <= cur) return -(cur - n);
+        return cur > 0 ? 100 + (n - cur) * 10 : 250 + n * 15;
+      }
+    },
+    40,
+    plan.splits
+  );
+  if (!flow.ok) return undefined;
+  const solved: Plan["minutes"] = Object.fromEntries(
+    roster.players.map((p) => [p.id, 0])
+  );
+  for (const a of flow.assignments) {
+    solved[a.playerId] = a.positionMinutes.reduce(
+      (sum, m) => sum + m.minutes,
+      0
+    );
+  }
+  if (solved[target.id] !== requested) return undefined;
+  if (
+    roster.players.some(
+      (p) =>
+        p.id !== target.id && required.has(p.id) && (solved[p.id] ?? 0) === 0
+    )
+  )
+    return undefined;
+  return solved;
 }
 
 // Decompose an integral player × position allocation into 40 legal fives.

@@ -225,3 +225,114 @@ export function tryExchangeRotation(
   )
     return next;
 }
+
+// Balance any partial or over-allocated draft to a legal 200-minute, 5 × 40
+// rotation while staying as close as possible to the coach's chosen minutes.
+export function balanceDraftRotation(
+  roster: RotationRoster,
+  plan: Plan,
+  limit: (p: Player) => number
+): Recommendation {
+  const players = roster.players
+    .filter((p) => available(p) && limit(p) > 0)
+    .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+  const byId = new Map(players.map((p) => [p.id, p]));
+  const startersSet = new Set(plan.coaching.starters);
+  const groupMemberSet = new Set(
+    plan.coaching.groups.flatMap((g) => g.playerIds)
+  );
+  const assigned = optimizePositionFlow(
+    players,
+    limit,
+    {
+      position: (id, slot) => {
+        const p = byId.get(id)!;
+        const fit = p.positionOveralls?.[positions.indexOf(slot)] ?? p.overall;
+        return (100 - fit) * 2 + (slot === p.primaryPosition ? 0 : 8);
+      },
+      minute: (id, n) => {
+        const want = Math.min(plan.minutes[id] ?? 0, limit(byId.get(id)!));
+        const required = startersSet.has(id) || groupMemberSet.has(id);
+        let cost = 0;
+        if (required && n === 1) cost -= 2000;
+        if (want > 0) {
+          if (n <= want) {
+            // Keep requested minutes; if trimming is required, trim from the top.
+            cost -= 500 + (want - n) * 4;
+          } else {
+            // Adding minutes above target prefers spreading additions gently.
+            cost += 40 + (n - want) * 22;
+          }
+        } else {
+          // Only pull a 0-minute reserve in if needed for position coverage.
+          cost += 450 + n * 28;
+        }
+        return cost;
+      }
+    },
+    40
+  );
+  if (!assigned.ok) {
+    return {
+      message:
+        "Need enough healthy players to cover 40 minutes at every position."
+    };
+  }
+  const minutes: Plan["minutes"] = Object.fromEntries(
+    roster.players.map((p) => [p.id, 0])
+  );
+  for (const a of assigned.assignments) {
+    minutes[a.playerId] = a.positionMinutes.reduce(
+      (n, item) => n + item.minutes,
+      0
+    );
+  }
+  // Keep current starters whenever still legal; otherwise fill cleanly.
+  const currentStartersValid =
+    plan.coaching.starters.length === 5 &&
+    new Set(plan.coaching.starters).size === 5 &&
+    plan.coaching.starters.every((id, i) => {
+      const p = byId.get(id);
+      return p !== undefined && minutes[id]! > 0 && canPlay(p, positions[i]!);
+    });
+  let starters = plan.coaching.starters;
+  if (!currentStartersValid) {
+    const active = players.filter((p) => minutes[p.id]! > 0);
+    const opening = optimizePositionFlow(
+      active,
+      () => 1,
+      {
+        position: (id, slot) => {
+          const index = positions.indexOf(slot);
+          return plan.coaching.starters[index] === id
+            ? -200
+            : startersSet.has(id)
+              ? -40
+              : 0;
+        },
+        minute: (id) => -minutes[id]! * 4
+      },
+      1
+    );
+    if (!opening.ok) {
+      return { message: "Could not find five eligible starters." };
+    }
+    starters = defaultStarters(opening.assignments);
+  }
+  const nextGroups = plan.coaching.groups.filter((g) =>
+    g.playerIds.every((id) => (minutes[id] ?? 0) > 0)
+  );
+  const nextPlan: Plan = {
+    minutes,
+    coaching: { starters, groups: nextGroups },
+    assignments: assigned.assignments.map((a) => ({
+      ...a,
+      totalMinutes: minutes[a.playerId]!
+    }))
+  };
+  const activeCount = Object.values(minutes).filter((n) => n > 0).length;
+  return {
+    plan: nextPlan,
+    message: `Balanced to 200 minutes (${activeCount} players · 5 × 40 covered).`
+  };
+}

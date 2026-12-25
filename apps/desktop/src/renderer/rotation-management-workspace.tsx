@@ -10,7 +10,6 @@ import {
   useRef,
   useEffect,
   type Dispatch,
-  type PointerEvent,
   type ReactNode
 } from "react";
 import {
@@ -39,7 +38,7 @@ import {
   samePlan,
   projectPlan,
   redistribute,
-  changeStarter,
+  promoteStarter,
   setPositionMinutes,
   coachingIssue,
   groupIssue,
@@ -48,9 +47,12 @@ import {
   projectedRows,
   groupMatches
 } from "./rotation-plan.js";
-import { minuteDrag } from "./rotation-minute-drag.js";
 import { usePhone } from "./phone-navigation.js";
-import { autoRotation, tryExchangeRotation } from "./rotation-auto.js";
+import {
+  autoRotation,
+  balanceDraftRotation,
+  tryExchangeRotation
+} from "./rotation-auto.js";
 import { PositionChart, PositionMinutes } from "./rotation-positions.js";
 import { RotationResults } from "./rotation-results.js";
 
@@ -314,7 +316,9 @@ function Priority({
   );
 }
 
-function PhoneMinuteBar({
+const MINUTE_PRESETS = [0, 10, 15, 20, 25, 30, 35] as const;
+
+function PhoneMinuteRow({
   portrait,
   name,
   value,
@@ -335,69 +339,13 @@ function PhoneMinuteBar({
   change: (minutes: number) => void;
   children: ReactNode;
 }) {
-  const start = useRef<{
-    id: number;
-    x: number;
-    y: number;
-    width: number;
-    minutes: number;
-    dragging: boolean;
-  } | null>(null);
-  const suppressClick = useRef(false);
-  const [preview, setPreview] = useState<number>();
-  function cancel(event: PointerEvent<HTMLButtonElement>) {
-    if (start.current?.id !== event.pointerId) return;
-    start.current = null;
-    setPreview(undefined);
-  }
-  function move(event: PointerEvent<HTMLButtonElement>, release = false) {
-    const press = start.current;
-    if (press?.id !== event.pointerId) return;
-    const next = minuteDrag(press, event, max, press.dragging);
-    if (next !== "tap") suppressClick.current = true;
-    if (release || next === "scroll") cancel(event);
-    if (typeof next !== "number") return;
-    press.dragging = true;
-    if (release) change(next);
-    else setPreview(next);
-  }
-  const target = preview ?? value;
   return (
-    <button
-      type="button"
-      className="rp-identity rp-minute-bar"
-      data-dragging={preview !== undefined || undefined}
-      aria-expanded={open}
-      aria-label={`${name}, ${value} minutes, edit target`}
-      onPointerDown={(event) => {
-        if (!event.isPrimary || event.button !== 0) return;
-        suppressClick.current = false;
-        start.current = {
-          id: event.pointerId,
-          x: event.clientX,
-          y: event.clientY,
-          width: event.currentTarget.getBoundingClientRect().width,
-          minutes: value,
-          dragging: false
-        };
-        event.currentTarget.setPointerCapture(event.pointerId);
-      }}
-      onPointerMove={(event) => move(event)}
-      onPointerUp={(event) => move(event, true)}
-      onPointerCancel={cancel}
-      onLostPointerCapture={cancel}
-      onContextMenu={(event) => event.preventDefault()}
-      onClick={(event) => {
-        // A completed pointer drag can still synthesize a click. Keyboard and
-        // assistive activations have no click count and always open the editor.
-        if (!suppressClick.current || !event.detail) toggle();
-      }}
-    >
-      <span className="rp-minute-face">
+    <div className="rp-phone-row">
+      <div className="rp-minute-face">
         <span className="rp-minute-meter" aria-hidden="true">
           <span
             className="rp-minute-fill"
-            style={{ width: `${(target / (max || 1)) * 100}%` }}
+            style={{ width: `${(value / (max || 1)) * 100}%` }}
           />
           {Array.from(
             { length: Math.max(0, Math.ceil(max / 5) - 1) },
@@ -413,37 +361,55 @@ function PhoneMinuteBar({
             }
           )}
         </span>
-        {portrait}
-        <span>
-          {name}
-          {children}
-        </span>
-        <span className="rp-readout">
-          {!open && delta !== 0 && preview === undefined && (
-            <small>
-              {delta > 0 ? "+" : ""}
-              {delta}
-            </small>
-          )}
-          {(!open || preview !== undefined) && <strong>{target}</strong>}
-          <svg
-            aria-hidden="true"
-            width="16"
-            height="16"
-            viewBox="0 0 16 16"
-            fill="none"
+        <button
+          type="button"
+          className="rp-identity rp-phone-row-identity"
+          aria-expanded={open}
+          aria-label={`${name}, ${value} minutes, edit target`}
+          onClick={toggle}
+        >
+          {portrait}
+          <span>
+            {name}
+            {children}
+          </span>
+        </button>
+        <div
+          className="rp-stepper"
+          role="group"
+          aria-label={`Minutes for ${name}`}
+        >
+          <button
+            type="button"
+            className="rp-step-btn"
+            aria-label={`Decrease minutes for ${name}`}
+            disabled={value <= 0}
+            onClick={() => change(Math.max(0, value - 1))}
           >
-            <path
-              d="m4 6 4 4 4-4"
-              stroke="currentColor"
-              strokeWidth="1.6"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-          </svg>
-        </span>
-      </span>
-    </button>
+            −
+          </button>
+          <button
+            type="button"
+            className="rp-step-value"
+            aria-expanded={open}
+            aria-label={`${value} minutes for ${name}, tap for presets`}
+            onClick={toggle}
+          >
+            <strong>{value}</strong>
+            {delta !== 0 && <small>{delta > 0 ? `+${delta}` : delta}</small>}
+          </button>
+          <button
+            type="button"
+            className="rp-step-btn"
+            aria-label={`Increase minutes for ${name}`}
+            disabled={value >= max}
+            onClick={() => change(Math.min(max, value + 1))}
+          >
+            +
+          </button>
+        </div>
+      </div>
+    </div>
   );
 }
 
@@ -643,7 +609,7 @@ function RotationPlanEditor({
   }
   const [notice, setNotice] = useState("");
   const [pendingSplit, setPendingSplit] = useState(false);
-  const [auto, setAuto] = useState(true);
+  const [auto, setAuto] = useState(false);
   const [saving, setSaving] = useState(false);
   const [confirm, setConfirm] = useState(false);
   const saveRef = useRef<HTMLButtonElement>(null);
@@ -815,9 +781,17 @@ function RotationPlanEditor({
       return;
     }
     commit(result.plan, result.message);
-    setAuto(true);
     setExpanded(undefined);
     changeView("Plan");
+  }
+  function balanceDraft() {
+    const result = balanceDraftRotation(roster, plan, limit);
+    if (!result.plan) {
+      setNotice(result.message);
+      return;
+    }
+    commit(result.plan, result.message);
+    setExpanded(undefined);
   }
   const views = [
     "Plan",
@@ -974,7 +948,7 @@ function RotationPlanEditor({
         className={(phone ? open : p.id === selected.id) ? "is-selected" : ""}
       >
         {phone && available(p) ? (
-          <PhoneMinuteBar
+          <PhoneMinuteRow
             portrait={portrait}
             name={playerName(p)}
             value={value}
@@ -985,7 +959,7 @@ function RotationPlanEditor({
             change={(n) => setMinutes(p, n)}
           >
             {metadata}
-          </PhoneMinuteBar>
+          </PhoneMinuteRow>
         ) : (
           <button
             type="button"
@@ -1033,13 +1007,65 @@ function RotationPlanEditor({
         )}
         {open && (
           <div className="rp-player-detail">
-            {positionEditor(p)}
+            {available(p) && (
+              <div
+                className="rp-presets"
+                role="group"
+                aria-label={`Quick minute presets for ${playerName(p)}`}
+              >
+                {MINUTE_PRESETS.filter((n) => n <= limit(p)).map((n) => (
+                  <button
+                    key={n}
+                    type="button"
+                    className="rp-preset-chip"
+                    aria-label={
+                      n === 0
+                        ? `Bench ${playerName(p)} (0 minutes)`
+                        : `Set ${playerName(p)} to ${n} minutes`
+                    }
+                    aria-pressed={value === n}
+                    onClick={() => setMinutes(p, n)}
+                  >
+                    {n}
+                  </button>
+                ))}
+              </div>
+            )}
+            {available(p) && !openingSlot && (
+              <button
+                type="button"
+                className="rp-promote-starter"
+                onClick={() => {
+                  const slot = positions.indexOf(p.primaryPosition);
+                  const next = promoteStarter(plan, players, slot, p.id, limit);
+                  if (next) {
+                    commit(
+                      next,
+                      `${playerName(p)} starts at ${positionLabel[p.primaryPosition]}.`
+                    );
+                  } else {
+                    setNotice(
+                      `Could not move ${playerName(p)} into the starting five.`
+                    );
+                  }
+                }}
+              >
+                Start at {positionLabel[p.primaryPosition]}
+              </button>
+            )}
             <p>
               {openingSlot && `Starts at ${positionLabel[openingSlot]} · `}
               {split(p)}
               {p.stamina != null &&
                 ` · Stamina ${p.stamina} · Fatigue ${p.fatigue ?? 0}%`}
             </p>
+            {available(p) &&
+              (p.secondaryPositions.length > 0 || !!plan.splits?.[p.id]) && (
+                <details className="rp-split-disclosure">
+                  <summary>Position split · {split(p)}</summary>
+                  {positionEditor(p)}
+                </details>
+              )}
             {swaps.length > 0 && (
               <label>
                 Swap role and minutes
@@ -1130,6 +1156,16 @@ function RotationPlanEditor({
             >
               Auto-set
             </button>
+            {!phone && (total !== 200 || !projection.ok) && (
+              <button
+                type="button"
+                className="rp-balance-btn"
+                disabled={!!editing || saving || gameInProgress}
+                onClick={balanceDraft}
+              >
+                Balance to 200
+              </button>
+            )}
             <span aria-label="Position coverage">
               {projection.ok ? "5 × 40" : "Check positions"}
             </span>
@@ -1164,13 +1200,13 @@ function RotationPlanEditor({
             <button
               type="button"
               className="rp-save"
-              hidden={phone && !isDirty}
+              hidden={phone}
               ref={saveRef}
               aria-describedby="rp-receipt"
               disabled={!!issue || !!editing || !isDirty || saving}
               onClick={() => setConfirm(true)}
             >
-              {saving ? "Saving…" : phone ? "Save" : "Save rotation"}
+              {saving ? "Saving…" : "Save rotation"}
             </button>
           </div>
         </div>
@@ -1244,30 +1280,35 @@ function RotationPlanEditor({
                   value={starters[i]}
                   onChange={(e) => {
                     const id = e.target.value;
-                    const next = changeStarter(plan, players, i, id);
+                    const next = promoteStarter(plan, players, i, id, limit);
                     if (!next) {
                       setNotice(
-                        "Give another eligible player minutes to cover the open starting position."
+                        "Could not assign that starter without leaving a position uncovered."
                       );
                       return;
                     }
-                    coach(
-                      { starters: next },
+                    commit(
+                      next,
                       `${playerName(byId.get(id)!)} starts at ${positionLabel[position]}.`
                     );
                     choose(id);
                   }}
                 >
-                  {active
-                    .filter((p) => canPlay(p, position))
+                  {players
+                    .filter((p) => available(p) && canPlay(p, position))
                     .map((p) => (
                       <option key={p.id} value={p.id}>
-                        {playerName(p)}
+                        {playerName(p)} · {p.overall} OVR · {minutes[p.id] ?? 0}
+                        m
                       </option>
                     ))}
-                  {!minutes[starters[i]!] && (
-                    <option value={starters[i]}>Choose starter</option>
-                  )}
+                  {starters[i] &&
+                    !players.some(
+                      (p) =>
+                        p.id === starters[i] &&
+                        available(p) &&
+                        canPlay(p, position)
+                    ) && <option value={starters[i]}>Choose starter</option>}
                 </select>
               </label>
             ))}
@@ -1290,19 +1331,15 @@ function RotationPlanEditor({
                 players={byId}
                 edit={editPosition}
               />
-              {!auto && (
-                <p>
-                  Balance all five positions before saving or switching
-                  Auto-balance back on.
-                </p>
-              )}
-              {auto && (
-                <p className="rp-hint">
-                  {phone
-                    ? "Slide a name to set minutes. Tap for more options."
-                    : "Drag a bar or enter an exact minute target."}
-                </p>
-              )}
+              <p className="rp-hint">
+                {phone
+                  ? auto
+                    ? "Auto-balance on · Tap − / + or tap a name for presets."
+                    : "Tap − / + to set minutes freely, then tap Balance to 200 or Save."
+                  : auto
+                    ? "Auto-balance on · Drag a bar or enter an exact minute target."
+                    : "Edit minutes freely, then click Balance to 200 or Save rotation."}
+              </p>
               {(
                 [
                   ["Starters", opening],
@@ -1543,6 +1580,44 @@ function RotationPlanEditor({
             </aside>
           </div>
         </div>
+        {phone && tab === "Plan" && (isDirty || !!issue) && !editing && (
+          <div
+            className="rp-phone-dock"
+            role="region"
+            aria-label="Rotation save bar"
+          >
+            <div className="rp-phone-dock__status">
+              <strong>{total} / 200</strong>
+              <small className={issue ? "rp-warning" : ""}>
+                {issue
+                  ? total !== 200
+                    ? `${total > 200 ? "Remove" : "Add"} ${remaining}m or tap Balance`
+                    : "Tap Balance to fix positions"
+                  : "Ready to save"}
+              </small>
+            </div>
+            <div className="rp-phone-dock__actions">
+              {(total !== 200 || !projection.ok) && (
+                <button
+                  type="button"
+                  className="rp-balance-btn"
+                  disabled={saving || gameInProgress}
+                  onClick={balanceDraft}
+                >
+                  Balance
+                </button>
+              )}
+              <button
+                type="button"
+                className="rp-save"
+                disabled={!!issue || !isDirty || saving}
+                onClick={() => void save()}
+              >
+                {saving ? "Saving…" : "Save"}
+              </button>
+            </div>
+          </div>
+        )}
       </section>
       {confirm && (
         <CommandConfirmationDialog

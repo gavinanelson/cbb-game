@@ -16,6 +16,7 @@ export interface SeasonRun {
 export function SeasonSimulationDialog({
   run,
   games,
+  inOffseason = false,
   defaultProtectRecruiting = false,
   onGame,
   onRecruiting,
@@ -26,6 +27,7 @@ export function SeasonSimulationDialog({
 }: {
   run: SeasonRun;
   games: WeekDashboard["upcomingGames"];
+  inOffseason?: boolean;
   defaultProtectRecruiting?: boolean;
   onGame: (id: string) => void;
   onResult: (id: string) => void;
@@ -118,19 +120,25 @@ export function SeasonSimulationDialog({
               )}
             </select>
           </label>
-          <label className="sim-protect">
-            <input
-              type="checkbox"
-              checked={protectRecruiting}
-              onChange={(e) => setProtectRecruiting(e.currentTarget.checked)}
-            />
-            Pause for recruiting
-          </label>
-          <p>
-            {protectRecruiting
-              ? "Stop before unused points, visits or final offers expire."
-              : "Recruiting weeks pass without reminders. Unused points expire."}
-          </p>
+          {inOffseason && (
+            <>
+              <label className="sim-protect">
+                <input
+                  type="checkbox"
+                  checked={protectRecruiting}
+                  onChange={(e) =>
+                    setProtectRecruiting(e.currentTarget.checked)
+                  }
+                />
+                Pause for offseason recruiting
+              </label>
+              <p>
+                {protectRecruiting
+                  ? "Stop before offseason wave points, visits, or final offers expire."
+                  : "Remaining offseason recruiting waves auto-resolve without pausing."}
+              </p>
+            </>
+          )}
           <p>
             {before === 0
               ? "Advance to tipoff without playing this game."
@@ -211,7 +219,12 @@ export function SeasonSimulationDialog({
           <button
             className="button button--primary"
             type="button"
-            onClick={() => onConfirm({ until, protectRecruiting })}
+            onClick={() =>
+              onConfirm({
+                until,
+                protectRecruiting: inOffseason && protectRecruiting
+              })
+            }
           >
             Start simulation
           </button>

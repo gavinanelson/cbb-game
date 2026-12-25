@@ -1,4 +1,3 @@
-import { slateDate } from "./season-date.js";
 import {
   CONTRACT_VERSION,
   type RecruitingBoardView,
@@ -28,7 +27,11 @@ type RecruitingCalendar = {
 type Week = Pick<
   RecruitingBoardView,
   "attentionRemaining" | "weekPlan" | "day" | "economyDigest"
-> & { seasonYear?: number };
+> & {
+  seasonYear?: number;
+  week?: number;
+  phase?: RecruitingBoardView["phase"];
+};
 export type RecruitingCheck = Week | "unopened" | "unknown";
 
 export async function checkRecruiting(
@@ -80,35 +83,41 @@ export async function checkBeforeAdvance(
   }
 }
 
-function resetDate(b: Week, plan: NonNullable<Week["weekPlan"]>) {
-  return (
-    plan.resetLabel ??
-    (b.seasonYear
-      ? slateDate(plan.resetDay, b.seasonYear)
-      : "day " + plan.resetDay)
-  );
-}
-
 export function resetsCrossed(plan: Week["weekPlan"], targetDay: number) {
   if (!plan?.open || targetDay < plan.resetDay) return 0;
   return 1 + Math.floor((targetDay - plan.resetDay) / 7);
 }
 
-export function resetText(b: Week) {
+export const OFFSEASON_RECRUITING_WAVES = 4;
+
+export function recruitingWaveState(
+  b: Pick<RecruitingBoardView, "week" | "phase" | "weekPlan">,
+  maxSigningWeek?: number
+) {
+  const total = Math.max(1, maxSigningWeek ?? OFFSEASON_RECRUITING_WAVES);
+  const inOffseason = b.phase === undefined || b.phase === "offseason";
+  const complete =
+    !inOffseason || b.weekPlan?.open === false || b.week >= total;
+  const wave = Math.min(b.week + 1, total);
+  const remaining = complete ? 0 : Math.max(1, total - b.week);
+  return {
+    inOffseason,
+    complete,
+    wave,
+    total,
+    remaining,
+    isFinalWave: !complete && wave === total
+  };
+}
+
+export function resetText(b: Week & { week?: number; phase?: string }) {
   const plan = b.weekPlan;
-  if (!plan) return "Points reset weekly";
-  if (!plan.open) return "Recruiting closed";
-  const days = plan.resetDay - (b.day ?? plan.resetDay);
-  const date = resetDate(b, plan);
-  return (
-    "Resets " +
-    (days === 1
-      ? "tomorrow"
-      : days > 1
-        ? "in " + days + " days"
-        : "on " + date) +
-    (days > 0 ? " · " + date : "")
-  );
+  if (b.phase !== undefined && b.phase !== "offseason")
+    return "Offseason recruiting · Opens after the tournament";
+  if (!plan) return "Offseason waves";
+  if (!plan.open) return "Offseason recruiting complete";
+  const wave = Math.min((b.week ?? 0) + 1, OFFSEASON_RECRUITING_WAVES);
+  return `Wave ${wave} of ${OFFSEASON_RECRUITING_WAVES}`;
 }
 
 export function dueActions(b: Week) {
@@ -128,14 +137,17 @@ export function dueActions(b: Week) {
 
 export function recruitingBrief(check: RecruitingCheck) {
   if (check === "unopened")
-    return "Start scouting and set up your weekly points";
-  if (check === "unknown") return "Open the board to check your points";
-  if (check.weekPlan?.open === false) return "Recruiting closed";
+    return `Start offseason recruiting (${OFFSEASON_RECRUITING_WAVES} waves before tipoff)`;
+  if (check === "unknown") return "Open the board to check your wave points";
+  const phase = (check as { phase?: string }).phase;
+  if (phase !== undefined && phase !== "offseason")
+    return "Opens in the offseason after the tournament";
+  if (check.weekPlan?.open === false) return "Offseason recruiting complete";
   return [
+    resetText(check as Week & { week?: number; phase?: string }),
     check.attentionRemaining
-      ? check.attentionRemaining + " points left"
-      : "All points spent",
-    resetText(check),
+      ? check.attentionRemaining + " wave pts left"
+      : "All wave pts spent",
     dueActions(check),
     check.economyDigest === undefined && "Set up budget"
   ]
@@ -150,38 +162,43 @@ export function weekWarning(
 ) {
   if (targetDay <= today) return;
   if (check === "unknown")
-    return "We couldn’t check your points, visits or offers. Review recruiting before you skip a deadline.";
+    return "We couldn’t check your offseason recruiting wave. Review recruiting before advancing.";
   if (check === "unopened") {
     if (targetDay - today >= 7)
-      return "You haven’t started recruiting. Advancing skips at least one week of scouting and pitches.";
+      return `You haven’t started offseason recruiting (${OFFSEASON_RECRUITING_WAVES} waves). Advancing will auto-resolve the class.`;
     return;
   }
   const plan = check.weekPlan;
   if (!plan?.open || targetDay < plan.resetDay) return;
-  const weeks = resetsCrossed(plan, targetDay);
+  const waves = Math.min(
+    OFFSEASON_RECRUITING_WAVES,
+    resetsCrossed(plan, targetDay)
+  );
   const due = dueActions(check);
   const points = check.attentionRemaining;
   const unspent = points >= 5;
-  if (!unspent && !due && weeks < 2) return;
+  if (!unspent && !due && waves < 2) return;
   return [
-    weeks > 1 && "This skips " + weeks + " recruiting weeks.",
-    unspent &&
-      points + " unused points expire on " + resetDate(check, plan) + ".",
+    waves > 1 && `This skips ${waves} offseason recruiting waves.`,
+    unspent && `${points} unused wave points will expire.`,
     due && due + ".",
-    unspent && "Use points to scout or pitch a recruit."
+    unspent && "Use points to scout or pitch targets before advancing."
   ]
     .filter(Boolean)
     .join(" ");
 }
 
-export function boardReminder(b: Week) {
-  if (b.weekPlan?.open === false) return "Recruiting closed";
+export function boardReminder(b: Week & { week?: number; phase?: string }) {
+  if (b.phase !== undefined && b.phase !== "offseason")
+    return "Offseason recruiting · Opens after the tournament.";
+  if (b.weekPlan?.open === false)
+    return "Offseason recruiting complete · Head Home to tip off the season.";
   const guidance =
     b.attentionRemaining >= 5
-      ? "Scout or pitch now"
+      ? "Scout, pitch, or offer before advancing the wave"
       : b.attentionRemaining
         ? "Scouting and pitches need 5 points."
-        : "All points spent.";
+        : "All wave points spent · Ready for the next wave.";
   return [resetText(b), dueActions(b) || guidance].join(" · ");
 }
 
@@ -190,7 +207,13 @@ export function targetReminder(
   b: RecruitingBoardView,
   spots: number | undefined
 ) {
-  if (!p.onBoard || signed(p) || !p.signingWeek || b.week >= p.signingWeek)
+  if (
+    b.phase !== "offseason" ||
+    !p.onBoard ||
+    signed(p) ||
+    !p.signingWeek ||
+    b.week >= p.signingWeek
+  )
     return;
   if (p.scheduledVisits.some((v) => v.week <= b.week)) return "Visit due";
   if (
@@ -199,14 +222,18 @@ export function targetReminder(
     p.committedTo?.id !== b.program.id &&
     spots !== 0
   )
-    return "Offer this week";
+    return "Offer this wave";
 }
 
 export function visitStatus(p: RecruitingProspectView, b: RecruitingBoardView) {
   const visit = p.scheduledVisits[0];
   if (!visit) return "Completed";
-  if (signed(p) || (p.signingWeek !== undefined && b.week >= p.signingWeek))
+  if (
+    b.phase !== "offseason" ||
+    signed(p) ||
+    (p.signingWeek !== undefined && b.week >= p.signingWeek)
+  )
     return "Window closed";
   if (!p.onBoard) return "Off board";
-  return visit.week <= b.week ? "Visit due" : "Week " + visit.week;
+  return visit.week <= b.week ? "Visit due" : "Wave " + (visit.week + 1);
 }

@@ -8,7 +8,9 @@ import { RecruitingRace, rivalRange } from "./recruiting-race.js";
 import { CharacterAvatar } from "./identity-system.js";
 import {
   boardReminder,
+  OFFSEASON_RECRUITING_WAVES,
   recruitingLists as tabs,
+  recruitingWaveState,
   signed,
   targetReminder,
   visitStatus
@@ -153,11 +155,11 @@ function ProspectSummary({
               >
                 {"★".repeat(r.stars)} {(r.publicGrade / 10).toFixed(1)}
               </span>
-            ) : (
-              <b aria-label={r.attentionThisWeek + " pts this week"}>
+            ) : !closed ? (
+              <b aria-label={r.attentionThisWeek + " pts this wave"}>
                 {r.attentionThisWeek} pts
               </b>
-            )}
+            ) : null}
             <span className="rc-chevron" aria-hidden="true" />
           </span>
         </span>
@@ -187,9 +189,7 @@ function ProspectSummary({
             <b>
               #{r.standing} · {r.interestScore.toLocaleString("en-US")}
             </b>
-            {!!r.pendingInterest && (
-              <b> · +{r.pendingInterest} at week’s end</b>
-            )}
+            {!!r.pendingInterest && <b> · +{r.pendingInterest} next wave</b>}
           </span>
           {stage && <b>{stage}</b>}
         </span>
@@ -328,9 +328,22 @@ export function PhoneRecruiting(props: Props) {
       )}
     </div>
   );
+  const inOffseason = b.phase === undefined || b.phase === "offseason";
+  const maxSigning = prospects.reduce(
+    (highest, item) => Math.max(highest, item.signingWeek ?? 0),
+    0
+  );
+  const waves = recruitingWaveState(
+    b,
+    maxSigning > 0 ? maxSigning : OFFSEASON_RECRUITING_WAVES
+  );
+  const signedCount = b.classPlan?.reduce(
+    (sum, row) => sum + row.commitments,
+    0
+  );
   const budget = (
     <button type="button" disabled={busy} onClick={props.initialize}>
-      Set up recruiting budget
+      Set up offseason budget
     </button>
   );
   return (
@@ -408,9 +421,9 @@ export function PhoneRecruiting(props: Props) {
               <strong>
                 {signed(p)
                   ? "Final"
-                  : props.deadline <= b.week
+                  : !inOffseason || props.deadline <= b.week
                     ? "Closed"
-                    : "W" + props.deadline}
+                    : "Wave " + props.deadline}
               </strong>
               <small>Signing</small>
             </div>
@@ -429,7 +442,7 @@ export function PhoneRecruiting(props: Props) {
             <p>{recap(p, b)}</p>
           )}
           <div className="prospect-receipt">{feedback}</div>
-          {!budgetReady && budget}
+          {inOffseason && !budgetReady && !waves.complete && budget}
           <PhoneDecisions
             p={p}
             b={b}
@@ -457,32 +470,53 @@ export function PhoneRecruiting(props: Props) {
               p={p}
               busy={busy}
               act={act}
-              closed={signed(p) || props.deadline <= b.week}
+              closed={!inOffseason || signed(p) || props.deadline <= b.week}
               phone
             />
           </div>
         </article>
       ) : (
         <>
-          <div className="phone-week">
-            <div>
-              <strong>Week {b.week}</strong>
-              <small>{props.openSpots ?? "—"} openings</small>
+          {inOffseason ? (
+            <div className="phone-week">
+              <div>
+                <strong>
+                  {waves.complete
+                    ? "Complete"
+                    : `Wave ${waves.wave}/${waves.total}`}
+                </strong>
+                <small>{props.openSpots ?? "—"} openings</small>
+              </div>
+              <div>
+                <strong>
+                  {b.attentionRemaining}/{b.weeklyAttentionBudget}
+                </strong>
+                <small>Wave pts</small>
+              </div>
+              <div>
+                <strong>{b.visitsRemaining}</strong>
+                <small>Visits left</small>
+              </div>
             </div>
-            <div>
-              <strong>
-                {b.attentionRemaining}/{b.weeklyAttentionBudget}
-              </strong>
-              <small>Points left</small>
+          ) : (
+            <div className="phone-week">
+              <div>
+                <strong>Offseason only</strong>
+                <small>Closed during season</small>
+              </div>
+              <div>
+                <strong>{signedCount ?? 0}</strong>
+                <small>{b.seasonYear + 1} commits</small>
+              </div>
+              <div>
+                <strong>{props.openSpots ?? "—"}</strong>
+                <small>Openings</small>
+              </div>
             </div>
-            <div>
-              <strong>{b.visitsRemaining}</strong>
-              <small>Visits left</small>
-            </div>
-          </div>
+          )}
           <div role="status" className="rc-reminder">
-            {b.phase !== "offseason" && b.weekPlan?.open === false
-              ? "In-season focus · Recruiting opens in the offseason after the tournament."
+            {!inOffseason
+              ? `Recruiting runs in ${OFFSEASON_RECRUITING_WAVES} offseason waves after the tournament. Review your ${b.seasonYear + 1} class plan and commits here during the season.`
               : boardReminder(b)}
           </div>
           {!props.classPlan && (needs.length > 0 || atRisk > 0) && (
@@ -491,19 +525,26 @@ export function PhoneRecruiting(props: Props) {
               {atRisk > 0 && (needs.length ? " · " : "") + atRisk + " at risk"}
             </small>
           )}
-          {budgetReady ? (
-            <small>
-              {b.seasonYear + 1} NIL · {money(b.availableCents ?? 0)} left ·{" "}
-              {money(b.reservedCents ?? 0)} reserved
-            </small>
-          ) : (
-            budget
-          )}
-          {budgetReady && props.canAdvance && (
-            <button type="button" disabled={busy} onClick={props.advance}>
-              Advance recruiting week ›
-            </button>
-          )}
+          {inOffseason ? (
+            budgetReady ? (
+              <small>
+                {b.seasonYear + 1} NIL · {money(b.availableCents ?? 0)} left ·{" "}
+                {money(b.reservedCents ?? 0)} reserved
+              </small>
+            ) : (
+              !waves.complete && budget
+            )
+          ) : null}
+          {inOffseason &&
+            budgetReady &&
+            props.canAdvance &&
+            !waves.complete && (
+              <button type="button" disabled={busy} onClick={props.advance}>
+                {waves.isFinalWave
+                  ? "Finish offseason recruiting ›"
+                  : `Advance to Wave ${waves.wave + 1} ›`}
+              </button>
+            )}
           <nav
             className={"list-tabs" + (b.outlook?.length ? " rc-with-plan" : "")}
             aria-label="Recruiting lists"
@@ -585,6 +626,7 @@ export function PhoneRecruiting(props: Props) {
               </div>
               {prospects.map((r) => {
                 const closed =
+                  !inOffseason ||
                   signed(r) ||
                   (r.signingWeek !== undefined && b.week >= r.signingWeek);
                 const expanded = selectedId === r.playerId;

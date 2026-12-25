@@ -38,7 +38,12 @@ export function nextDecision(
   deadline: number,
   canOffer: boolean
 ): Choice | undefined {
-  if (signed(p) || b.week >= deadline) return;
+  if (
+    (b.phase !== undefined && b.phase !== "offseason") ||
+    signed(p) ||
+    b.week >= deadline
+  )
+    return;
   if (!p.onBoard) return "board";
   const scheduled = p.scheduledVisits[0];
   if (scheduled && scheduled.week <= b.week) return "complete";
@@ -71,7 +76,10 @@ export function PhoneDecisions({
 }) {
   const visit = p.scheduledVisits[0],
     offer = p.offer;
-  const open = !signed(p) && b.week < deadline;
+  const open =
+    (b.phase === undefined || b.phase === "offseason") &&
+    !signed(p) &&
+    b.week < deadline;
   const ours = p.committedTo?.id === b.program.id;
   const offerReason =
     b.economyDigest === undefined
@@ -101,7 +109,7 @@ export function PhoneDecisions({
       rows.push({
         id: "complete",
         title: "Complete visit",
-        hint: "The campus visit is due this week.",
+        hint: "The campus visit is due this wave.",
         cost: "Due now",
         run: () => act({ kind: "complete", visitId: visit.visitId })
       });
@@ -130,10 +138,10 @@ export function PhoneDecisions({
         id: "visit",
         title: "Schedule visit",
         cost: "1 visit",
-        hint: "Pick a focus and a week before signing.",
+        hint: "Pick a focus and a wave before signing.",
         reason:
           deadline <= b.week + 1
-            ? "No dates left"
+            ? "No waves left"
             : !b.visitsRemaining
               ? "No visits left"
               : undefined,
@@ -181,7 +189,7 @@ export function PhoneDecisions({
     <fieldset className="phone-decisions" disabled={busy}>
       {open && (
         <div className="decision-label">
-          <strong>{primary ? "Next step" : "This week"}</strong>
+          <strong>{primary ? "Next step" : "This wave"}</strong>
           <span>
             {b.attentionRemaining} pts · {b.visitsRemaining} visits left
           </span>
@@ -199,8 +207,8 @@ export function PhoneDecisions({
       ) : (
         open && (
           <p>
-            {p.pitch?.week === b.week ? "Pitch sent. " : ""}Advance the calendar
-            to see the next decision.
+            {p.pitch?.week === b.week ? "Pitch sent. " : ""}Advance to the next
+            wave to see the next decision.
           </p>
         )
       )}
@@ -224,7 +232,7 @@ export function PhoneDecisions({
       {visit && (
         <div className="decision-record">
           <span>
-            Visit · Week {visit.week}
+            Visit · Wave {visit.week + 1}
             <small>{visit.themes?.map((t) => topics[t]).join(", ")}</small>
           </span>
           <button
@@ -515,7 +523,7 @@ export function PhoneEditor(
                   The{" "}
                   {coachFor(theme) === "assistant" ? "assistant" : "head coach"}{" "}
                   is strongest on {topics[theme].toLowerCase()}. Returns taper
-                  after 10 points. Interest posts at week’s end.
+                  after 10 points. Interest posts at the end of the wave.
                 </p>
                 <button
                   type="button"
@@ -528,7 +536,7 @@ export function PhoneEditor(
             ) : (
               <>
                 <label className="decision-setting">
-                  Visit week
+                  Visit wave
                   <select
                     value={week}
                     onChange={(e) => setWeek(Number(e.target.value))}
@@ -537,14 +545,14 @@ export function PhoneEditor(
                       { length: Math.max(0, deadline - b.week - 1) },
                       (_, i) => (
                         <option value={b.week + 1 + i} key={i}>
-                          Week {b.week + 1 + i}
+                          Wave {b.week + 2 + i}
                         </option>
                       )
                     )}
                   </select>
                 </label>
                 <p>
-                  Return to Visits in week {week} to complete the visit. You
+                  Return to Visits in Wave {week + 1} to complete the visit. You
                   have {b.visitsRemaining} slots left.
                 </p>
                 <button

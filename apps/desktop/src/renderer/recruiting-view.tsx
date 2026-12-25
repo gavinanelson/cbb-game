@@ -3,7 +3,9 @@ import { RecruitingActivity } from "./recruiting-activity.js";
 import { alternativesFor } from "./recruiting-race.js";
 import {
   boardReminder,
+  OFFSEASON_RECRUITING_WAVES,
   recruitingLists,
+  recruitingWaveState,
   visitStatus,
   weekWarning
 } from "./recruiting-week.js";
@@ -225,21 +227,14 @@ export function recruitingDeadlineSummary(
   actual?: number
 ): RecruitingDeadlineSummary {
   const deadlineWeek =
-    actual ??
-    (pool === "transfer-portal"
-      ? 5
-      : pool === "junior-college"
-        ? 8
-        : pool === "international"
-          ? 10
-          : 15);
+    actual ?? (pool === "transfer-portal" ? 3 : OFFSEASON_RECRUITING_WAVES);
   const weeksRemaining = Math.max(0, deadlineWeek - currentWeek);
   const label =
     weeksRemaining === 0
       ? "Deadline reached"
       : weeksRemaining === 1
-        ? "Final week"
-        : `${weeksRemaining} weeks remain`;
+        ? "Final wave"
+        : `${weeksRemaining} waves remain`;
   return { deadlineWeek, label, weeksRemaining };
 }
 
@@ -562,7 +557,7 @@ export function RecruitingView({
         reloaded,
         reloaded.board?.economyRevision === undefined
           ? "The budget changed in another action, but offers are still unavailable. Reload and try once more."
-          : "Recruiting budget prepared. Offers and weekly decisions are now available."
+          : "Offseason budget prepared. Offers and wave decisions are now available."
       );
     } catch (error) {
       if (!requestCoordinatorRef.current.isCurrent(ticket)) return;
@@ -1158,20 +1153,26 @@ export function RecruitingView({
     )
       return;
     const warning = weekWarning(board, (board.day ?? 0) + 7, board.day ?? 0);
+    const waveState = recruitingWaveState(board);
+    const nextWave = Math.min(waveState.wave + 1, waveState.total);
     setConfirmation({
-      subject: board.seasonYear + " recruiting cycle",
-      title: "Advance the recruiting week?",
+      subject: board.seasonYear + " offseason recruiting",
+      title: waveState.isFinalWave
+        ? "Finish offseason recruiting?"
+        : `Advance to Wave ${nextWave}?`,
       description:
-        "Advance from week " +
-        board.week +
-        " to week " +
-        (board.week + 1) +
-        ". Seven days will pass. This resolves visits, commitments and recruiting for every other program." +
+        (waveState.isFinalWave
+          ? `Resolve Wave ${waveState.wave} of ${waveState.total} and finalize signings for every program.`
+          : `Advance from Wave ${waveState.wave} to Wave ${nextWave} of ${waveState.total}. This resolves visits, commitments, and rival offers for every program.`) +
         (warning ? " " + warning : ""),
-      confirmLabel: "Advance to week " + (board.week + 1),
+      confirmLabel: waveState.isFinalWave
+        ? "Finish offseason recruiting"
+        : `Advance to Wave ${nextWave}`,
       run: () =>
         runMutation(
-          "Week " + (board.week + 1) + " resolved",
+          waveState.isFinalWave
+            ? "Offseason recruiting complete"
+            : `Wave ${nextWave} of ${waveState.total} open`,
           () =>
             window.cbb!.advanceRecruitingWeek({
               ...mutationBase("advance-week"),
@@ -1332,7 +1333,11 @@ export function RecruitingView({
           <div>
             <small>Incoming class</small>
             <strong>
-              {board.seasonYear + 1} · Week {board.week}
+              {board.phase !== "offseason"
+                ? `${board.seasonYear + 1} · Offseason only`
+                : recruitingWaveState(board).complete
+                  ? `${board.seasonYear + 1} · Waves complete`
+                  : `${board.seasonYear + 1} · Wave ${recruitingWaveState(board).wave} of ${recruitingWaveState(board).total}`}
             </strong>
           </div>
           <div>
@@ -1342,16 +1347,20 @@ export function RecruitingView({
               {board.vacancies !== undefined ? " / " + board.vacancies : ""}
             </strong>
           </div>
-          <div>
-            <small>Weekly points left</small>
-            <strong>
-              {board.attentionRemaining} / {board.weeklyAttentionBudget}
-            </strong>
-          </div>
-          <div>
-            <small>Visits left</small>
-            <strong>{board.visitsRemaining}</strong>
-          </div>
+          {board.phase === "offseason" && (
+            <>
+              <div>
+                <small>Wave points left</small>
+                <strong>
+                  {board.attentionRemaining} / {board.weeklyAttentionBudget}
+                </strong>
+              </div>
+              <div>
+                <small>Visits left</small>
+                <strong>{board.visitsRemaining}</strong>
+              </div>
+            </>
+          )}
           <div>
             <small>NIL available</small>
             <strong>
@@ -1361,11 +1370,11 @@ export function RecruitingView({
             </strong>
           </div>
           <div role="status" className="rc-week-summary">
-            {board.phase !== "offseason" && board.weekPlan?.open === false
-              ? "In-season focus · Recruiting opens in the offseason after the tournament."
+            {board.phase !== "offseason"
+              ? `Recruiting runs in ${OFFSEASON_RECRUITING_WAVES} offseason waves after the tournament.`
               : boardReminder(board)}
           </div>
-          {canAdvance ? (
+          {board.phase === "offseason" && canAdvance ? (
             <div className="recruiting-scorebar__action">
               <button
                 className="rc-primary"
@@ -1373,22 +1382,24 @@ export function RecruitingView({
                 disabled={!ready || busy}
                 onClick={advance}
               >
-                Advance recruiting week
+                {recruitingWaveState(board).isFinalWave
+                  ? "Finish offseason recruiting"
+                  : `Advance to Wave ${recruitingWaveState(board).wave + 1}`}
               </button>
             </div>
           ) : (
             <span className="rc-calendar">
               {board.phase === "offseason"
-                ? "Advance the calendar to start the season."
-                : "Next recruiting window opens in the offseason."}
+                ? "Offseason waves complete. Advance the calendar to tip off."
+                : "Next recruiting waves open in the offseason."}
             </span>
           )}
         </div>
-        {!ready && (
+        {!ready && board.phase === "offseason" && (
           <div className="rc-gate" data-recruiting-onboarding="">
             <span id="rc-week-note">
-              Enable your budget for offers and weekly decisions. Your current
-              board will remain intact.
+              Enable your budget for offers and offseason wave decisions. Your
+              current board will remain intact.
             </span>
             <button
               onClick={() => void initializeRecruitingBudget()}

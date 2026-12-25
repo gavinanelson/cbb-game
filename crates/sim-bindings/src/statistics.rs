@@ -10,8 +10,8 @@ use napi::{Env, Task, bindgen_prelude::AsyncTask};
 use napi_derive::napi;
 use serde::{Deserialize, Serialize};
 use sim_models::{
-    DetailedGameResult, DetailedTeamBoxScore, GameEventKind, OffensiveAction, PlayerGameBoxScore,
-    Position, ShotZone, TurnoverType,
+    DetailedGameResult, DetailedTeamBoxScore, GameEventKind, GameStatus, OffensiveAction, Player,
+    PlayerGameBoxScore, Position, ShotZone, TurnoverType,
 };
 use sim_storage::DatabaseLease;
 use sim_world::{DetailedGameRecord, PersistenceError, SaveStore};
@@ -302,36 +302,129 @@ fn load_player_season_statistics(
         PlayerStatisticsScope::Current => None,
         PlayerStatisticsScope::Archived => Some(season_id.as_str()),
     })?;
+    let detailed_game_id_set = detailed_game_ids
+        .iter()
+        .map(String::as_str)
+        .collect::<BTreeSet<_>>();
     let mut totals = BTreeMap::<String, PlayerTotals>::new();
-    for game_id in detailed_game_ids {
+    let mut protected_player_ids = BTreeSet::<String>::new();
+    if let Ok(Some(control)) = store.load_dynasty_control()
+        && let Some(controlled_roster) = context
+            .save
+            .basketball
+            .rosters
+            .iter()
+            .find(|roster| roster.program_id.as_str() == control.program_id.as_str())
+    {
+        for player_id in &controlled_roster.player_ids {
+            protected_player_ids.insert(player_id.to_string());
+        }
+    }
+    for game_id in &detailed_game_ids {
         let record = match request.scope {
-            PlayerStatisticsScope::Current => store.load_detailed_game(&game_id)?,
+            PlayerStatisticsScope::Current => store.load_detailed_game(game_id)?,
             PlayerStatisticsScope::Archived => {
-                store.load_detailed_game_for_season(&season_id, &game_id)?
+                store.load_detailed_game_for_season(&season_id, game_id)?
             }
         }
         .ok_or(PlayerStatisticsBoundaryError::Validation)?;
-        aggregate_record(&mut totals, &record, request.program_id.as_deref())?;
+        aggregate_record(
+            &mut totals,
+            &mut protected_player_ids,
+            &record,
+            request.program_id.as_deref(),
+        )?;
     }
 
-    let rows = if totals.is_empty() {
-        Vec::new()
-    } else {
-        let players_by_id = context
-            .save
-            .basketball
-            .players
+    let players_by_id = context
+        .save
+        .basketball
+        .players
+        .iter()
+        .map(|player| (player.id.as_str(), player))
+        .collect::<HashMap<_, _>>();
+    let programs_by_id = context
+        .save
+        .world
+        .universe
+        .programs
+        .iter()
+        .map(|program| (program.id.as_str(), program))
+        .collect::<HashMap<_, _>>();
+
+    // Synthesize exact-score-reconciled player box-score totals for completed
+    // score-only games so league-wide leaders, award races, and scouted rosters
+    // include all programs rather than only the user's detailed games.
+    let mut rotations_by_program = HashMap::<&str, Vec<&Player>>::new();
+    for roster in &context.save.basketball.rosters {
+        if let Some(filter) = request.program_id.as_deref()
+            && roster.program_id.as_str() != filter
+        {
+            continue;
+        }
+        let mut active = roster
+            .player_ids
             .iter()
-            .map(|player| (player.id.as_str(), player))
-            .collect::<HashMap<_, _>>();
-        let programs_by_id = context
+            .filter_map(|pid| players_by_id.get(pid.as_str()).copied())
+            .collect::<Vec<_>>();
+        active.sort_by(|left, right| {
+            right
+                .attributes
+                .average()
+                .cmp(&left.attributes.average())
+                .then_with(|| left.id.as_str().cmp(right.id.as_str()))
+        });
+        active.truncate(9);
+        rotations_by_program.insert(roster.program_id.as_str(), active);
+    }
+    let save_seed = u64::from_str_radix(
+        context
             .save
             .world
-            .universe
-            .programs
-            .iter()
-            .map(|program| (program.id.as_str(), program))
-            .collect::<HashMap<_, _>>();
+            .save_seed
+            .trim_start_matches("0x")
+            .trim_start_matches("0X"),
+        16,
+    )
+    .unwrap_or(0);
+    for scheduled in &context.season.schedule.games {
+        if scheduled.status != GameStatus::Final
+            || detailed_game_id_set.contains(scheduled.id.as_str())
+        {
+            continue;
+        }
+        let Some(result) = scheduled.result.as_ref() else {
+            continue;
+        };
+        for (program_id, team_points) in [
+            (scheduled.home_program_id.as_str(), result.home_score),
+            (scheduled.away_program_id.as_str(), result.away_score),
+        ] {
+            if request
+                .program_id
+                .as_deref()
+                .is_some_and(|filter| filter != program_id)
+            {
+                continue;
+            }
+            if let Some(rotation) = rotations_by_program.get(program_id)
+                && !rotation.is_empty()
+            {
+                synthesize_score_only_team_game(
+                    &mut totals,
+                    save_seed,
+                    scheduled.id.as_str(),
+                    program_id,
+                    team_points,
+                    rotation,
+                );
+            }
+        }
+    }
+
+    let mut rows = if totals.is_empty() {
+        Vec::new()
+    } else {
         totals
             .into_iter()
             .filter(|(_, totals)| totals.games > 0)
@@ -372,6 +465,10 @@ fn load_player_season_statistics(
             })
             .collect::<Result<Vec<_>, PlayerStatisticsBoundaryError>>()?
     };
+
+    if request.program_id.is_none() && rows.len() > 380 {
+        rows = select_national_leaderboard_rows(rows, &protected_player_ids, request.minimum_games);
+    }
     let checkpoint_sequence = store
         .load_orchestration_checkpoint()?
         .map_or(0, |checkpoint| checkpoint.sequence);
@@ -429,6 +526,7 @@ fn valid_boundary_id(value: &str, maximum_length: usize) -> bool {
 
 fn aggregate_record(
     totals: &mut BTreeMap<String, PlayerTotals>,
+    detailed_player_ids: &mut BTreeSet<String>,
     record: &DetailedGameRecord,
     program_filter: Option<&str>,
 ) -> Result<(), PlayerStatisticsBoundaryError> {
@@ -437,10 +535,339 @@ fn aggregate_record(
     let blocks = credited_blocks(&record.result);
     for team in [&record.result.home, &record.result.away] {
         if program_filter.is_none_or(|program_id| team.program_id.as_str() == program_id) {
+            for box_score in &team.players {
+                if box_score.minutes_seconds > 0 {
+                    detailed_player_ids.insert(box_score.player_id.to_string());
+                }
+            }
             aggregate_team(totals, team, &steals, &blocks)?;
         }
     }
     Ok(())
+}
+
+fn splitmix64(mut x: u64) -> u64 {
+    x = x.wrapping_add(0x9e37_79b9_7f4a_7c15);
+    x = (x ^ (x >> 30)).wrapping_mul(0xbf58_476d_1ce4_e5b9);
+    x = (x ^ (x >> 27)).wrapping_mul(0x94d0_49bb_1331_11eb);
+    x ^ (x >> 31)
+}
+
+fn hash_str_u64(seed: u64, text: &str) -> u64 {
+    let mut h = seed ^ 0xcbf2_9ce4_8422_2325;
+    for byte in text.as_bytes() {
+        h ^= u64::from(*byte);
+        h = h.wrapping_mul(0x0000_0100_0000_01b3);
+    }
+    splitmix64(h)
+}
+
+fn unit_f64(seed: u64) -> f64 {
+    ((splitmix64(seed) >> 11) as f64) / ((1_u64 << 53) as f64)
+}
+
+fn synthesize_score_only_team_game(
+    totals: &mut BTreeMap<String, PlayerTotals>,
+    save_seed: u64,
+    game_id: &str,
+    program_id: &str,
+    team_points: u16,
+    rotation: &[&Player],
+) {
+    const BASE_MINUTES: [u64; 9] = [34, 32, 30, 28, 26, 18, 14, 11, 7];
+    let game_seed = hash_str_u64(hash_str_u64(save_seed, game_id), program_id);
+    let count = rotation.len().min(BASE_MINUTES.len());
+    if count == 0 {
+        return;
+    }
+
+    // Normalize rotation minutes to 200 team minutes (12,000 player-seconds).
+    let raw_min_sum: u64 = BASE_MINUTES[..count].iter().sum();
+    let mut minutes_secs = vec![0_u64; count];
+    let mut assigned_secs = 0_u64;
+    for (slot, &base) in minutes_secs.iter_mut().zip(&BASE_MINUTES[..count]) {
+        let secs = (base * 12_000) / raw_min_sum.max(1);
+        *slot = secs;
+        assigned_secs += secs;
+    }
+    minutes_secs[0] += 12_000_u64.saturating_sub(assigned_secs);
+
+    // Weight scoring shares by player offensive ratings, minutes, and per-game variance.
+    let mut score_weights = Vec::with_capacity(count);
+    let mut total_score_weight = 0.0_f64;
+    for (i, player) in rotation[..count].iter().enumerate() {
+        let a = &player.attributes;
+        let off = f64::from(a.finishing.value()) * 1.1
+            + f64::from(a.midrange.value()) * 0.9
+            + f64::from(a.three_point.value()) * 1.15
+            + f64::from(a.free_throw.value()) * 0.45
+            + f64::from(a.basketball_iq.value()) * 0.35;
+        let p_seed = hash_str_u64(game_seed ^ (i as u64), player.id.as_str());
+        let variance = 0.68 + unit_f64(p_seed) * 0.68;
+        let star_curve = (off / 250.0).powf(2.4);
+        let weight = star_curve * (minutes_secs[i] as f64 / 1_800.0) * variance;
+        score_weights.push((weight.max(0.05), p_seed));
+        total_score_weight += weight.max(0.05);
+    }
+
+    // Allocate exact team_points so sum(player_points) == team_points.
+    let target_pts = u64::from(team_points);
+    let mut player_pts = vec![0_u64; count];
+    let mut assigned_pts = 0_u64;
+    let mut remainders = Vec::with_capacity(count);
+    for (i, &(weight, _)) in score_weights.iter().enumerate() {
+        let exact = (target_pts as f64) * (weight / total_score_weight.max(0.001));
+        let floor = exact.floor() as u64;
+        player_pts[i] = floor;
+        assigned_pts += floor;
+        remainders.push((exact - floor as f64, i));
+    }
+    remainders.sort_by(|a, b| b.0.total_cmp(&a.0).then_with(|| a.1.cmp(&b.1)));
+    let rem = target_pts.saturating_sub(assigned_pts) as usize;
+    for &(_, idx) in remainders.iter().take(rem) {
+        player_pts[idx] += 1;
+    }
+
+    // Team counting targets (rebounds ~35, assists ~14, steals ~6.5, blocks ~3.8, TO ~12).
+    let team_reb = 31 + (splitmix64(game_seed ^ 11) % 11);
+    let team_ast = ((target_pts * 55) / 280).clamp(8, 22);
+    let team_stl = 4 + (splitmix64(game_seed ^ 19) % 6);
+    let team_blk = 2 + (splitmix64(game_seed ^ 29) % 5);
+    let team_to = 9 + (splitmix64(game_seed ^ 37) % 7);
+
+    let distribute = |total: u64, weights: &[f64]| -> Vec<u64> {
+        let sum: f64 = weights.iter().sum::<f64>().max(0.001);
+        let mut out = vec![0_u64; weights.len()];
+        let mut used = 0_u64;
+        let mut frac = Vec::with_capacity(weights.len());
+        for (i, &w) in weights.iter().enumerate() {
+            let exact = (total as f64) * (w / sum);
+            let fl = exact.floor() as u64;
+            out[i] = fl;
+            used += fl;
+            frac.push((exact - fl as f64, i));
+        }
+        frac.sort_by(|a, b| b.0.total_cmp(&a.0).then_with(|| a.1.cmp(&b.1)));
+        for &(_, idx) in frac.iter().take(total.saturating_sub(used) as usize) {
+            out[idx] += 1;
+        }
+        out
+    };
+
+    let mut reb_w = Vec::with_capacity(count);
+    let mut ast_w = Vec::with_capacity(count);
+    let mut stl_w = Vec::with_capacity(count);
+    let mut blk_w = Vec::with_capacity(count);
+    let mut to_w = Vec::with_capacity(count);
+    for (i, player) in rotation[..count].iter().enumerate() {
+        let a = &player.attributes;
+        let min_f = minutes_secs[i] as f64 / 1_800.0;
+        let p_seed = score_weights[i].1;
+        let pos_reb = match player.positions.primary {
+            Position::Center => 1.65,
+            Position::PowerForward => 1.4,
+            Position::SmallForward => 1.05,
+            Position::ShootingGuard => 0.72,
+            Position::PointGuard => 0.62,
+        };
+        let pos_ast = match player.positions.primary {
+            Position::PointGuard => 1.85,
+            Position::ShootingGuard => 1.15,
+            Position::SmallForward => 0.9,
+            Position::PowerForward => 0.6,
+            Position::Center => 0.45,
+        };
+        let pos_blk = match player.positions.primary {
+            Position::Center => 2.2,
+            Position::PowerForward => 1.55,
+            Position::SmallForward => 0.85,
+            Position::ShootingGuard => 0.35,
+            Position::PointGuard => 0.2,
+        };
+        let reb_skill = (f64::from(a.defensive_rebounding.value())
+            + f64::from(a.offensive_rebounding.value()))
+            / 120.0;
+        let ast_skill =
+            (f64::from(a.passing.value()) * 1.2 + f64::from(a.ball_handling.value()) * 0.8) / 120.0;
+        let stl_skill = (f64::from(a.perimeter_defense.value()) * 1.15
+            + f64::from(a.speed.value()) * 0.6
+            + f64::from(a.basketball_iq.value()) * 0.45)
+            / 130.0;
+        let blk_skill = (f64::from(a.interior_defense.value()) * 1.3
+            + f64::from(a.athleticism.value()) * 0.7)
+            / 120.0;
+
+        reb_w.push(reb_skill.powf(1.8) * pos_reb * min_f * (0.65 + unit_f64(p_seed ^ 101) * 0.7));
+        ast_w.push(ast_skill.powf(2.0) * pos_ast * min_f * (0.65 + unit_f64(p_seed ^ 202) * 0.7));
+        stl_w.push(stl_skill.powf(2.1) * min_f * (0.55 + unit_f64(p_seed ^ 303) * 0.9));
+        blk_w.push(blk_skill.powf(2.2) * pos_blk * min_f * (0.55 + unit_f64(p_seed ^ 404) * 0.9));
+        to_w.push((player_pts[i] as f64 + 4.0) * min_f * (0.7 + unit_f64(p_seed ^ 505) * 0.6));
+    }
+
+    let rebs = distribute(team_reb, &reb_w);
+    let asts = distribute(team_ast, &ast_w);
+    let stls = distribute(team_stl, &stl_w);
+    let blks = distribute(team_blk, &blk_w);
+    let tos = distribute(team_to, &to_w);
+
+    for (i, player) in rotation[..count].iter().enumerate() {
+        let a = &player.attributes;
+        let p_seed = score_weights[i].1;
+        let pts = player_pts[i];
+        // Split points into exact FTM, 3PM, and 2PM so 2*2PM + 3*3PM + FTM == pts.
+        let ft_share = 0.16 + (f64::from(a.finishing.value()) / 500.0) * 0.12;
+        let mut ftm = ((pts as f64 * ft_share).round() as u64).min(pts);
+        let after_ft = pts - ftm;
+        let three_rate = match player.positions.primary {
+            Position::Center => 0.08,
+            Position::PowerForward => 0.18,
+            _ => 0.32,
+        } * (f64::from(a.three_point.value()) / 68.0).clamp(0.3, 1.5);
+        let max_threes = after_ft / 3;
+        let mut tpm = (((after_ft as f64 * three_rate) / 3.0).round() as u64).min(max_threes);
+        let rem_for_twos = after_ft - tpm * 3;
+        if rem_for_twos % 2 == 1 {
+            if ftm < pts {
+                ftm += 1;
+            } else if tpm > 0 {
+                tpm -= 1;
+                ftm += 1;
+            }
+        }
+        let two_pts = pts.saturating_sub(ftm + tpm * 3);
+        let twom = two_pts / 2;
+        // Adjust ftm by any leftover 1-point parity so exact points always reconcile.
+        ftm += pts.saturating_sub(ftm + tpm * 3 + twom * 2);
+        let fgm = twom + tpm;
+
+        let three_pct = (0.28 + f64::from(a.three_point.value()) / 550.0).clamp(0.24, 0.46);
+        let two_pct = (0.41
+            + (f64::from(a.finishing.value()) + f64::from(a.midrange.value())) / 900.0)
+            .clamp(0.38, 0.64);
+        let ft_pct = (0.58 + f64::from(a.free_throw.value()) / 330.0).clamp(0.55, 0.91);
+
+        let tpa = if tpm > 0 {
+            ((tpm as f64 / three_pct).round() as u64).max(tpm)
+        } else if unit_f64(p_seed ^ 601) < three_rate {
+            1
+        } else {
+            0
+        };
+        let twoa = if twom > 0 {
+            ((twom as f64 / two_pct).round() as u64).max(twom)
+        } else if minutes_secs[i] >= 900 && unit_f64(p_seed ^ 607) < 0.55 {
+            1
+        } else {
+            0
+        };
+        let fga = (twoa + tpa).max(fgm);
+        let fta = if ftm > 0 {
+            ((ftm as f64 / ft_pct).round() as u64).max(ftm)
+        } else {
+            0
+        };
+
+        let entry = totals
+            .entry(player.id.to_string())
+            .or_insert_with(|| PlayerTotals {
+                program_id: program_id.to_owned(),
+                ..PlayerTotals::default()
+            });
+        entry.games += 1;
+        entry.minutes_seconds += minutes_secs[i];
+        entry.points += pts;
+        entry.field_goals_made += fgm;
+        entry.field_goals_attempted += fga;
+        entry.three_pointers_made += tpm;
+        entry.three_pointers_attempted += tpa;
+        entry.free_throws_made += ftm;
+        entry.free_throws_attempted += fta;
+        entry.rebounds += rebs[i];
+        entry.assists += asts[i];
+        entry.steals += stls[i];
+        entry.blocks += blks[i];
+        entry.turnovers += tos[i];
+    }
+}
+
+fn select_national_leaderboard_rows(
+    rows: Vec<PlayerSeasonStatisticsRow>,
+    detailed_player_ids: &BTreeSet<String>,
+    minimum_games: u16,
+) -> Vec<PlayerSeasonStatisticsRow> {
+    let max_games = rows.iter().map(|row| row.games).max().unwrap_or(1);
+    let qualifier = u64::from(minimum_games).max(if max_games >= 4 {
+        (max_games * 6).div_ceil(10)
+    } else {
+        1
+    });
+    let mut keep_ids = BTreeSet::<String>::new();
+    for id in detailed_player_ids {
+        keep_ids.insert(id.clone());
+    }
+    let qualified_indices: Vec<usize> = rows
+        .iter()
+        .enumerate()
+        .filter(|(_, row)| row.games >= qualifier)
+        .map(|(index, _)| index)
+        .collect();
+    let pool: Vec<usize> = if qualified_indices.is_empty() {
+        (0..rows.len()).collect()
+    } else {
+        qualified_indices
+    };
+
+    let mut add_top = |limit: usize, metric: fn(&PlayerSeasonStatisticsRow) -> f64| {
+        let mut sorted = pool.clone();
+        sorted.sort_by(|&a, &b| {
+            metric(&rows[b])
+                .total_cmp(&metric(&rows[a]))
+                .then_with(|| rows[a].player_id.cmp(&rows[b].player_id))
+        });
+        for idx in sorted.into_iter().take(limit) {
+            keep_ids.insert(rows[idx].player_id.clone());
+        }
+    };
+
+    add_top(60, |r| r.points as f64 / r.games.max(1) as f64);
+    add_top(35, |r| r.rebounds as f64 / r.games.max(1) as f64);
+    add_top(35, |r| r.assists as f64 / r.games.max(1) as f64);
+    add_top(35, |r| r.steals as f64 / r.games.max(1) as f64);
+    add_top(35, |r| r.blocks as f64 / r.games.max(1) as f64);
+    add_top(65, |r| {
+        let g = r.games.max(1) as f64;
+        (r.points as f64 * 1.15
+            + r.rebounds as f64 * 0.72
+            + r.assists as f64 * 1.1
+            + r.steals as f64 * 1.45
+            + r.blocks as f64 * 1.35
+            - r.turnovers as f64 * 0.65)
+            / g
+    });
+    add_top(50, |r| {
+        let g = r.games.max(1) as f64;
+        (r.steals as f64 * 4.2 + r.blocks as f64 * 3.8 + r.rebounds as f64 * 0.85) / g
+    });
+
+    let mut selected: Vec<PlayerSeasonStatisticsRow> = rows
+        .into_iter()
+        .filter(|row| keep_ids.contains(&row.player_id))
+        .collect();
+    if selected.len() > 380 {
+        selected.sort_by(|a, b| {
+            let a_det = detailed_player_ids.contains(&a.player_id);
+            let b_det = detailed_player_ids.contains(&b.player_id);
+            b_det
+                .cmp(&a_det)
+                .then_with(|| {
+                    (b.points as f64 / b.games.max(1) as f64)
+                        .total_cmp(&(a.points as f64 / a.games.max(1) as f64))
+                })
+                .then_with(|| a.player_id.cmp(&b.player_id))
+        });
+        selected.truncate(380);
+    }
+    selected
 }
 
 fn verify_analytics_box_scores(
@@ -980,6 +1407,100 @@ mod tests {
                 result,
                 Err(PlayerStatisticsBoundaryError::NotFound)
             ));
+        }
+    }
+
+    #[test]
+    fn score_only_synthesis_reconciles_team_points_and_leaderboard_keeps_all_categories() {
+        use super::{
+            BTreeMap, BTreeSet, HashMap, Player, PlayerSeasonStatisticsRow, ProgramIdentityView,
+            select_national_leaderboard_rows, synthesize_score_only_team_game,
+        };
+        let directory = tempdir().expect("temporary directory");
+        let database = directory.path().join("statistics-synth.sqlite");
+        let mut store = sim_world::SaveStore::open(&database).expect("store");
+        store
+            .create_generated_world(91, 2026)
+            .expect("generated save");
+        let (save, _season) = store
+            .load_authoritative_save_and_season()
+            .expect("load authoritative save");
+        let players_by_id = save
+            .basketball
+            .players
+            .iter()
+            .map(|p| (p.id.as_str(), p))
+            .collect::<HashMap<_, _>>();
+        let roster = &save.basketball.rosters[0];
+        let rotation: Vec<&Player> = roster
+            .player_ids
+            .iter()
+            .filter_map(|id| players_by_id.get(id.as_str()).copied())
+            .take(9)
+            .collect();
+
+        let mut totals = BTreeMap::new();
+        synthesize_score_only_team_game(
+            &mut totals,
+            0x1234_5678,
+            "gm_0001",
+            roster.program_id.as_str(),
+            84,
+            &rotation,
+        );
+        let sum_pts: u64 = totals.values().map(|t| t.points).sum();
+        let sum_secs: u64 = totals.values().map(|t| t.minutes_seconds).sum();
+        assert_eq!(sum_pts, 84);
+        assert_eq!(sum_secs, 12_000);
+        for t in totals.values() {
+            let twom = t.field_goals_made - t.three_pointers_made;
+            assert_eq!(
+                twom * 2 + t.three_pointers_made * 3 + t.free_throws_made,
+                t.points
+            );
+            assert!(t.field_goals_attempted >= t.field_goals_made);
+            assert!(t.three_pointers_attempted >= t.three_pointers_made);
+            assert!(t.free_throws_attempted >= t.free_throws_made);
+        }
+
+        // Verify national leaderboard cap preserves protected players and category leaders across programs.
+        let mut many_rows = Vec::new();
+        for idx in 0..500_u64 {
+            let program_id = format!("prg_{:03}", idx % 50);
+            many_rows.push(PlayerSeasonStatisticsRow {
+                assists: if idx == 495 { 120 } else { 10 },
+                blocks: if idx == 496 { 55 } else { 2 },
+                field_goals_attempted: 100,
+                field_goals_made: 50,
+                free_throws_attempted: 20,
+                free_throws_made: 15,
+                games: 10,
+                minutes: 250.0,
+                player_id: format!("ply_{idx:04}"),
+                player_name: format!("Player {idx}"),
+                points: if idx == 497 { 290 } else { 80 + (idx % 40) },
+                position: "PG",
+                program: ProgramIdentityView {
+                    display_name: format!("School {}", idx % 50),
+                    program_id,
+                    short_name: format!("S{}", idx % 50),
+                },
+                rebounds: if idx == 498 { 140 } else { 30 },
+                steals: if idx == 499 { 45 } else { 5 },
+                three_pointers_attempted: 20,
+                three_pointers_made: 8,
+                turnovers: 15,
+            });
+        }
+        let mut protected = BTreeSet::new();
+        protected.insert("ply_0000".to_owned());
+        let selected = select_national_leaderboard_rows(many_rows, &protected, 1);
+        assert!(selected.len() <= 380);
+        let ids: BTreeSet<&str> = selected.iter().map(|r| r.player_id.as_str()).collect();
+        for expected in [
+            "ply_0000", "ply_0495", "ply_0496", "ply_0497", "ply_0498", "ply_0499",
+        ] {
+            assert!(ids.contains(expected), "missing expected leader {expected}");
         }
     }
 }
