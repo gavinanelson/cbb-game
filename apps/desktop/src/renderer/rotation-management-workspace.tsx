@@ -32,13 +32,15 @@ import {
   type Position,
   playerName,
   positionLabel,
-  canPlay,
   available,
   savedPlan,
   samePlan,
   projectPlan,
   redistribute,
   promoteStarter,
+  assignPlayerPosition,
+  isNaturalPosition,
+  positionDistance,
   setPositionMinutes,
   coachingIssue,
   groupIssue,
@@ -636,7 +638,7 @@ function RotationPlanEditor({
                   `${positionLabel[p.position]} needs ${p.minutes} more minutes.`
               )
               .join(" ") ?? "Check availability and position coverage.")
-          : coachingIssue(plan, roster.players);
+          : coachingIssue(plan, roster.players, projection.assignments);
   const players = useMemo(
     () =>
       [...roster.players].sort(
@@ -702,7 +704,16 @@ function RotationPlanEditor({
     }
     if (value === minutes[p.id]) return;
     const splits = { ...plan.splits };
-    delete splits[p.id];
+    const existingSplit = splits[p.id];
+    const singlePinnedPosition =
+      existingSplit?.length === 1 ? existingSplit[0]!.position : undefined;
+    if (value === 0) {
+      delete splits[p.id];
+    } else if (singlePinnedPosition) {
+      splits[p.id] = [{ position: singlePinnedPosition, minutes: value }];
+    } else {
+      delete splits[p.id];
+    }
     const next = auto
       ? redistribute(roster, { ...plan, splits }, p, value, limit)
       : { ...minutes, [p.id]: value };
@@ -720,7 +731,7 @@ function RotationPlanEditor({
       { ...plan, splits, minutes: next },
       delta.join(" · ") +
         " min" +
-        (plan.splits?.[p.id] ? " · Auto split restored" : "")
+        (existingSplit && !singlePinnedPosition ? " · Auto split restored" : "")
     );
     choose(p.id);
   }
@@ -816,9 +827,51 @@ function RotationPlanEditor({
       Auto-balance
     </label>
   );
+  function rolePicker(p: Player) {
+    if (!available(p)) return null;
+    const pSlots = allocation(p);
+    return (
+      <div className="rp-role-picker">
+        <span className="rp-role-picker__label">Play at position</span>
+        <div
+          className="rp-pos-chips"
+          role="group"
+          aria-label={`Play ${playerName(p)} at position`}
+        >
+          {positions.map((pos, posIndex) => {
+            const activeAtPos =
+              pSlots?.some((s) => s.position === pos && s.minutes > 0) ?? false;
+            const posOvr = p.positionOveralls?.[posIndex] ?? p.overall;
+            return (
+              <button
+                key={pos}
+                type="button"
+                className={
+                  "rp-pos-chip" +
+                  (isNaturalPosition(p, pos) ? " is-natural" : "")
+                }
+                aria-pressed={activeAtPos}
+                aria-label={`Play ${playerName(p)} at ${positionLabel[pos]} (${posOvr} OVR)`}
+                onClick={() => {
+                  const next = assignPlayerPosition(plan, p, pos, limit);
+                  commit(
+                    next,
+                    `${playerName(p)} set to ${positionLabel[pos]} (${next.minutes[p.id]}m).`
+                  );
+                }}
+              >
+                <strong>{positionLabel[pos]}</strong>
+                <small>{posOvr}</small>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+    );
+  }
   function positionEditor(p: Player) {
     const fixed = !!plan.splits?.[p.id];
-    if (!available(p) || (!p.secondaryPositions.length && !fixed)) return null;
+    if (!available(p)) return null;
     const initial = allocation(p) ?? [
       { position: p.primaryPosition, minutes: minutes[p.id] ?? 0 }
     ];
@@ -1031,41 +1084,54 @@ function RotationPlanEditor({
                 ))}
               </div>
             )}
-            {available(p) && !openingSlot && (
-              <button
-                type="button"
-                className="rp-promote-starter"
-                onClick={() => {
-                  const slot = positions.indexOf(p.primaryPosition);
-                  const next = promoteStarter(plan, players, slot, p.id, limit);
-                  if (next) {
-                    commit(
-                      next,
-                      `${playerName(p)} starts at ${positionLabel[p.primaryPosition]}.`
-                    );
-                  } else {
-                    setNotice(
-                      `Could not move ${playerName(p)} into the starting five.`
-                    );
-                  }
-                }}
-              >
-                Start at {positionLabel[p.primaryPosition]}
-              </button>
-            )}
+            {rolePicker(p)}
+            {available(p) &&
+              (() => {
+                const preferredPos = slots?.[0]?.position ?? p.primaryPosition;
+                const preferredSlot = positions.indexOf(preferredPos);
+                if (openingSlot === preferredPos) return null;
+                return (
+                  <button
+                    type="button"
+                    className="rp-promote-starter"
+                    onClick={() => {
+                      const next = promoteStarter(
+                        plan,
+                        players,
+                        preferredSlot,
+                        p.id,
+                        limit
+                      );
+                      if (next) {
+                        commit(
+                          next,
+                          `${playerName(p)} starts at ${positionLabel[preferredPos]}.`
+                        );
+                      } else {
+                        setNotice(
+                          `Could not move ${playerName(p)} into the starting five.`
+                        );
+                      }
+                    }}
+                  >
+                    {openingSlot
+                      ? `Move start to ${positionLabel[preferredPos]}`
+                      : `Start at ${positionLabel[preferredPos]}`}
+                  </button>
+                );
+              })()}
             <p>
               {openingSlot && `Starts at ${positionLabel[openingSlot]} · `}
               {split(p)}
               {p.stamina != null &&
                 ` · Stamina ${p.stamina} · Fatigue ${p.fatigue ?? 0}%`}
             </p>
-            {available(p) &&
-              (p.secondaryPositions.length > 0 || !!plan.splits?.[p.id]) && (
-                <details className="rp-split-disclosure">
-                  <summary>Position split · {split(p)}</summary>
-                  {positionEditor(p)}
-                </details>
-              )}
+            {available(p) && (
+              <details className="rp-split-disclosure">
+                <summary>Multi-position split · {split(p)}</summary>
+                {positionEditor(p)}
+              </details>
+            )}
             {swaps.length > 0 && (
               <label>
                 Swap role and minutes
@@ -1295,19 +1361,34 @@ function RotationPlanEditor({
                   }}
                 >
                   {players
-                    .filter((p) => available(p) && canPlay(p, position))
-                    .map((p) => (
-                      <option key={p.id} value={p.id}>
-                        {playerName(p)} · {p.overall} OVR · {minutes[p.id] ?? 0}
-                        m
-                      </option>
-                    ))}
+                    .filter((p) => available(p))
+                    .toSorted((a, b) => {
+                      const aCur = Number(starters[i] === a.id);
+                      const bCur = Number(starters[i] === b.id);
+                      if (aCur !== bCur) return bCur - aCur;
+                      const aDist = positionDistance(a, position);
+                      const bDist = positionDistance(b, position);
+                      if (aDist !== bDist) return aDist - bDist;
+                      const aOvr = a.positionOveralls?.[i] ?? a.overall;
+                      const bOvr = b.positionOveralls?.[i] ?? b.overall;
+                      return bOvr - aOvr;
+                    })
+                    .map((p) => {
+                      const posOvr = p.positionOveralls?.[i] ?? p.overall;
+                      const posTag = isNaturalPosition(p, position)
+                        ? ""
+                        : ` (${positionLabel[p.primaryPosition]})`;
+                      return (
+                        <option key={p.id} value={p.id}>
+                          {playerName(p)}
+                          {posTag} · {posOvr} {positionLabel[position]} ·{" "}
+                          {minutes[p.id] ?? 0}m
+                        </option>
+                      );
+                    })}
                   {starters[i] &&
                     !players.some(
-                      (p) =>
-                        p.id === starters[i] &&
-                        available(p) &&
-                        canPlay(p, position)
+                      (p) => p.id === starters[i] && available(p)
                     ) && <option value={starters[i]}>Choose starter</option>}
                 </select>
               </label>
@@ -1536,6 +1617,7 @@ function RotationPlanEditor({
                   </div>
                   <RatingBadge value={selected.overall} />
                 </div>
+                {!phone && rolePicker(selected)}
                 {!phone && positionEditor(selected)}
                 {partner && minutes[selected.id] !== 0 && fives.length > 0 && (
                   <>

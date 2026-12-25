@@ -72,6 +72,7 @@ interface NormalizedPlayer {
   id: string;
   requestedMinutes: number;
   primaryPosition: RotationPosition;
+  naturalPositions: ReadonlyArray<RotationPosition>;
   compatiblePositions: ReadonlyArray<RotationPosition>;
   currentMinutes: ReadonlyMap<RotationPosition, number>;
 }
@@ -162,13 +163,23 @@ export function projectRotationAssignments(
       continue;
     }
 
-    const compatiblePositions = compatiblePositionsFor(player);
+    const currentMinutes =
+      currentAssignments.minutes.get(player.id) ?? new Map();
+    const explicitPositions = [
+      ...currentMinutes.keys(),
+      ...(splits?.[player.id]?.map((item) => item.position) ?? [])
+    ];
+    const compatiblePositions = compatiblePositionsFor(
+      player,
+      explicitPositions
+    );
     normalizedPlayers.push({
       id: player.id,
       requestedMinutes,
       primaryPosition: player.primaryPosition,
+      naturalPositions: naturalPositionsFor(player),
       compatiblePositions,
-      currentMinutes: currentAssignments.minutes.get(player.id) ?? new Map()
+      currentMinutes
     });
   }
 
@@ -220,11 +231,10 @@ function currentAssignmentMinutes(
       });
     }
 
-    const allowed = new Set(compatiblePositionsFor(player));
     const positionMinutes = new Map<RotationPosition, number>();
     let totalMinutes = 0;
     for (const item of assignment.positionMinutes) {
-      if (!allowed.has(item.position) || positionMinutes.has(item.position)) {
+      if (positionMinutes.has(item.position)) {
         return projectionError({
           code: "invalid-roster",
           message: `Current rotation has an invalid position assignment for player "${assignment.playerId}".`,
@@ -247,13 +257,29 @@ function currentAssignmentMinutes(
   return { ok: true, minutes: assignments };
 }
 
-function compatiblePositionsFor(
+function naturalPositionsFor(
   player: ProgramRosterView["players"][number]
 ): ReadonlyArray<RotationPosition> {
   const positions = new Set<RotationPosition>([
     player.primaryPosition,
     ...player.secondaryPositions
   ]);
+  return ROTATION_POSITION_ORDER.filter((position) => positions.has(position));
+}
+
+function compatiblePositionsFor(
+  player: ProgramRosterView["players"][number],
+  extraPositions?: Iterable<RotationPosition>
+): ReadonlyArray<RotationPosition> {
+  const positions = new Set<RotationPosition>([
+    player.primaryPosition,
+    ...player.secondaryPositions
+  ]);
+  if (extraPositions) {
+    for (const position of extraPositions) {
+      positions.add(position);
+    }
+  }
   return ROTATION_POSITION_ORDER.filter((position) => positions.has(position));
 }
 
@@ -276,7 +302,11 @@ export function optimizePositionFlow(
       id: p.id,
       requestedMinutes: capacity(p),
       primaryPosition: p.primaryPosition,
-      compatiblePositions: compatiblePositionsFor(p),
+      naturalPositions: naturalPositionsFor(p),
+      compatiblePositions: compatiblePositionsFor(
+        p,
+        splits?.[p.id]?.map((item) => item.position)
+      ),
       currentMinutes: new Map()
     })),
     costs,
@@ -434,8 +464,16 @@ function extraMinuteCost(
   if (position === player.primaryPosition) {
     return EXTRA_MINUTE_COST + 10 + positionIndex;
   }
-  const secondaryIndex = player.compatiblePositions.indexOf(position);
-  return EXTRA_MINUTE_COST + 20 + secondaryIndex * 5 + positionIndex;
+  const naturalIndex = player.naturalPositions.indexOf(position);
+  if (naturalIndex >= 0) {
+    return EXTRA_MINUTE_COST + 20 + naturalIndex * 5 + positionIndex;
+  }
+  const primaryIndex = ROTATION_POSITION_ORDER.indexOf(player.primaryPosition);
+  const distance = Math.abs(positionIndex - primaryIndex);
+  if (distance === 1) {
+    return EXTRA_MINUTE_COST + 60 + positionIndex;
+  }
+  return EXTRA_MINUTE_COST + 150 + distance * 40 + positionIndex;
 }
 
 function addFlowEdge(

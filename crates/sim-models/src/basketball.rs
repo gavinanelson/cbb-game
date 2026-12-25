@@ -438,10 +438,13 @@ impl Player {
     }
 
     #[must_use]
+    pub fn can_compete(&self) -> bool {
+        self.eligibility.can_compete() && self.health.can_compete()
+    }
+
+    #[must_use]
     pub fn can_play(&self, position: Position) -> bool {
-        self.positions.can_play(position)
-            && self.eligibility.can_compete()
-            && self.health.can_compete()
+        self.positions.can_play(position) && self.can_compete()
     }
 }
 
@@ -837,7 +840,7 @@ fn validate_rotation(
             ));
         }
         for minutes in &assignment.position_minutes {
-            if minutes.minutes == 0 || !player.can_play(minutes.position) {
+            if minutes.minutes == 0 || !player.can_compete() {
                 return Err(BasketballModelError::InvalidRotation(
                     rotation.program_id.clone(),
                 ));
@@ -852,7 +855,7 @@ fn validate_rotation(
         .any(|position| position_totals.get(position) != Some(&regulation_minutes))
         || plan_total != regulation_minutes * 5
         || !rotation
-            .valid_coaching(|id, p| players.get(id).is_some_and(|player| player.can_play(p)))
+            .valid_coaching(|id, _| players.get(id).is_some_and(|player| player.can_compete()))
     {
         return Err(BasketballModelError::InvalidRotation(
             rotation.program_id.clone(),

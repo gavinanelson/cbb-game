@@ -37,9 +37,32 @@ export const groupLabel: Record<RotationGroup["kind"], string> = {
   limit: "Limit overlap",
   closing: "Close tight games"
 };
-export const canPlay = (player: Player, position: Position) =>
+export const isNaturalPosition = (player: Player, position: Position) =>
   player.primaryPosition === position ||
   player.secondaryPositions.includes(position);
+export const positionDistance = (player: Player, position: Position) => {
+  if (player.primaryPosition === position) return 0;
+  if (player.secondaryPositions.includes(position)) return 1;
+  const diff = Math.abs(
+    positions.indexOf(player.primaryPosition) - positions.indexOf(position)
+  );
+  return diff + 1;
+};
+export const canPlay = (
+  player: Player,
+  position: Position,
+  plan?: Plan
+): boolean =>
+  isNaturalPosition(player, position) ||
+  (plan?.splits?.[player.id]?.some(
+    (m) => m.position === position && m.minutes > 0
+  ) ??
+    false) ||
+  (plan?.assignments
+    ?.find((a) => a.playerId === player.id)
+    ?.positionMinutes.some((m) => m.position === position && m.minutes > 0) ??
+    false) ||
+  plan?.coaching.starters[positions.indexOf(position)] === player.id;
 export const available = (player: Player) =>
   player.canCompete &&
   player.eligibility === "eligible" &&
@@ -75,6 +98,19 @@ export function defaultStarters(
 }
 
 export function savedPlan(roster: RotationRoster): Plan {
+  const byId = new Map(roster.players.map((p) => [p.id, p]));
+  const splits: PositionSplits = {};
+  for (const a of roster.assignments) {
+    const player = byId.get(a.playerId);
+    if (
+      player &&
+      a.positionMinutes.some(
+        (m) => m.minutes > 0 && !isNaturalPosition(player, m.position)
+      )
+    ) {
+      splits[a.playerId] = a.positionMinutes.map((m) => ({ ...m }));
+    }
+  }
   return {
     minutes: Object.fromEntries(
       roster.players.map((p) => [
@@ -85,7 +121,8 @@ export function savedPlan(roster: RotationRoster): Plan {
     coaching: roster.coaching ?? {
       starters: defaultStarters(roster.assignments),
       groups: []
-    }
+    },
+    ...(Object.keys(splits).length > 0 ? { splits } : {})
   };
 }
 
@@ -173,15 +210,19 @@ export function exchangeRotation(
   };
 }
 
-function fitsTogether(players: Player[], occupied: Position[] = []): boolean {
+function fitsTogether(
+  players: Player[],
+  plan?: Plan,
+  occupied: Position[] = []
+): boolean {
   const [first, ...rest] = players;
   return (
     first === undefined ||
     positions.some(
       (position) =>
         !occupied.includes(position) &&
-        canPlay(first, position) &&
-        fitsTogether(rest, [...occupied, position])
+        canPlay(first, position, plan) &&
+        fitsTogether(rest, plan, [...occupied, position])
     )
   );
 }
@@ -189,7 +230,8 @@ function fitsTogether(players: Player[], occupied: Position[] = []): boolean {
 export function groupIssue(
   group: RotationGroup,
   players: Player[],
-  minutes: Plan["minutes"]
+  minutes: Plan["minutes"],
+  plan?: Plan
 ): string | undefined {
   if (
     !group.name.trim() ||
@@ -210,7 +252,7 @@ export function groupIssue(
   }
   if (
     (group.kind === "together" || group.kind === "closing") &&
-    !fitsTogether(members)
+    !fitsTogether(members, plan)
   )
     return `${group.name} needs players who can cover different positions.`;
   if (
@@ -230,12 +272,32 @@ export function groupIssue(
 
 export function coachingIssue(
   plan: Plan,
-  players: Player[]
+  players: Player[],
+  assignments?: ReadonlyArray<
+    Pick<RotationAssignmentInput, "playerId" | "positionMinutes">
+  >
 ): string | undefined {
   const { starters, groups } = plan.coaching;
+  const assignedList = plan.assignments ?? assignments;
   for (const [index, position] of positions.entries()) {
     const player = players.find((p) => p.id === starters[index]);
-    if (!player || !available(player) || !canPlay(player, position))
+    if (!player || !available(player))
+      return `Choose an eligible ${positionLabel[position]} starter.`;
+    if (
+      !isNaturalPosition(player, position) &&
+      !(
+        plan.splits?.[player.id]?.some(
+          (m) => m.position === position && m.minutes > 0
+        ) ?? false
+      ) &&
+      !(
+        assignedList
+          ?.find((a) => a.playerId === player.id)
+          ?.positionMinutes.some(
+            (m) => m.position === position && m.minutes > 0
+          ) ?? false
+      )
+    )
       return `Choose an eligible ${positionLabel[position]} starter.`;
     if (!plan.minutes[player.id])
       return `Give ${playerName(player)} minutes or choose a new starting ${positionLabel[position]}.`;
@@ -243,7 +305,7 @@ export function coachingIssue(
       return `${playerName(player)} can start at only one position.`;
   }
   for (const group of groups) {
-    const issue = groupIssue(group, players, plan.minutes);
+    const issue = groupIssue(group, players, plan.minutes, plan);
     if (issue) return issue;
   }
   return undefined;
@@ -259,6 +321,23 @@ export function changeStarter(
 ) {
   const current = plan.coaching.starters;
   const active = players.filter((p) => available(p) && plan.minutes[p.id]);
+  const starterSplits: PositionSplits = {};
+  for (const player of active) {
+    const extra = new Set<Position>();
+    for (const item of plan.splits?.[player.id] ?? []) {
+      if (item.minutes > 0) extra.add(item.position);
+    }
+    for (const item of plan.assignments?.find((a) => a.playerId === player.id)
+      ?.positionMinutes ?? []) {
+      if (item.minutes > 0) extra.add(item.position);
+    }
+    if (extra.size > 0) {
+      starterSplits[player.id] = [...extra].map((position) => ({
+        position,
+        minutes: 1
+      }));
+    }
+  }
   const result = optimizePositionFlow(
     active,
     () => 1,
@@ -271,7 +350,8 @@ export function changeStarter(
         return current.includes(playerId) ? 1000 : 10000;
       }
     },
-    1
+    1,
+    Object.keys(starterSplits).length > 0 ? starterSplits : undefined
   );
   if (!result.ok) return;
   const next = defaultStarters(result.assignments);
@@ -280,7 +360,9 @@ export function changeStarter(
 
 // Promote any available eligible player into a starting slot. If the player
 // currently has 0 minutes, swap minutes with the outgoing starter (or assign
-// 24 minutes) so changing a starter works in one tap.
+// 24 minutes) so changing a starter works in one tap. If playing out of his
+// natural position, pin his position split to that slot so he actually plays
+// there in games.
 export function promoteStarter(
   plan: Plan,
   players: Player[],
@@ -289,8 +371,8 @@ export function promoteStarter(
   limit: (p: Player) => number = () => 40
 ): Plan | undefined {
   const incoming = players.find((p) => p.id === id);
-  if (!incoming || !available(incoming) || !canPlay(incoming, positions[slot]!))
-    return undefined;
+  const targetPos = positions[slot]!;
+  if (!incoming || !available(incoming)) return undefined;
   const minutes = { ...plan.minutes };
   const outgoingId = plan.coaching.starters[slot];
   if (!minutes[id]) {
@@ -302,13 +384,45 @@ export function promoteStarter(
       minutes[outgoingId] = Math.max(0, outgoingMin - minutes[id]!);
     }
   }
-  const candidatePlan: Plan = { ...plan, minutes };
+  const splits = { ...plan.splits };
+  const existingSplit = splits[id];
+  const hasTargetPos = existingSplit?.some(
+    (m) => m.position === targetPos && m.minutes > 0
+  );
+  if (!isNaturalPosition(incoming, targetPos) && !hasTargetPos) {
+    splits[id] = [{ position: targetPos, minutes: minutes[id]! }];
+  } else if (existingSplit) {
+    const splitSum = existingSplit.reduce((sum, m) => sum + m.minutes, 0);
+    if (splitSum !== minutes[id]) {
+      splits[id] = [{ position: targetPos, minutes: minutes[id]! }];
+    }
+  }
+  const candidatePlan: Plan = { ...plan, minutes, splits };
   const starters = changeStarter(candidatePlan, players, slot, id);
   if (!starters) return undefined;
   return {
     ...candidatePlan,
     coaching: { ...plan.coaching, starters }
   };
+}
+
+// Assign a player directly to a chosen position (natural or out-of-position).
+// If the player currently has 0 minutes, gives him 20 minutes (capped by limit)
+// so tapping SF on a reserve PF immediately puts him in the rotation at SF.
+export function assignPlayerPosition(
+  plan: Plan,
+  player: Player,
+  position: Position,
+  limit: (p: Player) => number = () => 40
+): Plan {
+  const current = plan.minutes[player.id] ?? 0;
+  const targetMinutes = current > 0 ? current : Math.min(limit(player), 20);
+  const minutes = { ...plan.minutes, [player.id]: targetMinutes };
+  const splits = {
+    ...plan.splits,
+    [player.id]: targetMinutes > 0 ? [{ position, minutes: targetMinutes }] : []
+  };
+  return { ...plan, minutes, splits };
 }
 
 // Each option is ordered like the eligible positions in the editor.
@@ -353,7 +467,7 @@ export function editPositionShares(
   const slot = positionLabel[position];
   for (const [id, value] of Object.entries(edits)) {
     const player = roster.players.find((p) => p.id === id);
-    if (!player || !available(player) || !canPlay(player, position))
+    if (!player || !available(player))
       return { issue: "Choose an available " + slot + "." };
     const before = allocations.get(id) ?? [];
     const was = before.find((m) => m.position === position)?.minutes ?? 0;
@@ -435,12 +549,7 @@ export function setPositionMinutes(
     total > limit(player) ||
     total > 40 ||
     new Set(split.map((item) => item.position)).size !== split.length ||
-    split.some(
-      (item) =>
-        !canPlay(player, item.position) ||
-        !Number.isInteger(item.minutes) ||
-        item.minutes < 0
-    )
+    split.some((item) => !Number.isInteger(item.minutes) || item.minutes < 0)
   )
     return;
   const splits = {
@@ -513,7 +622,8 @@ export function redistribute(
     (next[p.id] ? 0 : 1000) +
     (p.primaryPosition === target.primaryPosition
       ? 0
-      : canPlay(p, target.primaryPosition) || canPlay(target, p.primaryPosition)
+      : isNaturalPosition(p, target.primaryPosition) ||
+          isNaturalPosition(target, p.primaryPosition)
         ? 100
         : 200) +
     (plan.coaching.starters.includes(p.id) ? 50 : 0) +
