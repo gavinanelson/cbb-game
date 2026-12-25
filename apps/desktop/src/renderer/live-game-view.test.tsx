@@ -1096,10 +1096,35 @@ describe("phone game stats", () => {
         nav={null}
       />
     );
-    expect(markup).not.toContain("<details");
+    expect(markup).toContain('<details class="recap-table">');
     expect(markup).toContain("Away player stats");
     expect(markup).toContain("See Player 8 shots");
-    expect(markup).toContain("Team Totals");
+    expect(markup).toContain("Team totals");
+    expect(markup).toContain("Full box score · Sort and compare");
+    for (const stat of [
+      "MIN",
+      "PTS",
+      "REB",
+      "AST",
+      "STL",
+      "BLK",
+      "+/−",
+      "FG",
+      "3FG",
+      "FT",
+      "TO",
+      "PF",
+      "OREB",
+      "DREB",
+      "FG%",
+      "3P%",
+      "FT%",
+      "eFG%",
+      "TS%"
+    ]) {
+      expect(markup).toContain(`<small>${stat}</small>`);
+    }
+    expect(markup).toContain("<small>2FG</small>");
     for (const heading of [
       "MIN",
       "PTS",
@@ -1123,18 +1148,19 @@ describe("phone game stats", () => {
     ]) {
       expect(markup).toContain(`<span>${heading}</span>`);
     }
-    for (const jump of ["Box", "Shooting", "Adv"]) {
+    for (const jump of ["Scoring", "Shooting", "Free throws", "More"]) {
       expect(markup).toContain(`>${jump}</button>`);
     }
+    expect(markup).toContain("28/35");
     expect(markup).toContain("28–35");
     expect(markup).toContain("80.0%");
-    expect(markup).toContain(
-      '<td><span class="plus-minus-positive">+7</span></td>'
-    );
+    expect(markup).toContain('<span class="plus-minus-positive">+7</span>');
     expect(markup).toContain("Sort by Plus minus");
     expect(markup).toContain("Sort by Steals");
     expect(markup).toContain("Sort by Blocks");
     // Totals row should sum steals (3 + 6*1 = 9) and blocks (2 + 6*0 = 2).
+    expect(markup).toContain("<strong>9</strong><small>STL</small>");
+    expect(markup).toContain("<strong>2</strong><small>BLK</small>");
     expect(markup).toContain("<td>9</td><td>2</td>");
 
     // Sorting by STL / BLK works numerically.
