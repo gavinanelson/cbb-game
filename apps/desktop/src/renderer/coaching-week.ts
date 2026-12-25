@@ -59,10 +59,9 @@ export function coachingWeek(
       });
     }
   } else if (
+    inOffseason &&
     recruiting !== undefined &&
-    (typeof recruiting === "string"
-      ? inOffseason
-      : recruiting.weekPlan?.open !== false)
+    (typeof recruiting === "string" || recruiting.weekPlan?.open !== false)
   ) {
     const warning = weekWarning(recruiting, destination, today);
     const plan =
@@ -71,22 +70,22 @@ export function coachingWeek(
     const deadline = !!(plan?.visitsDue || plan?.finalOffers);
     rows.push({
       route: "recruiting",
-      title: "Recruiting",
+      title: "Offseason recruiting",
       attention: !!warning || deadline || recruiting === "unknown",
       state:
         recruiting === "unknown"
-          ? "Check deadline"
+          ? "Check wave"
           : warning
-            ? "Before advancing"
+            ? "Before tipoff"
             : deadline
-              ? "Due this week"
+              ? "Due this wave"
               : recruiting === "unopened"
-                ? "Get started"
-                : "Weekly",
+                ? "Start waves"
+                : "Offseason",
       detail:
         recruitingBrief(recruiting) +
         (resets > 1
-          ? ` · Advancing to ${slateDate(destination, dashboard.summary.seasonYear)} skips ${resets} recruiting weeks`
+          ? ` · Advancing to ${slateDate(destination, dashboard.summary.seasonYear)} skips remaining offseason waves`
           : "")
     });
   }

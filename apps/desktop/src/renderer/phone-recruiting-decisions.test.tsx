@@ -170,7 +170,7 @@ describe("touch recruiting", () => {
     const activity = render(worked, true);
     for (const label of [
       "Must have",
-      "15 pts this week",
+      "15 pts this wave",
       "Scouted",
       "Pitched this week",
       "Offered $250,000",
@@ -196,7 +196,7 @@ describe("touch recruiting", () => {
       "Visit due",
       "Must have",
       "Pitched W24",
-      "0 pts this week",
+      "0 pts this wave",
       "Offered $250,000"
     ])
       expect(due).toContain(label);
@@ -210,7 +210,7 @@ describe("touch recruiting", () => {
       true
     );
     expect(offerOnly).toContain("Offered $250,000");
-    expect(offerOnly).toContain("0 pts this week");
+    expect(offerOnly).toContain("0 pts this wave");
     expect(offerOnly).not.toContain("No actions yet");
     const offBoard = render(
       {

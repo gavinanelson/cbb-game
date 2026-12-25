@@ -192,22 +192,22 @@ describe("Recruiting renderer request safety", () => {
   });
 
   it("presents the authoritative pool deadline progression without inventing a prospect date", () => {
-    expect(recruitingDeadlineSummary(3, "transfer-portal")).toEqual({
-      deadlineWeek: 5,
-      label: "2 weeks remain",
+    expect(recruitingDeadlineSummary(1, "transfer-portal")).toEqual({
+      deadlineWeek: 3,
+      label: "2 waves remain",
       weeksRemaining: 2
     });
-    expect(recruitingDeadlineSummary(7, "junior-college")).toEqual({
-      deadlineWeek: 8,
-      label: "Final week",
+    expect(recruitingDeadlineSummary(3, "junior-college")).toEqual({
+      deadlineWeek: 4,
+      label: "Final wave",
       weeksRemaining: 1
     });
-    expect(recruitingDeadlineSummary(15, "high-school")).toEqual({
-      deadlineWeek: 15,
+    expect(recruitingDeadlineSummary(4, "high-school")).toEqual({
+      deadlineWeek: 4,
       label: "Deadline reached",
       weeksRemaining: 0
     });
-    expect(recruitingDeadlineSummary(4, "international").deadlineWeek).toBe(10);
+    expect(recruitingDeadlineSummary(2, "international").deadlineWeek).toBe(4);
   });
 
   it("uses one stable red-to-orange-to-green evaluation scale", () => {

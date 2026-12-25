@@ -17,36 +17,37 @@ function sheet(phone: boolean) {
 }
 
 describe("rotation minute controls", () => {
-  it("offers the whole player row as the phone editing target", () => {
+  it("provides direct phone stepper controls and keeps Auto-balance off by default", () => {
     const html = sheet(true);
     expect(html).toContain('aria-current="page">Minutes');
     expect(html).toContain('role="switch"');
-    expect(html).toContain('class="rp-identity rp-minute-bar"');
-    expect(html).toContain("Slide a name to set minutes.");
+    expect(html).toContain('class="rp-phone-row"');
+    expect(html).toContain('aria-label="Decrease minutes for Marcus Cole"');
+    expect(html).toContain('aria-label="Increase minutes for Marcus Cole"');
+    expect(html).toContain("Tap − / + to set minutes freely");
     expect(html).toMatch(
       /aria-expanded="false" aria-label="Marcus Cole, \d+ minutes, edit target"/
     );
     expect(html).not.toContain('type="range"');
     expect(html).not.toContain('type="number"');
   });
-  it("keeps the whole player identity in one bar with five-minute marks", () => {
+  it("renders five-minute marks and direct steppers for each phone row", () => {
     const html = sheet(true);
-    const bar = (name: string) =>
-      html.split('aria-label="' + name + ", ")[1]!.split("</button>")[0]!;
-    const full = bar("Marcus Cole");
+    const rows = html.split('<div class="rp-phone-row">').slice(1);
+    const full = rows.find((r) => r.includes("Marcus Cole"))!;
     expect(full).toMatch(
-      /rp-minute-face.*Marcus Cole.*rp-meta.*85.*OVR.*rp-readout/
+      /rp-minute-face.*Marcus Cole.*rp-meta.*85.*OVR.*rp-stepper/
     );
     expect(full.match(/rp-minute-notch/g)).toHaveLength(7);
     expect(full).toContain("left:12.5%");
     expect(full).toContain("left:87.5%");
-    const limited = bar("Tariq Benton");
+    const limited = rows.find((r) => r.includes("Tariq Benton"))!;
     expect(limited).toContain("Limited to 28m");
     expect(limited.match(/rp-minute-notch/g)).toHaveLength(5);
   });
   it("makes the desktop slider and exact entry available by player name", () => {
     const html = sheet(false);
-    expect(html).not.toContain("rp-minute-bar");
+    expect(html).not.toContain("rp-phone-row");
     expect(html).toContain('aria-label="Adjust minutes for Marcus Cole"');
     expect(html).toContain('aria-label="Exact minutes for Marcus Cole"');
     expect(html).not.toContain('aria-label="Decrease ');

@@ -20,10 +20,11 @@ const plan = {
   resetLabel: "Nov 29"
 };
 const board = {
-  week: 26,
-  day: 185,
+  week: 2,
+  day: 14,
+  phase: "offseason",
   attentionRemaining: 15,
-  weeklyAttentionBudget: 100,
+  weeklyAttentionBudget: 150,
   weekPlan: plan,
   program: { id: "home" },
   economyDigest: "ready"
@@ -50,7 +51,7 @@ describe("weekly recruiting reminders", () => {
   it("retries a transient read but shares a good Home check", async () => {
     const dashboard = {
       program: board.program,
-      summary: { seasonYear: 2026, day: 185 }
+      summary: { seasonYear: 2026, day: 14 }
     };
     const loadRecruitingBoard = vi
       .fn()
@@ -66,16 +67,13 @@ describe("weekly recruiting reminders", () => {
   });
 
   it("uses the saved boundary, including a jump landing exactly on reset day", () => {
-    expect(recruitingBrief(board)).toBe(
-      "15 points left · Resets in 3 days · Nov 29"
-    );
-    expect(boardReminder(board)).toContain("Scout or pitch");
-    expect(recruitingBrief({ ...board, day: 187 })).toContain(
-      "Resets tomorrow"
-    );
+    expect(recruitingBrief(board)).toBe("Wave 3 of 4 · 15 wave pts left");
+    expect(boardReminder(board)).toContain("Scout, pitch, or offer");
     expect(weekWarning(board, 187, 185)).toBeUndefined();
-    expect(weekWarning(board, 188, 185)).toContain("15 unused points");
-    expect(weekWarning(board, 202, 185)).toContain("3 recruiting weeks");
+    expect(weekWarning(board, 188, 185)).toContain("15 unused wave points");
+    expect(weekWarning(board, 202, 185)).toContain(
+      "3 offseason recruiting waves"
+    );
   });
   it("stays quiet after spending, below the minimum cost, and outside active recruiting", () => {
     for (const check of [
@@ -85,23 +83,23 @@ describe("weekly recruiting reminders", () => {
       "unopened"
     ] as const)
       expect(weekWarning(check, 188, 185)).toBeUndefined();
-    expect(weekWarning(spent, 202, 185)).toContain("3 recruiting weeks");
+    expect(weekWarning(spent, 202, 185)).toContain(
+      "3 offseason recruiting waves"
+    );
     expect(
       recruitingBrief({
         ...board,
-        seasonYear: 2026,
-        weekPlan: { ...plan, resetDay: 14, resetLabel: undefined },
-        day: 7
+        phase: "nonConference"
       })
-    ).toContain("Jun 8");
+    ).toContain("Opens in the offseason");
     expect(weekWarning("unopened", 191, 185)).toBeUndefined();
     expect(weekWarning("unopened", 192, 185)).toContain("haven’t started");
     expect(weekWarning("unknown", 202, 185)).toContain("couldn’t check");
     expect(weekWarning("unknown", 185, 185)).toBeUndefined();
-    expect(recruitingBrief(spent)).toContain("All points spent");
+    expect(recruitingBrief(spent)).toContain("All wave pts spent");
     expect(
       boardReminder({ ...board, weekPlan: { ...plan, open: false } })
-    ).toBe("Recruiting closed");
+    ).toContain("Offseason recruiting complete");
   });
   it("counts due decisions even after the last point is spent", () => {
     const due = {
@@ -122,20 +120,21 @@ describe("weekly recruiting reminders", () => {
   it("marks only actionable target rows", () => {
     const player = {
       onBoard: true,
-      signingWeek: 27,
+      signingWeek: 3,
       scheduledVisits: [],
       commitmentStatus: "Open"
     } as unknown as RecruitingProspectView;
-    expect(targetReminder(player, board, 1)).toBe("Offer this week");
+    expect(targetReminder(player, board, 1)).toBe("Offer this wave");
     expect(targetReminder(player, board, 0)).toBeUndefined();
+    expect(
+      targetReminder(player, { ...board, phase: "conference" }, 1)
+    ).toBeUndefined();
     const visit = {
       ...player,
-      scheduledVisits: [
-        { visitId: "v", week: 26, status: "scheduled" as const }
-      ]
+      scheduledVisits: [{ visitId: "v", week: 2, status: "scheduled" as const }]
     };
     expect(visitStatus(visit, board)).toBe("Visit due");
-    expect(visitStatus(visit, { ...board, week: 27 })).toBe("Window closed");
+    expect(visitStatus(visit, { ...board, week: 3 })).toBe("Window closed");
     expect(visitStatus({ ...visit, commitmentStatus: "Signed" }, board)).toBe(
       "Window closed"
     );
@@ -146,7 +145,7 @@ describe("weekly recruiting reminders", () => {
       targetReminder(
         {
           ...player,
-          scheduledVisits: [{ visitId: "test", week: 26, status: "scheduled" }]
+          scheduledVisits: [{ visitId: "test", week: 2, status: "scheduled" }]
         },
         board,
         1

@@ -769,10 +769,11 @@ fn execute(
             let store = SaveStore::open(database_path)?;
             let save = store.load_authoritative_save_snapshot()?;
             let presentation = store.load_editor_pack_presentation_for_world(&save.world)?;
+            let prestiges = program_prestige_map(&store, &save)?;
             encode(&ListProgramsResult {
                 contract_version: CONTRACT_VERSION,
                 request_id: request.request_id,
-                programs: build_programs_with_universe(&save, &presentation.universe),
+                programs: build_programs_with_universe(&save, &presentation.universe, &prestiges),
             })
         }
         DynastyCommand::GetProgramRoster {
@@ -2690,16 +2691,33 @@ struct ProgramView {
     primary_color: String,
     secondary_color: String,
     roster_count: usize,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    prestige: Option<u16>,
+}
+
+fn program_prestige_map(
+    store: &SaveStore,
+    save: &AuthoritativeSaveSnapshot,
+) -> Result<BTreeMap<String, u16>, DynastyError> {
+    let persisted = store.load_program_prestiges()?;
+    if !persisted.is_empty() {
+        return Ok(persisted);
+    }
+    Ok(sim_programs::initial_program_prestige_map(
+        &save.world,
+        &save.basketball,
+    ))
 }
 
 fn build_programs_with_universe(
     save: &AuthoritativeSaveSnapshot,
     universe: &sim_models::UniverseSnapshot,
+    prestiges: &BTreeMap<String, u16>,
 ) -> Vec<ProgramView> {
     universe
         .programs
         .iter()
-        .filter_map(|program| build_program_with_universe(save, universe, program))
+        .filter_map(|program| build_program_with_universe(save, universe, program, prestiges))
         .collect()
 }
 
@@ -2707,13 +2725,15 @@ fn build_program(
     save: &AuthoritativeSaveSnapshot,
     program: &ProgramIdentity,
 ) -> Option<ProgramView> {
-    build_program_with_universe(save, &save.world.universe, program)
+    let empty = BTreeMap::new();
+    build_program_with_universe(save, &save.world.universe, program, &empty)
 }
 
 fn build_program_with_universe(
     save: &AuthoritativeSaveSnapshot,
     universe: &sim_models::UniverseSnapshot,
     program: &ProgramIdentity,
+    prestiges: &BTreeMap<String, u16>,
 ) -> Option<ProgramView> {
     let conference = universe
         .conferences
@@ -2743,6 +2763,7 @@ fn build_program_with_universe(
         primary_color: program.primary_color.clone(),
         secondary_color: program.secondary_color.clone(),
         roster_count,
+        prestige: prestiges.get(program.id.as_str()).copied(),
     })
 }
 
@@ -3931,8 +3952,10 @@ fn build_roster(
         .iter()
         .find(|program| &program.id == program_id)
         .ok_or(DynastyError::NotFound)?;
-    let program = build_program_with_universe(save, presentation, program_identity)
-        .ok_or(DynastyError::NotFound)?;
+    let empty_prestiges = BTreeMap::new();
+    let program =
+        build_program_with_universe(save, presentation, program_identity, &empty_prestiges)
+            .ok_or(DynastyError::NotFound)?;
     let roster = save
         .basketball
         .rosters

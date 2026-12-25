@@ -1,4 +1,8 @@
-import { autoRotation, tryExchangeRotation } from "./rotation-auto.js";
+import {
+  autoRotation,
+  balanceDraftRotation,
+  tryExchangeRotation
+} from "./rotation-auto.js";
 import type { RotationGroup } from "@cbb/contracts";
 import { describe, it, expect } from "vitest";
 import {
@@ -11,6 +15,7 @@ import {
   projectPlan,
   splitOptions,
   changeStarter,
+  promoteStarter,
   coachingIssue,
   groupIssue,
   defaultStarters,
@@ -557,5 +562,38 @@ describe("Auto-set rotation", () => {
       tryExchangeRotation(team, before, a, team.players[6]!, unlimited)
     ).toBeUndefined();
     expect(tryExchangeRotation(team, before, a, b, () => 20)).toBeUndefined();
+  });
+  it("balances an arbitrary partial or over-allocated draft to 200 legal minutes", () => {
+    const team = roster();
+    const draft = savedPlan(team);
+    // Drop total to 176 with an uncovered SF gap
+    draft.minutes.p0 = 24;
+    draft.minutes.p2 = 22;
+    draft.minutes.p7 = 10;
+    const result = balanceDraftRotation(team, draft, unlimited);
+    expect(result.plan).toBeDefined();
+    const total = Object.values(result.plan!.minutes).reduce(
+      (sum, n) => sum + n,
+      0
+    );
+    expect(total).toBe(200);
+    expect(projectPlan(team, result.plan!).ok).toBe(true);
+    expect(coachingIssue(result.plan!, team.players)).toBeUndefined();
+  });
+  it("promotes a zero-minute reserve straight into the starting lineup with minutes", () => {
+    const team = roster();
+    const draft = savedPlan(team);
+    draft.minutes.p5 = 0;
+    draft.minutes.p0 = 40;
+    const promoted = promoteStarter(
+      team.players.length ? draft : draft,
+      team.players,
+      0,
+      "p5",
+      unlimited
+    );
+    expect(promoted).toBeDefined();
+    expect(promoted!.coaching.starters[0]).toBe("p5");
+    expect(promoted!.minutes.p5).toBeGreaterThan(0);
   });
 });

@@ -399,9 +399,9 @@ fn week_recap_includes_user_actions_and_stops_at_enrollment() {
 fn transfer_window_closes_in_the_offseason_and_existing_saves_keep_their_deadlines() {
     let mut state = cycle(0);
     assert_eq!(state.signing_week(RecruitingPool::TransferPortal), 4);
-    assert_eq!(state.signing_week(RecruitingPool::JuniorCollege), 5);
-    assert_eq!(state.signing_week(RecruitingPool::International), 5);
-    assert_eq!(state.signing_week(RecruitingPool::HighSchool), 6);
+    assert_eq!(state.signing_week(RecruitingPool::JuniorCollege), 4);
+    assert_eq!(state.signing_week(RecruitingPool::International), 4);
+    assert_eq!(state.signing_week(RecruitingPool::HighSchool), 4);
     assert_eq!(cycle(105).signing_week(RecruitingPool::TransferPortal), 2);
     assert_eq!(cycle(105).signing_week(RecruitingPool::HighSchool), 2);
     assert_eq!(cycle(113).signing_week(RecruitingPool::TransferPortal), 0);

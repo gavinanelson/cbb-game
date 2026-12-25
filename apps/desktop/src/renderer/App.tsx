@@ -3441,6 +3441,16 @@ export function ProgramOverviewView({
             <p>
               {program?.locationName ?? "North Harbor"} ·{" "}
               {program?.arenaName ?? "Harbor Pavilion"}
+              {(reputation?.historical_prestige ?? program?.prestige) !==
+                undefined && (
+                <>
+                  {" "}
+                  ·{" "}
+                  {formatPrestigeSummary(
+                    (reputation?.historical_prestige ?? program?.prestige)!
+                  )}
+                </>
+              )}
             </p>
           </div>
         </header>
@@ -3512,6 +3522,15 @@ export function ProgramOverviewView({
             )}
           </header>
           <div className="program-overview__ratings">
+            {(reputation?.historical_prestige ?? program?.prestige) !==
+              undefined && (
+              <RatingBar
+                label="Program prestige"
+                value={Math.round(
+                  (reputation?.historical_prestige ?? program?.prestige)! / 10
+                )}
+              />
+            )}
             <RatingBar
               label="Job security"
               value={
@@ -7111,7 +7130,6 @@ export function App({
         () => nextRequestId("player-statistics-season")
       )({
         minimumGames: 1,
-        programId,
         scope,
         season
       });
@@ -7347,7 +7365,6 @@ export function App({
             nextRequestId("player-statistics")
           )({
             minimumGames: 1,
-            programId: selectedProgramId,
             scope: "current",
             season: summary.seasonYear
           }),
@@ -7686,6 +7703,15 @@ export function App({
     dynastyRuntime.programs.find(
       (program) => program.id === controlledProgramId
     );
+  const activeProgramPrestige =
+    activeProgram &&
+    dynastyRuntime.programOperations?.controlledProgram.id === activeProgram.id
+      ? dynastyRuntime.programOperations.controlledProgram.reputation
+          .historical_prestige
+      : (activeProgram?.prestige ??
+        dynastyRuntime.programs.find(
+          (program) => program.id === activeProgram?.id
+        )?.prestige);
   const seasonSummary = dynastyRuntime.summary;
   const staff = dynastyRuntime.programOperations;
   const coach = staff?.controlledCoach;
@@ -7826,6 +7852,7 @@ export function App({
       {seasonRun && (
         <SeasonSimulationDialog
           run={seasonRun}
+          inOffseason={seasonSummary?.phase === "offseason"}
           defaultProtectRecruiting={seasonSummary?.phase === "offseason"}
           onClose={() => setSeasonRun(undefined)}
           onPause={() => {
@@ -8406,14 +8433,7 @@ export function App({
                     availablePrograms={dynastyRuntime.programs}
                     league={dynastyRuntime.league}
                     playerStatistics={dynastyRuntime.playerStatistics}
-                    programPrestige={
-                      activeProgram &&
-                      dynastyRuntime.programOperations?.controlledProgram.id ===
-                        activeProgram.id
-                        ? dynastyRuntime.programOperations.controlledProgram
-                            .reputation.historical_prestige
-                        : undefined
-                    }
+                    programPrestige={activeProgramPrestige}
                     onQuickSim={
                       desktopApi() && !resumable && !offseasonReview
                         ? () => void quickSimNextGame()

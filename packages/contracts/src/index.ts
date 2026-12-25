@@ -1149,7 +1149,8 @@ export const programViewSchema = z
     arenaCapacity: z.number().int().min(100).max(150_000),
     primaryColor: z.string().regex(/^#[0-9a-f]{6}$/i),
     secondaryColor: z.string().regex(/^#[0-9a-f]{6}$/i),
-    rosterCount: z.number().int().nonnegative().max(32)
+    rosterCount: z.number().int().nonnegative().max(32),
+    prestige: z.number().int().min(0).max(1_000).optional()
   })
   .strict();
 

@@ -1031,6 +1031,21 @@ fn mutate(
         return Err(RecruitingBoundaryError::Validation);
     }
     let mut store = SaveStore::open(database_path)?;
+    let world = store
+        .load_world_snapshot()?
+        .ok_or(RecruitingBoundaryError::NotFound)?;
+    if matches!(
+        operation,
+        "allocate-attention"
+            | "scout-prospect"
+            | "schedule-visit"
+            | "complete-visit"
+            | "commit-prospect"
+            | "sign-prospect"
+    ) && world.calendar.phase != SeasonPhase::Offseason
+    {
+        return Err(RecruitingBoundaryError::Validation);
+    }
     let existing = store
         .load_recruiting_state()?
         .ok_or(RecruitingBoundaryError::NotFound)?;
@@ -1308,6 +1323,9 @@ fn mutate_offer(
     let world = store
         .load_world_snapshot()?
         .ok_or(RecruitingBoundaryError::NotFound)?;
+    if world.calendar.phase != SeasonPhase::Offseason {
+        return Err(RecruitingBoundaryError::Validation);
+    }
     let Some(economy) = store.load_economy_state()? else {
         let (_, checkpoint) = load_recruiting_boundary(&store, &state)?;
         if state.revision != request.base.expected_revision
@@ -2692,6 +2710,7 @@ fn build_board_page(
     {
         week_plan.final_offers = 0;
     }
+    let week_plan_open = week_plan.open;
     Ok(RecruitingBoardView {
         outlook: None,
         plan_targets,
@@ -2737,6 +2756,7 @@ fn build_board_page(
         class_plan: Vec::from(class_plan),
         day: world.calendar.day_of_season,
         can_advance_week: world.calendar.phase == SeasonPhase::Offseason
+            && week_plan_open
             && world.ruleset.scheduling.phase_starts.iter().all(|p| {
                 p.phase == SeasonPhase::Offseason
                     || p.start_day > world.calendar.day_of_season.saturating_add(7)

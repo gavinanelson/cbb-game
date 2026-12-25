@@ -101,7 +101,7 @@ export function leadText(p: Prospect) {
 }
 export function recap(p: Prospect, b: Board) {
   const change = p.change;
-  if (!change || !change.week) return "No weekly result yet";
+  if (!change || !change.week) return "No wave result yet";
   const movement = change.previousStanding - change.standing;
   const diff = change.score - change.previousScore;
   const changed =
@@ -122,6 +122,8 @@ export function advice(p: Prospect, b: Board, deadline: number) {
     return owner(p, b) === "Your team"
       ? "Joining next season."
       : "Signed elsewhere. Look for another target.";
+  if (b.phase !== undefined && b.phase !== "offseason")
+    return "Recruiting reopens in the offseason after the tournament.";
   if (b.week >= deadline) return "Signing window closed.";
   if (!p.onBoard) return "Add to your board to scout or pitch.";
   if (p.scheduledVisits.some((v) => v.week <= b.week))
@@ -402,7 +404,10 @@ export function Dossier({
 
   const funded =
     b.economyDigest !== undefined && b.economyRevision !== undefined;
-  const closed = signed(p) || b.week >= deadline;
+  const closed =
+    (b.phase !== undefined && b.phase !== "offseason") ||
+    signed(p) ||
+    b.week >= deadline;
   const ours = p.committedTo?.id === b.program.id;
   const scheduled = p.scheduledVisits[0];
   const offer = p.offer;

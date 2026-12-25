@@ -72,28 +72,38 @@ const props = {
   onChooseGame: vi.fn()
 };
 describe("coaching week", () => {
-  it("puts an expiring budget and an unavailable rotation player before Advance, and links the same work from Inbox", () => {
-    const decisions = coachingWeek(dashboard, true, board, roster);
+  it("puts an expiring offseason wave budget and an unavailable rotation player before Advance, and hides recruiting during the season", () => {
+    const decisions = coachingWeek(offseasonDashboard, true, board, roster);
     const home = renderToStaticMarkup(
       <WeekDashboardView
         {...props}
+        dashboard={offseasonDashboard}
         phoneAdvance={phoneAdvance}
         decisions={decisions}
       />
     );
     const inbox = renderToStaticMarkup(
-      <InboxNewsView {...props} decisions={decisions} />
+      <InboxNewsView
+        {...props}
+        dashboard={offseasonDashboard}
+        decisions={decisions}
+      />
     );
     expect(home).toMatch(
-      /Before advancing.*20 points left.*Nov 16.*Reassign minutes for Pat Jones.*Advance to next game/
+      /Before advancing.*20 wave pts left.*Reassign minutes for Pat Jones.*Advance to next game/
     );
     expect(inbox).toMatch(
-      /20 points left.*Reassign minutes for Pat Jones.*Cascade/
+      /20 wave pts left.*Reassign minutes for Pat Jones.*Cascade/
     );
-    expect(coachingWeek(dashboard, false, board)[0]?.attention).toBe(false);
+    const inSeasonDecisions = coachingWeek(dashboard, true, board, roster);
+    expect(inSeasonDecisions.some((d) => d.route === "recruiting")).toBe(false);
+    expect(inSeasonDecisions.some((d) => d.route === "rotation")).toBe(true);
+    expect(coachingWeek(dashboard, false, board)).toEqual([]);
     expect(
-      coachingWeek(dashboard, true, { ...board, attentionRemaining: 0 })[0]
-        ?.attention
+      coachingWeek(offseasonDashboard, true, {
+        ...board,
+        attentionRemaining: 0
+      })[0]?.attention
     ).toBe(false);
   });
   it("keeps a pending check visible in offseason and explains differing advance destinations", () => {
@@ -114,10 +124,10 @@ describe("coaching week", () => {
       weekPlan: { ...board.weekPlan, resetDay: 7, resetLabel: "Jun 1" }
     };
     expect(coachingWeek(preseason, true, early)[0]?.detail).toContain(
-      "Nov 2 skips 23"
+      "Nov 2 skips remaining offseason waves"
     );
     expect(coachingWeek(preseason, false, early)[0]?.detail).toContain(
-      "Sep 21 skips 17"
+      "Sep 21 skips remaining offseason waves"
     );
   });
   it("keeps last offers visible after spending and distinguishes a closed board from a failed read", () => {

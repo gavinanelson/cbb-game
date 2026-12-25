@@ -4,6 +4,7 @@ import type { ProgramView } from "@cbb/contracts";
 import { CommandConfirmationDialog, CommandStatus } from "./command-state.js";
 import { CoachIdentity } from "./identity-system.js";
 import { usePhone } from "./phone-navigation.js";
+import { formatPrestigeStars, formatPrestigeSummary } from "./prestige.js";
 import {
   ConferenceMark,
   divisionOneSchool,
@@ -279,6 +280,15 @@ export function DynastyProgramPicker({
                       />
                       {program.conferenceName} ·{" "}
                       {school?.coach ?? program.locationName}
+                      {program.prestige !== undefined && (
+                        <>
+                          {" "}
+                          ·{" "}
+                          <span title={formatPrestigeSummary(program.prestige)}>
+                            {formatPrestigeStars(program.prestige)}
+                          </span>
+                        </>
+                      )}
                     </small>
                   </span>
                   <span

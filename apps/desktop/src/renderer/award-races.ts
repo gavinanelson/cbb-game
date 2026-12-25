@@ -231,7 +231,12 @@ export function computeAwardRaces(
   playerStats: PlayerSeasonStatisticsView,
   league?: LeagueSnapshotView | undefined
 ): AwardRacesSnapshot {
-  const minGames = Math.max(1, playerStats.minimumGames);
+  const maxGames = playerStats.players.reduce(
+    (highest, player) => Math.max(highest, player.games),
+    0
+  );
+  const dynamicQualifier = maxGames >= 4 ? Math.ceil(maxGames * 0.6) : 1;
+  const minGames = Math.max(1, playerStats.minimumGames, dynamicQualifier);
   const qualified = playerStats.players.filter(
     (player) => player.games >= minGames
   );

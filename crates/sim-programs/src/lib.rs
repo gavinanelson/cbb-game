@@ -18,7 +18,8 @@ pub use fixtures::{
 };
 pub use models::*;
 pub use production::{
-    ProductionProgramsError, initialize_production_programs, rollover_production_programs,
+    ProductionProgramsError, initial_program_prestige_map, initialize_production_programs,
+    rollover_production_programs,
 };
 
 pub const PROGRAMS_SCHEMA_VERSION: u16 = 1;

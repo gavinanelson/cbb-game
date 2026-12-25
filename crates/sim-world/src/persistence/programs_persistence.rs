@@ -1103,6 +1103,27 @@ impl SaveStore {
         .ok_or(PersistenceError::ProgramsDigestMismatch)
     }
 
+    /// Loads current historical prestige (0..=1000) for all persisted programs.
+    /// Returns an empty map when the Programs domain has not been initialized yet.
+    pub fn load_program_prestiges(&self) -> Result<BTreeMap<String, u16>, PersistenceError> {
+        if self.load_programs_index()?.is_none() {
+            return Ok(BTreeMap::new());
+        }
+        let mut statement = self
+            .connection
+            .prepare("SELECT program_id, payload_json FROM programs_program_state")?;
+        let rows = statement.query_map([], |row| {
+            Ok((row.get::<_, String>(0)?, row.get::<_, String>(1)?))
+        })?;
+        let mut prestiges = BTreeMap::new();
+        for row in rows {
+            let (program_id, payload_json) = row?;
+            let institution: ProgramInstitution = serde_json::from_str(&payload_json)?;
+            prestiges.insert(program_id, institution.reputation.historical_prestige);
+        }
+        Ok(prestiges)
+    }
+
     /// Loads the deterministic controlled-program projection. It does not
     /// initialize a migrated or newly-opened save.
     pub fn load_programs_projection(&self) -> Result<Option<ProgramsProjection>, PersistenceError> {
