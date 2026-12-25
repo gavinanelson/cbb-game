@@ -106,4 +106,19 @@ describe("league views", () => {
     expect(markup).toContain("No conference standings published");
     expect(markup).toContain("has no published conference table yet");
   });
+
+  it("renders clickable program links on the rankings table when onSelectProgram is supplied", () => {
+    const markup = renderToStaticMarkup(
+      <LeagueView
+        activeProgramId="demo-prg-01"
+        league={demoLeagueSnapshot}
+        onSelectProgram={vi.fn()}
+        programs={demoLeaguePrograms}
+        variant="rankings"
+      />
+    );
+
+    expect(markup).toContain('aria-label="Open North Harbor program"');
+    expect(markup).toContain('aria-label="Open Lakehurst Tech program"');
+  });
 });

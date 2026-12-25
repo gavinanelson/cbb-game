@@ -1,5 +1,9 @@
 import {
+  ChampionsTimeline,
+  DynastyRecords,
+  ProgramCareerHeader,
   ProgramGames,
+  ProgramSeasonTimeline,
   Results,
   SeasonBests,
   TrophyCase,
@@ -686,5 +690,171 @@ describe("History pages", () => {
     });
     expect(out).toContain("missed the national field");
     expect(out).not.toContain("seed");
+  });
+
+  it("wires clickable program buttons across tournament selection, receipts, and history timelines", () => {
+    const onSelectProgram = vi.fn();
+
+    const selectionHtml = renderToStaticMarkup(
+      <NationalTournamentView
+        dashboard={dashboard}
+        league={demoLeagueSnapshot}
+        onNavigate={vi.fn()}
+        onSelectProgram={onSelectProgram}
+        programs={demoLeaguePrograms}
+        tournament={tournament}
+      />
+    );
+    expect(selectionHtml).toContain("season-program-line--button");
+    expect(selectionHtml).toContain(
+      `Open ${demoLeaguePrograms[0]!.displayName} program`
+    );
+
+    const fallbackHtml = renderToStaticMarkup(
+      <NationalTournamentView
+        dashboard={dashboard}
+        league={demoLeagueSnapshot}
+        onNavigate={vi.fn()}
+        onSelectProgram={onSelectProgram}
+        programs={demoLeaguePrograms}
+      />
+    );
+    expect(fallbackHtml).toContain("season-program-line--button");
+
+    const receiptHtml = renderToStaticMarkup(
+      <SeasonReceipt
+        onSelectProgram={onSelectProgram}
+        programs={demoLeaguePrograms}
+        transition={transition}
+      />
+    );
+    expect(receiptHtml.match(/season-program-line--button/g)).toHaveLength(2);
+  });
+
+  it("renders Campus Hoops career header, visual trophy shelf, and chronological program & national timelines", () => {
+    const archivedList = [
+      {
+        ...historyIndex.seasons[1]!,
+        seasonId: "season-2025",
+        seasonYear: 2025
+      },
+      {
+        seasonId: "season-2024",
+        seasonYear: 2024,
+        status: "archived" as const,
+        championProgramId: activeProgram.id,
+        secondaryChampionProgramId: demoLeaguePrograms[2]!.id,
+        controlledProgram: {
+          programId: activeProgram.id,
+          wins: 31,
+          losses: 5,
+          conferenceWins: 16,
+          conferenceLosses: 2
+        }
+      }
+    ];
+
+    const careerHtml = renderToStaticMarkup(
+      <ProgramCareerHeader
+        archives={archivedList}
+        choose={vi.fn()}
+        program={activeProgram}
+      />
+    );
+    expect(careerHtml).toContain("All-Time W–L");
+    expect(careerHtml).toContain("58–13");
+    expect(careerHtml).toContain("Win %");
+    expect(careerHtml).toContain("National Titles");
+    expect(careerHtml).toContain("Secondary Titles");
+    expect(careerHtml).toContain("Seasons Coached");
+    expect(careerHtml).toContain("Best Record");
+    expect(careerHtml).toContain("31–5");
+
+    const timelineHtml = renderToStaticMarkup(
+      <ProgramSeasonTimeline
+        activeSeasonKey="archive:season-2025"
+        archives={archivedList}
+        choose={vi.fn()}
+        currentPhaseLabel="Conference play"
+        dashboard={dashboard}
+        onSelectCurrent={vi.fn()}
+        onSelectProgram={vi.fn()}
+        program={activeProgram}
+        programs={demoLeaguePrograms}
+      />
+    );
+    expect(timelineHtml).toContain("Season-by-season history");
+    expect(timelineHtml).toContain(">Year<");
+    expect(timelineHtml).toContain(">Record<");
+    expect(timelineHtml).toContain(">Conf<");
+    expect(timelineHtml).toContain(">Postseason / Champion<");
+    expect(timelineHtml).toContain("National champion");
+    expect(timelineHtml).toContain("history-school-link");
+
+    const championsHtml = renderToStaticMarkup(
+      <ChampionsTimeline
+        activeSeasonKey="archive:season-2025"
+        archives={archivedList}
+        choose={vi.fn()}
+        onSelectProgram={vi.fn()}
+        program={activeProgram}
+        programs={demoLeaguePrograms}
+      />
+    );
+    expect(championsHtml).toContain("Champions timeline");
+    expect(championsHtml).toContain("National Champion");
+    expect(championsHtml).toContain("Secondary Champion");
+    expect(championsHtml).toContain("history-school-link");
+
+    const leadersHtml = renderToStaticMarkup(
+      <DynastyRecords
+        archives={archivedList}
+        choose={vi.fn()}
+        onSelectProgram={vi.fn()}
+        program={activeProgram}
+        programs={demoLeaguePrograms}
+        scope="national"
+      />
+    );
+    expect(leadersHtml).toContain("National titles by school");
+    expect(leadersHtml).toContain("#1");
+    expect(leadersHtml).toContain("history-school-link");
+
+    const gamesHtml = renderToStaticMarkup(
+      <Results
+        dashboard={dashboard}
+        games={[
+          {
+            id: "g-1",
+            season: "season-2026",
+            home: activeProgram.id,
+            away: demoLeaguePrograms[1]!.id,
+            homeScore: 81,
+            awayScore: 77,
+            note: "Day 88"
+          }
+        ]}
+        onOpenGame={vi.fn()}
+        onSelectProgram={vi.fn()}
+        programId={activeProgram.id}
+        programs={demoLeaguePrograms}
+        scope="program"
+      />
+    );
+    expect(gamesHtml).toContain("book-final-split");
+    expect(gamesHtml).toContain("history-school-link");
+    expect(gamesHtml).toContain(">Box<");
+
+    const bestsHtml = renderToStaticMarkup(
+      <SeasonBests
+        dashboard={dashboard}
+        detail={archivedSeason}
+        onOpenGame={vi.fn()}
+        onSelectProgram={vi.fn()}
+        programs={demoLeaguePrograms}
+      />
+    );
+    expect(bestsHtml).toContain("season-best-split");
+    expect(bestsHtml).toContain("history-school-link");
   });
 });

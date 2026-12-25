@@ -1,6 +1,7 @@
 import { useId, useMemo, useState } from "react";
 import type { LeagueSnapshotView, ProgramView } from "@cbb/contracts";
 
+import { formatPrestigeStars, formatPrestigeSummary } from "./prestige.js";
 import { ConferenceMark, ProgramMark } from "./program-mark.js";
 import "./program-directory-view.css";
 
@@ -9,7 +10,28 @@ export interface ProgramDirectoryViewProps {
   onRoster?: ((programId: string) => void) | undefined;
   activeProgramId?: string | undefined;
   onSelectProgram?: ((programId: string) => void) | undefined;
+  prestigeByProgramId?:
+    Readonly<Record<string, number>> | ReadonlyMap<string, number> | undefined;
   programs: readonly ProgramView[];
+}
+
+function resolveProgramPrestige(
+  program: ProgramView,
+  prestigeByProgramId?: ProgramDirectoryViewProps["prestigeByProgramId"]
+): number | undefined {
+  if (prestigeByProgramId instanceof Map) {
+    const mapped = prestigeByProgramId.get(program.id);
+    if (typeof mapped === "number" && Number.isFinite(mapped)) return mapped;
+  } else if (prestigeByProgramId !== undefined) {
+    const mapped = (prestigeByProgramId as Readonly<Record<string, number>>)[
+      program.id
+    ];
+    if (typeof mapped === "number" && Number.isFinite(mapped)) return mapped;
+  }
+  const inline = (program as ProgramView & { prestige?: unknown }).prestige;
+  return typeof inline === "number" && Number.isFinite(inline)
+    ? inline
+    : undefined;
 }
 
 export interface ProgramDirectoryFilters {
@@ -78,12 +100,14 @@ export function programDirectoryConferences(
 
 function ProgramDirectoryCard({
   controlled,
+  prestige,
   record,
   onRoster,
   onSelectProgram,
   program
 }: {
   controlled: boolean;
+  prestige?: number | undefined;
   record?: string | undefined;
   onRoster?: ProgramDirectoryViewProps["onRoster"];
   onSelectProgram?: ((programId: string) => void) | undefined;
@@ -101,6 +125,12 @@ function ProgramDirectoryCard({
         <strong>{program.displayName}</strong>
         <small>
           {record ?? program.locationName} · {program.conferenceName}
+          {prestige !== undefined && (
+            <span title={formatPrestigeSummary(prestige)}>
+              {" "}
+              · {formatPrestigeStars(prestige)}
+            </span>
+          )}
         </small>
       </span>
       {controlled && (
@@ -174,6 +204,7 @@ export function ProgramDirectoryView({
   league,
   onRoster,
   onSelectProgram,
+  prestigeByProgramId,
   programs
 }: ProgramDirectoryViewProps): React.JSX.Element {
   const searchId = useId();
@@ -186,6 +217,15 @@ export function ProgramDirectoryView({
     [programs]
   );
   const [sort, setSort] = useState("name");
+  const prestigeValues = useMemo(() => {
+    const map = new Map<string, number>();
+    for (const program of programs) {
+      const value = resolveProgramPrestige(program, prestigeByProgramId);
+      if (value !== undefined) map.set(program.id, value);
+    }
+    return map;
+  }, [programs, prestigeByProgramId]);
+  const hasPrestige = prestigeValues.size > 0;
   const records = useMemo(() => {
     const ranks = new Map(
       league?.polls.media.map((row) => [row.programId, row.rank])
@@ -216,14 +256,17 @@ export function ProgramDirectoryView({
         const left = records.get(a.id),
           right = records.get(b.id);
         const diff =
-          sort === "wins"
-            ? (right?.wins ?? 0) - (left?.wins ?? 0)
-            : sort === "rank"
-              ? (left?.rank ?? Infinity) - (right?.rank ?? Infinity)
-              : 0;
+          sort === "prestige"
+            ? (prestigeValues.get(b.id) ?? -1) -
+              (prestigeValues.get(a.id) ?? -1)
+            : sort === "wins"
+              ? (right?.wins ?? 0) - (left?.wins ?? 0)
+              : sort === "rank"
+                ? (left?.rank ?? Infinity) - (right?.rank ?? Infinity)
+                : 0;
         return diff || a.displayName.localeCompare(b.displayName, "en-US");
       }),
-    [programs, query, selectedConferenceId, sort, records]
+    [programs, query, selectedConferenceId, sort, records, prestigeValues]
   );
   const activeProgram = programs.find(
     (program) => program.id === activeProgramId
@@ -285,13 +328,14 @@ export function ProgramDirectoryView({
             ))}
           </select>
         </div>
-        {league && (
+        {(league || hasPrestige) && (
           <label className="program-directory__field">
             Sort by
             <select value={sort} onChange={(e) => setSort(e.target.value)}>
               <option value="name">School</option>
-              <option value="rank">Media rank</option>
-              <option value="wins">Wins</option>
+              {hasPrestige && <option value="prestige">Prestige</option>}
+              {league && <option value="rank">Media rank</option>}
+              {league && <option value="wins">Wins</option>}
             </select>
           </label>
         )}
@@ -357,6 +401,7 @@ export function ProgramDirectoryView({
             {visiblePrograms.map((program) => (
               <ProgramDirectoryCard
                 controlled={program.id === activeProgramId}
+                prestige={prestigeValues.get(program.id)}
                 record={records.get(program.id)?.label}
                 onRoster={onRoster}
                 key={program.id}

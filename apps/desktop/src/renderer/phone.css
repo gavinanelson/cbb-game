@@ -449,7 +449,7 @@
   .ia-shell .pregame-funnel__steps .pregame-step,
   .ia-shell .prep-row small,
   .ia-shell .prep-row svg,
-  .ia-shell .today .next-game-panel__actions .button--secondary,
+  .ia-shell .today .next-game-panel__actions .button--secondary:not(.today-sim-action),
   .ia-shell .live-game-launch__intro .section-kicker,
   .ia-shell .live-game-launch__coach-identity,
   .ia-shell .pregame-funnel__boundary,

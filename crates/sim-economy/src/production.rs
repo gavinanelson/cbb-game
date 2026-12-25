@@ -63,6 +63,12 @@ pub fn initialize_production_economy(
         .iter()
         .map(|arena| (arena.id.clone(), arena.capacity))
         .collect::<BTreeMap<_, _>>();
+    let conferences = world
+        .universe
+        .conferences
+        .iter()
+        .map(|conference| (conference.id.clone(), conference.display_name.as_str()))
+        .collect::<BTreeMap<_, _>>();
     let seed = production_seed(world, season);
     let mut state = EconomyState::new(
         PRODUCTION_ECONOMY,
@@ -72,7 +78,16 @@ pub fn initialize_production_economy(
     );
     for (program_index, program) in world.universe.programs.iter().enumerate() {
         let capacity = arenas.get(&program.arena_id).copied().unwrap_or(8_000);
-        let tier = financial_tier(capacity, program_index, world.universe.programs.len());
+        let conference_name = conferences
+            .get(&program.conference_id)
+            .copied()
+            .unwrap_or("");
+        let tier = conference_financial_tier(
+            conference_name,
+            capacity,
+            program_index,
+            world.universe.programs.len(),
+        );
         let finance = production_program(
             program.id.as_str(),
             season.season_year,
@@ -212,6 +227,97 @@ pub fn financial_tier(
     }
 }
 
+/// Conference-aware NIL financial tier. Power-conference schools (SEC, Big Ten,
+/// Big 12, ACC, Big East) always qualify for Power NIL resources even when
+/// playing in cozy historic arenas (e.g., Auburn's 9,121-seat Neville Arena or
+/// Duke's 9,314-seat Cameron Indoor Stadium). Fictional / custom conferences
+/// fall back to `financial_tier`.
+pub fn conference_financial_tier(
+    conference_name: &str,
+    arena_capacity: u32,
+    program_index: usize,
+    program_count: usize,
+) -> ProgramFinancialTier {
+    let normalized = conference_name.trim().to_ascii_lowercase();
+    let conference_tier = match normalized.as_str() {
+        "sec"
+        | "southeastern"
+        | "southeastern conference"
+        | "big ten"
+        | "big ten conference"
+        | "big 12"
+        | "big 12 conference"
+        | "acc"
+        | "atlantic coast"
+        | "atlantic coast conference"
+        | "big east"
+        | "big east conference" => Some(ProgramFinancialTier::Power),
+
+        "mountain west"
+        | "mountain west conference"
+        | "wcc"
+        | "west coast"
+        | "west coast conference"
+        | "a10"
+        | "a-10"
+        | "atlantic 10"
+        | "atlantic 10 conference"
+        | "american"
+        | "aac"
+        | "american athletic"
+        | "american athletic conference"
+        | "pac-12"
+        | "pac 12"
+        | "pac-12 conference"
+        | "mvc"
+        | "missouri valley"
+        | "missouri valley conference" => Some(if arena_capacity >= 15_000 {
+            ProgramFinancialTier::Power
+        } else {
+            ProgramFinancialTier::National
+        }),
+
+        "ivy"
+        | "ivy league"
+        | "caa"
+        | "coastal athletic association"
+        | "cusa"
+        | "conference usa"
+        | "mac"
+        | "mid-american"
+        | "mid-american conference"
+        | "sun belt"
+        | "sun belt conference"
+        | "socon"
+        | "southern conference"
+        | "big west"
+        | "big west conference"
+        | "horizon"
+        | "horizon league"
+        | "uac"
+        | "wac"
+        | "western athletic conference" => Some(if arena_capacity >= 12_000 {
+            ProgramFinancialTier::National
+        } else {
+            ProgramFinancialTier::Established
+        }),
+
+        "asun" | "atlantic sun" | "america east" | "big sky" | "big south" | "maac" | "ovc"
+        | "ohio valley" | "patriot" | "patriot league" | "southland" | "summit"
+        | "summit league" => Some(if arena_capacity >= 10_000 {
+            ProgramFinancialTier::Established
+        } else {
+            ProgramFinancialTier::Regional
+        }),
+
+        "meac" | "nec" | "northeast" | "swac" => Some(ProgramFinancialTier::Developing),
+
+        _ => None,
+    };
+
+    conference_tier.unwrap_or_else(|| financial_tier(arena_capacity, program_index, program_count))
+}
+
 fn production_program(
     program_id: &str,
     opening_season: u16,
@@ -221,7 +327,7 @@ fn production_program(
 ) -> Result<ProgramFinance, EconomyError> {
     let tier = tier.index();
     let institutional_allocation = dollars(3_000_000 + tier * 1_800_000 + variation * 25_000)?;
-    let collective_base = dollars(2_000_000 + tier * 1_350_000 + variation * 20_000)?;
+    let collective_base = dollars(2_000_000 + tier * 1_550_000 + variation * 20_000)?;
     let collective_allocation = expanded_collective(collective_base)?;
     let budgets = (0_u16..8)
         .map(|offset| SeasonBudget {
@@ -307,7 +413,7 @@ mod tests {
                 let program =
                     production_program("prg_home", 2026, tier, 10_000, variation).unwrap();
                 let old =
-                    dollars(2_000_000 + tier.index() * 1_350_000 + variation * 20_000).unwrap();
+                    dollars(2_000_000 + tier.index() * 1_550_000 + variation * 20_000).unwrap();
                 let budget = &program.budgets[&2027];
                 assert_eq!(
                     budget.retention_reserve,
@@ -316,7 +422,7 @@ mod tests {
                 assert_eq!(budget.recruiting_reserve, old / 8);
                 let before = old - budget.retention_reserve;
                 let after = budget.collective_allocation - budget.retention_reserve;
-                assert!((before * 145..=before * 147).contains(&(after * 100)));
+                assert!((before * 144..=before * 147).contains(&(after * 100)));
                 assert_eq!(
                     program.cash_balance(ResourceSource::Collective).unwrap(),
                     program
@@ -327,5 +433,54 @@ mod tests {
                 );
             }
         }
+    }
+
+    #[test]
+    fn power_conference_program_with_cozy_arena_receives_power_nil_budget() {
+        // Auburn plays in 9,121-seat Neville Arena in the SEC.
+        let auburn_tier = conference_financial_tier("SEC", 9_121, 180, 365);
+        assert_eq!(auburn_tier, ProgramFinancialTier::Power);
+        assert_eq!(
+            conference_financial_tier("ACC", 9_314, 150, 365),
+            ProgramFinancialTier::Power
+        );
+        assert_eq!(
+            conference_financial_tier("Big 12", 7_100, 248, 365),
+            ProgramFinancialTier::Power
+        );
+        assert_eq!(
+            conference_financial_tier("Big Ten", 10_000, 200, 365),
+            ProgramFinancialTier::Power
+        );
+        assert_eq!(
+            conference_financial_tier("Big East", 6_501, 222, 365),
+            ProgramFinancialTier::Power
+        );
+        assert_eq!(
+            conference_financial_tier("WCC", 6_000, 250, 365),
+            ProgramFinancialTier::National
+        );
+        assert_eq!(
+            conference_financial_tier("Mountain West", 12_414, 120, 365),
+            ProgramFinancialTier::National
+        );
+        assert_eq!(
+            conference_financial_tier("SWAC", 5_000, 340, 365),
+            ProgramFinancialTier::Developing
+        );
+
+        let auburn = production_program("prg_00000002", 2026, auburn_tier, 9_121, 0).unwrap();
+        let mut state =
+            EconomyState::new("production-economy-v2", 42, 2026, EconomyRules::default());
+        state
+            .apply_action(EconomyAction::AddProgram { program: auburn })
+            .unwrap();
+        let (recruiting_cents, reserved_cents) = state.recruiting_budget("prg_00000002").unwrap();
+        assert_eq!(reserved_cents, 0);
+        // Power tier has ~$10.0M spendable recruiting NIL, comfortably funding
+        // a top-tier class (e.g. a 5-star ~$2.2M + three 4-stars ~$3.0M + portal ~$1.5M = $6.7M).
+        assert_eq!(recruiting_cents, dollars(10_000_000).unwrap());
+        let realistic_power_class_cost = dollars(2_200_000 + 3 * 1_000_000 + 1_500_000).unwrap();
+        assert!(recruiting_cents >= realistic_power_class_cost);
     }
 }

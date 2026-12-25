@@ -36,6 +36,10 @@ const dashboard: WeekDashboard = {
   conferenceWins: 0,
   conferenceLosses: 0
 };
+const offseasonDashboard: WeekDashboard = {
+  ...dashboard,
+  summary: { ...dashboard.summary, phase: "offseason" }
+};
 const board = {
   day: 168,
   attentionRemaining: 20,
@@ -92,13 +96,14 @@ describe("coaching week", () => {
         ?.attention
     ).toBe(false);
   });
-  it("keeps a pending check visible and explains differing advance destinations", () => {
-    const pending = coachingWeek(dashboard, true, "checking");
+  it("keeps a pending check visible in offseason and explains differing advance destinations", () => {
+    const pending = coachingWeek(offseasonDashboard, true, "checking");
     expect(
       renderToStaticMarkup(<InboxNewsView {...props} decisions={pending} />)
     ).toContain("Checking points");
+    expect(coachingWeek(dashboard, true, "checking")).toEqual([]);
     const preseason = {
-      ...dashboard,
+      ...offseasonDashboard,
       calendarDay: 0,
       nextAdvanceDay: 119,
       nextGame: { ...game, day: 161 }
@@ -121,16 +126,19 @@ describe("coaching week", () => {
       attentionRemaining: 0,
       weekPlan: { ...board.weekPlan, finalOffers: 1 }
     };
-    expect(coachingWeek(dashboard, true, due)[0]?.detail).toContain(
+    expect(coachingWeek(offseasonDashboard, true, due)[0]?.detail).toContain(
       "Last chance to offer 1 target"
     );
     expect(
-      coachingWeek(dashboard, true, {
+      coachingWeek(offseasonDashboard, true, {
         ...due,
         weekPlan: { ...due.weekPlan, open: false }
       })
     ).toHaveLength(0);
-    expect(coachingWeek(dashboard, true, "unknown")[0]?.attention).toBe(true);
+    expect(
+      coachingWeek(offseasonDashboard, true, "unknown")[0]?.attention
+    ).toBe(true);
+    expect(coachingWeek(dashboard, true, "unknown")).toEqual([]);
     expect(
       advanceDestination(
         { ...dashboard, advanceBlockedByGameId: game.gameId },
@@ -271,6 +279,60 @@ describe("coaching week", () => {
     expect(
       renderToStaticMarkup(<InboxNewsView {...props} dashboard={finished} />)
     ).toContain("61–65 at Cascade");
+  });
+  it("makes your own program clickable on Home, surfaces Quick Sim, and shows Top-5 award highlights", () => {
+    const home = renderToStaticMarkup(
+      <WeekDashboardView
+        {...props}
+        programPrestige={840}
+        onQuickSim={vi.fn()}
+        onOpenSimMenu={vi.fn()}
+        playerStatistics={{
+          minimumGames: 1,
+          scope: "current",
+          season: 2026,
+          provenance: {
+            asOfDay: 168,
+            authority: "basketball",
+            checkpointSequence: 1,
+            datasetId: "ds-1",
+            revision: 1
+          },
+          players: [
+            {
+              playerId: "p-star",
+              playerName: "Johni Broome",
+              position: "C",
+              program: {
+                programId: dashboard.program.id,
+                displayName: dashboard.program.displayName,
+                shortName: dashboard.program.shortName
+              },
+              games: 5,
+              minutes: 165,
+              points: 112,
+              rebounds: 54,
+              assists: 18,
+              steals: 9,
+              blocks: 14,
+              turnovers: 8,
+              fieldGoalsMade: 44,
+              fieldGoalsAttempted: 78,
+              threePointersMade: 4,
+              threePointersAttempted: 11,
+              freeThrowsMade: 20,
+              freeThrowsAttempted: 25
+            }
+          ]
+        }}
+      />
+    );
+    expect(home).toContain(`Open ${dashboard.program.displayName} program`);
+    expect(home).toContain("4.5★ · National Power");
+    expect(home).toContain(">Quick Sim</button>");
+    expect(home).toContain(">Sim…</button>");
+    expect(home).toContain("Award &amp; leader watch");
+    expect(home).toContain("Johni Broome");
   });
 });
 

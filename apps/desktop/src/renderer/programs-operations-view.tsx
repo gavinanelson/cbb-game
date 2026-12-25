@@ -22,6 +22,13 @@ import {
 } from "./command-state.js";
 import { RatingBadge, RatingBar } from "./data-grammar.js";
 import {
+  formatPrestigeSummary,
+  formatSignedMomentum,
+  prestigeMomentumLabel,
+  prestigeRecruitingGuidance,
+  prestigeScore
+} from "./prestige.js";
+import {
   CapitalPlanningLoop,
   type CapitalPlanningSummary
 } from "./capital-planning-loop.js";
@@ -3167,27 +3174,42 @@ function BoosterOperations({
   view: ProgramsView;
 }): React.JSX.Element {
   const reputation = view.controlledProgram.reputation;
+  const prestigeLabel = formatPrestigeSummary(reputation.historical_prestige);
+  const prestigeRating = prestigeScore(reputation.historical_prestige);
+  const momentumLabel = prestigeMomentumLabel(reputation.momentum);
+  const momentumSigned = formatSignedMomentum(reputation.momentum);
   return (
     <div className="programs-section programs-boosters">
       <header className="programs-section-heading">
         <div>
           <span className="section-kicker">
-            Institution finance relationship
+            Program prestige &amp; donor relationship
           </span>
           <h3>Booster desk</h3>
           <p>
-            See donor confidence, active support, and the consequence attached
-            to each request before asking for more.
+            {prestigeRecruitingGuidance(
+              reputation.historical_prestige,
+              reputation.momentum
+            )}
           </p>
         </div>
       </header>
       <dl className="programs-reputation-grid">
         <div>
+          <dt>Program prestige</dt>
+          <dd>
+            <span>
+              {prestigeLabel}{" "}
+              <RatingBadge label="Prestige" value={prestigeRating} />
+            </span>
+          </dd>
+        </div>
+        <div>
           <dt>Donor confidence</dt>
           <dd>
             <RatingBar
               label="Donor confidence"
-              value={Math.round(reputation.donor_confidence / 10)}
+              value={prestigeScore(reputation.donor_confidence)}
             />
           </dd>
         </div>
@@ -3196,16 +3218,7 @@ function BoosterOperations({
           <dd>
             <RatingBar
               label="Institutional reputation"
-              value={Math.round(reputation.institutional_reputation / 10)}
-            />
-          </dd>
-        </div>
-        <div>
-          <dt>Historical prestige</dt>
-          <dd>
-            <RatingBar
-              label="Historical prestige"
-              value={Math.round(reputation.historical_prestige / 10)}
+              value={prestigeScore(reputation.institutional_reputation)}
             />
           </dd>
         </div>
@@ -3214,15 +3227,14 @@ function BoosterOperations({
           <dd>
             <RatingBar
               label="Financial consequence"
-              value={Math.round(reputation.financial_consequence_points / 10)}
+              value={prestigeScore(reputation.financial_consequence_points)}
             />
           </dd>
         </div>
         <div>
           <dt>Momentum</dt>
           <dd>
-            {reputation.momentum >= 0 ? "+" : ""}
-            {reputation.momentum}
+            {momentumLabel} ({momentumSigned})
           </dd>
         </div>
       </dl>
@@ -3412,6 +3424,22 @@ export function ProgramsOperationsView({
         <header className="programs-operations__hero">
           <div>
             <h2 id="programs-operations-title">{programName}</h2>
+            <p>
+              {formatPrestigeSummary(
+                view.controlledProgram.reputation.historical_prestige
+              )}{" "}
+              ·{" "}
+              <RatingBadge
+                label="Prestige"
+                value={prestigeScore(
+                  view.controlledProgram.reputation.historical_prestige
+                )}
+              />{" "}
+              ·{" "}
+              {prestigeMomentumLabel(
+                view.controlledProgram.reputation.momentum
+              )}
+            </p>
           </div>
           <ProgramIdentity
             program={program}

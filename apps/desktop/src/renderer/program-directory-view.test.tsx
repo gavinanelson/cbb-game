@@ -134,4 +134,25 @@ describe("authoritative program directory", () => {
     expect(markup).toContain("Showing 0 of 0 programs");
     expect(markup).not.toContain('aria-label="Programs"');
   });
+
+  it("displays prestige stars and exposes prestige sorting when prestige data is supplied", () => {
+    const sample = allPrograms.slice(0, 3);
+    const markup = renderToStaticMarkup(
+      <ProgramDirectoryView
+        prestigeByProgramId={{
+          [sample[0]!.id]: 910,
+          [sample[1]!.id]: 820,
+          [sample[2]!.id]: 460
+        }}
+        programs={sample}
+      />
+    );
+
+    expect(markup).toContain("5.0★");
+    expect(markup).toContain("5.0★ · Blue Blood");
+    expect(markup).toContain("4.5★");
+    expect(markup).toContain("4.5★ · National Power");
+    expect(markup).toContain("2.5★");
+    expect(markup).toContain('<option value="prestige">Prestige</option>');
+  });
 });

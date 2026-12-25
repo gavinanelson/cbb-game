@@ -88,6 +88,7 @@ export interface PlayerStatisticsFilter {
 
 export type PlayerSeasonStatisticsViewProps = {
   activeProgramId?: string | undefined;
+  onSelectProgram?: ((programId: string) => void) | undefined;
 } & (
   | {
       message?: string | undefined;
@@ -273,12 +274,14 @@ function ShootingCell({
 export function PlayerStatisticsDossier({
   activeProgramId,
   onClose,
+  onSelectProgram,
   player,
   returnFocusTo,
   season
 }: {
   activeProgramId?: string | undefined;
   onClose: () => void;
+  onSelectProgram?: ((programId: string) => void) | undefined;
   player: PlayerSeasonStatisticsRow;
   returnFocusTo?: HTMLElement | null | undefined;
   season: number;
@@ -323,7 +326,21 @@ export function PlayerStatisticsDossier({
         />
         <span>
           <small>Program</small>
-          <strong>{player.program.displayName}</strong>
+          {onSelectProgram !== undefined ? (
+            <button
+              aria-label={`Open ${player.program.displayName} program`}
+              className="player-statistics__dossier-program-link"
+              onClick={() => {
+                onClose();
+                onSelectProgram(player.program.programId);
+              }}
+              type="button"
+            >
+              {player.program.displayName}
+            </button>
+          ) : (
+            <strong>{player.program.displayName}</strong>
+          )}
         </span>
         {isUserPlayer ? <b>Your team</b> : null}
       </section>
@@ -463,6 +480,7 @@ export function PlayerSeasonStatistics({
   return (
     <PlayerSeasonStatisticsReady
       activeProgramId={props.activeProgramId}
+      onSelectProgram={props.onSelectProgram}
       view={props.view}
     />
   );
@@ -470,9 +488,11 @@ export function PlayerSeasonStatistics({
 
 function PlayerSeasonStatisticsReady({
   activeProgramId,
+  onSelectProgram,
   view
 }: {
   activeProgramId?: string | undefined;
+  onSelectProgram?: ((programId: string) => void) | undefined;
   view: PlayerSeasonStatisticsView;
 }): React.JSX.Element {
   const [query, setQuery] = useState("");
@@ -738,21 +758,47 @@ function PlayerSeasonStatisticsReady({
                                   variant="row"
                                 />
                               </button>
-                              <span className="player-statistics__program">
-                                <ProgramMark
-                                  displayName={player.program.displayName}
-                                  programId={player.program.programId}
-                                />
-                                <span>
-                                  <strong>{player.program.shortName}</strong>
-                                  <small>
-                                    {player.program.programId ===
-                                    activeProgramId
-                                      ? "Your team"
-                                      : "Program"}
-                                  </small>
+                              {onSelectProgram !== undefined ? (
+                                <button
+                                  aria-label={`Open ${player.program.displayName} program`}
+                                  className="player-statistics__program player-statistics__program--link"
+                                  onClick={() =>
+                                    onSelectProgram(player.program.programId)
+                                  }
+                                  type="button"
+                                >
+                                  <ProgramMark
+                                    decorative
+                                    displayName={player.program.displayName}
+                                    programId={player.program.programId}
+                                  />
+                                  <span>
+                                    <strong>{player.program.shortName}</strong>
+                                    <small>
+                                      {player.program.programId ===
+                                      activeProgramId
+                                        ? "Your team"
+                                        : player.program.displayName}
+                                    </small>
+                                  </span>
+                                </button>
+                              ) : (
+                                <span className="player-statistics__program">
+                                  <ProgramMark
+                                    displayName={player.program.displayName}
+                                    programId={player.program.programId}
+                                  />
+                                  <span>
+                                    <strong>{player.program.shortName}</strong>
+                                    <small>
+                                      {player.program.programId ===
+                                      activeProgramId
+                                        ? "Your team"
+                                        : "Program"}
+                                    </small>
+                                  </span>
                                 </span>
-                              </span>
+                              )}
                             </div>
                           </th>
                           <td>{player.games}</td>
@@ -830,6 +876,7 @@ function PlayerSeasonStatisticsReady({
         <PlayerStatisticsDossier
           activeProgramId={activeProgramId}
           onClose={() => setDossierPlayerId(undefined)}
+          onSelectProgram={onSelectProgram}
           player={dossierPlayer}
           returnFocusTo={lastDossierTriggerRef.current}
           season={view.season}

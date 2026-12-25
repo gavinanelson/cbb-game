@@ -309,6 +309,17 @@ pub fn initialize_production_programs(
         .iter()
         .map(|arena| (arena.id.as_str(), arena.capacity))
         .collect::<BTreeMap<_, _>>();
+    let conferences = world
+        .universe
+        .conferences
+        .iter()
+        .map(|conference| (conference.id.as_str(), conference))
+        .collect::<BTreeMap<_, _>>();
+    let player_overalls = basketball
+        .players
+        .iter()
+        .map(|player| (player.id.as_str(), player.attributes.average()))
+        .collect::<BTreeMap<_, _>>();
     for (program_index, program_identity) in world.universe.programs.iter().enumerate() {
         let roster = rosters.get(program_identity.id.as_str()).ok_or_else(|| {
             ProductionProgramsError::CoachNotFound(program_identity.id.to_string())
@@ -327,6 +338,16 @@ pub fn initialize_production_programs(
                     program_identity.id
                 ))
             })?;
+        let conference = conferences
+            .get(program_identity.conference_id.as_str())
+            .copied()
+            .ok_or_else(|| {
+                ProductionProgramsError::InvalidSource(format!(
+                    "program {} references a missing conference",
+                    program_identity.id
+                ))
+            })?;
+        let roster_top8_average_x10 = roster_top8_overall_x10(&roster.player_ids, &player_overalls);
         let program_id = program_identity.id.to_string();
         let coach_id = generated_coach.id.to_string();
         let contract_id = format!("program-contract:{coach_id}:{}", world.calendar.season_year);
@@ -348,9 +369,12 @@ pub fn initialize_production_programs(
         let program = production_program(ProductionProgramInput {
             program_id: &program_id,
             region: program_identity.conference_id.as_ref(),
+            conference_display_name: &conference.display_name,
+            conference_short_name: &conference.short_name,
             style: &style,
             coach_id: &coach_id,
             contract_id: &contract_id,
+            roster_top8_average_x10,
             arena_capacity: capacity,
             seed,
             program_index,
@@ -383,9 +407,12 @@ pub fn initialize_production_programs(
 struct ProductionProgramInput<'a> {
     program_id: &'a str,
     region: &'a str,
+    conference_display_name: &'a str,
+    conference_short_name: &'a str,
     style: &'a str,
     coach_id: &'a str,
     contract_id: &'a str,
+    roster_top8_average_x10: u16,
     arena_capacity: u32,
     seed: u64,
     program_index: usize,
@@ -393,12 +420,123 @@ struct ProductionProgramInput<'a> {
     day: u16,
 }
 
+fn roster_top8_overall_x10(
+    player_ids: &[sim_models::PlayerId],
+    player_overalls: &BTreeMap<&str, u8>,
+) -> u16 {
+    let mut ratings = player_ids
+        .iter()
+        .filter_map(|player_id| player_overalls.get(player_id.as_str()).copied())
+        .collect::<Vec<_>>();
+    if ratings.is_empty() {
+        return 650;
+    }
+    ratings.sort_unstable_by(|left, right| right.cmp(left));
+    let count = ratings.len().min(8);
+    let total = ratings[..count]
+        .iter()
+        .map(|rating| u32::from(*rating))
+        .sum::<u32>();
+    u16::try_from((total * 10) / u32::try_from(count).unwrap_or(1)).unwrap_or(650)
+}
+
+fn conference_prestige_base(display_name: &str, short_name: &str) -> i32 {
+    for candidate in [short_name, display_name] {
+        match candidate.trim().to_ascii_lowercase().as_str() {
+            "sec"
+            | "southeastern"
+            | "southeastern conference"
+            | "big ten"
+            | "big 10"
+            | "big 12"
+            | "big twelve"
+            | "acc"
+            | "atlantic coast"
+            | "atlantic coast conference"
+            | "big east" => return 360,
+            "pac-12" | "pac 12" => return 290,
+            "wcc"
+            | "west coast"
+            | "west coast conference"
+            | "mountain west"
+            | "mwc"
+            | "a10"
+            | "a-10"
+            | "atlantic 10"
+            | "american"
+            | "aac"
+            | "american athletic"
+            | "mvc"
+            | "missouri valley" => return 275,
+            "sun belt"
+            | "caa"
+            | "coastal athletic"
+            | "cusa"
+            | "c-usa"
+            | "conference usa"
+            | "mac"
+            | "mid-american"
+            | "socon"
+            | "southern"
+            | "southern conference"
+            | "big west"
+            | "ivy"
+            | "ivy league"
+            | "horizon"
+            | "horizon league"
+            | "summit"
+            | "summit league"
+            | "wac"
+            | "uac"
+            | "asun"
+            | "atlantic sun" => return 190,
+            "america east"
+            | "big sky"
+            | "big south"
+            | "maac"
+            | "metro atlantic"
+            | "ovc"
+            | "ohio valley"
+            | "patriot"
+            | "patriot league"
+            | "southland"
+            | "meac"
+            | "nec"
+            | "northeast"
+            | "northeast conference"
+            | "swac" => return 120,
+            _ => {}
+        }
+    }
+    240
+}
+
+fn initial_program_prestige(
+    conference_display_name: &str,
+    conference_short_name: &str,
+    roster_top8_average_x10: u16,
+    arena_capacity: u32,
+    variation: i32,
+) -> u16 {
+    let conference_base = conference_prestige_base(conference_display_name, conference_short_name);
+    let roster_score = (((i32::from(roster_top8_average_x10) - 525) * 19) / 10).clamp(0, 560);
+    let capped_capacity = i32::try_from(arena_capacity.min(25_000)).unwrap_or(25_000);
+    let arena_score = ((capped_capacity - 3_000) / 340).clamp(0, 55);
+    clamp_score((conference_base + roster_score + arena_score + variation).clamp(150, 965))
+}
+
 fn production_program(input: ProductionProgramInput<'_>) -> ProgramInstitution {
-    let capacity_score = u16::try_from(input.arena_capacity.min(25_000) / 50).unwrap_or(500);
     let variation = stable_variation(input.seed, input.program_index, 0);
-    let prestige = clamp_score(300 + i32::from(capacity_score) + variation);
-    let donor_confidence = clamp_score(420 + i32::from(capacity_score) / 2 + variation);
-    let institutional_reputation = clamp_score(450 + i32::from(capacity_score) / 3 + variation / 2);
+    let prestige = initial_program_prestige(
+        input.conference_display_name,
+        input.conference_short_name,
+        input.roster_top8_average_x10,
+        input.arena_capacity,
+        variation,
+    );
+    let donor_confidence = clamp_score(220 + (i32::from(prestige) * 7) / 10 + variation);
+    let institutional_reputation =
+        clamp_score(250 + (i32::from(prestige) * 7) / 10 + variation / 2);
     let facilities = FacilityCategory::ALL
         .into_iter()
         .enumerate()
@@ -406,7 +544,7 @@ fn production_program(input: ProductionProgramInput<'_>) -> ProgramInstitution {
             let category_variation =
                 stable_variation(input.seed, input.program_index, category_index + 1);
             let level = u8::try_from(
-                (2 + i32::from(capacity_score) / 170 + category_variation.signum()).clamp(1, 7),
+                (1 + i32::from(prestige) / 150 + category_variation.signum()).clamp(1, 7),
             )
             .unwrap_or(3);
             let condition =

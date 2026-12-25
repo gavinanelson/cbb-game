@@ -582,6 +582,22 @@ function HalfCourtShotMap({
   );
 }
 
+function formatRatePercent(made: number, attempted: number): string {
+  return attempted > 0 ? `${((made * 100) / attempted).toFixed(1)}%` : "—";
+}
+
+function boxPlayerSteals(
+  player: GameAnalyticsView["home"]["players"][number]
+): number {
+  return (player as { steals?: number }).steals ?? 0;
+}
+
+function boxPlayerBlocks(
+  player: GameAnalyticsView["home"]["players"][number]
+): number {
+  return (player as { blocks?: number }).blocks ?? 0;
+}
+
 function TeamBoxScore({
   onScout,
   program,
@@ -602,6 +618,7 @@ function TeamBoxScore({
   const totals = players.reduce(
     (current, player) => ({
       assists: current.assists + player.assists,
+      blocks: current.blocks + boxPlayerBlocks(player),
       defensiveRebounds: current.defensiveRebounds + player.defensiveRebounds,
       fieldGoalsAttempted:
         current.fieldGoalsAttempted + player.fieldGoalsAttempted,
@@ -612,6 +629,7 @@ function TeamBoxScore({
       offensiveRebounds: current.offensiveRebounds + player.offensiveRebounds,
       personalFouls: current.personalFouls + player.personalFouls,
       points: current.points + player.points,
+      steals: current.steals + boxPlayerSteals(player),
       threePointersAttempted:
         current.threePointersAttempted + player.threePointersAttempted,
       threePointersMade: current.threePointersMade + player.threePointersMade,
@@ -619,6 +637,7 @@ function TeamBoxScore({
     }),
     {
       assists: 0,
+      blocks: 0,
       defensiveRebounds: 0,
       fieldGoalsAttempted: 0,
       fieldGoalsMade: 0,
@@ -627,6 +646,7 @@ function TeamBoxScore({
       offensiveRebounds: 0,
       personalFouls: 0,
       points: 0,
+      steals: 0,
       threePointersAttempted: 0,
       threePointersMade: 0,
       turnovers: 0
@@ -689,14 +709,23 @@ function TeamBoxScore({
               <th scope="col">Player</th>
               <th scope="col">MIN</th>
               <th scope="col">PTS</th>
+              <th scope="col">REB</th>
+              <th scope="col">AST</th>
+              <th scope="col">STL</th>
+              <th scope="col">BLK</th>
               <th scope="col">FG</th>
               <th scope="col">3PT</th>
               <th scope="col">FT</th>
-              <th scope="col">REB</th>
-              <th scope="col">AST</th>
+              <th scope="col">OREB</th>
+              <th scope="col">DREB</th>
               <th scope="col">TO</th>
               <th scope="col">PF</th>
               <th scope="col">+/-</th>
+              <th scope="col">FG%</th>
+              <th scope="col">3P%</th>
+              <th scope="col">FT%</th>
+              <th scope="col">TS%</th>
+              <th scope="col">eFG%</th>
             </tr>
           </thead>
           <tbody>
@@ -705,6 +734,10 @@ function TeamBoxScore({
                 <th scope="row">{player.displayName}</th>
                 <td>{formatMinutes(player.minutesSeconds)}</td>
                 <td className="is-points">{player.points}</td>
+                <td>{player.offensiveRebounds + player.defensiveRebounds}</td>
+                <td>{player.assists}</td>
+                <td>{boxPlayerSteals(player)}</td>
+                <td>{boxPlayerBlocks(player)}</td>
                 <td>
                   {player.fieldGoalsMade}-{player.fieldGoalsAttempted}
                 </td>
@@ -714,19 +747,47 @@ function TeamBoxScore({
                 <td>
                   {player.freeThrowsMade}-{player.freeThrowsAttempted}
                 </td>
-                <td>{player.offensiveRebounds + player.defensiveRebounds}</td>
-                <td>{player.assists}</td>
+                <td>{player.offensiveRebounds}</td>
+                <td>{player.defensiveRebounds}</td>
                 <td>{player.turnovers}</td>
                 <td>{player.personalFouls}</td>
                 <td>
                   <PlusMinus value={player.plusMinus} />
+                </td>
+                <td>
+                  {formatRatePercent(
+                    player.fieldGoalsMade,
+                    player.fieldGoalsAttempted
+                  )}
+                </td>
+                <td>
+                  {formatRatePercent(
+                    player.threePointersMade,
+                    player.threePointersAttempted
+                  )}
+                </td>
+                <td>
+                  {formatRatePercent(
+                    player.freeThrowsMade,
+                    player.freeThrowsAttempted
+                  )}
+                </td>
+                <td>
+                  {player.fieldGoalsAttempted + player.freeThrowsAttempted > 0
+                    ? formatPermille(player.trueShootingPermille)
+                    : "—"}
+                </td>
+                <td>
+                  {player.fieldGoalsAttempted > 0
+                    ? formatPermille(player.effectiveFieldGoalPermille)
+                    : "—"}
                 </td>
               </tr>
             ))}
           </tbody>
           <tfoot>
             <tr>
-              <th scope="row">Team</th>
+              <th scope="row">Team Totals</th>
               <td>
                 {formatMinutes(
                   players.reduce(
@@ -736,6 +797,10 @@ function TeamBoxScore({
                 )}
               </td>
               <td className="is-points">{totals.points}</td>
+              <td>{totals.offensiveRebounds + totals.defensiveRebounds}</td>
+              <td>{totals.assists}</td>
+              <td>{totals.steals}</td>
+              <td>{totals.blocks}</td>
               <td>
                 {totals.fieldGoalsMade}-{totals.fieldGoalsAttempted}
               </td>
@@ -745,11 +810,31 @@ function TeamBoxScore({
               <td>
                 {totals.freeThrowsMade}-{totals.freeThrowsAttempted}
               </td>
-              <td>{totals.offensiveRebounds + totals.defensiveRebounds}</td>
-              <td>{totals.assists}</td>
+              <td>{totals.offensiveRebounds}</td>
+              <td>{totals.defensiveRebounds}</td>
               <td>{totals.turnovers}</td>
               <td>{totals.personalFouls}</td>
               <td>—</td>
+              <td>
+                {formatRatePercent(
+                  totals.fieldGoalsMade,
+                  totals.fieldGoalsAttempted
+                )}
+              </td>
+              <td>
+                {formatRatePercent(
+                  totals.threePointersMade,
+                  totals.threePointersAttempted
+                )}
+              </td>
+              <td>
+                {formatRatePercent(
+                  totals.freeThrowsMade,
+                  totals.freeThrowsAttempted
+                )}
+              </td>
+              <td>{formatPermille(team.trueShootingPermille)}</td>
+              <td>{formatPermille(team.effectiveFieldGoalPermille)}</td>
             </tr>
           </tfoot>
         </table>

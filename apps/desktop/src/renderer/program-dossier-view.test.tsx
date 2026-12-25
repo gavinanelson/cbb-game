@@ -121,4 +121,47 @@ describe("program dossier", () => {
     expect(markup).not.toContain("View schedule");
     expect(markup).not.toContain("0.0");
   });
+
+  it("displays prestige tier, stars, 0-100 rating, momentum, and donor confidence cleanly", () => {
+    const headerMarkup = renderToStaticMarkup(
+      <ProgramDossierView
+        activeProgramId={program.id}
+        league={league}
+        onBack={vi.fn()}
+        program={program}
+        reputation={{
+          donor_confidence: 785,
+          historical_prestige: 835,
+          momentum: 64
+        }}
+      />
+    );
+
+    expect(headerMarkup).toContain("4.5★ · National Power");
+    expect(headerMarkup).toContain("Prestige 84, Excellent");
+    expect(headerMarkup).toContain("Rising");
+    expect(headerMarkup).not.toContain("/ 1,000");
+
+    const schoolMarkup = renderToStaticMarkup(
+      <ProgramDossierView
+        league={league}
+        onBack={vi.fn()}
+        program={program}
+        reputation={{
+          donor_confidence: 785,
+          historical_prestige: 835,
+          momentum: 64
+        }}
+        tab="School"
+      />
+    );
+
+    expect(schoolMarkup).toContain("Program prestige");
+    expect(schoolMarkup).toContain("4.5★ · National Power");
+    expect(schoolMarkup).toContain("Prestige 84, Excellent");
+    expect(schoolMarkup).toContain("Rising (+64)");
+    expect(schoolMarkup).toContain("Donor confidence");
+    expect(schoolMarkup).toContain("Donor confidence 79, Good");
+    expect(schoolMarkup).not.toContain("/ 1,000");
+  });
 });

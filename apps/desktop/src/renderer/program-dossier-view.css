@@ -159,8 +159,19 @@
   margin-top: 24px;
 }
 .scout-facts .rating-badge small,
-.scout-roster td .rating-badge small {
+.scout-roster td .rating-badge small,
+.scout-prestige .rating-badge small {
   display: none;
+}
+.scout-prestige,
+.scout-prestige-value {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px;
+}
+.scout-prestige-value {
+  justify-content: flex-end;
 }
 .scout-roster .scout-scroll {
   overflow: auto;

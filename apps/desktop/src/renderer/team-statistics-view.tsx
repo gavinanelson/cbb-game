@@ -10,6 +10,7 @@ export type TeamStatisticsVariant = "statistics" | "leaderboards";
 interface TeamStatisticsViewProps {
   activeProgramId?: string | undefined;
   league?: LeagueSnapshotView | undefined;
+  onSelectProgram?: ((programId: string) => void) | undefined;
   programs?: ProgramView[] | undefined;
   variant: TeamStatisticsVariant;
 }
@@ -101,6 +102,7 @@ function metricDisplay(
 export function TeamStatisticsView({
   activeProgramId,
   league,
+  onSelectProgram,
   programs,
   variant
 }: TeamStatisticsViewProps): React.JSX.Element {
@@ -245,9 +247,20 @@ export function TeamStatisticsView({
                 )}
                 <div>
                   <span>{label}</span>
-                  <strong>
-                    {aggregate?.program.shortName ?? "No games yet"}
-                  </strong>
+                  {aggregate !== undefined && onSelectProgram !== undefined ? (
+                    <button
+                      aria-label={`Open ${aggregate.program.displayName} program`}
+                      className="team-statistics__leader-link"
+                      onClick={() => onSelectProgram(aggregate.program.id)}
+                      type="button"
+                    >
+                      {aggregate.program.shortName}
+                    </button>
+                  ) : (
+                    <strong>
+                      {aggregate?.program.shortName ?? "No games yet"}
+                    </strong>
+                  )}
                   <small>{value}</small>
                 </div>
               </li>
@@ -350,22 +363,46 @@ export function TeamStatisticsView({
                     </span>
                   </td>
                   <th scope="row">
-                    <span className="team-statistics__program">
-                      <ProgramMark
-                        decorative
-                        displayName={aggregate.program.displayName}
-                        programId={aggregate.program.id}
-                      />
-                      <span>
-                        <strong>{aggregate.program.displayName}</strong>
-                        <small>
-                          {aggregate.conferenceName}
-                          {aggregate.program.id === activeProgramId
-                            ? " · Your team"
-                            : ""}
-                        </small>
+                    {onSelectProgram !== undefined ? (
+                      <button
+                        aria-label={`Open ${aggregate.program.displayName} program`}
+                        className="team-statistics__program team-statistics__program--link"
+                        onClick={() => onSelectProgram(aggregate.program.id)}
+                        type="button"
+                      >
+                        <ProgramMark
+                          decorative
+                          displayName={aggregate.program.displayName}
+                          programId={aggregate.program.id}
+                        />
+                        <span>
+                          <strong>{aggregate.program.displayName}</strong>
+                          <small>
+                            {aggregate.conferenceName}
+                            {aggregate.program.id === activeProgramId
+                              ? " · Your team"
+                              : ""}
+                          </small>
+                        </span>
+                      </button>
+                    ) : (
+                      <span className="team-statistics__program">
+                        <ProgramMark
+                          decorative
+                          displayName={aggregate.program.displayName}
+                          programId={aggregate.program.id}
+                        />
+                        <span>
+                          <strong>{aggregate.program.displayName}</strong>
+                          <small>
+                            {aggregate.conferenceName}
+                            {aggregate.program.id === activeProgramId
+                              ? " · Your team"
+                              : ""}
+                          </small>
+                        </span>
                       </span>
-                    </span>
+                    )}
                   </th>
                   <td data-stat-cell>{aggregate.games}</td>
                   <td data-stat-cell>

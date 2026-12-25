@@ -1,3 +1,4 @@
+import "./game-recap-polish.css";
 import { PlusMinus } from "./data-grammar.js";
 import { GameStory } from "./game-story.js";
 import { CharacterAvatar } from "./identity-system.js";
@@ -8,15 +9,18 @@ import {
   GameOverview,
   Hardwood,
   Mark,
-  ShotSymbol,
-  teamCode
+  ShotSymbol
 } from "./phone-recap.js";
-import { ProgramMark } from "./program-mark.js";
 
 type Team = GameAnalyticsView["home"];
 type Player = Team["players"][number];
+type BoxPlayer = Omit<Player, "steals" | "blocks"> & {
+  steals?: number;
+  blocks?: number;
+};
 type Game = GameAnalyticsView["game"];
 type Zone = GameAnalyticsView["shotChart"][number]["zone"];
+
 export interface PhoneShot {
   sequence: number;
   teamId: string | null | undefined;
@@ -28,85 +32,70 @@ export interface PhoneShot {
   period: number | null | undefined;
   clock: number | null | undefined;
 }
+
 const clock = (n: number) =>
   `${Math.floor(n / 60)}:${String(n % 60).padStart(2, "0")}`;
 const percent = (made: number, tried: number) =>
   tried ? (100 * made) / tried : null;
 const pct = (value: number | null) =>
   value === null ? "—" : value.toFixed(1) + "%";
-const zones = { rim: "At rim", midrange: "Midrange", threePoint: "Threes" };
+const playerSteals = (p: BoxPlayer) => (p as { steals?: number }).steals ?? 0;
+const playerBlocks = (p: BoxPlayer) => (p as { blocks?: number }).blocks ?? 0;
+
+const zoneShortLabels: Record<Zone, string> = {
+  rim: "Rim",
+  midrange: "Mid",
+  threePoint: "3PT"
+};
+const zoneOrder: Zone[] = ["rim", "midrange", "threePoint"];
+
 type Column = {
   title: string;
   name: string;
-  value: (p: Player) => number | null;
-  render?: (p: Player) => ReactNode;
+  cellClass?: string;
+  value: (p: BoxPlayer) => number | null;
+  render?: (p: BoxPlayer) => ReactNode;
 };
-function shooting(
-  title: string,
-  name: string,
-  made: (p: Player) => number,
-  tried: (p: Player) => number
-): Column[] {
-  const rate = (p: Player) => percent(made(p), tried(p));
-  return [
-    {
-      title,
-      name: name + " made and attempted",
-      value: made,
-      render: (p) => `${made(p)}–${tried(p)}`
-    },
-    {
-      title: title + "%",
-      name: name + " percentage",
-      value: rate,
-      render: (p) => pct(rate(p))
-    }
-  ];
-}
+
 const columns: Column[] = [
-  { title: "PTS", name: "Points", value: (p) => p.points },
+  {
+    title: "MIN",
+    name: "Minutes",
+    value: (p) => p.minutesSeconds,
+    render: (p) => (p.minutesSeconds === 0 ? "DNP" : clock(p.minutesSeconds))
+  },
+  {
+    title: "PTS",
+    name: "Points",
+    cellClass: "is-points",
+    value: (p) => p.points
+  },
   {
     title: "REB",
     name: "Rebounds",
     value: (p) => p.offensiveRebounds + p.defensiveRebounds
   },
   { title: "AST", name: "Assists", value: (p) => p.assists },
+  { title: "STL", name: "Steals", value: playerSteals },
+  { title: "BLK", name: "Blocks", value: playerBlocks },
   {
-    title: "+/−",
-    name: "Plus minus",
-    value: (p) => p.plusMinus,
-    render: (p) => <PlusMinus value={p.plusMinus} />
+    title: "FG",
+    name: "Field goals made and attempted",
+    value: (p) => p.fieldGoalsMade,
+    render: (p) => `${p.fieldGoalsMade}–${p.fieldGoalsAttempted}`
   },
   {
-    title: "MIN",
-    name: "Minutes",
-    value: (p) => p.minutesSeconds,
-    render: (p) => clock(p.minutesSeconds)
+    title: "3PT",
+    name: "Three pointers made and attempted",
+    value: (p) => p.threePointersMade,
+    render: (p) => `${p.threePointersMade}–${p.threePointersAttempted}`
   },
-  ...shooting(
-    "FG",
-    "Field goals",
-    (p) => p.fieldGoalsMade,
-    (p) => p.fieldGoalsAttempted
-  ),
-  ...shooting(
-    "3P",
-    "Three pointers",
-    (p) => p.threePointersMade,
-    (p) => p.threePointersAttempted
-  ),
-  ...shooting(
-    "FT",
-    "Free throws",
-    (p) => p.freeThrowsMade,
-    (p) => p.freeThrowsAttempted
-  ),
-  ...shooting(
-    "2P",
-    "Two pointers",
-    (p) => p.fieldGoalsMade - p.threePointersMade,
-    (p) => p.fieldGoalsAttempted - p.threePointersAttempted
-  ),
+  {
+    title: "FT",
+    name: "Free throws made and attempted",
+    value: (p) => p.freeThrowsMade,
+    render: (p) => `${p.freeThrowsMade}–${p.freeThrowsAttempted}`
+  },
   {
     title: "OREB",
     name: "Offensive rebounds",
@@ -120,11 +109,28 @@ const columns: Column[] = [
   { title: "TO", name: "Turnovers", value: (p) => p.turnovers },
   { title: "PF", name: "Personal fouls", value: (p) => p.personalFouls },
   {
-    title: "eFG%",
-    name: "Effective field goal percentage",
-    value: (p) => (p.fieldGoalsAttempted ? p.effectiveFieldGoalPermille : null),
-    render: (p) =>
-      pct(p.fieldGoalsAttempted ? p.effectiveFieldGoalPermille / 10 : null)
+    title: "+/−",
+    name: "Plus minus",
+    value: (p) => p.plusMinus,
+    render: (p) => <PlusMinus value={p.plusMinus} />
+  },
+  {
+    title: "FG%",
+    name: "Field goal percentage",
+    value: (p) => percent(p.fieldGoalsMade, p.fieldGoalsAttempted),
+    render: (p) => pct(percent(p.fieldGoalsMade, p.fieldGoalsAttempted))
+  },
+  {
+    title: "3P%",
+    name: "Three point percentage",
+    value: (p) => percent(p.threePointersMade, p.threePointersAttempted),
+    render: (p) => pct(percent(p.threePointersMade, p.threePointersAttempted))
+  },
+  {
+    title: "FT%",
+    name: "Free throw percentage",
+    value: (p) => percent(p.freeThrowsMade, p.freeThrowsAttempted),
+    render: (p) => pct(percent(p.freeThrowsMade, p.freeThrowsAttempted))
   },
   {
     title: "TS%",
@@ -139,10 +145,21 @@ const columns: Column[] = [
           ? p.trueShootingPermille / 10
           : null
       )
+  },
+  {
+    title: "eFG%",
+    name: "Effective field goal percentage",
+    value: (p) => (p.fieldGoalsAttempted ? p.effectiveFieldGoalPermille : null),
+    render: (p) =>
+      pct(p.fieldGoalsAttempted ? p.effectiveFieldGoalPermille / 10 : null)
   }
 ];
+
 type Sort = { title: string; ascending: boolean };
-export function sortedPlayers(players: Player[], sort: Sort) {
+export function sortedPlayers<T extends BoxPlayer>(
+  players: T[],
+  sort: Sort
+): T[] {
   const column = columns.find((c) => c.title === sort.title);
   return players.toSorted((a, b) => {
     if ((a.minutesSeconds === 0) !== (b.minutesSeconds === 0))
@@ -162,12 +179,13 @@ export function sortedPlayers(players: Player[], sort: Sort) {
     );
   });
 }
-function teamLine(team: Team, margin: number): Player {
-  const sum = (get: (p: Player) => number) =>
-    team.players.reduce((n, p) => n + get(p), 0);
+
+function teamLine(team: Team, margin: number): BoxPlayer {
+  const sum = (get: (p: BoxPlayer) => number) =>
+    team.players.reduce((n, p) => n + get(p as BoxPlayer), 0);
   return {
     playerId: "total",
-    displayName: "Team",
+    displayName: "Team Totals",
     points: team.points,
     plusMinus: margin,
     minutesSeconds: sum((p) => p.minutesSeconds),
@@ -180,6 +198,8 @@ function teamLine(team: Team, margin: number): Player {
     offensiveRebounds: sum((p) => p.offensiveRebounds),
     defensiveRebounds: sum((p) => p.defensiveRebounds),
     assists: sum((p) => p.assists),
+    steals: sum((p) => playerSteals(p)),
+    blocks: sum((p) => playerBlocks(p)),
     turnovers: sum((p) => p.turnovers),
     personalFouls: sum((p) => p.personalFouls),
     effectiveFieldGoalPermille: team.effectiveFieldGoalPermille,
@@ -188,99 +208,12 @@ function teamLine(team: Team, margin: number): Player {
     assistTurnoverRatioMilli: 0
   };
 }
-function CompactLine({
-  player,
-  team,
-  program,
-  onPlayer
-}: {
-  player: Player;
-  program: Game["away"];
-  team?: boolean;
-  onPlayer: (id: string) => void;
-}) {
-  const p = player;
-  const stats: [string, ReactNode, string?][] = team
-    ? [
-        [
-          "FG",
-          p.fieldGoalsMade + "/" + p.fieldGoalsAttempted,
-          pct(percent(p.fieldGoalsMade, p.fieldGoalsAttempted))
-        ],
-        [
-          "3FG",
-          p.threePointersMade + "/" + p.threePointersAttempted,
-          pct(percent(p.threePointersMade, p.threePointersAttempted))
-        ],
-        [
-          "FT",
-          p.freeThrowsMade + "/" + p.freeThrowsAttempted,
-          pct(percent(p.freeThrowsMade, p.freeThrowsAttempted))
-        ],
-        ["TO", p.turnovers],
-        ["REB", p.offensiveRebounds + p.defensiveRebounds],
-        ["AST", p.assists]
-      ]
-    : [
-        [
-          "MIN",
-          p.minutesSeconds < 60 ? "<1" : Math.round(p.minutesSeconds / 60)
-        ],
-        ["PTS", p.points],
-        ["REB", p.offensiveRebounds + p.defensiveRebounds],
-        ["AST", p.assists],
-        ["TO", p.turnovers],
-        ["+/−", <PlusMinus value={p.plusMinus} />],
-        ["FG", p.fieldGoalsMade + "/" + p.fieldGoalsAttempted]
-      ];
-  const body = (
-    <>
-      {team ? (
-        <Mark team={program} />
-      ) : (
-        <CharacterAvatar
-          name={p.displayName}
-          size="micro"
-          colors={{
-            primary: program.primaryColor,
-            secondary: program.secondaryColor
-          }}
-          identityKey={p.playerId}
-        />
-      )}
-      <span>
-        <span className="recap-name">
-          {team ? "Team totals" : p.displayName}
-        </span>
-        {p.minutesSeconds ? (
-          <span className="recap-line">
-            {stats.map(([label, value, split]) => (
-              <span key={label}>
-                <strong>{value}</strong>
-                <small>{label}</small>
-                {split && <small>{split}</small>}
-              </span>
-            ))}
-          </span>
-        ) : (
-          <small>Did not play</small>
-        )}
-      </span>
-    </>
-  );
-  return team || !p.minutesSeconds ? (
-    <div className="recap-player">{body}</div>
-  ) : (
-    <button
-      type="button"
-      className="recap-player"
-      aria-label={`See ${p.displayName} shots, ${p.points} points, ${clock(p.minutesSeconds)} minutes`}
-      onClick={() => onPlayer(p.playerId)}
-    >
-      {body}
-    </button>
-  );
-}
+
+const boxGroups = [
+  { id: "box", label: "Box", column: "MIN" },
+  { id: "shooting", label: "Shooting", column: "FG" },
+  { id: "adv", label: "Adv", column: "FG%" }
+] as const;
 
 function Box({
   team,
@@ -296,10 +229,13 @@ function Box({
   hidden: boolean;
 }) {
   const [sort, setSort] = useState<Sort>({ title: "MIN", ascending: false });
+  const [activeGroup, setActiveGroup] =
+    useState<(typeof boxGroups)[number]["id"]>("box");
   const scroll = useRef<HTMLDivElement>(null);
   const name = program.shortName;
   const total = teamLine(team, margin);
-  const players = sortedPlayers(team.players, sort);
+  const players = sortedPlayers(team.players as BoxPlayer[], sort);
+
   function heading(title: string, label: string) {
     const active = sort.title === title;
     return (
@@ -320,7 +256,7 @@ function Box({
             })
           }
         >
-          {title}
+          <span>{title}</span>
           {active && (
             <span aria-hidden="true">{sort.ascending ? "↑" : "↓"}</span>
           )}
@@ -328,17 +264,35 @@ function Box({
       </th>
     );
   }
-  function row(p: Player, isTotal = false) {
+
+  function row(p: BoxPlayer, isTotal = false) {
+    const dnp = !isTotal && p.minutesSeconds === 0;
+    const clickable = !isTotal && !dnp;
     return (
-      <tr key={p.playerId}>
+      <tr
+        key={p.playerId}
+        className={
+          clickable
+            ? "rs-box-row--clickable"
+            : dnp
+              ? "rs-box-row--dnp"
+              : undefined
+        }
+        onClick={clickable ? () => onPlayer(p.playerId) : undefined}
+      >
         <th scope="row">
           {isTotal ? (
-            p.displayName
+            <span>{p.displayName}</span>
+          ) : dnp ? (
+            <span className="rs-box-player-name">{p.displayName}</span>
           ) : (
             <button
               type="button"
               aria-label={`See ${p.displayName} shots`}
-              onClick={() => onPlayer(p.playerId)}
+              onClick={(event) => {
+                event.stopPropagation();
+                onPlayer(p.playerId);
+              }}
             >
               <CharacterAvatar
                 size="micro"
@@ -349,79 +303,93 @@ function Box({
                 }}
                 identityKey={p.playerId}
               />
-              <span>{p.displayName}</span>
+              <span className="rs-box-player-name">{p.displayName}</span>
             </button>
           )}
         </th>
         {columns.map((c) => (
-          <td key={c.title}>
-            {p.minutesSeconds === 0 ? "—" : (c.render?.(p) ?? c.value(p))}
+          <td key={c.title} className={c.cellClass}>
+            {dnp
+              ? c.title === "MIN"
+                ? "DNP"
+                : "—"
+              : (c.render?.(p) ?? c.value(p))}
           </td>
         ))}
       </tr>
     );
   }
-  function jump(title: string) {
+
+  function jump(group: (typeof boxGroups)[number]) {
+    setActiveGroup(group.id);
     const el = scroll.current;
-    const cells = el?.querySelectorAll("thead th");
-    const target = cells?.[columns.findIndex((c) => c.title === title) + 1];
-    if (el && target && cells?.[0])
+    if (!el) return;
+    const behavior: ScrollBehavior = window.matchMedia(
+      "(prefers-reduced-motion: reduce)"
+    ).matches
+      ? "instant"
+      : "smooth";
+    if (group.column === "MIN") {
+      el.scrollTo({ left: 0, behavior });
+      return;
+    }
+    const cells = el.querySelectorAll("thead th");
+    const target =
+      cells[columns.findIndex((c) => c.title === group.column) + 1];
+    if (target && cells[0]) {
       el.scrollTo({
         left:
           target.getBoundingClientRect().left -
           cells[0].getBoundingClientRect().right +
           el.scrollLeft,
-        behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches
-          ? "instant"
-          : "smooth"
+        behavior
       });
+    }
   }
+
   return (
-    <section hidden={hidden} aria-label={name + " box score"}>
-      <CompactLine player={total} team program={program} onPlayer={onPlayer} />
-      {players.map((player) => (
-        <CompactLine
-          key={player.playerId}
-          program={program}
-          player={player}
-          onPlayer={onPlayer}
-        />
-      ))}
-      <details className="recap-table">
-        <summary>Full box score · Sort and compare</summary>
-        <div className="stat-jumps">
-          <button type="button" onClick={() => jump("PTS")}>
-            Scoring
-          </button>
-          <button type="button" onClick={() => jump("FG")}>
-            Shooting
-          </button>
-          <button type="button" onClick={() => jump("FT")}>
-            Free throws
-          </button>
-          <button type="button" onClick={() => jump("OREB")}>
-            More
-          </button>
-        </div>
+    <section
+      hidden={hidden}
+      aria-label={name + " box score"}
+      className="rs-box-section"
+    >
+      <div className="rs-box-toolbar">
         <div
-          className="stat-strip"
-          ref={scroll}
-          tabIndex={0}
-          role="region"
-          aria-label="Swipe for more stats"
+          className="rs-box-jumps"
+          role="group"
+          aria-label="Jump to stat group"
         >
-          <table aria-label={name + " player stats"}>
-            <thead>
-              <tr>
-                {heading("Player", "name")}
-                {columns.map((c) => heading(c.title, c.name))}
-              </tr>
-            </thead>
-            <tbody>{players.map((p) => row(p))}</tbody>
-            <tfoot>{row(total, true)}</tfoot>
-          </table>
+          {boxGroups.map((group) => (
+            <button
+              key={group.id}
+              type="button"
+              aria-pressed={activeGroup === group.id}
+              onClick={() => jump(group)}
+            >
+              {group.label}
+            </button>
+          ))}
         </div>
-      </details>
+        <span className="rs-box-hint">Tap player for shots</span>
+      </div>
+      <div
+        className="stat-strip rs-box-scroll"
+        ref={scroll}
+        tabIndex={0}
+        role="region"
+        aria-label="Scroll horizontally for more stats"
+      >
+        <table className="rs-box-table" aria-label={name + " player stats"}>
+          <thead>
+            <tr>
+              {heading("Player", "name")}
+              {columns.map((c) => heading(c.title, c.name))}
+            </tr>
+          </thead>
+          <tbody>{players.map((p) => row(p))}</tbody>
+          <tfoot>{row(total, true)}</tfoot>
+        </table>
+      </div>
       <div className="stat-rates">
         {(
           [
@@ -447,9 +415,19 @@ type ShotFilter = {
   zone: Zone | "";
 };
 const initial: ShotFilter = { player: "", period: 0, outcome: "all", zone: "" };
+
 function periodLabel(n: number) {
   return n === 1 ? "1st half" : n === 2 ? "2nd half" : "OT " + (n - 2);
 }
+
+function periodChipLabel(n: number) {
+  return n === 1
+    ? "1st"
+    : n === 2
+      ? "2nd"
+      : "OT" + (n > 3 ? " " + (n - 2) : "");
+}
+
 export function filterShots(shots: PhoneShot[], filter: ShotFilter) {
   return shots.filter(
     (s) =>
@@ -459,12 +437,14 @@ export function filterShots(shots: PhoneShot[], filter: ShotFilter) {
       (filter.outcome === "all" || s.made === (filter.outcome === "made"))
   );
 }
+
 function position(s: PhoneShot) {
   return [
-    Math.min(492, Math.max(8, s.xTenths + 250)),
-    Math.min(462, Math.max(8, s.yTenths))
+    Math.min(490, Math.max(10, s.xTenths + 250)),
+    Math.min(460, Math.max(10, s.yTenths))
   ] as const;
 }
+
 export function StatLine({
   values,
   headline = false
@@ -484,7 +464,7 @@ export function StatLine({
   );
 }
 
-function GamePerformance({ player }: { player: Player }) {
+function GamePerformance({ player }: { player: BoxPlayer }) {
   if (!player.minutesSeconds) return <p className="no-minutes">Did not play</p>;
   return (
     <div aria-label="Full game performance" className="player-performance">
@@ -494,6 +474,8 @@ function GamePerformance({ player }: { player: Player }) {
           ["PTS", player.points],
           ["REB", player.offensiveRebounds + player.defensiveRebounds],
           ["AST", player.assists],
+          ["STL", playerSteals(player)],
+          ["BLK", playerBlocks(player)],
           ["+ / −", <PlusMinus value={player.plusMinus} />]
         ]}
       />
@@ -570,6 +552,7 @@ export function PlayerGameDetail({
           names={new Map([[playerId, player.displayName]])}
           hidden={false}
           locked
+          hardwood
         />
       )}
     </div>
@@ -578,7 +561,12 @@ export function PlayerGameDetail({
 
 function Shots({
   locked = false,
+  hardwood = false,
   shots,
+  allShots,
+  game,
+  side,
+  onSideChange,
   names,
   filter,
   change,
@@ -586,14 +574,19 @@ function Shots({
   hidden
 }: {
   locked?: boolean;
+  hardwood?: boolean;
   shots: PhoneShot[];
+  allShots?: PhoneShot[] | undefined;
+  game?: Game | undefined;
+  side?: "away" | "home" | undefined;
+  onSideChange?: ((side: "away" | "home") => void) | undefined;
   names: Map<string, string>;
   filter: ShotFilter;
   change: (next: ShotFilter) => void;
   team?: Team | undefined;
   hidden: boolean;
 }) {
-  const recap = !!team && !locked;
+  const showHardwood = hardwood || (!!team && !locked);
   const [picked, setPicked] = useState<number>();
   const performer = team?.players.find((p) => p.playerId === filter.player);
   const visible = filterShots(shots, filter);
@@ -602,17 +595,42 @@ function Shots({
   const makes = attempts.filter((s) => s.made).length;
   const selected = visible.findIndex((s) => s.sequence === picked);
   const current = visible[selected];
-  const playerIds =
-    team?.players.map((p) => p.playerId) ??
-    Array.from(new Set(shots.flatMap((s) => (s.playerId ? [s.playerId] : []))));
+
+  // Count attempts/makes per shooter for the active team (excluding DNP / 0-shot players).
+  const shooterStats = new Map<string, { made: number; attempted: number }>();
+  for (const shot of shots) {
+    if (!shot.playerId) continue;
+    const entry = shooterStats.get(shot.playerId) ?? { made: 0, attempted: 0 };
+    entry.attempted += 1;
+    if (shot.made) entry.made += 1;
+    shooterStats.set(shot.playerId, entry);
+  }
+  const shooterIds = Array.from(shooterStats.keys()).toSorted((a, b) => {
+    const sa = shooterStats.get(a)!;
+    const sb = shooterStats.get(b)!;
+    return (
+      sb.attempted - sa.attempted ||
+      sb.made - sa.made ||
+      (names.get(a) ?? a).localeCompare(names.get(b) ?? b)
+    );
+  });
+  if (filter.player && !shooterStats.has(filter.player)) {
+    shooterIds.push(filter.player);
+  }
+  const teamMakes = shots.filter((s) => s.made).length;
+
   const periods = Array.from(
     new Set(shots.flatMap((s) => (s.period ? [s.period] : [])))
   ).sort((a, b) => a - b);
+  const hasZones = shots.some((s) => s.zone);
+
   function update(part: Partial<ShotFilter>) {
     setPicked(undefined);
     change({ ...filter, ...part });
   }
+
   function step(direction: number) {
+    if (!visible.length) return;
     const i =
       selected < 0
         ? direction === 1
@@ -621,95 +639,219 @@ function Shots({
         : (selected + direction + visible.length) % visible.length;
     setPicked(visible[i]?.sequence);
   }
+
+  function formatCurrentHeadline(shot: PhoneShot) {
+    const shooter =
+      (shot.playerId ? names.get(shot.playerId) : undefined) ??
+      team?.players.find((p) => p.playerId === shot.playerId)?.displayName ??
+      "Shot";
+    const result = shot.made ? "Made" : "Missed";
+    const zoneText = shot.zone ? ` ${zoneShortLabels[shot.zone]}` : "";
+    const timeParts: string[] = [];
+    if (shot.clock != null) timeParts.push(clock(shot.clock));
+    if (shot.period) timeParts.push(periodLabel(shot.period));
+    const timeText = timeParts.length ? ` · ${timeParts.join(" ")}` : "";
+    return `${shooter} · ${result}${zoneText}${timeText}`;
+  }
+
+  const orderedShots = current
+    ? [...visible.filter((s) => s !== current), current]
+    : visible;
+
   return (
     <section className="phone-shots" aria-label="Shot chart" hidden={hidden}>
-      <div
-        className="shot-options"
-        onChange={(event) => {
-          if (
-            event.target instanceof HTMLSelectElement &&
-            event.target.dataset.touch
-          ) {
-            event.target.blur();
-            delete event.target.dataset.touch;
-          }
-        }}
-        onPointerDown={(event) => {
-          if (
-            event.pointerType === "touch" &&
-            event.target instanceof HTMLSelectElement
-          )
-            event.target.dataset.touch = "true";
-        }}
-      >
-        {locked ? (
-          <strong>Shots</strong>
-        ) : (
-          <label>
+      {!locked && game && side && onSideChange && (
+        <div
+          className="shot-team-switch"
+          role="group"
+          aria-label="Select team shot chart"
+        >
+          {(["away", "home"] as const).map((key) => {
+            const program = game[key];
+            const teamShots = (allShots ?? shots).filter(
+              (s) => s.teamId === program.id
+            );
+            const madeCount = teamShots.filter((s) => s.made).length;
+            return (
+              <button
+                type="button"
+                key={key}
+                aria-pressed={key === side}
+                aria-label={`${program.shortName} shots (${madeCount}/${teamShots.length})`}
+                onClick={() => onSideChange(key)}
+              >
+                <Mark team={program} />
+                <span className="shot-team-switch__name">
+                  {program.shortName}
+                </span>
+                <span className="shot-team-switch__count">
+                  ({madeCount}/{teamShots.length})
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      )}
+
+      {!locked && (
+        <div
+          className="shot-player-bar"
+          onChange={(event) => {
+            if (
+              event.target instanceof HTMLSelectElement &&
+              event.target.dataset.touch
+            ) {
+              event.target.blur();
+              delete event.target.dataset.touch;
+            }
+          }}
+          onPointerDown={(event) => {
+            if (
+              event.pointerType === "touch" &&
+              event.target instanceof HTMLSelectElement
+            )
+              event.target.dataset.touch = "true";
+          }}
+        >
+          <span className="shot-player-bar__label">Player</span>
+          <label className="shot-player-bar__select-wrap">
             <select
               aria-label="Shooter"
               value={filter.player}
               onChange={(e) => update({ player: e.target.value })}
             >
-              <option value="">All players</option>
-              {playerIds.map((id) => (
-                <option value={id} key={id}>
-                  {names.get(id)}
-                </option>
-              ))}
+              <option value="">
+                All players ({teamMakes}/{shots.length})
+              </option>
+              {shooterIds.map((id) => {
+                const stat = shooterStats.get(id) ?? { made: 0, attempted: 0 };
+                const label =
+                  names.get(id) ??
+                  team?.players.find((p) => p.playerId === id)?.displayName ??
+                  id;
+                return (
+                  <option value={id} key={id}>
+                    {label} ({stat.made}/{stat.attempted})
+                  </option>
+                );
+              })}
             </select>
           </label>
-        )}
+        </div>
+      )}
+
+      <div className="shot-chip-groups">
         {periods.length > 0 && (
-          <label>
-            <select
-              aria-label="Period"
-              value={filter.period}
-              onChange={(e) => update({ period: Number(e.target.value) })}
-            >
-              <option value="0">Full game</option>
-              {periods.map((p) => (
-                <option value={p} key={p}>
-                  {periodLabel(p)}
-                </option>
-              ))}
-            </select>
-          </label>
-        )}
-        <label>
-          <select
-            aria-label="Shot result"
-            value={filter.outcome}
-            onChange={(e) =>
-              update({ outcome: e.target.value as ShotFilter["outcome"] })
-            }
+          <div
+            className="shot-chip-row"
+            role="group"
+            aria-label="Period filter"
           >
-            <option value="all">All shots</option>
-            <option value="made">Makes</option>
-            <option value="missed">Misses</option>
-          </select>
-        </label>
+            <div className="shot-chip-row__group">
+              <button
+                type="button"
+                aria-pressed={filter.period === 0}
+                onClick={() => update({ period: 0 })}
+              >
+                All
+              </button>
+              {periods.map((p) => (
+                <button
+                  type="button"
+                  key={p}
+                  aria-pressed={filter.period === p}
+                  onClick={() => update({ period: p })}
+                >
+                  {periodChipLabel(p)}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+        <div
+          className="shot-chip-row"
+          role="group"
+          aria-label="Result and zone filters"
+        >
+          <div className="shot-chip-row__group">
+            {(
+              [
+                ["all", "All"],
+                ["made", "Makes"],
+                ["missed", "Misses"]
+              ] as const
+            ).map(([value, label]) => (
+              <button
+                type="button"
+                key={value}
+                aria-pressed={filter.outcome === value}
+                onClick={() => update({ outcome: value })}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+          {hasZones && (
+            <>
+              <span className="shot-chip-row__divider" aria-hidden="true" />
+              <div className="shot-chip-row__group">
+                <button
+                  type="button"
+                  aria-pressed={filter.zone === ""}
+                  onClick={() => update({ zone: "" })}
+                >
+                  All
+                </button>
+                {zoneOrder.map((zone) => (
+                  <button
+                    type="button"
+                    key={zone}
+                    aria-pressed={filter.zone === zone}
+                    onClick={() =>
+                      update({ zone: filter.zone === zone ? "" : zone })
+                    }
+                  >
+                    {zoneShortLabels[zone]}
+                  </button>
+                ))}
+              </div>
+            </>
+          )}
+        </div>
       </div>
+
       {performer && <GamePerformance player={performer} />}
+
       <div className="shot-summary">
         <strong>
           {makes}/{attempts.length} FG · {pct(percent(makes, attempts.length))}
         </strong>
-        <span>
-          <i>●</i> Made　<b>{recap ? "■" : "×"}</b> Missed
+        <span className="shot-legend">
+          <span className="shot-legend__item">
+            <span className="shot-glyph-make" aria-hidden="true" />
+            Made
+          </span>
+          <span className="shot-legend__item">
+            <span className="shot-glyph-miss" aria-hidden="true">
+              ×
+            </span>
+            Missed
+          </span>
         </span>
       </div>
+
       <svg
         className="phone-court"
         viewBox="0 0 500 470"
         role="img"
-        aria-label={`${visible.length} shot locations. Use previous and next to review each attempt.`}
+        aria-label={`${visible.length} shot locations. Tap a shot or use previous and next to review each attempt.`}
         onClick={(event) => {
           const rect = event.currentTarget.getBoundingClientRect();
-          const x = ((event.clientX - rect.left) * 500) / rect.width,
-            y = ((event.clientY - rect.top) * 470) / rect.height;
-          let best = 32,
-            id;
+          if (!rect.width || !rect.height) return;
+          const x = ((event.clientX - rect.left) * 500) / rect.width;
+          const y = ((event.clientY - rect.top) * 470) / rect.height;
+          let best = 44;
+          let id: number | undefined;
           for (const shot of visible) {
             const [a, b] = position(shot);
             const distance = Math.hypot(x - a, y - b);
@@ -721,7 +863,7 @@ function Shots({
           setPicked(id);
         }}
       >
-        {recap ? (
+        {showHardwood ? (
           <Hardwood />
         ) : (
           <g stroke="#586679" strokeWidth="2" fill="none">
@@ -731,55 +873,46 @@ function Shots({
             <circle cx="250" cy="54" r="8" stroke="#ffac75" />
           </g>
         )}
-        {visible.map((s) => {
-          if (recap)
-            return (
-              <g key={s.sequence} opacity={current && s !== current ? 0.3 : 1}>
-                <ShotSymbol shot={s} />
-              </g>
-            );
-          const [x, y] = position(s);
-          return (
-            <g
-              key={s.sequence}
-              transform={`translate(${x} ${y})`}
-              opacity={current && s !== current ? 0.3 : 1}
-            >
-              {s.made ? (
-                <circle r="7" fill="#ffac75" stroke="#000" strokeWidth="2" />
-              ) : (
-                <path
-                  d="M-5 -5L5 5M-5 5L5 -5"
-                  stroke="#bdccdf"
-                  strokeWidth="3"
-                  strokeLinecap="round"
-                />
-              )}
-            </g>
-          );
-        })}
+        {orderedShots.map((s) => (
+          <g key={s.sequence} opacity={current && s !== current ? 0.35 : 1}>
+            <ShotSymbol shot={s} />
+          </g>
+        ))}
         {current && (
-          <circle
-            cx={position(current)[0]}
-            cy={position(current)[1]}
-            r="14"
-            fill="none"
-            stroke="white"
-            strokeWidth="3"
-          />
+          <g pointerEvents="none">
+            <circle
+              cx={position(current)[0]}
+              cy={position(current)[1]}
+              r="18"
+              fill="none"
+              stroke="#050506"
+              strokeWidth="2.5"
+              opacity="0.7"
+            />
+            <circle
+              cx={position(current)[0]}
+              cy={position(current)[1]}
+              r="15.5"
+              fill="none"
+              stroke="#ffffff"
+              strokeWidth="3.5"
+            />
+          </g>
         )}
         {!visible.length && (
           <text
             x="250"
             y="365"
-            fill={recap ? "#322016" : "#bdccdf"}
+            fill={showHardwood ? "#322016" : "#bdccdf"}
             textAnchor="middle"
             fontSize="20"
+            fontWeight="600"
           >
             {shots.length ? "No matching attempts" : "No shots yet"}
           </text>
         )}
       </svg>
+
       <div className="shot-walk">
         <button
           type="button"
@@ -792,21 +925,15 @@ function Shots({
         <div aria-live="polite">
           {current ? (
             <>
-              <strong>
-                {current.playerId ? names.get(current.playerId) : "Shot"} ·{" "}
-                {current.made ? "Made" : "Missed"}
-              </strong>
+              <strong>{formatCurrentHeadline(current)}</strong>
               <small>
-                {selected + 1}/{visible.length} ·{" "}
-                {current.period ? periodLabel(current.period) + " " : ""}
-                {current.clock != null ? clock(current.clock) : ""}
-                {current.zone ? " · " + zones[current.zone] : ""}
+                Shot {selected + 1} of {visible.length}
               </small>
             </>
           ) : (
             <span>
               {visible.length
-                ? "Tap a shot or use the arrows"
+                ? "Tap a shot or use ‹ › to inspect"
                 : "No attempts to review"}
             </span>
           )}
@@ -820,11 +947,17 @@ function Shots({
           ›
         </button>
       </div>
-      {shots.some((s) => s.zone) && (
-        <div className="shot-zones">
-          {(Object.keys(zones) as Zone[]).map((zone) => {
+
+      {hasZones && (
+        <div
+          className="shot-zone-strip"
+          role="group"
+          aria-label="Zone breakdown"
+        >
+          {zoneOrder.map((zone) => {
             const zoneShots = sample.filter((s) => s.zone === zone);
             const count = zoneShots.filter((s) => s.made).length;
+            const rateText = pct(percent(count, zoneShots.length));
             return (
               <button
                 key={zone}
@@ -834,16 +967,18 @@ function Shots({
                   update({ zone: filter.zone === zone ? "" : zone })
                 }
               >
-                {zones[zone]}
-                <strong>
-                  {count}/{zoneShots.length}
-                </strong>
-                {pct(percent(count, zoneShots.length))}
+                <span className="shot-zone-strip__label">
+                  {zoneShortLabels[zone]}
+                </span>
+                <span className="shot-zone-strip__stat">
+                  {count}/{zoneShots.length} ({rateText})
+                </span>
               </button>
             );
           })}
         </div>
       )}
+
       {((!locked && filter.player) ||
         filter.period !== 0 ||
         filter.zone ||
@@ -900,25 +1035,6 @@ export function PhoneGameStats({
       setFilter(initial);
     }
   }
-  function teamChoice(key: "home" | "away") {
-    const program = game[key];
-    return (
-      <button
-        type="button"
-        aria-label={program.shortName + " shots"}
-        aria-pressed={section !== "Plays" && key === side}
-        onClick={() => selectSide(key)}
-      >
-        <ProgramMark
-          className="stat-mark"
-          decorative
-          displayName={program.displayName}
-          programId={program.id}
-        />
-        <span>{teamCode(program)}</span>
-      </button>
-    );
-  }
   return (
     <div ref={top} className="phone-stats" data-final={!!analytics}>
       {analytics ? (
@@ -934,16 +1050,7 @@ export function PhoneGameStats({
           onSection={open}
         />
       ) : (
-        <>
-          {section === "Shots" && (
-            <div className="stat-matchup">
-              {teamChoice("home")}
-              <small>Shots</small>
-              {teamChoice("away")}
-            </div>
-          )}
-          {nav}
-        </>
+        nav
       )}
       {analytics && section === "Game" && <GameStory analytics={analytics} />}
       {analytics && section === "Game" && (
@@ -965,22 +1072,6 @@ export function PhoneGameStats({
           }}
         />
       )}
-      {analytics && section === "Shots" && (
-        <div className="recap-shooters">
-          {(["away", "home"] as const).map((key) => (
-            <button
-              type="button"
-              key={key}
-              aria-pressed={key === side}
-              aria-label={game[key].shortName + " shots"}
-              onClick={() => selectSide(key)}
-            >
-              <Mark team={game[key]} />
-              {teamCode(game[key])} shots
-            </button>
-          ))}
-        </div>
-      )}
       {analytics && team && (
         <Box
           team={team}
@@ -996,6 +1087,11 @@ export function PhoneGameStats({
       <Shots
         key={side + ":" + filter.player}
         shots={shots.filter((s) => s.teamId === game[side].id)}
+        allShots={shots}
+        game={game}
+        side={side}
+        onSideChange={selectSide}
+        hardwood={!!analytics}
         names={names}
         filter={filter}
         change={setFilter}

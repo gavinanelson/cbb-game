@@ -481,7 +481,9 @@ export function PhoneRecruiting(props: Props) {
             </div>
           </div>
           <div role="status" className="rc-reminder">
-            {boardReminder(b)}
+            {b.phase !== "offseason" && b.weekPlan?.open === false
+              ? "In-season focus · Recruiting opens in the offseason after the tournament."
+              : boardReminder(b)}
           </div>
           {!props.classPlan && (needs.length > 0 || atRisk > 0) && (
             <small>

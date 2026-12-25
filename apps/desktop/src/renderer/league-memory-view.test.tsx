@@ -11,6 +11,7 @@ import {
   LeagueScoresView,
   filterLeagueInboxEvents,
   filterLeagueScoreEvents,
+  formatScoreDayHeader,
   isLatestLeagueMemoryPageRequest,
   leagueInboxEventOpenLabel,
   leagueMemoryEventCopy,
@@ -18,6 +19,7 @@ import {
   mergeLeagueMemoryPageEvents,
   scoreRecapAvailable
 } from "./league-memory-view.js";
+import { demoLeagueSnapshot } from "./league-view.js";
 
 function program(id: string, displayName: string): ProgramView {
   return {
@@ -265,5 +267,47 @@ describe("league memory projections", () => {
     expect(markup).not.toMatch(/newsroom|wire|exact source|sourced|dispatch/i);
     expect(markup).not.toContain(finalId);
     expect(markup).not.toContain("breaking");
+  });
+
+  it("formats weekday date headers and filters Top 25 games", () => {
+    expect(formatScoreDayHeader(160, 2026)).toMatch(/^[A-Z][a-z]{2}, Nov 1$/);
+    const rankedOnly = filterLeagueScoreEvents([finalEvent], programs, {
+      conferenceId: "all",
+      matchup: "all",
+      programId: "all",
+      rankedProgramIds: new Set(["prg_00000001"]),
+      top25Only: true,
+      weekStart: 42
+    });
+    expect(rankedOnly.map((event) => event.eventId)).toEqual([finalId]);
+
+    const unrankedOnly = filterLeagueScoreEvents([finalEvent], programs, {
+      conferenceId: "all",
+      matchup: "all",
+      programId: "all",
+      rankedProgramIds: new Set(["prg_00000099"]),
+      top25Only: true,
+      weekStart: 42
+    });
+    expect(unrankedOnly).toEqual([]);
+  });
+
+  it("renders quick filter chips for All, My Team, My Conf, and Top 25", () => {
+    const markup = renderToStaticMarkup(
+      <LeagueScoresView
+        authority={authority}
+        league={demoLeagueSnapshot}
+        onLoadPage={vi.fn()}
+        onSelectProgram={vi.fn()}
+        programs={programs}
+        recapProgramId="prg_00000001"
+      />
+    );
+
+    expect(markup).toContain('aria-label="Quick score filters"');
+    expect(markup).toContain(">All</button>");
+    expect(markup).toContain(">My Team</button>");
+    expect(markup).toContain(">My Conf</button>");
+    expect(markup).toContain(">Top 25</button>");
   });
 });

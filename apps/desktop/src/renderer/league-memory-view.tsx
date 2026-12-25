@@ -6,6 +6,7 @@ import type {
   LeagueMemoryAuthority,
   LeagueMemoryEvent,
   LeagueMemoryPage,
+  LeagueSnapshotView,
   ProgramView
 } from "@cbb/contracts";
 
@@ -79,7 +80,19 @@ export interface LeagueScoreFilters {
   conferenceId: string;
   matchup: ScoreMatchupScope;
   programId: string;
+  rankedProgramIds?: ReadonlySet<string> | undefined;
+  top25Only?: boolean | undefined;
   weekStart: number;
+}
+
+export function formatScoreDayHeader(day: number, year: number): string {
+  const date = new Date(Date.UTC(year, 10, 1 + day - 160));
+  return date.toLocaleDateString("en-US", {
+    day: "numeric",
+    month: "short",
+    timeZone: "UTC",
+    weekday: "short"
+  });
 }
 
 export function leagueScoreResetPlacement(
@@ -151,6 +164,17 @@ export function filterLeagueScoreEvents(
       }
       if (filters.matchup === "nonConference" && isConferenceMatchup) {
         return false;
+      }
+      if (filters.top25Only) {
+        const ranked = filters.rankedProgramIds;
+        if (
+          ranked === undefined ||
+          (!ranked.has(event.primaryProgramId) &&
+            (event.secondaryProgramId === null ||
+              !ranked.has(event.secondaryProgramId)))
+        ) {
+          return false;
+        }
       }
       return true;
     })
@@ -363,11 +387,15 @@ function DemoLeagueScoreRecap({
 }
 
 export function DemoLeagueScoresView({
+  league,
   onOpenTournament,
+  onSelectProgram,
   programs,
   recapProgramId
 }: {
+  league?: LeagueSnapshotView | undefined;
   onOpenTournament?: (() => void) | undefined;
+  onSelectProgram?: ((programId: string) => void) | undefined;
   programs: ProgramView[];
   recapProgramId?: string | undefined;
 }): React.JSX.Element {
@@ -402,11 +430,13 @@ export function DemoLeagueScoresView({
     <>
       <LeagueScoresView
         authority={authority}
+        league={league}
         onLoadPage={loadDemoPage}
         onOpenGame={(gameId) =>
           setSelectedEvent(events.find((event) => event.sourceId === gameId))
         }
         onOpenTournament={onOpenTournament}
+        onSelectProgram={onSelectProgram}
         programs={programs}
         recapProgramId={recapProgramId}
       />
@@ -648,26 +678,48 @@ function useLeagueMemoryPage(
 
 export function LeagueScoresView({
   authority,
+  league,
   onLoadPage,
   onOpenGame,
   onOpenTournament,
+  onSelectProgram,
   programs,
   recapProgramId
 }: LeagueMemoryViewProps & {
+  league?: LeagueSnapshotView | undefined;
   onOpenGame?: ((gameId: string, seasonId: string) => void) | undefined;
   onOpenTournament?: (() => void) | undefined;
+  onSelectProgram?: ((programId: string) => void) | undefined;
   recapProgramId?: string | undefined;
 }): React.JSX.Element {
   const memory = useLeagueMemoryPage(authority, "final", onLoadPage);
   const [selectedConferenceId, setSelectedConferenceId] = useState("all");
   const [selectedProgramId, setSelectedProgramId] = useState("all");
   const [matchup, setMatchup] = useState<ScoreMatchupScope>("all");
+  const [top25Only, setTop25Only] = useState(false);
   const [selectedWeekStart, setSelectedWeekStart] = useState<number>();
   const [previousWeekFrom, setPreviousWeekFrom] = useState<number>();
   const programsById = useMemo(
     () => new Map(programs.map((program) => [program.id, program])),
     [programs]
   );
+  const rankByProgramId = useMemo(
+    () =>
+      new Map(
+        (league?.polls.media ?? []).map(
+          (entry) => [entry.programId, entry.rank] as const
+        )
+      ),
+    [league]
+  );
+  const rankedProgramIds = useMemo(
+    () => new Set(rankByProgramId.keys()),
+    [rankByProgramId]
+  );
+  const userConferenceId =
+    recapProgramId === undefined
+      ? undefined
+      : programsById.get(recapProgramId)?.conferenceId;
   const conferences = useMemo(
     () =>
       Array.from(
@@ -733,6 +785,8 @@ export function LeagueScoresView({
     conferenceId: selectedConferenceId,
     matchup,
     programId: selectedProgramId,
+    rankedProgramIds,
+    top25Only,
     weekStart: activeWeekStart
   });
   const eventsByDay = new Map<number, LeagueMemoryEvent[]>();
@@ -753,16 +807,67 @@ export function LeagueScoresView({
   const filtersActive =
     selectedConferenceId !== "all" ||
     selectedProgramId !== "all" ||
-    matchup !== "all";
+    matchup !== "all" ||
+    top25Only;
   const resetPlacement = leagueScoreResetPlacement(
     filtersActive,
     visibleEvents.length
   );
 
+  const activeQuickChip: "all" | "myTeam" | "myConf" | "top25" | "custom" =
+    !filtersActive
+      ? "all"
+      : top25Only &&
+          selectedConferenceId === "all" &&
+          selectedProgramId === "all" &&
+          matchup === "all"
+        ? "top25"
+        : recapProgramId !== undefined &&
+            selectedProgramId === recapProgramId &&
+            selectedConferenceId === "all" &&
+            matchup === "all" &&
+            !top25Only
+          ? "myTeam"
+          : userConferenceId !== undefined &&
+              selectedConferenceId === userConferenceId &&
+              selectedProgramId === "all" &&
+              matchup === "all" &&
+              !top25Only
+            ? "myConf"
+            : "custom";
+
   function resetScoreFilters(): void {
     setSelectedConferenceId("all");
     setSelectedProgramId("all");
     setMatchup("all");
+    setTop25Only(false);
+  }
+
+  function applyQuickChip(chip: "all" | "myTeam" | "myConf" | "top25"): void {
+    if (chip === "all") {
+      resetScoreFilters();
+      return;
+    }
+    if (chip === "myTeam" && recapProgramId !== undefined) {
+      setSelectedProgramId(recapProgramId);
+      setSelectedConferenceId("all");
+      setMatchup("all");
+      setTop25Only(false);
+      return;
+    }
+    if (chip === "myConf" && userConferenceId !== undefined) {
+      setSelectedConferenceId(userConferenceId);
+      setSelectedProgramId("all");
+      setMatchup("all");
+      setTop25Only(false);
+      return;
+    }
+    if (chip === "top25" && rankByProgramId.size > 0) {
+      setSelectedConferenceId("all");
+      setSelectedProgramId("all");
+      setMatchup("all");
+      setTop25Only(true);
+    }
   }
 
   return (
@@ -796,8 +901,8 @@ export function LeagueScoresView({
           }}
           type="button"
         >
-          <span aria-hidden="true">←</span>
-          <span className="score-week-label">Previous</span>
+          <span aria-hidden="true">‹</span>
+          <span className="score-week-label">Prev</span>
         </button>
         <label>
           <span>
@@ -837,12 +942,57 @@ export function LeagueScoresView({
           type="button"
         >
           <span className="score-week-label">Next</span>
-          <span aria-hidden="true">→</span>
+          <span aria-hidden="true">›</span>
         </button>
       </div>
 
+      <div
+        aria-label="Quick score filters"
+        className="league-score-quickchips"
+        role="group"
+      >
+        <button
+          aria-pressed={activeQuickChip === "all"}
+          className={activeQuickChip === "all" ? "is-active" : undefined}
+          onClick={() => applyQuickChip("all")}
+          type="button"
+        >
+          All
+        </button>
+        {recapProgramId !== undefined && (
+          <button
+            aria-pressed={activeQuickChip === "myTeam"}
+            className={activeQuickChip === "myTeam" ? "is-active" : undefined}
+            onClick={() => applyQuickChip("myTeam")}
+            type="button"
+          >
+            My Team
+          </button>
+        )}
+        {userConferenceId !== undefined && (
+          <button
+            aria-pressed={activeQuickChip === "myConf"}
+            className={activeQuickChip === "myConf" ? "is-active" : undefined}
+            onClick={() => applyQuickChip("myConf")}
+            type="button"
+          >
+            My Conf
+          </button>
+        )}
+        {rankByProgramId.size > 0 && (
+          <button
+            aria-pressed={activeQuickChip === "top25"}
+            className={activeQuickChip === "top25" ? "is-active" : undefined}
+            onClick={() => applyQuickChip("top25")}
+            type="button"
+          >
+            Top 25
+          </button>
+        )}
+      </div>
+
       <PhoneFilters
-        label={filtersActive ? "Score filters · active" : "Season and filters"}
+        label={filtersActive ? "More filters · active" : "More filters"}
       >
         <div className="league-score-filters" aria-label="Score filters">
           <SeasonSelect
@@ -859,9 +1009,10 @@ export function LeagueScoresView({
             <span>Conference</span>
             <select
               aria-label="Filter scores by conference"
-              onChange={(event) =>
-                setSelectedConferenceId(event.currentTarget.value)
-              }
+              onChange={(event) => {
+                setSelectedConferenceId(event.currentTarget.value);
+                setTop25Only(false);
+              }}
               value={selectedConferenceId}
             >
               <option value="all">All conferences</option>
@@ -876,9 +1027,10 @@ export function LeagueScoresView({
             <span>Team</span>
             <select
               aria-label="Filter scores by team"
-              onChange={(event) =>
-                setSelectedProgramId(event.currentTarget.value)
-              }
+              onChange={(event) => {
+                setSelectedProgramId(event.currentTarget.value);
+                setTop25Only(false);
+              }}
               value={selectedProgramId}
             >
               <option value="all">All teams</option>
@@ -958,22 +1110,15 @@ export function LeagueScoresView({
         </div>
       ) : (
         <div className="league-score-days">
-          <div aria-hidden="true" className="league-score-ledger__columns">
-            <span>Game</span>
-            <span>Visitor</span>
-            <span />
-            <span>Home</span>
-            <span>Report</span>
-          </div>
           {Array.from(eventsByDay.entries()).map(([day, events]) => (
             <section className="league-score-day" key={day}>
               <header>
-                <time>{slateDate(day, scoreYear)}</time>
+                <time>{formatScoreDayHeader(day, scoreYear)}</time>
                 <span>
                   {events.length} {events.length === 1 ? "final" : "finals"}
                 </span>
               </header>
-              <ol className="league-score-ledger">
+              <ol className="league-score-list league-score-ledger">
                 {events.map((event) => {
                   const [away, home] = scorePrograms(event, programsById);
                   const awayWon =
@@ -994,100 +1139,121 @@ export function LeagueScoresView({
                     recapProgramId,
                     onOpenGame !== undefined
                   );
-                  const ScoreRow = recapAvailable ? "button" : "div";
+                  const awayRank = away
+                    ? rankByProgramId.get(away.id)
+                    : undefined;
+                  const homeRank = home
+                    ? rankByProgramId.get(home.id)
+                    : undefined;
                   const matchupLabel = `${away?.displayName ?? "away program"}${awayIsUser ? " (your team)" : ""} at ${home?.displayName ?? "home program"}${homeIsUser ? " (your team)" : ""}`;
+                  const rows = [
+                    {
+                      isUser: awayIsUser,
+                      program: away,
+                      rank: awayRank,
+                      score: event.awayScore,
+                      won: awayWon
+                    },
+                    {
+                      isUser: homeIsUser,
+                      program: home,
+                      rank: homeRank,
+                      score: event.homeScore,
+                      won: homeWon
+                    }
+                  ];
+
                   return (
                     <li
-                      className={isUserGame ? "is-user-affiliated" : undefined}
+                      className={`league-score-item${isUserGame ? " is-user-affiliated" : ""}`}
                       data-game-id={event.sourceId}
                       data-user-affiliation={isUserGame || undefined}
                       key={event.eventId}
                     >
-                      <ScoreRow
-                        aria-label={
-                          recapAvailable
-                            ? `Open box score for ${matchupLabel}`
-                            : `${matchupLabel}, final score`
-                        }
-                        className="league-score-ledger__game"
-                        onClick={
-                          recapAvailable
-                            ? () => onOpenGame?.(event.sourceId, event.seasonId)
-                            : undefined
-                        }
-                        {...(recapAvailable ? { type: "button" as const } : {})}
-                      >
-                        <span className="league-score-ledger__status">
-                          Final
-                        </span>
-                        <span
-                          className={`league-score-ledger__team${
-                            awayIsUser ? " is-user-affiliated" : ""
-                          }`}
-                          data-winner={awayWon}
-                        >
-                          <ProgramMark
-                            decorative
-                            displayName={away?.displayName ?? "Unknown program"}
-                            programId={away?.id}
-                          />
-                          <span>
-                            <strong>
-                              {away?.shortName ??
-                                away?.displayName ??
-                                "Unknown program"}
-                            </strong>
-                            <small>
-                              {awayIsUser
-                                ? "Your team"
-                                : (away?.conferenceName ??
-                                  "Conference unavailable")}
-                            </small>
+                      <article className="league-score-card">
+                        <div className="league-score-card__teams">
+                          {rows.map((row, rowIndex) => {
+                            const teamName =
+                              row.program?.displayName ?? "Unknown program";
+                            const shortName =
+                              row.program?.shortName ?? teamName;
+                            return (
+                              <div
+                                className="league-score-card__row"
+                                data-winner={row.won}
+                                key={row.program?.id ?? rowIndex}
+                              >
+                                <ProgramMark
+                                  decorative
+                                  displayName={teamName}
+                                  programId={row.program?.id}
+                                />
+                                <div className="league-score-card__team-info">
+                                  <div className="league-score-card__team-line">
+                                    {row.rank !== undefined && (
+                                      <span className="league-score-card__rank">
+                                        #{row.rank}
+                                      </span>
+                                    )}
+                                    {row.program !== undefined &&
+                                    onSelectProgram !== undefined ? (
+                                      <button
+                                        aria-label={`Open ${teamName} program`}
+                                        className="league-score-card__team-btn"
+                                        onClick={() =>
+                                          onSelectProgram(row.program!.id)
+                                        }
+                                        type="button"
+                                      >
+                                        <span className="league-score-card__name-wide">
+                                          {teamName}
+                                        </span>
+                                        <span className="league-score-card__name-compact">
+                                          {shortName}
+                                        </span>
+                                      </button>
+                                    ) : (
+                                      <strong className="league-score-card__team-name">
+                                        <span className="league-score-card__name-wide">
+                                          {teamName}
+                                        </span>
+                                        <span className="league-score-card__name-compact">
+                                          {shortName}
+                                        </span>
+                                      </strong>
+                                    )}
+                                  </div>
+                                  {row.isUser && (
+                                    <small className="league-score-card__user-tag">
+                                      Your team
+                                    </small>
+                                  )}
+                                </div>
+                                <b className="league-score-card__score">
+                                  {row.score ?? "—"}
+                                </b>
+                              </div>
+                            );
+                          })}
+                        </div>
+                        <div className="league-score-card__meta">
+                          <span className="league-score-card__status">
+                            Final
                           </span>
-                          <b>{event.awayScore ?? "—"}</b>
-                        </span>
-                        <span
-                          className="league-score-ledger__at"
-                          aria-hidden="true"
-                        >
-                          at
-                        </span>
-                        <span
-                          className={`league-score-ledger__team${
-                            homeIsUser ? " is-user-affiliated" : ""
-                          }`}
-                          data-winner={homeWon}
-                        >
-                          <ProgramMark
-                            decorative
-                            displayName={home?.displayName ?? "Unknown program"}
-                            programId={home?.id}
-                          />
-                          <span>
-                            <strong>
-                              {home?.shortName ??
-                                home?.displayName ??
-                                "Unknown program"}
-                            </strong>
-                            <small>
-                              {homeIsUser
-                                ? "Your team"
-                                : (home?.conferenceName ??
-                                  "Conference unavailable")}
-                            </small>
-                          </span>
-                          <b>{event.homeScore ?? "—"}</b>
-                        </span>
-                        <span
-                          className={
-                            recapAvailable
-                              ? "league-score-ledger__recap"
-                              : "league-score-ledger__recap-unavailable"
-                          }
-                        >
-                          {recapAvailable ? "Box score →" : "Final only"}
-                        </span>
-                      </ScoreRow>
+                          {recapAvailable ? (
+                            <button
+                              aria-label={`Open box score for ${matchupLabel}`}
+                              className="league-score-card__box-btn league-score-ledger__game"
+                              onClick={() =>
+                                onOpenGame?.(event.sourceId, event.seasonId)
+                              }
+                              type="button"
+                            >
+                              Box score <span aria-hidden="true">→</span>
+                            </button>
+                          ) : null}
+                        </div>
+                      </article>
                     </li>
                   );
                 })}

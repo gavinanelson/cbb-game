@@ -1,12 +1,17 @@
 import {
+  ChampionsTimeline,
   DynastyRecords,
   NationalGames,
+  ProgramCareerHeader,
   ProgramGames,
+  ProgramSeasonTimeline,
   SelectionResult,
   SeasonBests,
   TrophyCase,
   type LoadFinals
 } from "./dynasty-history.js";
+import { TournamentBracketView } from "./tournament-bracket.js";
+export { TournamentBracketView } from "./tournament-bracket.js";
 import { SeasonContext } from "./season-context.js";
 import type {
   DynastySummary,
@@ -51,6 +56,7 @@ interface TournamentSeasonProps extends ConnectedSeasonProps {
 interface HistorySeasonProps extends ConnectedSeasonProps {
   onLoadPage?: LoadFinals;
   historyIndex?: HistoryIndexView | undefined;
+  onSelectProgram?: ((id: string) => void) | undefined;
   onSelectSeason?: ((seasonId: string) => void) | undefined;
   selectedSeason?: HistorySeasonDetail | undefined;
 }
@@ -65,7 +71,6 @@ interface HistoryTab {
 
 type HistoryPerspective = "national" | "program";
 
-type TournamentBracket = NonNullable<TournamentHistoryView["bracket"]>;
 type HistoryIndexEntry = HistoryIndexView["seasons"][number];
 
 const tournamentSections = [
@@ -148,11 +153,13 @@ function ProgramLine({
   program,
   fallbackId,
   fallbackName,
-  meta
+  meta,
+  onSelectProgram
 }: {
   fallbackId: string;
   fallbackName: string;
   meta: string;
+  onSelectProgram?: ((id: string) => void) | undefined;
   program?: ProgramView | undefined;
 }): React.JSX.Element {
   const missingIdentity = program === undefined && fallbackName === fallbackId;
@@ -160,10 +167,11 @@ function ProgramLine({
     ? "Program name unavailable"
     : (program?.displayName ?? fallbackName);
   const detail = meta;
-  return (
-    <span className="season-program-line">
+  const content = (
+    <>
       <ProgramMark
         className="season-program-line__mark"
+        decorative={onSelectProgram !== undefined && program !== undefined}
         displayName={displayName}
         programId={program?.id ?? fallbackId}
       />
@@ -171,14 +179,31 @@ function ProgramLine({
         <strong>{displayName}</strong>
         <small>{detail}</small>
       </span>
-    </span>
+    </>
   );
+
+  if (onSelectProgram !== undefined && program !== undefined) {
+    return (
+      <button
+        aria-label={`Open ${displayName} program`}
+        className="season-program-line season-program-line--button"
+        onClick={() => onSelectProgram(program.id)}
+        type="button"
+      >
+        {content}
+      </button>
+    );
+  }
+
+  return <span className="season-program-line">{content}</span>;
 }
 
 export function SeasonReceipt({
+  onSelectProgram,
   programs,
   transition
 }: {
+  onSelectProgram?: ((id: string) => void) | undefined;
   programs: ProgramView[];
   transition: SeasonTransition;
 }): React.JSX.Element {
@@ -211,6 +236,7 @@ export function SeasonReceipt({
             fallbackId={transition.nationalChampionProgramId}
             fallbackName={transition.nationalChampionProgramId}
             meta={`Season ${transition.completedSeasonYear}`}
+            onSelectProgram={onSelectProgram}
             program={nationalChampion}
           />
         </article>
@@ -220,6 +246,7 @@ export function SeasonReceipt({
             fallbackId={transition.secondaryChampionProgramId}
             fallbackName={transition.secondaryChampionProgramId}
             meta={`Season ${transition.completedSeasonYear}`}
+            onSelectProgram={onSelectProgram}
             program={secondaryChampion}
           />
         </article>
@@ -253,11 +280,13 @@ export function SeasonReceipt({
 function AuthoritativeTournamentSelection({
   activeProgramId,
   onOpenRankings,
+  onSelectProgram,
   programs,
   snapshot
 }: {
   activeProgramId: string;
   onOpenRankings: () => void;
+  onSelectProgram?: ((id: string) => void) | undefined;
   programs: ProgramView[];
   snapshot: NonNullable<TournamentHistoryView["selectionSnapshot"]>;
 }): React.JSX.Element {
@@ -312,6 +341,7 @@ function AuthoritativeTournamentSelection({
                 fallbackId={entry.programId}
                 fallbackName={entry.programId}
                 meta={`${record(entry.wins, entry.losses)} · selection record`}
+                onSelectProgram={onSelectProgram}
                 program={program}
               />
               <span className="resume-board__source">Selection snapshot</span>
@@ -330,11 +360,13 @@ function FallbackTournamentSelection({
   activeProgramId,
   league,
   onOpenRankings,
+  onSelectProgram,
   programs
 }: {
   activeProgramId: string;
   league: LeagueSnapshotView;
   onOpenRankings: () => void;
+  onSelectProgram?: ((id: string) => void) | undefined;
   programs: ProgramView[];
 }): React.JSX.Element {
   const programMap = useMemo(
@@ -399,6 +431,7 @@ function FallbackTournamentSelection({
                         standing.conferenceWins
                       }–${standing.conferenceLosses} conference`
                 }
+                onSelectProgram={onSelectProgram}
                 program={program}
               />
               <span className="resume-board__score">
@@ -424,12 +457,14 @@ function TournamentSelectionView({
   activeProgramId,
   league,
   onOpenRankings,
+  onSelectProgram,
   programs,
   tournament
 }: {
   activeProgramId: string;
   league: LeagueSnapshotView;
   onOpenRankings: () => void;
+  onSelectProgram?: ((id: string) => void) | undefined;
   programs: ProgramView[];
   tournament?: TournamentHistoryView | undefined;
 }): React.JSX.Element {
@@ -438,12 +473,14 @@ function TournamentSelectionView({
       activeProgramId={activeProgramId}
       league={league}
       onOpenRankings={onOpenRankings}
+      onSelectProgram={onSelectProgram}
       programs={programs}
     />
   ) : (
     <AuthoritativeTournamentSelection
       activeProgramId={tournament.controlledProgramId}
       onOpenRankings={onOpenRankings}
+      onSelectProgram={onSelectProgram}
       programs={programs}
       snapshot={tournament.selectionSnapshot}
     />
@@ -453,10 +490,12 @@ function TournamentSelectionView({
 function ProgramPathView({
   dashboard,
   onOpenSchedule,
+  onSelectProgram,
   programs
 }: {
   dashboard: WeekDashboard;
   onOpenSchedule: () => void;
+  onSelectProgram?: ((id: string) => void) | undefined;
   programs: ProgramView[];
 }): React.JSX.Element {
   const games = [...dashboard.recentGames, ...dashboard.upcomingGames].toSorted(
@@ -524,6 +563,7 @@ function ProgramPathView({
                         ? "Home"
                         : "Away"
                   }
+                  onSelectProgram={onSelectProgram}
                   program={opponent}
                 />
                 <span
@@ -540,320 +580,12 @@ function ProgramPathView({
   );
 }
 
-function bracketStatusLabel(status: TournamentBracket["status"]): string {
-  switch (status) {
-    case "notStarted":
-      return "Field published";
-    case "inProgress":
-      return "Tournament in progress";
-    case "complete":
-      return "Tournament complete";
-  }
-}
-
-function bracketGameStatusLabel(
-  status: TournamentBracket["games"][number]["status"]
-): string {
-  switch (status) {
-    case "scheduled":
-      return "Scheduled";
-    case "inProgress":
-      return "In progress";
-    case "final":
-      return "Final";
-  }
-}
-
-function BracketTeam({
-  controlled,
-  isWinner,
-  programId,
-  programs,
-  score,
-  seed
-}: {
-  controlled: boolean;
-  isWinner: boolean;
-  programId?: string | undefined;
-  programs: ProgramView[];
-  score?: number | undefined;
-  seed?: number | undefined;
-}): React.JSX.Element {
-  const program =
-    programId === undefined ? undefined : programById(programs, programId);
-  return (
-    <div
-      className={`bracket-team${isWinner ? " is-winner" : ""}${controlled ? " is-user-affiliated" : ""}`}
-      data-winner={isWinner || undefined}
-    >
-      <span className="bracket-team__seed">
-        {seed === undefined ? "—" : seed}
-      </span>
-      {programId === undefined ? (
-        <span className="bracket-team__pending">To be determined</span>
-      ) : (
-        <ProgramLine
-          fallbackId={programId}
-          fallbackName={programId}
-          meta={
-            controlled
-              ? isWinner
-                ? "Winner · Your team"
-                : "Your team"
-              : isWinner
-                ? "Winner"
-                : "Tournament team"
-          }
-          program={program}
-        />
-      )}
-      <strong className="bracket-team__score">
-        {score === undefined ? "—" : score}
-      </strong>
-    </div>
-  );
-}
-
-export function TournamentBracketView({
-  activeProgramId,
-  bracket,
-  programs
-}: {
-  activeProgramId: string;
-  bracket: TournamentBracket;
-  programs: ProgramView[];
-}): React.JSX.Element {
-  const programMap = useMemo(
-    () => new Map(programs.map((program) => [program.id, program])),
-    [programs]
-  );
-  const regionMap = useMemo(
-    () => new Map(bracket.regions.map((region) => [region.id, region])),
-    [bracket.regions]
-  );
-  const seedMap = useMemo(
-    () =>
-      new Map(
-        bracket.regions.flatMap((region) =>
-          region.slots.flatMap((slot) =>
-            slot.programId === undefined
-              ? []
-              : ([[slot.programId, slot.seed]] as const)
-          )
-        )
-      ),
-    [bracket.regions]
-  );
-  const rounds = useMemo(() => {
-    const configured = bracket.rounds
-      .toSorted((left, right) => left.order - right.order)
-      .map((round) => ({ id: round.id, label: round.label }));
-    const configuredIds = new Set(configured.map((round) => round.id));
-    const unconfigured = [
-      ...new Set(
-        bracket.games
-          .map((game) => game.roundId)
-          .filter((roundId) => !configuredIds.has(roundId))
-      )
-    ].map((roundId) => ({ id: roundId, label: roundId }));
-    return [...configured, ...unconfigured];
-  }, [bracket.games, bracket.rounds]);
-
-  return (
-    <div className="authoritative-bracket">
-      <CommandStatus
-        label="Published bracket"
-        message={`${bracketStatusLabel(bracket.status)} · ${bracket.games.length} games · ${bracket.regions.length} regions.`}
-        state={bracket.status === "complete" ? "saved" : "neutral"}
-      />
-      <header className="season-section-heading">
-        <div>
-          <span className="section-kicker">Season {bracket.seasonId}</span>
-          <h3>Tournament bracket</h3>
-          <p>
-            Seeds, regions, rounds, participants, advancement, and scores below
-            come from the recorded postseason bracket.
-          </p>
-        </div>
-        <span className="bracket-status">
-          {bracketStatusLabel(bracket.status)}
-        </span>
-      </header>
-
-      {bracket.regions.length === 0 ? null : (
-        <section
-          aria-labelledby="bracket-field-title"
-          className="bracket-field"
-        >
-          <header>
-            <span className="section-kicker">Selection field</span>
-            <h4 id="bracket-field-title">Regions and seeds</h4>
-          </header>
-          <div className="bracket-field__regions">
-            {bracket.regions.map((region) => (
-              <section aria-label={`${region.name} region`} key={region.id}>
-                <h5>{region.name}</h5>
-                {region.slots.length === 0 ? (
-                  <p>No seeded slots published.</p>
-                ) : (
-                  <ol>
-                    {region.slots
-                      .toSorted((left, right) => left.seed - right.seed)
-                      .map((slot) => {
-                        const program =
-                          slot.programId === undefined
-                            ? undefined
-                            : programMap.get(slot.programId);
-                        return (
-                          <li key={`${region.id}-${slot.seed}`}>
-                            <span className="bracket-slot__seed">
-                              {slot.seed}
-                            </span>
-                            {slot.programId === undefined ? (
-                              <span>{slot.sourceLabel}</span>
-                            ) : (
-                              <ProgramLine
-                                fallbackId={slot.programId}
-                                fallbackName={slot.programId}
-                                meta={
-                                  slot.programId === activeProgramId
-                                    ? "Your team"
-                                    : "Tournament field"
-                                }
-                                program={program}
-                              />
-                            )}
-                          </li>
-                        );
-                      })}
-                  </ol>
-                )}
-              </section>
-            ))}
-          </div>
-        </section>
-      )}
-
-      {bracket.games.length === 0 ? (
-        <RouteState
-          kicker="Tournament games"
-          message="The tournament field is set, but no bracket games are scheduled yet."
-          state="empty"
-          title="No bracket games published"
-        />
-      ) : (
-        <section
-          aria-labelledby="bracket-rounds-title"
-          className="bracket-rounds-section"
-        >
-          <header>
-            <span className="section-kicker">Advancement ledger</span>
-            <h4 id="bracket-rounds-title">Rounds and results</h4>
-          </header>
-          <div className="bracket-rounds">
-            {rounds.map((round) => {
-              const games = bracket.games
-                .filter((game) => game.roundId === round.id)
-                .toSorted((left, right) => left.slotOrder - right.slotOrder);
-              return (
-                <section className="bracket-round" key={round.id}>
-                  <header>
-                    <h5>{round.label}</h5>
-                    <span>
-                      {games.length} {games.length === 1 ? "game" : "games"}
-                    </span>
-                  </header>
-                  {games.length === 0 ? (
-                    <p className="bracket-round__empty">No games published.</p>
-                  ) : (
-                    <ol>
-                      {games.map((game) => {
-                        const region =
-                          game.regionId === undefined
-                            ? undefined
-                            : regionMap.get(game.regionId);
-                        const controlledGame =
-                          game.homeProgramId === activeProgramId ||
-                          game.awayProgramId === activeProgramId;
-                        return (
-                          <li
-                            className={
-                              controlledGame
-                                ? "is-controlled is-user-affiliated"
-                                : ""
-                            }
-                            key={game.id}
-                          >
-                            <header>
-                              <span>
-                                {region === undefined
-                                  ? `Game ${game.slotOrder + 1}`
-                                  : `${region.name} · Game ${
-                                      game.slotOrder + 1
-                                    }`}
-                              </span>
-                              <span>
-                                {game.scheduledWeek === undefined
-                                  ? bracketGameStatusLabel(game.status)
-                                  : `Week ${game.scheduledWeek} · ${bracketGameStatusLabel(
-                                      game.status
-                                    )}`}
-                              </span>
-                            </header>
-                            <BracketTeam
-                              controlled={
-                                game.homeProgramId === activeProgramId
-                              }
-                              isWinner={
-                                game.homeProgramId !== undefined &&
-                                game.winnerProgramId === game.homeProgramId
-                              }
-                              programId={game.homeProgramId}
-                              programs={programs}
-                              score={game.homeScore}
-                              seed={
-                                game.homeProgramId === undefined
-                                  ? undefined
-                                  : seedMap.get(game.homeProgramId)
-                              }
-                            />
-                            <BracketTeam
-                              controlled={
-                                game.awayProgramId === activeProgramId
-                              }
-                              isWinner={
-                                game.awayProgramId !== undefined &&
-                                game.winnerProgramId === game.awayProgramId
-                              }
-                              programId={game.awayProgramId}
-                              programs={programs}
-                              score={game.awayScore}
-                              seed={
-                                game.awayProgramId === undefined
-                                  ? undefined
-                                  : seedMap.get(game.awayProgramId)
-                              }
-                            />
-                          </li>
-                        );
-                      })}
-                    </ol>
-                  )}
-                </section>
-              );
-            })}
-          </div>
-        </section>
-      )}
-    </div>
-  );
-}
-
 export function NationalTournamentView({
   onSelectProgram,
   dashboard,
   league,
   onNavigate,
+  onOpenGame,
   programs,
   seasonTransition,
   tournament
@@ -1001,6 +733,7 @@ export function NationalTournamentView({
               activeProgramId={dashboard.program.id}
               league={league}
               onOpenRankings={() => onNavigate("rankings")}
+              onSelectProgram={onSelectProgram}
               programs={programs}
               tournament={tournament}
             />
@@ -1009,6 +742,7 @@ export function NationalTournamentView({
           <ProgramPathView
             dashboard={dashboard}
             onOpenSchedule={() => onNavigate("schedule")}
+            onSelectProgram={onSelectProgram}
             programs={programs}
           />
         ) : (
@@ -1050,11 +784,14 @@ export function NationalTournamentView({
               <TournamentBracketView
                 activeProgramId={tournament.controlledProgramId}
                 bracket={tournament.bracket}
+                onOpenGame={onOpenGame}
+                onSelectProgram={onSelectProgram}
                 programs={programs}
               />
             )}
             {seasonTransition === undefined ? null : (
               <SeasonReceipt
+                onSelectProgram={onSelectProgram}
                 programs={programs}
                 transition={seasonTransition}
               />
@@ -1072,9 +809,11 @@ function CurrentSeasonHistory({
   league,
   onNavigate,
   onOpenGame,
+  onSelectProgram,
   programs
 }: Omit<ConnectedSeasonProps, "seasonTransition"> & {
   hasArchivedHistory?: boolean | undefined;
+  onSelectProgram?: ((id: string) => void) | undefined;
 }): React.JSX.Element {
   const activeStanding = standingFor(league, dashboard.program.id);
   return (
@@ -1088,6 +827,7 @@ function CurrentSeasonHistory({
               meta={`${dashboard.program.conferenceName} · ${connectedSeasonPhaseLabel(
                 dashboard.summary.phase
               )}`}
+              onSelectProgram={onSelectProgram}
               program={dashboard.program}
             />
             <span>
@@ -1158,6 +898,7 @@ function CurrentSeasonHistory({
                       fallbackId={game.opponentProgramId}
                       fallbackName={game.opponentName}
                       meta={`Day ${game.day}`}
+                      onSelectProgram={onSelectProgram}
                       program={opponent}
                     />
                     <div className="history-result-actions">
@@ -1198,9 +939,11 @@ export function CurrentNationalHistory({
   hasArchivedHistory = false,
   league,
   onNavigate,
+  onSelectProgram,
   programs
 }: Omit<ConnectedSeasonProps, "onOpenGame" | "seasonTransition"> & {
   hasArchivedHistory?: boolean | undefined;
+  onSelectProgram?: ((id: string) => void) | undefined;
 }): React.JSX.Element {
   const programMap = new Map(programs.map((program) => [program.id, program]));
   const standingMap = new Map(
@@ -1283,6 +1026,7 @@ export function CurrentNationalHistory({
                       fallbackId={entry.programId}
                       fallbackName={entry.programId}
                       meta={program?.conferenceName ?? "Conference unavailable"}
+                      onSelectProgram={onSelectProgram}
                       program={program}
                     />
                     <span className="history-national-list__record">
@@ -1312,24 +1056,38 @@ export function CurrentNationalHistory({
             />
           ) : (
             <ol className="history-conference-list">
-              {conferenceLeaders.map(({ conference, leader }) => (
-                <li key={conference.conferenceId}>
-                  <span>
-                    <small>{conference.conferenceShortName}</small>
-                    <strong>{conference.conferenceName}</strong>
-                  </span>
-                  <span>
-                    <strong>
-                      {programMap.get(leader.programId)?.displayName ??
-                        "Program unavailable"}
-                    </strong>
-                    <small>
-                      {record(leader.conferenceWins, leader.conferenceLosses)}{" "}
-                      conference
-                    </small>
-                  </span>
-                </li>
-              ))}
+              {conferenceLeaders.map(({ conference, leader }) => {
+                const leaderProgram = programMap.get(leader.programId);
+                return (
+                  <li key={conference.conferenceId}>
+                    <span>
+                      <small>{conference.conferenceShortName}</small>
+                      <strong>{conference.conferenceName}</strong>
+                    </span>
+                    <span>
+                      {onSelectProgram !== undefined &&
+                      leaderProgram !== undefined ? (
+                        <button
+                          aria-label={`Open ${leaderProgram.displayName} program`}
+                          className="history-school-link"
+                          onClick={() => onSelectProgram(leaderProgram.id)}
+                          type="button"
+                        >
+                          <span>{leaderProgram.displayName}</span>
+                        </button>
+                      ) : (
+                        <strong>
+                          {leaderProgram?.displayName ?? "Program unavailable"}
+                        </strong>
+                      )}
+                      <small>
+                        {record(leader.conferenceWins, leader.conferenceLosses)}{" "}
+                        conference
+                      </small>
+                    </span>
+                  </li>
+                );
+              })}
             </ol>
           )}
         </section>
@@ -1449,11 +1207,13 @@ function countedLabel(count: number, singular: string, plural: string): string {
 
 function ArchivedChampion({
   label,
+  onSelectProgram,
   programId,
   programs,
   seasonYear
 }: {
   label: string;
+  onSelectProgram?: ((id: string) => void) | undefined;
   programId?: string | undefined;
   programs: ProgramView[];
   seasonYear: number;
@@ -1470,6 +1230,7 @@ function ArchivedChampion({
           fallbackId={programId}
           fallbackName={programId}
           meta={`Season ${seasonYear}`}
+          onSelectProgram={onSelectProgram}
           program={program}
         />
       )}
@@ -1480,12 +1241,14 @@ function ArchivedChampion({
 export function ArchivedSeasonDetailView({
   detail,
   onOpenGame,
+  onSelectProgram,
   perspective = "combined",
   programs,
   summary
 }: {
   detail: HistorySeasonDetail;
   onOpenGame?: ((gameId: string, seasonId: string) => void) | undefined;
+  onSelectProgram?: ((id: string) => void) | undefined;
   perspective?: HistoryPerspective | "combined" | undefined;
   programs: ProgramView[];
   summary?: HistoryIndexEntry | undefined;
@@ -1739,12 +1502,14 @@ export function ArchivedSeasonDetailView({
         >
           <ArchivedChampion
             label="National champion"
+            onSelectProgram={onSelectProgram}
             programId={detail.championProgramId}
             programs={programs}
             seasonYear={detail.seasonYear}
           />
           <ArchivedChampion
             label="Secondary champion"
+            onSelectProgram={onSelectProgram}
             programId={detail.secondaryChampionProgramId}
             programs={programs}
             seasonYear={detail.seasonYear}
@@ -1770,6 +1535,7 @@ export function ArchivedSeasonDetailView({
               fallbackId={detail.controlledProgram.programId}
               fallbackName={detail.controlledProgram.programId}
               meta={`Your program · ${detail.seasonYear}`}
+              onSelectProgram={onSelectProgram}
               program={controlledProgram}
             />
             <h4 className="sr-only" id="archive-program-title">
@@ -1859,7 +1625,22 @@ export function ArchivedSeasonDetailView({
                       </span>
                       <strong>
                         <span className="sr-only">Winner: </span>
-                        {historyEntityName(award.winner, programs)}
+                        {onSelectProgram !== undefined &&
+                        award.winner.entityType === "program" ? (
+                          <button
+                            className="history-school-link"
+                            onClick={() =>
+                              onSelectProgram(award.winner.entityId)
+                            }
+                            type="button"
+                          >
+                            <span>
+                              {historyEntityName(award.winner, programs)}
+                            </span>
+                          </button>
+                        ) : (
+                          historyEntityName(award.winner, programs)
+                        )}
                       </strong>
                       <small>
                         {historyEntityTypeLabel(award.winner.entityType)}
@@ -1915,7 +1696,20 @@ export function ArchivedSeasonDetailView({
                     </span>
                     <strong>
                       <span className="sr-only">Record holder: </span>
-                      {historyEntityName(entry.holder, programs)}
+                      {onSelectProgram !== undefined &&
+                      entry.holder.entityType === "program" ? (
+                        <button
+                          className="history-school-link"
+                          onClick={() => onSelectProgram(entry.holder.entityId)}
+                          type="button"
+                        >
+                          <span>
+                            {historyEntityName(entry.holder, programs)}
+                          </span>
+                        </button>
+                      ) : (
+                        historyEntityName(entry.holder, programs)
+                      )}
                     </strong>
                     <small>
                       {historyEntityTypeLabel(entry.holder.entityType)}
@@ -1980,6 +1774,7 @@ export function ArchivedSeasonDetailView({
                       fallbackId={game.opponentProgramId}
                       fallbackName={game.opponentProgramId}
                       meta={context.length === 0 ? "Archived game" : context}
+                      onSelectProgram={onSelectProgram}
                       program={opponent}
                     />
                     <div className="history-result-actions">
@@ -2024,6 +1819,7 @@ export function HistoryView({
   league,
   onNavigate,
   onOpenGame,
+  onSelectProgram,
   onSelectSeason,
   programs,
   seasonTransition,
@@ -2143,12 +1939,14 @@ export function HistoryView({
     program: dashboard.program,
     programs,
     scope: perspective,
-    choose: chooseSeason
+    choose: chooseSeason,
+    onSelectProgram
   };
   const gameProps = {
     programs,
     programId: dashboard.program.id,
-    onOpenGame: openFinal
+    onOpenGame: openFinal,
+    onSelectProgram
   };
 
   function handleSeasonKeyDown(
@@ -2361,7 +2159,11 @@ export function HistoryView({
             )
           ) : activeSelection.kind === "transition" &&
             seasonTransition !== undefined ? (
-            <SeasonReceipt programs={programs} transition={seasonTransition} />
+            <SeasonReceipt
+              onSelectProgram={onSelectProgram}
+              programs={programs}
+              transition={seasonTransition}
+            />
           ) : activeSelection.kind === "archive" &&
             activeArchiveDetail === undefined ? (
             onSelectSeason === undefined ? (
@@ -2396,6 +2198,7 @@ export function HistoryView({
                   programs={programs}
                   scope={perspective}
                   onNational={() => setPerspective("national")}
+                  onSelectProgram={onSelectProgram}
                 />
               )}
               {page === "Records" ? (
@@ -2409,101 +2212,203 @@ export function HistoryView({
                   dashboard={dashboard}
                   detail={activeArchiveDetail}
                   onOpenGame={openFinal}
+                  onSelectProgram={onSelectProgram}
                 />
               )}
             </>
-          ) : activeArchiveDetail ? (
-            <>
-              <section className="dynasty-book" aria-label="Season in review">
-                {perspective === "program" ? (
-                  <>
-                    <h3>
-                      {activeArchiveDetail.seasonYear} ·{" "}
-                      {dashboard.program.shortName}
-                    </h3>
-                    {activeArchiveDetail.controlledProgram && (
-                      <p>
-                        {record(
-                          activeArchiveDetail.controlledProgram.wins,
-                          activeArchiveDetail.controlledProgram.losses
-                        )}{" "}
-                        overall
-                        {activeArchiveDetail.championProgramId ===
-                        dashboard.program.id
-                          ? " · National champion"
-                          : activeArchiveDetail.secondaryChampionProgramId ===
-                              dashboard.program.id
-                            ? " · Secondary champion"
-                            : ""}
-                      </p>
-                    )}
-                    <button type="button" onClick={() => setPage("Games")}>
-                      View results →
-                    </button>
-                  </>
-                ) : (
-                  <>
-                    <h3>
-                      {activeArchiveDetail.seasonYear} · National champion
-                    </h3>
-                    <p>
-                      {activeArchiveDetail.championProgramId
-                        ? (programById(
-                            programs,
-                            activeArchiveDetail.championProgramId
-                          )?.displayName ?? "Unknown program")
-                        : "Not published"}
-                    </p>
-                    <button type="button" onClick={() => setPage("Awards")}>
-                      View awards →
-                    </button>
-                  </>
-                )}
-              </section>
-              {perspective === "program" && (
-                <SeasonBests
-                  programs={programs}
-                  dashboard={dashboard}
-                  detail={activeArchiveDetail}
-                  onOpenGame={openFinal}
-                />
-              )}
-              <details
-                className="book-index"
-                key={perspective + activeSelection.key}
-              >
-                <summary>Search {activeSelection.year} archive</summary>
-                <ArchivedSeasonDetailView
-                  detail={activeArchiveDetail}
-                  onOpenGame={openFinal}
-                  key={perspective + activeSelection.key}
-                  perspective={perspective}
-                  programs={programs}
-                  summary={selectedIndexEntry}
-                />
-              </details>
-            </>
-          ) : perspective === "program" ? (
-            <CurrentSeasonHistory
-              dashboard={dashboard}
-              hasArchivedHistory={availableSelections.some(
-                (candidate) => candidate.kind === "archive"
-              )}
-              league={league}
-              onNavigate={onNavigate}
-              onOpenGame={openFinal}
-              programs={programs}
-            />
           ) : (
-            <CurrentNationalHistory
-              dashboard={dashboard}
-              hasArchivedHistory={availableSelections.some(
-                (candidate) => candidate.kind === "archive"
+            <>
+              {archives.length > 0 && perspective === "program" && (
+                <>
+                  <ProgramCareerHeader
+                    archives={archives}
+                    choose={chooseSeason}
+                    program={dashboard.program}
+                  />
+                  <TrophyCase compact dashboard={dashboard} {...book} />
+                  <ProgramSeasonTimeline
+                    activeSeasonKey={activeSelection.key}
+                    archives={archives}
+                    choose={chooseSeason}
+                    currentPhaseLabel={connectedSeasonPhaseLabel(
+                      dashboard.summary.phase
+                    )}
+                    dashboard={dashboard}
+                    onSelectCurrent={() => {
+                      const currentTab = availableSelections.find(
+                        (candidate) => candidate.kind === "current"
+                      );
+                      if (currentTab !== undefined) {
+                        activateSelection(currentTab);
+                      }
+                    }}
+                    onSelectProgram={onSelectProgram}
+                    program={dashboard.program}
+                    programs={programs}
+                  />
+                </>
               )}
-              league={league}
-              onNavigate={onNavigate}
-              programs={programs}
-            />
+              {archives.length > 0 && perspective === "national" && (
+                <>
+                  <ChampionsTimeline
+                    activeSeasonKey={activeSelection.key}
+                    archives={archives}
+                    choose={chooseSeason}
+                    onSelectProgram={onSelectProgram}
+                    program={dashboard.program}
+                    programs={programs}
+                  />
+                  <DynastyRecords {...book} />
+                </>
+              )}
+              {activeArchiveDetail ? (
+                <>
+                  <section
+                    className="dynasty-book"
+                    aria-label="Season in review"
+                  >
+                    {perspective === "program" ? (
+                      <>
+                        <h3>
+                          {activeArchiveDetail.seasonYear} ·{" "}
+                          {dashboard.program.shortName}
+                        </h3>
+                        {activeArchiveDetail.controlledProgram && (
+                          <p>
+                            {record(
+                              activeArchiveDetail.controlledProgram.wins,
+                              activeArchiveDetail.controlledProgram.losses
+                            )}{" "}
+                            overall
+                            {activeArchiveDetail.controlledProgram
+                              .conferenceWins !== undefined &&
+                            activeArchiveDetail.controlledProgram
+                              .conferenceLosses !== undefined
+                              ? ` · ${record(
+                                  activeArchiveDetail.controlledProgram
+                                    .conferenceWins,
+                                  activeArchiveDetail.controlledProgram
+                                    .conferenceLosses
+                                )} conference`
+                              : ""}
+                            {activeArchiveDetail.championProgramId ===
+                            dashboard.program.id
+                              ? " · National champion"
+                              : activeArchiveDetail.secondaryChampionProgramId ===
+                                  dashboard.program.id
+                                ? " · Secondary champion"
+                                : ""}
+                          </p>
+                        )}
+                        <div className="history-season-recap__actions">
+                          <button
+                            type="button"
+                            onClick={() => setPage("Games")}
+                          >
+                            View results →
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setPage("Awards")}
+                          >
+                            View awards →
+                          </button>
+                        </div>
+                      </>
+                    ) : (
+                      <>
+                        <h3>
+                          {activeArchiveDetail.seasonYear} · National champion
+                        </h3>
+                        <p>
+                          {activeArchiveDetail.championProgramId
+                            ? (() => {
+                                const champ = programById(
+                                  programs,
+                                  activeArchiveDetail.championProgramId
+                                );
+                                return onSelectProgram !== undefined &&
+                                  champ !== undefined ? (
+                                  <button
+                                    className="history-school-link"
+                                    onClick={() => onSelectProgram(champ.id)}
+                                    type="button"
+                                  >
+                                    <span>{champ.displayName}</span>
+                                  </button>
+                                ) : (
+                                  (champ?.displayName ?? "Unknown program")
+                                );
+                              })()
+                            : "Not published"}
+                        </p>
+                        <div className="history-season-recap__actions">
+                          <button
+                            type="button"
+                            onClick={() => setPage("Awards")}
+                          >
+                            View awards →
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setPage("Records")}
+                          >
+                            View records →
+                          </button>
+                        </div>
+                      </>
+                    )}
+                  </section>
+                  {perspective === "program" && (
+                    <SeasonBests
+                      programs={programs}
+                      dashboard={dashboard}
+                      detail={activeArchiveDetail}
+                      onOpenGame={openFinal}
+                      onSelectProgram={onSelectProgram}
+                    />
+                  )}
+                  <details
+                    className="book-index"
+                    key={perspective + activeSelection.key}
+                  >
+                    <summary>Search {activeSelection.year} archive</summary>
+                    <ArchivedSeasonDetailView
+                      detail={activeArchiveDetail}
+                      onOpenGame={openFinal}
+                      onSelectProgram={onSelectProgram}
+                      key={perspective + activeSelection.key}
+                      perspective={perspective}
+                      programs={programs}
+                      summary={selectedIndexEntry}
+                    />
+                  </details>
+                </>
+              ) : perspective === "program" ? (
+                <CurrentSeasonHistory
+                  dashboard={dashboard}
+                  hasArchivedHistory={availableSelections.some(
+                    (candidate) => candidate.kind === "archive"
+                  )}
+                  league={league}
+                  onNavigate={onNavigate}
+                  onOpenGame={openFinal}
+                  onSelectProgram={onSelectProgram}
+                  programs={programs}
+                />
+              ) : (
+                <CurrentNationalHistory
+                  dashboard={dashboard}
+                  hasArchivedHistory={availableSelections.some(
+                    (candidate) => candidate.kind === "archive"
+                  )}
+                  league={league}
+                  onNavigate={onNavigate}
+                  onSelectProgram={onSelectProgram}
+                  programs={programs}
+                />
+              )}
+            </>
           )}
         </div>
       </div>
@@ -2517,7 +2422,8 @@ export function SeasonHonors({
   scope,
   programs,
   year,
-  onNational
+  onNational,
+  onSelectProgram
 }: {
   detail: HistorySeasonDetail;
   page: "Awards" | "Records";
@@ -2525,6 +2431,7 @@ export function SeasonHonors({
   programs: ProgramView[];
   year: number;
   onNational: () => void;
+  onSelectProgram?: ((id: string) => void) | undefined;
 }) {
   const rows =
     page === "Awards"
@@ -2565,7 +2472,19 @@ export function SeasonHonors({
               <span>
                 <strong>{r.label}</strong>
                 <small>
-                  {historyEntityName(r.entity, programs)} · {r.meta}
+                  {onSelectProgram !== undefined &&
+                  r.entity.entityType === "program" ? (
+                    <button
+                      className="history-school-link"
+                      onClick={() => onSelectProgram(r.entity.entityId)}
+                      type="button"
+                    >
+                      <span>{historyEntityName(r.entity, programs)}</span>
+                    </button>
+                  ) : (
+                    historyEntityName(r.entity, programs)
+                  )}{" "}
+                  · {r.meta}
                 </small>
               </span>
               <b>{r.value}</b>

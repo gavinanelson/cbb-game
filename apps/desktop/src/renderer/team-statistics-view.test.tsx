@@ -86,4 +86,20 @@ describe("team statistics views", () => {
     expect(markup).toContain("No sample statistics are substituted");
     expect(markup).not.toContain("National pace setters");
   });
+
+  it("renders clickable program links when onSelectProgram is supplied", () => {
+    const markup = renderToStaticMarkup(
+      <TeamStatisticsView
+        activeProgramId="demo-prg-01"
+        league={demoLeagueSnapshot}
+        onSelectProgram={() => undefined}
+        programs={demoLeaguePrograms}
+        variant="statistics"
+      />
+    );
+
+    expect(markup).toContain('aria-label="Open North Harbor program"');
+    expect(markup).toContain("team-statistics__program--link");
+    expect(markup).toContain("team-statistics__leader-link");
+  });
 });

@@ -1,10 +1,13 @@
-use sim_models::ProgramId;
+use sim_models::{ProgramId, Rating};
 use sim_programs::engine::production_context_payload_hash;
 use sim_programs::{
     AuthorityActor, CoachContractStatus, DynastyMode, FacilityCategory, JobOpportunityInput,
     ProgramsAction, canonical_contract, canonical_resource_quote, initialize_production_programs,
 };
-use sim_world::{DEFAULT_PROGRAM_COUNT, create_generated_world, generate_basketball_snapshot};
+use sim_world::{
+    DEFAULT_PROGRAM_COUNT, create_division_one_world, create_generated_world,
+    generate_basketball_snapshot,
+};
 
 fn generated_sources(
     seed: u64,
@@ -217,4 +220,140 @@ fn initializer_rejects_a_controlled_program_outside_the_generated_universe() {
     let error = initialize_production_programs(&world, &basketball, &missing, DynastyMode::Program)
         .expect_err("unknown controlled program");
     assert!(error.to_string().contains("controlled program not found"));
+}
+
+#[test]
+fn small_arena_power_team_with_strong_roster_receives_high_initial_prestige() {
+    let (mut world, mut basketball, controlled_program_id) = generated_sources(10_015);
+    let target_program = world.universe.programs[0].clone();
+    let target_conference = world
+        .universe
+        .conferences
+        .iter_mut()
+        .find(|conference| conference.id == target_program.conference_id)
+        .expect("target conference");
+    target_conference.display_name = "SEC".to_owned();
+    target_conference.short_name = "SEC".to_owned();
+    let target_arena = world
+        .universe
+        .arenas
+        .iter_mut()
+        .find(|arena| arena.id == target_program.arena_id)
+        .expect("target arena");
+    target_arena.capacity = 9_121;
+
+    let target_roster_players = basketball
+        .rosters
+        .iter()
+        .find(|roster| roster.program_id == target_program.id)
+        .expect("target roster")
+        .player_ids
+        .clone();
+    let strong_rating = Rating::new(80).expect("valid rating");
+    for player in &mut basketball.players {
+        if target_roster_players.contains(&player.id) {
+            player.attributes.finishing = strong_rating;
+            player.attributes.midrange = strong_rating;
+            player.attributes.three_point = strong_rating;
+            player.attributes.free_throw = strong_rating;
+            player.attributes.ball_handling = strong_rating;
+            player.attributes.passing = strong_rating;
+            player.attributes.perimeter_defense = strong_rating;
+            player.attributes.interior_defense = strong_rating;
+            player.attributes.offensive_rebounding = strong_rating;
+            player.attributes.defensive_rebounding = strong_rating;
+            player.attributes.speed = strong_rating;
+            player.attributes.strength = strong_rating;
+            player.attributes.athleticism = strong_rating;
+            player.attributes.stamina = strong_rating;
+            player.attributes.basketball_iq = strong_rating;
+        }
+    }
+
+    let state = initialize_production_programs(
+        &world,
+        &basketball,
+        &controlled_program_id,
+        DynastyMode::Program,
+    )
+    .expect("production state");
+    let program = &state.programs[target_program.id.as_str()];
+    assert!(
+        program.reputation.historical_prestige >= 750,
+        "small-arena SEC powerhouse should have prestige >= 750, got {}",
+        program.reputation.historical_prestige
+    );
+    assert!(
+        program.reputation.donor_confidence >= 700,
+        "donor confidence should track real prestige, got {}",
+        program.reputation.donor_confidence
+    );
+    assert!(
+        program.reputation.institutional_reputation >= 700,
+        "institutional reputation should track real prestige, got {}",
+        program.reputation.institutional_reputation
+    );
+    state.validate().expect("state validates");
+}
+
+#[test]
+fn division_one_initial_prestige_stratifies_powerhouses_mid_majors_and_rebuilds() {
+    let world = create_division_one_world(2026).expect("division one world");
+    let basketball =
+        generate_basketball_snapshot(&world.universe, &world.ruleset, 2026).expect("basketball");
+    let controlled_program_id = world.universe.programs[0].id.clone();
+    let state = initialize_production_programs(
+        &world,
+        &basketball,
+        &controlled_program_id,
+        DynastyMode::Program,
+    )
+    .expect("division one programs");
+
+    let prestige_by_short_name = |short_name: &str| -> u16 {
+        let identity = world
+            .universe
+            .programs
+            .iter()
+            .find(|program| program.short_name == short_name)
+            .unwrap_or_else(|| panic!("missing D1 program {short_name}"));
+        state.programs[identity.id.as_str()]
+            .reputation
+            .historical_prestige
+    };
+
+    for powerhouse in [
+        "Duke",
+        "Auburn",
+        "Kansas",
+        "Kentucky",
+        "North Carolina",
+        "Gonzaga",
+        "UConn",
+        "Houston",
+    ] {
+        let prestige = prestige_by_short_name(powerhouse);
+        assert!(
+            (780..=965).contains(&prestige),
+            "{powerhouse} should land in 780..=965, got {prestige}"
+        );
+    }
+
+    for mid_major in ["Dayton", "Drake"] {
+        let prestige = prestige_by_short_name(mid_major);
+        assert!(
+            (450..=680).contains(&prestige),
+            "{mid_major} should land in 450..=680, got {prestige}"
+        );
+    }
+
+    for rebuild in ["Coppin State", "Alcorn State", "Chicago State"] {
+        let prestige = prestige_by_short_name(rebuild);
+        assert!(
+            (150..=420).contains(&prestige),
+            "{rebuild} should land in 150..=420, got {prestige}"
+        );
+    }
+
+    state.validate().expect("division one authority validates");
 }

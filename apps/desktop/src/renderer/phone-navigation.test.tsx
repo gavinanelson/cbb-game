@@ -50,16 +50,19 @@ describe("phone navigation", () => {
     expect(menu?.match(/aria-current="page"/g)).toHaveLength(1);
   });
 
-  it("links both ranking and projection routes in the League group", () => {
+  it("links unified standings, rankings, leaders and projection routes in the League group", () => {
     for (const [route, label] of [
+      ["standings", "Standings"],
       ["rankings", "Rankings"],
+      ["statistics", "Leaders &amp; Awards"],
       ["national-tournament", "Tournament"]
     ] as const) {
-      const menu = navigation(undefined, route);
+      const menu = navigation(undefined, route as "rankings");
       const league = menu
         .split('<section aria-label="League">')[1]
         ?.split("</section>")[0];
       expect(league).toContain(`aria-current="page">${label}</button>`);
+      expect(league).not.toContain(">League</button>");
       expect(menu.match(/aria-current="page"/g)).toHaveLength(1);
     }
   });

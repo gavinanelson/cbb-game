@@ -1361,7 +1361,9 @@ export function RecruitingView({
             </strong>
           </div>
           <div role="status" className="rc-week-summary">
-            {boardReminder(board)}
+            {board.phase !== "offseason" && board.weekPlan?.open === false
+              ? "In-season focus · Recruiting opens in the offseason after the tournament."
+              : boardReminder(board)}
           </div>
           {canAdvance ? (
             <div className="recruiting-scorebar__action">
@@ -1377,8 +1379,8 @@ export function RecruitingView({
           ) : (
             <span className="rc-calendar">
               {board.phase === "offseason"
-                ? "Advance the calendar to preseason."
-                : "Recruiting advances with the calendar."}
+                ? "Advance the calendar to start the season."
+                : "Next recruiting window opens in the offseason."}
             </span>
           )}
         </div>

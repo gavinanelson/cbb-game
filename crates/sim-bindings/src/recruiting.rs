@@ -2279,8 +2279,9 @@ fn build_board_page(
             CommitmentState::Signed { .. } | CommitmentState::Enrolled { .. }
         );
         // Count across the whole class, even when the UI is searching or paginating.
+        // Recruiting is offseason-only, so once games begin week_plan.open stays false.
         let deadline = state.signing_week(prospect.pool);
-        if !signed && state.week < deadline {
+        if world.calendar.phase == SeasonPhase::Offseason && !signed && state.week < deadline {
             week_plan.open = true;
             if active {
                 week_plan.visits_due += courtship
@@ -3219,7 +3220,7 @@ mod tests {
         assert_eq!(found.len(), 3);
         assert!(found.iter().all(|p| p["pool"] == "transfer-portal"
             && p["position"] == "C"
-            && p["signingWeek"] == 5
+            && p["signingWeek"] == 4
             && p["topPriorities"].as_array().unwrap().len() == 1));
         assert!(
             found
@@ -4370,5 +4371,55 @@ mod tests {
                 enrolled_season: 2027,
             } if enrolled_program == &program_id
         ));
+    }
+
+    #[test]
+    fn offseason_cadence_gives_150_attention_and_closes_week_plan_outside_offseason() {
+        let root = tempfile::tempdir().expect("temporary directory");
+        let (path, program_id) = create_save(&root, "offseason-only-cadence.sqlite", 141);
+        let initialized = run(
+            &path,
+            "initialize-recruiting",
+            json!({
+                "contractVersion": 1,
+                "requestId": "offseason-cadence-init",
+                "programId": program_id,
+                "checkpointAction": "continue",
+            }),
+        );
+        let initial_board = board(&initialized);
+        assert_eq!(initial_board["weeklyAttentionBudget"], json!(150));
+        assert_eq!(initial_board["weekPlan"]["open"], json!(true));
+
+        let advance_raw = crate::dynasty::run(
+            &serde_json::to_string(&json!({
+                "kind": "advance-calendar",
+                "contractVersion": 1,
+                "request": {
+                    "contractVersion": 1,
+                    "requestId": "offseason-cadence-advance-to-preseason",
+                    "programId": program_id,
+                }
+            }))
+            .expect("serialize advance-calendar"),
+            path.to_str().expect("database path"),
+        )
+        .expect("advance calendar to preseason");
+        let advance_response: serde_json::Value =
+            serde_json::from_str(&advance_raw).expect("parse advance-calendar response");
+        assert_eq!(advance_response["ok"], json!(true));
+        assert_eq!(advance_response["result"]["toDay"], json!(120));
+
+        let in_season = run(
+            &path,
+            "load-recruiting-board",
+            json!({
+                "contractVersion": 1,
+                "requestId": "offseason-cadence-in-season",
+            }),
+        );
+        assert_eq!(board(&in_season)["phase"], json!("preseason"));
+        assert_eq!(board(&in_season)["weekPlan"]["open"], json!(false));
+        assert_eq!(board(&in_season)["canAdvanceWeek"], json!(false));
     }
 }

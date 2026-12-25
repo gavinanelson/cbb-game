@@ -1,0 +1,707 @@
+/* Visual NCAA-style Tournament Bracket — mobile-first, touch-scrollable, black canvas */
+
+.tb-root {
+  --tb-col-width: 224px;
+  --tb-connector-width: 28px;
+  --tb-champ-width: 228px;
+  --tb-slot-min: 108px;
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+.tb-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px 16px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--dynasty-rule-soft, var(--border-subtle));
+}
+
+.tb-header__copy {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+
+.tb-header__copy h3 {
+  margin: 0;
+  color: var(--text-primary);
+  font: 700 1.15rem/1.15 var(--dynasty-font-ui);
+}
+
+.tb-header__copy p {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 0.85rem;
+  line-height: 1.4;
+}
+
+/* Flat region / view switcher: color + weight, 44px touch targets, no boxes or underlines */
+.tb-switcher {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 4px 16px;
+  align-items: center;
+  min-width: 0;
+  overflow-x: auto;
+  overscroll-behavior-inline: contain;
+  -webkit-overflow-scrolling: touch;
+  padding-bottom: 2px;
+  border-bottom: 1px solid var(--dynasty-rule-soft, var(--border-subtle));
+}
+
+.tb-switcher__btn {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 6px 2px;
+  color: var(--text-secondary);
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  font: 500 0.9rem/1.1 var(--dynasty-font-ui);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.tb-switcher__btn:hover {
+  color: var(--text-primary);
+}
+
+.tb-switcher__btn:focus-visible {
+  outline: 2px solid var(--dynasty-info);
+  outline-offset: 2px;
+}
+
+.tb-switcher__btn[aria-pressed="true"] {
+  color: var(--dynasty-info);
+  font-weight: 700;
+}
+
+.tb-switcher__btn small {
+  color: var(--dynasty-info);
+  font: 700 0.72rem/1 var(--dynasty-font-ui);
+}
+
+.tb-stage {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+}
+
+/* Opening Round / First Four play-in strip */
+.tb-playin {
+  display: grid;
+  gap: 8px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--dynasty-rule-soft, var(--border-subtle));
+}
+
+.tb-playin__header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.tb-playin__header h4 {
+  margin: 0;
+  color: var(--text-primary);
+  font: 700 0.85rem/1.2 var(--dynasty-font-ui);
+}
+
+.tb-playin__header span {
+  color: var(--text-tertiary);
+  font-size: 0.78rem;
+}
+
+.tb-playin__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 260px));
+  gap: 10px;
+}
+
+/* Horizontal scrollable visual bracket tree */
+.tb-scroll {
+  min-width: 0;
+  overflow-x: auto;
+  overflow-y: visible;
+  overscroll-behavior-inline: contain;
+  -webkit-overflow-scrolling: touch;
+  padding-bottom: 10px;
+}
+
+.tb-scroll:focus-visible {
+  outline: 2px solid var(--dynasty-info);
+  outline-offset: 2px;
+  border-radius: var(--dynasty-radius-control);
+}
+
+.tb-tree {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  align-items: stretch;
+  width: max-content;
+  min-width: 100%;
+  row-gap: 10px;
+}
+
+.tb-round-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 0 2px 8px;
+  border-bottom: 1px solid var(--dynasty-rule-soft, var(--border-subtle));
+}
+
+.tb-round-header h5 {
+  margin: 0;
+  color: var(--text-primary);
+  font: 700 0.82rem/1.1 var(--dynasty-font-ui);
+}
+
+.tb-round-header span {
+  color: var(--text-tertiary);
+  font-size: 0.75rem;
+}
+
+.tb-round-header-gap {
+  border-bottom: 1px solid transparent;
+}
+
+.tb-round-col {
+  display: grid;
+  align-items: stretch;
+  min-width: 0;
+}
+
+.tb-slot {
+  display: flex;
+  align-items: center;
+  padding-block: 5px;
+  min-width: 0;
+}
+
+/* Crisp SVG bracket connectors */
+.tb-connector-col {
+  display: flex;
+  align-items: stretch;
+  min-width: 0;
+}
+
+.tb-connector-svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.tb-connector-line {
+  fill: none;
+  stroke: var(--dynasty-rule-soft, #303030);
+  stroke-width: 1.25;
+  stroke-linecap: square;
+}
+
+.tb-connector-line--decided {
+  stroke: var(--dynasty-rule, #545454);
+  stroke-width: 1.5;
+}
+
+.tb-connector-line--user {
+  stroke: var(--dynasty-info, #ff7400);
+  stroke-width: 1.75;
+}
+
+/* Compact crisp matchup card — uniform 1px border, 8px radius, NO shadows, NO left stripe */
+.tb-matchup {
+  width: 100%;
+  min-width: 0;
+  overflow: hidden;
+  background: var(--dynasty-scouting-desk, #101010);
+  border: 1px solid var(--dynasty-rule-soft, #303030);
+  border-radius: var(--dynasty-radius-control);
+}
+
+.tb-matchup.is-controlled {
+  border-color: color-mix(
+    in srgb,
+    var(--dynasty-info) 48%,
+    var(--dynasty-rule, #494949)
+  );
+}
+
+.tb-matchup__meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 5px 9px;
+  color: var(--text-tertiary);
+  background: var(--dynasty-film-room, #000);
+  border-bottom: 1px solid var(--dynasty-rule-soft, #303030);
+  font-size: 0.72rem;
+  line-height: 1.15;
+}
+
+.tb-matchup__meta > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tb-matchup__teams {
+  display: grid;
+}
+
+.tb-team {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 4px 9px;
+  color: var(--text-primary);
+}
+
+.tb-team + .tb-team {
+  border-top: 1px solid var(--dynasty-rule-soft, #303030);
+}
+
+.tb-team.is-user-affiliated {
+  background: color-mix(
+    in srgb,
+    var(--dynasty-info) 12%,
+    var(--dynasty-scouting-desk, #101010)
+  );
+}
+
+.tb-team.is-eliminated {
+  color: var(--text-tertiary);
+}
+
+.tb-team__seed {
+  color: var(--text-tertiary);
+  font: 600 0.76rem/1 var(--dynasty-font-data, var(--dynasty-font-ui));
+  text-align: right;
+}
+
+.tb-team__identity {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+}
+
+.tb-team__button,
+.tb-team__static {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  max-width: 100%;
+  padding: 0;
+  color: inherit;
+  background: transparent;
+  border: 0;
+  font: 500 0.84rem/1.2 var(--dynasty-font-ui);
+  text-align: left;
+}
+
+.tb-team__button {
+  min-height: 32px;
+  border-radius: var(--dynasty-radius-control);
+  cursor: pointer;
+}
+
+.tb-team__button:hover .tb-team__name {
+  color: var(--dynasty-info);
+  text-decoration: underline;
+}
+
+.tb-team__button:focus-visible {
+  outline: 2px solid var(--dynasty-info);
+  outline-offset: 2px;
+}
+
+.tb-team.is-winner .tb-team__name {
+  color: var(--text-primary);
+  font-weight: 700;
+}
+
+.tb-team__mark {
+  flex: 0 0 18px;
+  width: 18px;
+  height: 18px;
+}
+
+.tb-team__name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tb-team__pending {
+  color: var(--text-tertiary);
+  font-size: 0.82rem;
+}
+
+.tb-team__you {
+  flex: 0 0 auto;
+  color: var(--dynasty-info);
+  font: 700 0.72rem/1 var(--dynasty-font-ui);
+}
+
+.tb-team__score {
+  min-width: 24px;
+  color: var(--text-secondary);
+  font: 600 0.88rem/1 var(--dynasty-font-data, var(--dynasty-font-ui));
+  text-align: right;
+}
+
+.tb-team.is-winner .tb-team__score {
+  color: var(--text-primary);
+  font-weight: 700;
+}
+
+.tb-team.is-eliminated .tb-team__score {
+  color: var(--text-tertiary);
+  font-weight: 500;
+}
+
+.tb-matchup__footer {
+  display: flex;
+  justify-content: flex-end;
+  padding: 3px 9px;
+  border-top: 1px solid var(--dynasty-rule-soft, #303030);
+  background: var(--dynasty-film-room, #000);
+}
+
+.tb-matchup__box {
+  min-height: 28px;
+  padding: 2px 6px;
+  color: var(--dynasty-info);
+  background: transparent;
+  border: 0;
+  border-radius: var(--dynasty-radius-control);
+  font: 700 0.78rem/1 var(--dynasty-font-ui);
+  cursor: pointer;
+}
+
+.tb-matchup__box:hover {
+  text-decoration: underline;
+}
+
+.tb-matchup__box:focus-visible {
+  outline: 2px solid var(--dynasty-info);
+  outline-offset: 2px;
+}
+
+/* National Champion banner beside Championship matchup */
+.tb-champion-col {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+
+.tb-champion {
+  display: grid;
+  gap: 10px;
+  width: 100%;
+  padding: 14px;
+  background: var(--dynasty-scouting-desk, #101010);
+  border: 1px solid var(--dynasty-rule, #494949);
+  border-radius: var(--dynasty-radius-panel);
+}
+
+.tb-champion.is-user-affiliated {
+  background: color-mix(
+    in srgb,
+    var(--dynasty-info) 10%,
+    var(--dynasty-scouting-desk, #101010)
+  );
+  border-color: color-mix(
+    in srgb,
+    var(--dynasty-info) 52%,
+    var(--dynasty-rule, #494949)
+  );
+}
+
+.tb-champion__eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--dynasty-info);
+  font: 700 0.76rem/1 var(--dynasty-font-ui);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.tb-champion__trophy {
+  width: 16px;
+  height: 16px;
+  flex: 0 0 16px;
+}
+
+.tb-champion__identity {
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+}
+
+.tb-champion__mark {
+  width: 36px;
+  height: 36px;
+}
+
+.tb-champion__copy {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.tb-champion__copy strong,
+.tb-champion__link {
+  color: var(--text-primary);
+  font: 700 0.98rem/1.2 var(--dynasty-font-ui);
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+.tb-champion__link {
+  padding: 0;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+}
+
+.tb-champion__link:hover {
+  color: var(--dynasty-info);
+  text-decoration: underline;
+}
+
+.tb-champion__link:focus-visible {
+  outline: 2px solid var(--dynasty-info);
+  outline-offset: 2px;
+}
+
+.tb-champion__copy small {
+  color: var(--text-secondary);
+  font-size: 0.8rem;
+}
+
+/* Empty state within region / Final Four */
+.tb-empty {
+  display: grid;
+  gap: 10px;
+  padding: 16px 0;
+  color: var(--text-secondary);
+  font-size: 0.9rem;
+}
+
+.tb-empty p {
+  margin: 0;
+}
+
+.tb-empty__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+}
+
+.tb-empty button {
+  min-height: 44px;
+  padding: 6px 0;
+  color: var(--dynasty-info);
+  background: transparent;
+  border: 0;
+  font: 600 0.9rem/1 var(--dynasty-font-ui);
+  text-align: left;
+  cursor: pointer;
+}
+
+/* Full Field seeded view */
+.tb-field {
+  display: grid;
+  gap: 14px;
+}
+
+.tb-field__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: 16px;
+}
+
+.tb-field__region {
+  display: grid;
+  align-content: start;
+  gap: 4px;
+  min-width: 0;
+}
+
+.tb-field__region-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--dynasty-rule-soft, #303030);
+}
+
+.tb-field__region-header h4 {
+  margin: 0;
+  color: var(--text-primary);
+  font: 700 0.95rem/1.2 var(--dynasty-font-ui);
+}
+
+.tb-field__region-header button {
+  min-height: 36px;
+  padding: 4px 2px;
+  color: var(--dynasty-info);
+  background: transparent;
+  border: 0;
+  font: 600 0.84rem/1 var(--dynasty-font-ui);
+  cursor: pointer;
+}
+
+.tb-field__region-header button:focus-visible {
+  outline: 2px solid var(--dynasty-info);
+  outline-offset: 2px;
+}
+
+.tb-field__empty {
+  margin: 8px 0;
+  color: var(--text-tertiary);
+  font-size: 0.85rem;
+}
+
+.tb-field__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tb-field__row {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 4px 4px;
+  border-bottom: 1px solid var(--dynasty-rule-soft, #303030);
+}
+
+.tb-field__row.is-user-affiliated {
+  background: color-mix(
+    in srgb,
+    var(--dynasty-info) 10%,
+    var(--dynasty-film-room, #000)
+  );
+  padding-inline: 8px;
+}
+
+.tb-field__row.is-eliminated {
+  color: var(--text-tertiary);
+}
+
+.tb-field__seed {
+  color: var(--text-tertiary);
+  font: 600 0.82rem/1 var(--dynasty-font-data, var(--dynasty-font-ui));
+  text-align: right;
+}
+
+.tb-field__team-btn,
+.tb-field__team-static {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  min-height: 40px;
+  padding: 0;
+  color: inherit;
+  background: transparent;
+  border: 0;
+  font: 500 0.88rem/1.2 var(--dynasty-font-ui);
+  text-align: left;
+}
+
+.tb-field__team-btn {
+  cursor: pointer;
+}
+
+.tb-field__team-btn:hover > span {
+  color: var(--dynasty-info);
+  text-decoration: underline;
+}
+
+.tb-field__team-btn:focus-visible {
+  outline: 2px solid var(--dynasty-info);
+  outline-offset: 2px;
+}
+
+.tb-field__team-btn > span,
+.tb-field__team-static > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tb-field__source {
+  color: var(--text-tertiary);
+  font-size: 0.84rem;
+}
+
+.tb-field__adv {
+  color: var(--text-tertiary);
+  font-size: 0.76rem;
+  white-space: nowrap;
+}
+
+.tb-field__adv.is-champion {
+  color: var(--dynasty-info);
+  font-weight: 700;
+}
+
+/* Touch / Phone spacing & tap targets */
+@media (max-width: 700px), (pointer: coarse) {
+  .tb-root {
+    --tb-col-width: 214px;
+    --tb-connector-width: 22px;
+    --tb-slot-min: 118px;
+  }
+
+  .tb-team {
+    min-height: 44px;
+  }
+
+  .tb-team__button {
+    min-height: 40px;
+  }
+
+  .tb-matchup__box {
+    min-height: 40px;
+    padding-inline: 8px;
+  }
+
+  .tb-field__region-header button {
+    min-height: 44px;
+  }
+}
+
+@media (min-width: 1100px) {
+  .tb-root {
+    --tb-col-width: 238px;
+    --tb-connector-width: 32px;
+    --tb-champ-width: 248px;
+    --tb-slot-min: 110px;
+  }
+}

@@ -1,5 +1,6 @@
 import {
   PhoneGameStats,
+  PlayerGameDetail,
   sortedPlayers,
   filterShots
 } from "./phone-game-stats.js";
@@ -155,6 +156,8 @@ const finalBoxScore = (programId: string) =>
       offensiveRebounds: 1,
       defensiveRebounds: 3,
       assists: 4,
+      steals: 1,
+      blocks: 0,
       turnovers: 2,
       personalFouls: 2,
       finalFatigue: 68,
@@ -1051,7 +1054,12 @@ describe("phone game stats", () => {
       "Away statistics",
       "Home statistics",
       "Differential",
+      "Touch or hover graph to inspect lead",
+      "Final · <strong>AWAY +2</strong>",
+      'role="slider"',
       "Head-to-head",
+      "Steals",
+      "Blocks",
       "Inspect Away shots, 1 attempts",
       "Inspect Home shots, 0 attempts",
       "1st half",
@@ -1063,8 +1071,19 @@ describe("phone game stats", () => {
     ])
       expect(markup).toContain(label);
   });
-  it("opens on the controlled side with totals, real shooting splits and per-player shots", () => {
-    const analytics = completedRuntime.analytics!;
+  it("opens on the controlled side with direct Real Sports box score, steals/blocks, totals and shooting splits", () => {
+    const base = completedRuntime.analytics!;
+    const analytics = {
+      ...base,
+      away: {
+        ...base.away,
+        players: base.away.players.map((p, i) => ({
+          ...p,
+          steals: i === 0 ? 3 : 1,
+          blocks: i === 0 ? 2 : 0
+        }))
+      }
+    };
     const markup = renderToStaticMarkup(
       <PhoneGameStats
         game={analytics.game}
@@ -1077,17 +1096,189 @@ describe("phone game stats", () => {
         nav={null}
       />
     );
+    expect(markup).not.toContain("<details");
     expect(markup).toContain("Away player stats");
     expect(markup).toContain("See Player 8 shots");
+    expect(markup).toContain("Team Totals");
+    for (const heading of [
+      "MIN",
+      "PTS",
+      "REB",
+      "AST",
+      "STL",
+      "BLK",
+      "FG",
+      "3PT",
+      "FT",
+      "OREB",
+      "DREB",
+      "TO",
+      "PF",
+      "+/−",
+      "FG%",
+      "3P%",
+      "FT%",
+      "TS%",
+      "eFG%"
+    ]) {
+      expect(markup).toContain(`<span>${heading}</span>`);
+    }
+    for (const jump of ["Box", "Shooting", "Adv"]) {
+      expect(markup).toContain(`>${jump}</button>`);
+    }
     expect(markup).toContain("28–35");
     expect(markup).toContain("80.0%");
-    expect(markup).toContain(
-      '<strong><span class="plus-minus-positive">+7</span></strong>'
-    );
     expect(markup).toContain(
       '<td><span class="plus-minus-positive">+7</span></td>'
     );
     expect(markup).toContain("Sort by Plus minus");
+    expect(markup).toContain("Sort by Steals");
+    expect(markup).toContain("Sort by Blocks");
+    // Totals row should sum steals (3 + 6*1 = 9) and blocks (2 + 6*0 = 2).
+    expect(markup).toContain("<td>9</td><td>2</td>");
+
+    // Sorting by STL / BLK works numerically.
+    const bySteals = sortedPlayers(analytics.away.players, {
+      title: "STL",
+      ascending: false
+    });
+    expect(bySteals[0]?.playerId).toBe(analytics.away.players[0]?.playerId);
+    const byBlocks = sortedPlayers(analytics.away.players, {
+      title: "BLK",
+      ascending: false
+    });
+    expect(byBlocks[0]?.playerId).toBe(analytics.away.players[0]?.playerId);
+  });
+  it("shows STL and BLK in PlayerGameDetail and desktop TeamBoxScore", () => {
+    const base = completedRuntime.analytics!;
+    const analytics = {
+      ...base,
+      away: {
+        ...base.away,
+        players: base.away.players.map((p, i) => ({
+          ...p,
+          steals: i === 0 ? 4 : 0,
+          blocks: i === 0 ? 3 : 0
+        }))
+      }
+    };
+    const detail = renderToStaticMarkup(
+      <PlayerGameDetail
+        analytics={analytics}
+        playerId={analytics.away.players[0]!.playerId}
+        side="away"
+      />
+    );
+    expect(detail).toContain("<dt>STL</dt><dd>4</dd>");
+    expect(detail).toContain("<dt>BLK</dt><dd>3</dd>");
+
+    const desktop = renderToStaticMarkup(
+      <LiveGameSkeletonView runtime={{ ...completedRuntime, analytics }} />
+    );
+    expect(desktop).toContain('<th scope="col">STL</th>');
+    expect(desktop).toContain('<th scope="col">BLK</th>');
+    expect(desktop).toContain('<th scope="col">FG%</th>');
+    expect(desktop).toContain('<th scope="col">3P%</th>');
+    expect(desktop).toContain('<th scope="col">TS%</th>');
+    expect(desktop).toContain('<th scope="col">eFG%</th>');
+    expect(desktop).toContain("Team Totals");
+  });
+  it("renders the upgraded Shots view with team switcher, active-shooter counts, chip filters and zone strip", () => {
+    const analytics = completedRuntime.analytics!;
+    const awayId = analytics.away.programId;
+    const homeId = analytics.home.programId;
+    const p8 = analytics.away.players[0]!;
+    const p9 = analytics.away.players[1]!;
+    const p10 = analytics.away.players[2]!;
+    const shots = [
+      {
+        sequence: 1,
+        teamId: awayId,
+        playerId: p8.playerId,
+        xTenths: 0,
+        yTenths: 54,
+        made: true,
+        zone: "rim" as const,
+        period: 1,
+        clock: 900
+      },
+      {
+        sequence: 2,
+        teamId: awayId,
+        playerId: p8.playerId,
+        xTenths: 140,
+        yTenths: 240,
+        made: false,
+        zone: "threePoint" as const,
+        period: 2,
+        clock: 684
+      },
+      {
+        sequence: 3,
+        teamId: awayId,
+        playerId: p9.playerId,
+        xTenths: -60,
+        yTenths: 150,
+        made: true,
+        zone: "midrange" as const,
+        period: 2,
+        clock: 420
+      },
+      {
+        sequence: 4,
+        teamId: homeId,
+        playerId: analytics.home.players[0]!.playerId,
+        xTenths: 10,
+        yTenths: 60,
+        made: true,
+        zone: "rim" as const,
+        period: 1,
+        clock: 850
+      }
+    ];
+    const names = new Map(
+      [...analytics.away.players, ...analytics.home.players].map((p) => [
+        p.playerId,
+        p.displayName
+      ])
+    );
+    const markup = renderToStaticMarkup(
+      <PhoneGameStats
+        game={analytics.game}
+        analytics={analytics}
+        controlled={awayId}
+        shots={shots}
+        names={names}
+        section="Shots"
+        onSection={() => undefined}
+        nav={null}
+      />
+    );
+    // Explicit team switcher with FGM/FGA counts
+    expect(markup).toContain('aria-label="Away shots (2/3)"');
+    expect(markup).toContain('aria-label="Home shots (1/1)"');
+    // Player dropdown shows make/attempt counts and omits 0-shot players
+    expect(markup).toContain("All players (2/3)");
+    expect(markup).toContain(`${p8.displayName} (1/2)`);
+    expect(markup).toContain(`${p9.displayName} (1/1)`);
+    expect(markup).not.toContain(`>${p10.displayName} (0/0)<`);
+    // Flat chip filters instead of cramped period/result <select>s
+    expect(markup).toContain('aria-label="Period filter"');
+    expect(markup).toContain('aria-label="Result and zone filters"');
+    expect(markup).toContain(">1st</button>");
+    expect(markup).toContain(">2nd</button>");
+    expect(markup).toContain(">Makes</button>");
+    expect(markup).toContain(">Misses</button>");
+    expect(markup).toContain(">Rim</button>");
+    expect(markup).toContain(">Mid</button>");
+    expect(markup).toContain(">3PT</button>");
+    // Upgraded emerald circle & red X symbols
+    expect(markup).toContain('fill="#22c55e"');
+    expect(markup).toContain('stroke="#ef4444"');
+    // Compact zone breakdown strip
+    expect(markup).toContain('aria-label="Zone breakdown"');
+    expect(markup).toContain("1/1 (100.0%)");
+    expect(markup).toContain("0/1 (0.0%)");
   });
 });
 
