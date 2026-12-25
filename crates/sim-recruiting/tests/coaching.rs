@@ -362,13 +362,12 @@ fn week_recap_includes_user_actions_and_stops_at_enrollment() {
         change.score,
         state.evaluate_interest(PLAYER, SCHOOL).unwrap().total
     );
-    advance_production_recruiting_week(&mut state, vec![]).unwrap();
     assert!(matches!(
         state.prospects[PLAYER].commitment,
         CommitmentState::SoftVerbal { .. }
     ));
     assert!(state.apply_action(withdraw()).is_err());
-    for _ in 4..=5 {
+    for _ in 3..=4 {
         advance_production_recruiting_week(&mut state, vec![]).unwrap();
     }
     assert!(matches!(
@@ -399,13 +398,20 @@ fn week_recap_includes_user_actions_and_stops_at_enrollment() {
 #[test]
 fn transfer_window_closes_in_the_offseason_and_existing_saves_keep_their_deadlines() {
     let mut state = cycle(0);
-    assert_eq!(state.signing_week(RecruitingPool::TransferPortal), 5);
-    assert_eq!(state.signing_week(RecruitingPool::HighSchool), 41);
-    assert_eq!(state.signing_week(RecruitingPool::International), 10);
+    assert_eq!(state.signing_week(RecruitingPool::TransferPortal), 4);
+    assert_eq!(state.signing_week(RecruitingPool::JuniorCollege), 5);
+    assert_eq!(state.signing_week(RecruitingPool::International), 5);
+    assert_eq!(state.signing_week(RecruitingPool::HighSchool), 6);
     assert_eq!(cycle(105).signing_week(RecruitingPool::TransferPortal), 2);
+    assert_eq!(cycle(105).signing_week(RecruitingPool::HighSchool), 2);
     assert_eq!(cycle(113).signing_week(RecruitingPool::TransferPortal), 0);
+    assert_eq!(cycle(113).signing_week(RecruitingPool::HighSchool), 0);
     let mut late = cycle(160);
-    assert_eq!(late.signing_week(RecruitingPool::HighSchool), 18);
+    assert!(
+        RecruitingPool::ALL
+            .iter()
+            .all(|pool| late.signing_week(*pool) == 0)
+    );
     let closed = cycle(287);
     assert!(
         RecruitingPool::ALL
@@ -539,7 +545,7 @@ fn market_floor_counts_guarantees_only_and_role_and_nil_move_the_race() {
     state
         .apply_action(bid(10_000_000, CourtRole::LeadGuard))
         .unwrap();
-    for _ in 0..5 {
+    for _ in 0..4 {
         advance_production_recruiting_week(&mut state, vec![]).unwrap();
     }
     assert!(matches!(
@@ -552,7 +558,7 @@ fn market_floor_counts_guarantees_only_and_role_and_nil_move_the_race() {
 fn legacy_low_verbal_cannot_lock_a_slot_or_sign() {
     let mut state = cycle(0);
     state.apply_action(offer()).unwrap();
-    for _ in 0..3 {
+    for _ in 0..2 {
         advance_production_recruiting_week(&mut state, vec![]).unwrap();
     }
     assert!(matches!(

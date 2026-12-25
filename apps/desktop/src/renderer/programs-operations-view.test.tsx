@@ -720,6 +720,11 @@ describe("connected Programs operations view", () => {
     expect(markup).toContain("55.0–75.0%");
     expect(markup).toContain("Promise met");
     expect(markup).toContain("Job security +40");
+    expect(markup).toContain("4.0★ · Power Contender");
+    expect(markup).toContain("Prestige 74, Good");
+    expect(markup).toContain("Rising (+84)");
+    expect(markup).toContain("postseason");
+    expect(markup).toContain("recruiting pull");
     expect(markup).toContain("Request submission unavailable");
     expect(markup).not.toContain("Review request");
   });

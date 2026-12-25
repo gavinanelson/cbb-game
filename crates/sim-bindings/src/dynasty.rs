@@ -5983,10 +5983,6 @@ mod tests {
                 } = &recruitment.commitment
                 {
                     assert_eq!(*enrolled_season, phase_season.season_year + 1);
-                    assert_ne!(
-                        recruitment.prospect.pool,
-                        sim_recruiting::RecruitingPool::HighSchool
-                    );
                     Some((&recruitment.prospect.id, program_id))
                 } else {
                     None
@@ -6020,9 +6016,10 @@ mod tests {
                     && agreement.status == sim_economy::AgreementStatus::Active
             }));
         }
+        // All recruiting pools resolve inside the offseason sprint before day 120.
         assert!(phase_recruiting.prospects.values().any(|recruitment| {
             recruitment.prospect.pool == sim_recruiting::RecruitingPool::HighSchool
-                && matches!(recruitment.commitment, CommitmentState::Interested { .. })
+                && matches!(recruitment.commitment, CommitmentState::Enrolled { .. })
         }));
         assert_eq!(phase_programs.day, 120);
         assert_eq!(phase_programs.revision, 1);
@@ -6172,7 +6169,7 @@ mod tests {
             .load_economy_state()
             .expect("reload funded recruiting")
             .expect("economy");
-        assert_eq!(game_economy.revision, 2);
+        assert_eq!(game_economy.revision, phase_economy.revision);
         assert_eq!(game_economy.agreements, phase_economy.agreements);
         assert_eq!(game_programs.day, 160);
         assert_eq!(game_programs.revision, 2);
@@ -6387,15 +6384,22 @@ mod tests {
         assert_eq!(next_recruiting.week, next_game.day / 7);
         assert!(next_recruiting.week > postfinal_recruiting.week);
         assert!(
+            next_recruiting.week
+                > next_recruiting.signing_week(sim_recruiting::RecruitingPool::HighSchool)
+        );
+        assert!(
             next_recruiting
                 .prospects
                 .values()
-                .filter(|recruitment| recruitment.prospect.pool
-                    == sim_recruiting::RecruitingPool::HighSchool)
-                .all(|recruitment| recruitment.courtships[program_id.as_str()]
-                    .last_week
-                    .as_ref()
-                    .is_some_and(|change| change.week == next_recruiting.week))
+                .filter(|recruitment| {
+                    recruitment.prospect.pool == sim_recruiting::RecruitingPool::HighSchool
+                })
+                .all(|recruitment| {
+                    recruitment.courtships[program_id.as_str()]
+                        .last_week
+                        .as_ref()
+                        .is_none_or(|change| change.week < next_recruiting.week)
+                })
         );
         let next_season = reopened
             .load_season_snapshot()

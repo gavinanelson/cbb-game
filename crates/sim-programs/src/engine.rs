@@ -1556,9 +1556,11 @@ impl ProgramsState {
         let donor_performance_change = (win_delta * 3 + postseason_delta * 8).clamp(-30, 30);
         let donor_after =
             clamp_score(i32::from(donor_before) + donor_performance_change - booster_donor_penalty);
-        let prestige_change = (win_delta.signum() + postseason_delta.signum()).clamp(-2, 2);
-        let prestige_after =
-            clamp_score(i32::from(program.reputation.historical_prestige) + prestige_change);
+        let prestige_before = program.reputation.historical_prestige;
+        let prestige_change =
+            season_prestige_change(win_delta, postseason_delta, outcome.postseason_round);
+        let prestige_after = clamp_score(i32::from(prestige_before) + prestige_change);
+        let delta = i32::from(prestige_after) - i32::from(prestige_before);
         let momentum_change = (win_delta * 12 + postseason_delta * 25).clamp(-150, 150);
         let momentum_after =
             clamp_momentum(i32::from(program.reputation.momentum) + momentum_change);
@@ -1599,6 +1601,9 @@ impl ProgramsState {
             vec![
                 format!("Coach security changed from {security_before} to {security_after}."),
                 format!("Donor confidence changed from {donor_before} to {donor_after}."),
+                format!(
+                    "Program prestige moved from {prestige_before} to {prestige_after} ({delta:+})."
+                ),
                 "The institution remains in the save and bears financial/reputation consequences."
                     .to_owned(),
             ],
@@ -3228,7 +3233,8 @@ fn season_security_matches(
         before / 40 == momentum_factor
             && clamp_momentum(before + momentum_change) == evaluation.security.momentum_after
     });
-    let prestige_change = (win_delta.signum() + postseason_delta.signum()).clamp(-2, 2);
+    let prestige_change =
+        season_prestige_change(win_delta, postseason_delta, outcome.postseason_round);
     let prestige_provenance_exists = (0..=1_000)
         .any(|before| clamp_score(before + prestige_change) == evaluation.security.prestige_after);
     if !momentum_provenance_exists || !prestige_provenance_exists {
@@ -3324,6 +3330,19 @@ fn season_security_matches(
         && security.donor_confidence_after == program.reputation.donor_confidence
         && security.prestige_after == program.reputation.historical_prestige
         && security.momentum_after == program.reputation.momentum
+}
+
+fn season_prestige_change(win_delta: i32, postseason_delta: i32, postseason_round: u16) -> i32 {
+    let win_component = win_delta.clamp(-12, 12) * 2;
+    let postseason_component = postseason_delta.clamp(-4, 5) * 4;
+    let deep_run_bonus = match postseason_round {
+        0..=2 => 0,
+        3 => 5,
+        4 => 9,
+        5 => 14,
+        _ => 20,
+    };
+    (win_component + postseason_component + deep_run_bonus).clamp(-35, 45)
 }
 
 fn validate_job_opportunity(input: &JobOpportunityInput) -> Result<(), ProgramsError> {

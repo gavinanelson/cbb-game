@@ -4675,6 +4675,8 @@ const playerGameBoxScoreViewSchema = z
     offensiveRebounds: z.number().int().nonnegative().max(500),
     defensiveRebounds: z.number().int().nonnegative().max(500),
     assists: z.number().int().nonnegative().max(500),
+    steals: z.number().int().nonnegative().max(100).default(0),
+    blocks: z.number().int().nonnegative().max(100).default(0),
     turnovers: z.number().int().nonnegative().max(500),
     personalFouls: z.number().int().nonnegative().max(20),
     finalFatigue: z.number().int().min(0).max(100),

@@ -47,17 +47,22 @@ export function coachingWeek(
   const rows: WeekDecision[] = [];
   const today = dashboard.calendarDay ?? dashboard.summary.day;
   const destination = advanceDestination(dashboard, phone);
+  const inOffseason = dashboard.summary.phase === "offseason";
   if (recruiting === "checking") {
-    rows.push({
-      route: "recruiting",
-      title: "Recruiting",
-      attention: true,
-      state: "Checking",
-      detail: "Checking points, visits and offer deadlines…"
-    });
+    if (inOffseason) {
+      rows.push({
+        route: "recruiting",
+        title: "Recruiting",
+        attention: true,
+        state: "Checking",
+        detail: "Checking points, visits and offer deadlines…"
+      });
+    }
   } else if (
     recruiting !== undefined &&
-    (typeof recruiting === "string" || recruiting.weekPlan?.open !== false)
+    (typeof recruiting === "string"
+      ? inOffseason
+      : recruiting.weekPlan?.open !== false)
   ) {
     const warning = weekWarning(recruiting, destination, today);
     const plan =

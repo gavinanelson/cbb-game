@@ -144,13 +144,13 @@ const menuGroups = {
     ["finances-boosters", "Finances"]
   ],
   League: [
-    ["league-overview", "League"],
-    ["programs", "Programs"],
-    ["standings", "Standings"],
+    ["league-overview", "Standings"],
     ["rankings", "Rankings"],
+    ["statistics", "Leaders & Awards"],
     ["national-tournament", "Tournament"],
     ["scores", "Scores"],
-    ["history", "History"]
+    ["history", "History"],
+    ["programs", "Programs"]
   ]
 } as const;
 
@@ -170,6 +170,7 @@ export function PhoneNavigation({
   active,
   actions = [],
   onNavigate,
+  onOpenProgram,
   mark,
   program,
   season
@@ -181,6 +182,7 @@ export function PhoneNavigation({
     onClick?: () => void;
   }>;
   onNavigate: (route: RouteId) => void;
+  onOpenProgram?: (() => void) | undefined;
   mark?: ReactNode;
   program: string;
   season: string;
@@ -200,11 +202,15 @@ export function PhoneNavigation({
     action();
   }
   function link([route, label]: readonly [RouteId, string]) {
+    const current =
+      active === route ||
+      (route === "league-overview" && active === "standings") ||
+      (route === "statistics" && active === "leaderboards");
     return (
       <button
         type="button"
         key={route}
-        aria-current={active === route ? "page" : undefined}
+        aria-current={current ? "page" : undefined}
         onClick={() => choose(() => onNavigate(route))}
       >
         {label}
@@ -232,7 +238,17 @@ export function PhoneNavigation({
       )}
       {mark}
       {home ? (
-        <strong>{program}</strong>
+        onOpenProgram ? (
+          <button
+            type="button"
+            aria-label={`Open ${program} program`}
+            onClick={onOpenProgram}
+          >
+            {program}
+          </button>
+        ) : (
+          <strong>{program}</strong>
+        )
       ) : (
         <button
           type="button"

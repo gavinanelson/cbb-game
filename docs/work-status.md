@@ -1,8 +1,59 @@
 # CBB Dynasty orchestrator status
 
-Last updated: 2026-12-13
+Last updated: 2026-12-25
 
 Overall status: **IN PROGRESS — DO NOT CLAIM PLAYABLE OR POLISHED**
+
+### Mobile gameplay polish, offseason recruiting, complete box scores, and prestige
+
+**PAGE-001 / PAGE-002 / PAGE-004 / PAGE-006A–C / PAGE-007 / SYS-REC — IN_REVIEW**
+on `t3/voice-request-review` from `b7c79a2`. Combined phone-wave pass
+addressing Gavin's walkthrough feedback plus dynamic program prestige:
+
+- Scroll wheel selector (`wheel-select.ts`): scoped dragging to wheel bounds
+  (+20px horizontal cushion) and committed the centered option on outside tap.
+- Complete box scores & charts (`sim-bindings/src/{statistics,live_game}.rs`,
+  `packages/contracts`, `phone-game-stats.tsx`, `phone-recap.tsx`,
+  `recap-scoring.ts`): deterministic steals (`STL`, ~6.8/g) and blocks (`BLK`,
+  ~3.6/g) in both game box scores and season stats with zero save schema
+  breakage; direct Real Sports style sticky-name horizontally scrollable box
+  score; touch/hover interactive lead-differential scrubber with exact score
+  and clock; explicit team switcher, active-shooter counts, chip filters, and
+  zone breakdown on the shot chart.
+- Offseason-focused recruiting & NIL calibration (`sim-recruiting`,
+  `sim-economy`, `sim-bindings/src/recruiting.rs`, `coaching-week.ts`,
+  `recruiting-view.tsx`, `phone-recruiting.tsx`): capped recruiting pools to
+  a focused 4–6 week offseason cycle (`week_plan.open = false` in-season, no
+  in-season weekly advance nags), boosted weekly attention budget (150 user /
+  115 AI), and added conference-aware NIL tiers so Power schools with smaller
+  arenas (e.g. Auburn 9,121 seats) receive Power NIL ($10.00M).
+- Dynamic program prestige (`sim-programs`, `prestige.ts`,
+  `program-dossier-view.tsx`, `programs-operations-view.tsx`,
+  `program-directory-view.tsx`): conference + top-8 roster strength + arena
+  initial prestige, meaningful `(-35..=+45)` seasonal movement, and star/tier
+  UI presentation across Program views and Home.
+- Unified League & Standings, Award Races & Leaders, Scores, Visual Bracket,
+  Campus Hoops History, Home Quick Sim & clickable program links (`App.tsx`,
+  `phone-navigation.tsx`, `award-races.ts`, `league-overview-view.tsx`,
+  `league-memory-view.tsx`, `route-workspaces.tsx`, `tournament-bracket.tsx`,
+  `postseason-history-view.tsx`, `dynasty-history.tsx`).
+
+Preflight verification on this branch:
+- `npm run test:ts` passed (60 contracts, 31 data-packs, 633 desktop + 4
+  native staging), `npm run test:verification` passed, desktop build and
+  typecheck passed, `npm run format:check`, `npm run ci:check`, and `oxlint`
+  passed with 0 errors.
+- `cargo test -p sim-recruiting -p sim-economy -p sim-programs -p sim-bindings`
+  passed with 0 failures; strict `cargo clippy --all-targets -- -D warnings`
+  passed across all four crates.
+- Electron fixture captures passed for Dashboard, League Overview, Live Game
+  Analytics, Scores, National Tournament, and History (reviewed PNGs).
+- Pending in the next combined phone wave: physical/emulator Android touch
+  verification (wheel drag/outside-tap commit, Real Sports box scroll,
+  differential scrub, shot chart team/player switching, Quick Sim, unified
+  League menu, bracket scroll, clickable Auburn header/Home links, and full
+  cold relaunch) plus independent packaged acceptance reproduction. No Android
+  APK build or download change in this PR.
 
 ### Recruiting class planning and weekly points
 

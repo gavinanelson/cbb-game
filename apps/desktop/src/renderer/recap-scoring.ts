@@ -5,6 +5,15 @@ export type Side = (typeof sides)[number];
 type Play = NonNullable<GameAnalyticsView["scoringPlays"]>[number];
 type Run = { side: Side; points: number; start: Play; end: Play };
 
+export interface ScoringPathPoint {
+  elapsed: number;
+  margin: number;
+  awayScore: number;
+  homeScore: number;
+  period: number;
+  gameClockSeconds: number;
+}
+
 export function periodName(period: number) {
   return period === 1
     ? "1st half"
@@ -13,9 +22,25 @@ export function periodName(period: number) {
       : "OT " + (period - 2);
 }
 
+export function formatClockSeconds(seconds: number) {
+  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
+}
+
 export function playTime(play: Play) {
-  const seconds = play.gameClockSeconds;
-  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")} ${periodName(play.period)}`;
+  return `${formatClockSeconds(play.gameClockSeconds)} ${periodName(play.period)}`;
+}
+
+export function differentialPointIndex(
+  path: readonly ScoringPathPoint[],
+  elapsed: number
+): number {
+  if (path.length <= 1 || elapsed <= path[0]!.elapsed) return 0;
+  let index = 0;
+  for (let i = 0; i < path.length; i++) {
+    if (path[i]!.elapsed <= elapsed) index = i;
+    else break;
+  }
+  return index;
 }
 
 export function scoringSummary({
@@ -36,7 +61,16 @@ export function scoringSummary({
   const scores = { away: 0, home: 0 };
   const leads = { away: 0, home: 0 };
   const peak: Partial<Record<Side, Play>> = {};
-  const path = [{ elapsed: 0, margin: 0 }];
+  const path: ScoringPathPoint[] = [
+    {
+      elapsed: 0,
+      margin: 0,
+      awayScore: 0,
+      homeScore: 0,
+      period: 1,
+      gameClockSeconds: 1200
+    }
+  ];
   const runs: Run[] = [];
   // Count successive points for the same team by the same player, even
   // when the opponent scores in between. Team runs must be unanswered.
@@ -52,7 +86,11 @@ export function scoringSummary({
     const margin = scores.away - scores.home;
     path.push({
       elapsed: period.start + period.duration - play.gameClockSeconds,
-      margin
+      margin,
+      awayScore: scores.away,
+      homeScore: scores.home,
+      period: play.period,
+      gameClockSeconds: play.gameClockSeconds
     });
     const lead = side === "away" ? margin : -margin;
     if (lead > leads[side]) {
@@ -74,7 +112,14 @@ export function scoringSummary({
       best[side] = current[side]!;
   }
   if (scores.away !== away.points || scores.home !== home.points) return;
-  path.push({ elapsed: duration, margin: scores.away - scores.home });
+  path.push({
+    elapsed: duration,
+    margin: scores.away - scores.home,
+    awayScore: scores.away,
+    homeScore: scores.home,
+    period: periods.length,
+    gameClockSeconds: 0
+  });
   return {
     periods,
     duration,

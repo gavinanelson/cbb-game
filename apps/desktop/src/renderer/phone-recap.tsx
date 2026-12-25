@@ -1,22 +1,41 @@
+import "./game-recap-polish.css";
 import { GameProgramLink } from "./game-program-link.js";
-import { useId, useState, type CSSProperties } from "react";
+import {
+  useId,
+  useRef,
+  useState,
+  type CSSProperties,
+  type KeyboardEvent,
+  type PointerEvent
+} from "react";
 import type { GameAnalyticsView } from "@cbb/contracts";
 import { CharacterAvatar } from "./identity-system.js";
 import { divisionOneSchool, ProgramMark } from "./program-mark.js";
 import {
+  differentialPointIndex,
+  formatClockSeconds,
   periodName,
   playTime,
   scoringSummary,
   sides,
+  type ScoringPathPoint,
   type Side
 } from "./recap-scoring.js";
 import { slateDate } from "./season-date.js";
 import type { PhoneShot } from "./phone-game-stats.js";
 
 type Program = GameAnalyticsView["game"]["home"];
-type Player = GameAnalyticsView["home"]["players"][number];
+type Player = Omit<
+  GameAnalyticsView["home"]["players"][number],
+  "steals" | "blocks"
+> & {
+  steals?: number;
+  blocks?: number;
+};
 type Summary = NonNullable<ReturnType<typeof scoringSummary>>;
 type Props = { analytics: GameAnalyticsView };
+const playerSteals = (p: Player) => (p as { steals?: number }).steals ?? 0;
+const playerBlocks = (p: Player) => (p as { blocks?: number }).blocks ?? 0;
 export function teamCode(team: Program) {
   return (
     divisionOneSchool(team.id, team.displayName)?.abbreviation ??
@@ -121,7 +140,82 @@ function Differential({ analytics, summary }: Props & { summary: Summary }) {
   const { periods, leads, duration, path } = summary;
   const { game } = analytics;
   const id = useId();
+  const [activeIndex, setActiveIndex] = useState<number | null>(null);
+  const draggingRef = useRef(false);
   const scale = 44 / Math.max(leads.away, leads.home, 1);
+  const awayCode = teamCode(game.away);
+  const homeCode = teamCode(game.home);
+  const lastPoint = path.at(-1)!;
+  const activePoint: ScoringPathPoint | null =
+    activeIndex !== null ? (path[activeIndex] ?? null) : null;
+
+  function formatLead(margin: number) {
+    if (margin > 0) return `${awayCode} +${margin}`;
+    if (margin < 0) return `${homeCode} +${Math.abs(margin)}`;
+    return "Tied";
+  }
+
+  function formatStepTime(point: ScoringPathPoint) {
+    return `${formatClockSeconds(point.gameClockSeconds)} · ${periodName(point.period)}`;
+  }
+
+  function scrubAt(el: HTMLElement, clientX: number) {
+    const rect = el.getBoundingClientRect();
+    if (!rect.width) return;
+    const ratio = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
+    const idx =
+      ratio >= 0.995
+        ? path.length - 1
+        : differentialPointIndex(path, ratio * duration);
+    setActiveIndex(idx);
+  }
+
+  function handlePointerDown(event: PointerEvent<HTMLDivElement>) {
+    draggingRef.current = true;
+    event.currentTarget.setPointerCapture?.(event.pointerId);
+    scrubAt(event.currentTarget, event.clientX);
+  }
+
+  function handlePointerMove(event: PointerEvent<HTMLDivElement>) {
+    if (!draggingRef.current && event.pointerType !== "mouse") return;
+    scrubAt(event.currentTarget, event.clientX);
+  }
+
+  function handlePointerUp(event: PointerEvent<HTMLDivElement>) {
+    draggingRef.current = false;
+    if (event.currentTarget.hasPointerCapture?.(event.pointerId)) {
+      event.currentTarget.releasePointerCapture?.(event.pointerId);
+    }
+  }
+
+  function handlePointerCancel() {
+    draggingRef.current = false;
+  }
+
+  function handlePointerLeave(event: PointerEvent<HTMLDivElement>) {
+    if (event.pointerType === "mouse" && !draggingRef.current) {
+      setActiveIndex(null);
+    }
+  }
+
+  function handleKeyDown(event: KeyboardEvent<HTMLDivElement>) {
+    if (event.key === "ArrowLeft") {
+      event.preventDefault();
+      setActiveIndex((i) => Math.max(0, (i ?? path.length - 1) - 1));
+    } else if (event.key === "ArrowRight") {
+      event.preventDefault();
+      setActiveIndex((i) => Math.min(path.length - 1, i === null ? 0 : i + 1));
+    } else if (event.key === "Home") {
+      event.preventDefault();
+      setActiveIndex(0);
+    } else if (event.key === "End") {
+      event.preventDefault();
+      setActiveIndex(path.length - 1);
+    } else if (event.key === "Escape") {
+      setActiveIndex(null);
+    }
+  }
+
   const line =
     "M0 50" +
     path
@@ -130,6 +224,19 @@ function Differential({ analytics, summary }: Props & { summary: Summary }) {
           `H${((400 * p.elapsed) / duration).toFixed(2)}V${(50 - p.margin * scale).toFixed(2)}`
       )
       .join("");
+  const cursorX = activePoint ? (400 * activePoint.elapsed) / duration : 0;
+  const cursorLeftPct = activePoint
+    ? (100 * activePoint.elapsed) / duration
+    : 0;
+  const cursorTopPct = activePoint ? 50 - activePoint.margin * scale : 50;
+  const activeLeader = activePoint
+    ? activePoint.margin > 0
+      ? "away"
+      : activePoint.margin < 0
+        ? "home"
+        : "tied"
+    : "tied";
+
   return (
     <>
       <div
@@ -158,33 +265,106 @@ function Differential({ analytics, summary }: Props & { summary: Summary }) {
       </div>
       <div className="recap-block">
         <h3>Differential</h3>
+        <div className="recap-diff-readout" aria-live="polite">
+          {activePoint ? (
+            <>
+              <span className="recap-diff-readout__main">
+                <strong className="recap-diff-lead" data-leader={activeLeader}>
+                  {formatLead(activePoint.margin)}
+                </strong>
+                <span className="recap-diff-score">
+                  {activePoint.awayScore}–{activePoint.homeScore}
+                </span>
+              </span>
+              <span className="recap-diff-time">
+                {formatStepTime(activePoint)}
+              </span>
+            </>
+          ) : (
+            <>
+              <span className="recap-diff-hint">
+                Touch or hover graph to inspect lead
+              </span>
+              <span className="recap-diff-final">
+                Final · <strong>{formatLead(lastPoint.margin)}</strong>
+              </span>
+            </>
+          )}
+        </div>
         <div className="recap-graph">
-          <svg
-            viewBox="0 0 400 100"
-            preserveAspectRatio="none"
-            role="img"
-            aria-label={`Score differential. ${game.away.shortName} above the line, ${game.home.shortName} below.`}
+          <div
+            className="recap-graph-stage"
+            role="slider"
+            tabIndex={0}
+            aria-label={`Score differential. ${game.away.shortName} above the line, ${game.home.shortName} below. Drag or use arrow keys to inspect lead.`}
+            aria-valuemin={0}
+            aria-valuemax={Math.max(0, path.length - 1)}
+            aria-valuenow={activeIndex ?? path.length - 1}
+            aria-valuetext={
+              activePoint
+                ? `${formatLead(activePoint.margin)}, ${activePoint.awayScore} to ${activePoint.homeScore}, ${formatStepTime(activePoint)}`
+                : `Final, ${formatLead(lastPoint.margin)}, ${lastPoint.awayScore} to ${lastPoint.homeScore}`
+            }
+            onPointerDown={handlePointerDown}
+            onPointerMove={handlePointerMove}
+            onPointerUp={handlePointerUp}
+            onPointerCancel={handlePointerCancel}
+            onPointerLeave={handlePointerLeave}
+            onKeyDown={handleKeyDown}
+            onBlur={() => {
+              if (!draggingRef.current) setActiveIndex(null);
+            }}
           >
-            <defs>
-              <clipPath id={id}>
-                <path d={line + "V50Z"} />
-              </clipPath>
-            </defs>
-            <g clipPath={`url(#${id})`}>
-              <rect width="400" height="50" fill="var(--away-ink)" />
-              <rect y="50" width="400" height="50" fill="var(--home-ink)" />
-            </g>
-            <path d="M0 50H400" stroke="#595a5e" />
-            {periods.slice(1).map((p) => (
-              <path
-                key={p.name}
-                d={`M${(400 * p.start) / duration} 0v100`}
-                stroke="#595a5e"
-                strokeDasharray="4 4"
+            <svg
+              viewBox="0 0 400 100"
+              preserveAspectRatio="none"
+              aria-hidden="true"
+            >
+              <defs>
+                <clipPath id={id}>
+                  <path d={line + "V50Z"} />
+                </clipPath>
+              </defs>
+              <g clipPath={`url(#${id})`}>
+                <rect width="400" height="50" fill="var(--away-ink)" />
+                <rect y="50" width="400" height="50" fill="var(--home-ink)" />
+              </g>
+              <path d="M0 50H400" stroke="#595a5e" />
+              {periods.slice(1).map((p) => (
+                <path
+                  key={p.name}
+                  d={`M${(400 * p.start) / duration} 0v100`}
+                  stroke="#595a5e"
+                  strokeDasharray="4 4"
+                />
+              ))}
+              <path d={line} fill="none" stroke="#bfc2c7" strokeWidth="1.25" />
+              {activePoint && (
+                <line
+                  className="recap-graph-cursor"
+                  x1={cursorX}
+                  y1={0}
+                  x2={cursorX}
+                  y2={100}
+                  stroke="#ffffff"
+                  strokeOpacity="0.85"
+                  strokeWidth="1.25"
+                  vectorEffect="non-scaling-stroke"
+                />
+              )}
+            </svg>
+            {activePoint && (
+              <span
+                aria-hidden="true"
+                className="recap-graph-dot"
+                data-leader={activeLeader}
+                style={{
+                  left: `${cursorLeftPct.toFixed(2)}%`,
+                  top: `${cursorTopPct.toFixed(2)}%`
+                }}
               />
-            ))}
-            <path d={line} fill="none" stroke="#bfc2c7" strokeWidth="1.25" />
-          </svg>
+            )}
+          </div>
           {sides.map((s) => (
             <Mark key={s} team={game[s]} />
           ))}
@@ -217,11 +397,13 @@ function Comparison({
     ["FG", (p) => p.fieldGoalsMade, (p) => p.fieldGoalsAttempted],
     ["3FG", (p) => p.threePointersMade, (p) => p.threePointersAttempted],
     ["FT", (p) => p.freeThrowsMade, (p) => p.freeThrowsAttempted],
-    ["Turnovers", (p) => p.turnovers],
     ["Rebounds", (p) => p.defensiveRebounds + p.offensiveRebounds],
-    ["Assists", (p) => p.assists],
-    ["Defensive rebounds", (p) => p.defensiveRebounds],
     ["Offensive rebounds", (p) => p.offensiveRebounds],
+    ["Defensive rebounds", (p) => p.defensiveRebounds],
+    ["Assists", (p) => p.assists],
+    ["Steals", playerSteals],
+    ["Blocks", playerBlocks],
+    ["Turnovers", (p) => p.turnovers],
     ["Personal fouls", (p) => p.personalFouls]
   ];
   return (
@@ -301,16 +483,30 @@ export function ShotSymbol({ shot }: { shot: PhoneShot }) {
   const x = Math.max(10, Math.min(490, shot.xTenths + 250));
   const y = Math.max(10, Math.min(460, shot.yTenths));
   return shot.made ? (
-    <circle cx={x} cy={y} r="10" fill="#087ec1" opacity=".9" />
-  ) : (
-    <rect
-      x={x - 7}
-      y={y - 7}
-      width="14"
-      height="14"
-      fill="#d62333"
-      opacity=".88"
+    <circle
+      cx={x}
+      cy={y}
+      r="9.5"
+      fill="#22c55e"
+      stroke="#0b2214"
+      strokeWidth="2.5"
     />
+  ) : (
+    <g transform={`translate(${x} ${y})`}>
+      <path
+        d="M-7 -7L7 7M-7 7L7 -7"
+        stroke="#24090c"
+        strokeWidth="5.5"
+        strokeLinecap="round"
+        opacity="0.72"
+      />
+      <path
+        d="M-7 -7L7 7M-7 7L7 -7"
+        stroke="#ef4444"
+        strokeWidth="3.2"
+        strokeLinecap="round"
+      />
+    </g>
   );
 }
 
@@ -372,7 +568,7 @@ function PairedCourts({
           ))}
         </div>
       )}
-      <div className="recap-filters">
+      <div className="recap-outcome-filters">
         {(["made", "missed"] as const).map((kind) => (
           <button
             type="button"
@@ -384,6 +580,13 @@ function PairedCourts({
               )
             }
           >
+            {kind === "made" ? (
+              <span className="shot-glyph-make" aria-hidden="true" />
+            ) : (
+              <span className="shot-glyph-miss" aria-hidden="true">
+                ×
+              </span>
+            )}
             {kind === "made" ? "Makes" : "Misses"}
           </button>
         ))}

@@ -2,6 +2,12 @@ import { Feed, Plays, ordinal, seasonLabel, streak } from "./program-feed.js";
 import { CharacterAvatar } from "./identity-system.js";
 import { RatingBadge } from "./data-grammar.js";
 import {
+  formatPrestigeSummary,
+  formatSignedMomentum,
+  prestigeMomentumLabel,
+  prestigeScore
+} from "./prestige.js";
+import {
   programTabs,
   useScouting,
   type ProgramTab
@@ -21,6 +27,14 @@ export interface ProgramDossierViewProps {
   onFinal?: (id: string, season: string) => void;
   activeProgramId?: string | undefined;
   league?: LeagueSnapshotView | undefined;
+  prestige?: number | undefined;
+  reputation?:
+    | {
+        historical_prestige: number;
+        momentum?: number | undefined;
+        donor_confidence?: number | undefined;
+      }
+    | undefined;
   onBack: () => void;
   onViewSchedule?: (() => void) | undefined;
   program: ProgramView;
@@ -118,6 +132,8 @@ function words(value: string) {
 export function ProgramDossierView({
   activeProgramId,
   league,
+  prestige,
+  reputation,
   seasonSummary = league?.summary,
   onBack,
   onViewSchedule,
@@ -137,6 +153,10 @@ export function ProgramDossierView({
     seasonSummary?.seasonYear
   );
   const { coach, school, seasons } = roster?.scouting ?? {};
+  const resolvedPrestige =
+    reputation?.historical_prestige ?? prestige ?? school?.prestige;
+  const resolvedMomentum = reputation?.momentum;
+  const resolvedDonorConfidence = reputation?.donor_confidence;
   const games = schedule
     ? [...schedule.recentGames, ...schedule.upcomingGames].sort(
         (a, b) => a.day - b.day
@@ -198,6 +218,18 @@ export function ProgramDossierView({
             {s.conferenceName}
             {controlled ? " · Your team" : ""}
           </p>
+          {resolvedPrestige !== undefined && (
+            <p className="scout-prestige">
+              <span>{formatPrestigeSummary(resolvedPrestige)}</span>
+              <RatingBadge
+                label="Prestige"
+                value={prestigeScore(resolvedPrestige)}
+              />
+              {resolvedMomentum !== undefined && (
+                <span>· {prestigeMomentumLabel(resolvedMomentum)}</span>
+              )}
+            </p>
+          )}
           {onTab && (
             <button
               type="button"
@@ -320,6 +352,18 @@ export function ProgramDossierView({
                 </>
               )}
               <dl className="scout-facts">
+                {resolvedPrestige !== undefined && (
+                  <div>
+                    <dt>Program prestige</dt>
+                    <dd className="scout-prestige-value">
+                      <span>{formatPrestigeSummary(resolvedPrestige)}</span>
+                      <RatingBadge
+                        label="Prestige"
+                        value={prestigeScore(resolvedPrestige)}
+                      />
+                    </dd>
+                  </div>
+                )}
                 <div>
                   <dt>Media poll</dt>
                   <dd>{rank(s.mediaRank)}</dd>
@@ -488,10 +532,36 @@ export function ProgramDossierView({
               <dt>Roster size</dt>
               <dd>{program.rosterCount}</dd>
             </div>
-            {school && (
+            {resolvedPrestige !== undefined && (
               <div>
-                <dt>Historical prestige</dt>
-                <dd>{school.prestige} / 1,000</dd>
+                <dt>Program prestige</dt>
+                <dd className="scout-prestige-value">
+                  <span>{formatPrestigeSummary(resolvedPrestige)}</span>
+                  <RatingBadge
+                    label="Prestige"
+                    value={prestigeScore(resolvedPrestige)}
+                  />
+                </dd>
+              </div>
+            )}
+            {resolvedMomentum !== undefined && (
+              <div>
+                <dt>Momentum</dt>
+                <dd>
+                  {prestigeMomentumLabel(resolvedMomentum)} (
+                  {formatSignedMomentum(resolvedMomentum)})
+                </dd>
+              </div>
+            )}
+            {resolvedDonorConfidence !== undefined && (
+              <div>
+                <dt>Donor confidence</dt>
+                <dd>
+                  <RatingBadge
+                    label="Donor confidence"
+                    value={prestigeScore(resolvedDonorConfidence)}
+                  />
+                </dd>
               </div>
             )}
           </dl>

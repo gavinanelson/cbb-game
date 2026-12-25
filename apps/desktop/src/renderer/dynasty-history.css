@@ -1,33 +1,148 @@
-.ia-shell .workboard #history-perspective-panel {
-  gap: 8px;
+/* Campus Hoops Style History UI — black canvas, flat tabs, clean scannable ledgers */
+
+.ia-shell .workboard .history-workspace {
+  gap: 12px;
 }
+
+/* Crisp flat top scope bar: My Program | National */
+.ia-shell .workboard .history-perspective-tabs {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px 24px;
+  align-items: center;
+  max-width: none;
+  padding: 0 0 2px;
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid var(--dynasty-rule-soft, var(--border-subtle));
+  border-radius: 0;
+}
+
+.ia-shell .workboard .history-perspective-tabs > button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 6px 2px;
+  color: var(--text-secondary);
+  background: transparent;
+  border: 0;
+  border-radius: var(--dynasty-radius-control);
+  text-align: left;
+  cursor: pointer;
+}
+
+.ia-shell .workboard .history-perspective-tabs > button + button {
+  border-left: 0;
+  border-top: 0;
+}
+
+.ia-shell .workboard .history-perspective-tabs > button:hover {
+  color: var(--text-primary);
+  background: transparent;
+}
+
+.ia-shell .workboard .history-perspective-tabs > button:focus-visible {
+  outline: 2px solid var(--dynasty-info);
+  outline-offset: 2px;
+  background: transparent;
+}
+
+.ia-shell .workboard .history-perspective-tabs > button[aria-selected="true"] {
+  color: var(--dynasty-info);
+  background: transparent;
+}
+
+.ia-shell
+  .workboard
+  .history-perspective-tabs
+  > button[aria-selected="true"]
+  strong {
+  color: var(--dynasty-info);
+  font-weight: 700;
+}
+
+.ia-shell .workboard .history-perspective-tabs svg {
+  width: 16px;
+  height: 16px;
+  color: currentColor;
+}
+
+.ia-shell .workboard .history-perspective-tabs > button > span {
+  display: grid;
+  gap: 1px;
+}
+
+.ia-shell .workboard .history-perspective-tabs strong {
+  color: inherit;
+  font: 600 0.94rem/1.15 var(--dynasty-font-ui);
+}
+
+.ia-shell .workboard .history-perspective-tabs small {
+  color: var(--text-tertiary);
+  font: 400 0.74rem/1.15 var(--dynasty-font-ui);
+}
+
+.ia-shell .workboard #history-perspective-panel {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+
+/* Season year ribbon */
 .ia-shell .workboard #history-perspective-panel .history-season-picker {
   display: flex;
   flex-wrap: nowrap;
+  gap: 6px 14px;
   overflow-x: auto;
+  overscroll-behavior-inline: contain;
+  -webkit-overflow-scrolling: touch;
   margin: 0;
+  padding: 0 0 2px;
   border: 0;
+  border-bottom: 1px solid var(--dynasty-rule-soft, var(--border-subtle));
   background: transparent;
 }
+
 .ia-shell .workboard #history-perspective-panel .history-season-picker[hidden] {
   display: none;
 }
+
 .ia-shell .workboard #history-perspective-panel .history-season-picker button {
-  min-height: 44px;
+  display: inline-flex;
   flex: none;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 2px;
+  min-height: 44px;
   min-width: 0;
-  padding: 6px 10px;
+  padding: 6px 4px;
+  color: var(--text-secondary);
   border: 0;
+  border-radius: var(--dynasty-radius-control);
   background: transparent;
+  cursor: pointer;
 }
+
+.ia-shell
+  .workboard
+  #history-perspective-panel
+  .history-season-picker
+  button:hover {
+  color: var(--text-primary);
+}
+
 .ia-shell
   .workboard
   #history-perspective-panel
   .history-season-picker
   button[aria-selected="true"] {
   color: var(--dynasty-info);
+  background: transparent;
   font-weight: 700;
 }
+
 .ia-shell
   .workboard
   #history-perspective-panel
@@ -35,21 +150,38 @@
   button::after {
   content: none;
 }
+
+.ia-shell
+  .workboard
+  #history-perspective-panel
+  .history-season-picker
+  button
+  span {
+  font: 700 0.88rem/1.1 var(--dynasty-font-data, var(--dynasty-font-ui));
+}
+
 .ia-shell
   .workboard
   #history-perspective-panel
   .history-season-picker
   button
   small {
-  color: var(--text-secondary);
+  color: var(--text-tertiary);
+  font-size: 0.74rem;
 }
+
+/* Flat sub-navigation tabs */
 .ia-shell .workboard .book-tabs {
   display: flex;
-  flex-wrap: wrap;
-  gap: 0 16px;
+  flex-wrap: nowrap;
+  gap: 0 18px;
   align-items: center;
   min-width: 0;
+  overflow-x: auto;
+  overscroll-behavior-inline: contain;
+  border-bottom: 1px solid var(--dynasty-rule-soft, var(--border-subtle));
 }
+
 .ia-shell .workboard .dynasty-book {
   min-width: 0;
   color: var(--text-primary);
@@ -58,13 +190,35 @@
   padding-block: 10px;
   overflow-wrap: anywhere;
 }
+
 .ia-shell .workboard .dynasty-book h3 {
   font-size: 1rem;
+  font-weight: 700;
   margin: 0 0 4px;
 }
+
 .ia-shell .workboard .dynasty-selection h3 {
   font-size: 1.2rem;
 }
+
+.dynasty-section-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+
+.dynasty-section-head h3 {
+  margin: 0;
+}
+
+.dynasty-section-count {
+  color: var(--text-tertiary);
+  font-size: 0.8rem;
+  white-space: nowrap;
+}
+
 .dynasty-book p,
 .dynasty-book small {
   display: block;
@@ -72,44 +226,55 @@
   color: var(--text-secondary);
   margin: 3px 0;
 }
+
 .dynasty-book :is(ol, dl) {
   padding: 0;
   margin: 0;
   list-style: none;
 }
+
 .dynasty-book :is(dl, li, .book-filter) {
   display: flex;
   justify-content: space-between;
   align-items: center;
   gap: 12px;
 }
+
 .dynasty-book dl {
   justify-content: flex-start;
-  gap: 24px;
+  gap: 20px;
   flex-wrap: wrap;
   padding: 8px 0;
 }
+
 .dynasty-book dt {
-  font-size: 0.82rem;
-  color: var(--text-secondary);
+  font-size: 0.78rem;
+  color: var(--text-tertiary);
 }
+
 .dynasty-book dd {
-  font-size: 1.1rem;
+  font-size: 1.12rem;
   font-weight: 700;
-  margin: 0;
+  margin: 2px 0 0;
+  color: var(--text-primary);
 }
+
 .dynasty-book li {
   min-height: 48px;
   padding: 6px 0;
-  border-bottom: 1px solid var(--border-subtle);
+  border-bottom: 1px solid var(--dynasty-rule-soft, var(--border-subtle));
 }
+
 .dynasty-book li > span {
   flex: 1;
+  min-width: 0;
 }
+
 .dynasty-book li.is-user-affiliated {
   background: color-mix(in srgb, var(--dynasty-info) 9%, var(--surface-main));
   padding-inline: 10px;
 }
+
 .ia-shell .workboard :is(.dynasty-book, .book-tabs) button {
   font: inherit;
   color: var(--dynasty-info);
@@ -119,15 +284,362 @@
   padding: 4px 0;
   white-space: normal;
   text-align: left;
+  cursor: pointer;
 }
+
+.ia-shell .workboard :is(.dynasty-book, .book-tabs) button:focus-visible {
+  outline: 2px solid var(--dynasty-info);
+  outline-offset: 2px;
+  border-radius: var(--dynasty-radius-control);
+}
+
 .ia-shell .workboard :is(.book-filter, .book-tabs) button {
   font-size: 0.875rem;
   color: var(--text-secondary);
+  white-space: nowrap;
 }
+
 .ia-shell .workboard :is(.book-filter, .book-tabs) button[aria-pressed="true"] {
   color: var(--dynasty-info);
   font-weight: 700;
 }
+
+/* Dynasty Career Header */
+.dynasty-career-header {
+  border-bottom: 1px solid var(--dynasty-rule-soft, var(--border-subtle));
+  padding-bottom: 14px;
+}
+
+.dynasty-career-header__top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px 16px;
+}
+
+.ia-shell .workboard .dynasty-book .career-ledger {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px 16px;
+  padding: 10px 0 2px;
+}
+
+@media (min-width: 680px) {
+  .ia-shell .workboard .dynasty-book .career-ledger {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+}
+
+.ia-shell .workboard .dynasty-book .career-best-btn {
+  font-size: 0.85rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* Visual Trophy Case Shelf */
+.ia-shell .workboard .dynasty-book .trophy-shelf {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 10px;
+  padding-top: 4px;
+}
+
+.ia-shell .workboard .dynasty-book .trophy-banner {
+  display: block;
+  min-height: 0;
+  padding: 0;
+  background: var(--dynasty-scouting-desk, #101010);
+  border: 1px solid var(--dynasty-rule-soft, #303030);
+  border-radius: var(--dynasty-radius-panel);
+  overflow: hidden;
+}
+
+.ia-shell .workboard .dynasty-book .trophy-banner.is-user-affiliated {
+  background: color-mix(
+    in srgb,
+    var(--dynasty-info) 10%,
+    var(--dynasty-scouting-desk, #101010)
+  );
+  border-color: color-mix(
+    in srgb,
+    var(--dynasty-info) 45%,
+    var(--dynasty-rule, #494949)
+  );
+  padding-inline: 0;
+}
+
+.ia-shell .workboard .dynasty-book .trophy-banner__btn {
+  display: grid;
+  gap: 8px;
+  width: 100%;
+  padding: 12px;
+  color: var(--text-primary);
+  text-align: left;
+}
+
+.ia-shell .workboard .dynasty-book .trophy-banner__btn:hover .trophy-banner__cue {
+  text-decoration: underline;
+}
+
+.trophy-banner__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.trophy-banner__top b {
+  color: var(--text-primary);
+  font: 700 1.05rem/1 var(--dynasty-font-data, var(--dynasty-font-ui));
+}
+
+.trophy-banner__icon {
+  width: 18px;
+  height: 18px;
+  color: var(--dynasty-info);
+}
+
+.trophy-banner__body {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+}
+
+.trophy-banner__body span {
+  min-width: 0;
+}
+
+.trophy-banner__body strong {
+  display: block;
+  color: var(--text-primary);
+  font-size: 0.9rem;
+  line-height: 1.2;
+}
+
+.trophy-banner__body small {
+  margin: 2px 0 0;
+  color: var(--text-secondary);
+  font-size: 0.78rem;
+}
+
+.trophy-banner__cue {
+  color: var(--dynasty-info);
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+/* Milestone progress tracker */
+.milestone-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.milestone-row__copy {
+  flex: 1;
+  min-width: 0;
+}
+
+.milestone-bar {
+  height: 6px;
+  width: 100%;
+  max-width: 240px;
+  margin-top: 6px;
+  background: var(--dynasty-clipboard, #191919);
+  border-radius: var(--dynasty-radius-control);
+  overflow: hidden;
+}
+
+.milestone-bar > span {
+  display: block;
+  height: 100%;
+  background: var(--dynasty-rule, #545454);
+  border-radius: var(--dynasty-radius-control);
+}
+
+.milestone-bar > span.is-reached {
+  background: var(--dynasty-info);
+}
+
+.milestone-reached {
+  color: var(--dynasty-info);
+}
+
+/* Campus Hoops Chronological Timeline Tables */
+.history-table-scroll {
+  min-width: 0;
+  overflow-x: auto;
+  overscroll-behavior-inline: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
+.history-timeline-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.history-timeline-table th {
+  padding: 8px 8px 8px 0;
+  color: var(--text-tertiary);
+  border-bottom: 1px solid var(--dynasty-rule-soft, var(--border-subtle));
+  font: 600 0.76rem/1.1 var(--dynasty-font-ui);
+  letter-spacing: 0.03em;
+  text-align: left;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.history-timeline-table th:last-child,
+.history-timeline-table td:last-child {
+  padding-right: 0;
+  text-align: right;
+}
+
+.history-timeline-table td {
+  padding: 8px 10px 8px 0;
+  border-bottom: 1px solid var(--dynasty-rule-soft, var(--border-subtle));
+  vertical-align: middle;
+  font-size: 0.88rem;
+  color: var(--text-primary);
+}
+
+.history-timeline-table tbody tr.is-user-affiliated {
+  background: color-mix(in srgb, var(--dynasty-info) 9%, var(--surface-main));
+}
+
+.history-timeline-table tbody tr.is-selected {
+  background: color-mix(in srgb, var(--dynasty-info) 13%, var(--surface-main));
+}
+
+.history-timeline-table tbody tr.is-selected td:first-child,
+.history-timeline-table tbody tr.is-user-affiliated td:first-child {
+  padding-left: 8px;
+}
+
+.history-timeline-table tbody tr.is-selected td:last-child,
+.history-timeline-table tbody tr.is-user-affiliated td:last-child {
+  padding-right: 8px;
+}
+
+.timeline-year strong {
+  display: block;
+  font-weight: 700;
+}
+
+.timeline-year small {
+  margin: 1px 0 0;
+  color: var(--dynasty-info);
+  font-size: 0.72rem;
+  font-weight: 600;
+}
+
+.timeline-record,
+.timeline-conf {
+  white-space: nowrap;
+  font-weight: 600;
+}
+
+.timeline-conf {
+  color: var(--text-secondary);
+  font-weight: 400;
+}
+
+.timeline-title-label {
+  color: var(--dynasty-info);
+  font-weight: 700;
+}
+
+.timeline-champ-cell {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+
+.timeline-champ-cell small {
+  display: inline;
+  margin: 0;
+  color: var(--text-tertiary);
+  font-size: 0.78rem;
+}
+
+.timeline-school {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.ia-shell .workboard .dynasty-book .timeline-school__mark {
+  flex: 0 0 22px;
+  width: 22px;
+  height: 22px;
+}
+
+.ia-shell .workboard .dynasty-book .timeline-open-btn {
+  min-height: 40px;
+  padding: 4px 2px;
+  font-size: 0.84rem;
+  font-weight: 600;
+  white-space: nowrap;
+  text-align: right;
+}
+
+.ia-shell .workboard .dynasty-book .timeline-open-btn[aria-current="true"] {
+  color: var(--text-secondary);
+  font-weight: 600;
+}
+
+/* Clickable school links across History & Tournament */
+.ia-shell .workboard .history-school-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 0;
+  color: var(--text-primary);
+  background: transparent;
+  border: 0;
+  font: 600 0.88rem/1.25 var(--dynasty-font-ui);
+  text-align: left;
+  cursor: pointer;
+}
+
+.ia-shell .workboard .history-school-link:hover > span {
+  color: var(--dynasty-info);
+  text-decoration: underline;
+}
+
+.history-you-tag {
+  display: inline;
+  margin: 0;
+  color: var(--dynasty-info);
+  font-size: 0.74rem;
+  font-weight: 700;
+}
+
+/* Title Leaders Leaderboard */
+.title-leaders__rank {
+  flex: 0 0 28px !important;
+  color: var(--text-tertiary);
+  font: 700 0.85rem/1 var(--dynasty-font-data, var(--dynasty-font-ui));
+}
+
+.title-leaders__identity {
+  flex: 1;
+  min-width: 0;
+}
+
+.title-leaders__count {
+  font-size: 1.05rem;
+  color: var(--text-primary);
+}
+
+/* Results & Season Bests */
 .ia-shell .workboard .dynasty-book .book-row {
   width: 100%;
   display: grid;
@@ -136,17 +648,89 @@
   gap: 12px;
   color: var(--text-primary);
 }
+
 .ia-shell .workboard .dynasty-book .book-final {
   grid-template-columns: minmax(0, 1fr) auto;
 }
+
 div.book-final {
   padding-block: 6px;
 }
+
 .book-final > span > span {
   display: flex;
   justify-content: space-between;
   gap: 12px;
 }
+
+.book-final-split {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  padding-block: 4px;
+}
+
+.book-final-split__lines {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 3px;
+}
+
+.book-final-team {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+}
+
+.book-final-team b {
+  color: var(--text-secondary);
+  font-weight: 600;
+}
+
+.book-final-team.is-winner b {
+  color: var(--text-primary);
+  font-weight: 700;
+}
+
+.ia-shell .workboard .dynasty-book .book-final-team__mark {
+  flex: 0 0 20px;
+  width: 20px;
+  height: 20px;
+}
+
+.ia-shell .workboard .dynasty-book .book-final-box {
+  width: auto;
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--dynasty-info);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.season-best-split {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.season-best-split__copy {
+  flex: 1;
+  min-width: 0;
+}
+
+.season-best-split__meta {
+  display: inline-flex !important;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+
 .dynasty-book .book-filter input {
   min-height: 44px;
   flex: 1;
@@ -156,19 +740,17 @@ div.book-final {
   color: inherit;
   border-radius: var(--dynasty-radius-control);
   background: var(--dynasty-clipboard);
-  border: none;
+  border: 1px solid var(--dynasty-rule-soft, var(--border-subtle));
   padding-inline: 12px;
 }
-@media (min-width: 850px) {
-  .ia-shell .workboard .dynasty-book {
-    max-width: 800px;
-    padding-inline: 14px;
-  }
-}
+
 .book-index > summary {
   cursor: pointer;
   color: var(--dynasty-info);
-  padding: 14px 0;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  padding: 6px 0;
 }
 
 .ia-shell .workboard .dynasty-book .team-mark {
@@ -176,12 +758,66 @@ div.book-final {
   width: 28px;
   height: 28px;
 }
+
 .ia-shell .workboard .dynasty-book li > span.team-mark {
   flex: 0 0 28px;
 }
+
 .ia-shell .workboard button.book-row:hover strong {
   text-decoration: underline;
 }
+
 .ia-shell .workboard .dynasty-book .book-row > span[aria-hidden] {
   color: var(--dynasty-info);
+}
+
+/* Clickable ProgramLine across Tournament & History */
+.ia-shell .workboard .season-program-line--button {
+  width: 100%;
+  min-height: 44px;
+  padding: 2px 0;
+  color: inherit;
+  background: transparent;
+  border: 0;
+  border-radius: var(--dynasty-radius-control);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.ia-shell .workboard .season-program-line--button:hover strong {
+  color: var(--dynasty-info);
+  text-decoration: underline;
+}
+
+.ia-shell .workboard .season-program-line--button:focus-visible {
+  outline: 2px solid var(--dynasty-info);
+  outline-offset: 2px;
+}
+
+/* Season Recap quick-action strip */
+.history-season-recap__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  margin-top: 6px;
+}
+
+@media (min-width: 850px) {
+  .ia-shell .workboard .dynasty-book {
+    max-width: 960px;
+    padding-inline: 4px;
+  }
+}
+
+@media (max-width: 700px) {
+  .ia-shell .workboard .dynasty-book .history-timeline-table th,
+  .ia-shell .workboard .dynasty-book .history-timeline-table td {
+    padding-right: 8px;
+    font-size: 0.84rem;
+  }
+
+  .ia-shell .workboard .history-school-link {
+    min-height: 40px;
+  }
 }

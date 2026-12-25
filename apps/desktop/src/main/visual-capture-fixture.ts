@@ -9500,7 +9500,7 @@ async function run(): Promise<void> {
       height: 909,
       heading: "League Overview",
       label: "League",
-      readyText: "National poll board",
+      readyText: "full standings",
       route: "league-overview",
       width: 1680
     },
@@ -9950,7 +9950,7 @@ async function run(): Promise<void> {
       height: 768,
       heading: "League Overview",
       label: "League",
-      readyText: "National poll board",
+      readyText: "full standings",
       route: "league-overview-compact",
       width: 1024
     },

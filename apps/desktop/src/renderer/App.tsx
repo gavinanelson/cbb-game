@@ -1,3 +1,5 @@
+import { programTopFiveHighlights } from "./award-races.js";
+import { formatPrestigeSummary } from "./prestige.js";
 import {
   advanceDestination,
   coachingWeek,
@@ -1552,7 +1554,12 @@ export function WeekDashboardView({
   dispatch,
   availablePrograms = [],
   league,
+  playerStatistics,
+  programPrestige,
   onChooseGame,
+  onQuickSim,
+  quickSimBusy = false,
+  onOpenSimMenu,
   phoneAdvance,
   updates,
   decisions,
@@ -1561,6 +1568,8 @@ export function WeekDashboardView({
   dashboard?: WeekDashboard;
   league?: LeagueSnapshotView | undefined;
   availablePrograms?: ProgramView[] | undefined;
+  playerStatistics?: PlayerSeasonStatisticsView | undefined;
+  programPrestige?: number | undefined;
   updates?: ReturnType<typeof useHomeUpdates>;
   decisions?: WeekDecision[] | undefined;
   phoneAdvance?:
@@ -1572,6 +1581,9 @@ export function WeekDashboardView({
       }
     | undefined;
   onChooseGame?: ((gameId: string) => void) | undefined;
+  onQuickSim?: (() => void) | undefined;
+  quickSimBusy?: boolean | undefined;
+  onOpenSimMenu?: (() => void) | undefined;
   onOpenResult?: ((gameId: string) => Promise<void> | void) | undefined;
 }): React.JSX.Element {
   const [openingRecapId, setOpeningRecapId] = useState<string>();
@@ -1666,6 +1678,13 @@ export function WeekDashboardView({
   const startOfWeek = seasonWeekStart(
     dashboard.calendarDay ?? dashboard.summary.day
   );
+  const topFiveHighlights =
+    playerStatistics && playerStatistics.players.length > 0
+      ? programTopFiveHighlights(playerStatistics, program.id, league).slice(
+          0,
+          5
+        )
+      : [];
   const weekRow = (row: WeekDecision) => (
     <button
       key={row.playerId ?? row.route}
@@ -1707,14 +1726,32 @@ export function WeekDashboardView({
                       programId={program.id}
                     />
                     <strong>
-                      {dashboard.rank ? `#${dashboard.rank} ` : ""}
-                      {program.shortName}
+                      <button
+                        className="home-scout"
+                        type="button"
+                        aria-label={`Open ${program.displayName} program`}
+                        onClick={() =>
+                          dispatch({
+                            type: "open-program-detail",
+                            programId: program.id,
+                            returnRoute: "week-dashboard"
+                          })
+                        }
+                      >
+                        {dashboard.rank ? `#${dashboard.rank} ` : ""}
+                        {program.shortName}
+                      </button>
                     </strong>
                     <span>
                       {dashboard.wins}–{dashboard.losses} ·{" "}
                       {dashboard.conferenceWins}–{dashboard.conferenceLosses}{" "}
                       conf.
                     </span>
+                    {programPrestige !== undefined && (
+                      <span className="today-prestige">
+                        {formatPrestigeSummary(programPrestige)}
+                      </span>
+                    )}
                   </div>
                   <span>{nextGame.venue === "away" ? "at" : "vs"}</span>
                   <div>
@@ -1768,7 +1805,7 @@ export function WeekDashboardView({
                     <button
                       type="button"
                       className="button button--primary"
-                      disabled={phoneAdvance.busy}
+                      disabled={phoneAdvance.busy || quickSimBusy}
                       onClick={phoneAdvance.advance}
                     >
                       {phoneAdvance.label}
@@ -1777,12 +1814,33 @@ export function WeekDashboardView({
                     <button
                       aria-label={`${gameAction} · ${nextGame.opponentName} · ${nextGame.dateLabel ?? "Day " + nextGame.day}`}
                       className="button button--primary"
-                      disabled={!onChooseGame}
+                      disabled={!onChooseGame || quickSimBusy}
                       onClick={() => onChooseGame?.(nextGame.gameId)}
                       type="button"
                     >
                       <NavigationIcon name="live-game" />
                       {gameAction}
+                    </button>
+                  )}
+                  {!dueGame && onQuickSim && (
+                    <button
+                      type="button"
+                      className="button button--secondary today-sim-action"
+                      aria-busy={quickSimBusy || undefined}
+                      disabled={quickSimBusy || Boolean(phoneAdvance?.busy)}
+                      onClick={onQuickSim}
+                    >
+                      {quickSimBusy ? "Simulating…" : "Quick Sim"}
+                    </button>
+                  )}
+                  {!dueGame && onOpenSimMenu && (
+                    <button
+                      type="button"
+                      className="button button--secondary today-sim-action"
+                      disabled={quickSimBusy || Boolean(phoneAdvance?.busy)}
+                      onClick={onOpenSimMenu}
+                    >
+                      Sim…
                     </button>
                   )}
                   <button
@@ -1901,6 +1959,42 @@ export function WeekDashboardView({
                 attention: false,
                 state: ""
               })}
+            {topFiveHighlights.length > 0 && (
+              <section
+                aria-labelledby="home-awards-title"
+                className="today-awards"
+              >
+                <header>
+                  <h3 id="home-awards-title">Award &amp; leader watch</h3>
+                  <button type="button" onClick={() => go("statistics")}>
+                    Leaders &amp; Awards →
+                  </button>
+                </header>
+                <div className="today-awards__list">
+                  {topFiveHighlights.map((highlight) => (
+                    <button
+                      key={`${highlight.playerId}-${highlight.categoryLabel}`}
+                      type="button"
+                      className="week-action"
+                      onClick={() => go("statistics")}
+                    >
+                      <span>
+                        <strong>
+                          <span className="today-awards__rank">
+                            #{highlight.rank}
+                          </span>{" "}
+                          {highlight.playerName}
+                        </strong>
+                        <small>
+                          {highlight.categoryLabel} · {highlight.statLine}
+                        </small>
+                      </span>
+                      <span aria-hidden="true">›</span>
+                    </button>
+                  ))}
+                </div>
+              </section>
+            )}
             <nav className="week-shortcuts" aria-label="Team">
               <button type="button" onClick={() => go("my-team")}>
                 Roster
@@ -1918,6 +2012,9 @@ export function WeekDashboardView({
                   Practice
                 </button>
               )}
+              <button type="button" onClick={() => go("statistics")}>
+                Leaders &amp; Awards
+              </button>
               {phoneAdvance && nextGame && (
                 <button type="button" onClick={() => go("game-plan")}>
                   Game plan
@@ -2048,15 +2145,30 @@ export function WeekDashboardView({
                         className={owned ? "is-user-affiliated" : undefined}
                       >
                         <th scope="row">
-                          <ProgramMark
-                            decorative
-                            displayName={
-                              school?.displayName ?? program.displayName
+                          <button
+                            type="button"
+                            className="today-standings__school"
+                            aria-label={`Open ${school?.displayName ?? program.displayName} program`}
+                            onClick={() =>
+                              dispatch({
+                                type: "open-program-detail",
+                                programId: item.programId,
+                                returnRoute: "week-dashboard"
+                              })
                             }
-                            programId={item.programId}
-                          />
-                          {school?.shortName ?? program.shortName}{" "}
-                          {owned && <small>Your team</small>}
+                          >
+                            <ProgramMark
+                              decorative
+                              displayName={
+                                school?.displayName ?? program.displayName
+                              }
+                              programId={item.programId}
+                            />
+                            <span>
+                              {school?.shortName ?? program.shortName}{" "}
+                              {owned && <small>Your team</small>}
+                            </span>
+                          </button>
                         </th>
                         <td>
                           {item.conferenceWins}–{item.conferenceLosses}
@@ -5127,6 +5239,7 @@ export function App({
   const activeSession =
     liveGameRuntime.session ?? suspendedGame?.runtime.session;
   const [seasonRun, setSeasonRun] = useState<SeasonRun>();
+  const [quickSimBusy, setQuickSimBusy] = useState(false);
   const pauseSeason = useRef(false);
   const calendarInFlight = useRef(false);
   const [calendarAction, setCalendarAction] = useState<CalendarActionView>(
@@ -6020,6 +6133,61 @@ export function App({
     }
   }
 
+  async function quickSimNextGame(): Promise<void> {
+    const api = desktopApi();
+    const dashboard = dynastyRuntime.dashboard;
+    if (
+      !api ||
+      !dashboard ||
+      dashboard.resumableGame ||
+      calendarInFlight.current ||
+      activeSession ||
+      !claimLiveGameAction(liveGameActionInFlight)
+    )
+      return;
+    calendarInFlight.current = true;
+    setQuickSimBusy(true);
+    clearStoredGameDestination();
+    gameAnalyticsRequestToken.current++;
+    setLiveGameRuntime((current) => ({
+      status: "idle",
+      mode: current.mode,
+      events: [],
+      message: "Simulating next game…"
+    }));
+    try {
+      const review = await simulateSeason(
+        api,
+        dashboard,
+        () => undefined,
+        () => false,
+        { until: "one", protectRecruiting: false }
+      );
+      await hydrateDynasty();
+      if (review) {
+        setCalendarAction({
+          status: "idle",
+          offseasonReview: review,
+          message:
+            "Season complete. Review the results before starting the next year."
+        });
+      }
+    } catch (error) {
+      await hydrateDynasty();
+      setCalendarAction({
+        status: "error",
+        message: boundaryErrorMessage(
+          error,
+          "Could not simulate the next game safely."
+        )
+      });
+    } finally {
+      setQuickSimBusy(false);
+      calendarInFlight.current = false;
+      releaseLiveGameAction(liveGameActionInFlight);
+    }
+  }
+
   function suspendCurrentGame(): void {
     if (liveGameRuntime.session) {
       setSuspendedGame({
@@ -6148,6 +6316,7 @@ export function App({
       !reviewedRecruiting &&
       !offseasonAction &&
       dashboard &&
+      dashboard.summary.phase === "offseason" &&
       !dashboard.advanceBlockedByGameId
     ) {
       const today = dashboard.calendarDay ?? dashboard.summary.day;
@@ -7164,7 +7333,12 @@ export function App({
         }
       );
     }
-    if (routeNeedsPlayerStatistics(state.route)) {
+    if (
+      routeNeedsPlayerStatistics(state.route) ||
+      (state.route === "week-dashboard" &&
+        dynastyRuntime.dashboard !== undefined &&
+        dynastyRuntime.dashboard.wins + dynastyRuntime.dashboard.losses > 0)
+    ) {
       requestSlice(
         "playerStatistics",
         "Player statistics",
@@ -7370,16 +7544,11 @@ export function App({
   ];
   const leagueTabs: ReadonlyArray<HeaderTab> = [
     {
-      label: "Overview",
-      active: state.route === "league-overview",
+      label: "Standings",
+      active: state.route === "league-overview" || state.route === "standings",
       route: "league-overview"
     },
     { label: "Scores", active: state.route === "scores", route: "scores" },
-    {
-      label: "Standings",
-      active: state.route === "standings",
-      route: "standings"
-    },
     {
       label: "Rankings",
       active: state.route === "rankings",
@@ -7657,6 +7826,7 @@ export function App({
       {seasonRun && (
         <SeasonSimulationDialog
           run={seasonRun}
+          defaultProtectRecruiting={seasonSummary?.phase === "offseason"}
           onClose={() => setSeasonRun(undefined)}
           onPause={() => {
             pauseSeason.current = true;
@@ -7740,6 +7910,9 @@ export function App({
               : "Schedule"
           }
           onNavigate={(route) => dispatch({ type: "navigate", route })}
+          onOpenProgram={
+            activeProgram ? () => openSchool(activeProgram.id) : undefined
+          }
         />
       ) : (
         <>
@@ -8232,6 +8405,26 @@ export function App({
                     dispatch={dispatch}
                     availablePrograms={dynastyRuntime.programs}
                     league={dynastyRuntime.league}
+                    playerStatistics={dynastyRuntime.playerStatistics}
+                    programPrestige={
+                      activeProgram &&
+                      dynastyRuntime.programOperations?.controlledProgram.id ===
+                        activeProgram.id
+                        ? dynastyRuntime.programOperations.controlledProgram
+                            .reputation.historical_prestige
+                        : undefined
+                    }
+                    onQuickSim={
+                      desktopApi() && !resumable && !offseasonReview
+                        ? () => void quickSimNextGame()
+                        : undefined
+                    }
+                    quickSimBusy={quickSimBusy}
+                    onOpenSimMenu={
+                      desktopApi() && !resumable && !offseasonReview
+                        ? () => requestSeasonSimulation()
+                        : undefined
+                    }
                     updates={updates}
                     decisions={weekDecisions}
                     phoneAdvance={
@@ -8798,12 +8991,14 @@ export function App({
               {state.route === "scores" &&
                 (runtimeIsDemo ? (
                   <DemoLeagueScoresView
+                    league={demoLeagueSnapshot}
                     onOpenTournament={() =>
                       dispatch({
                         type: "navigate",
                         route: "national-tournament"
                       })
                     }
+                    onSelectProgram={openSchool}
                     programs={demoLeaguePrograms}
                     recapProgramId={demoLeaguePrograms[0]?.id}
                   />
@@ -8811,6 +9006,7 @@ export function App({
                   dynastyRuntime.leagueMemory !== undefined ? (
                   <LeagueScoresView
                     authority={dynastyRuntime.leagueMemory}
+                    league={dynastyRuntime.league}
                     onLoadPage={loadLeagueMemoryPage}
                     onOpenGame={(gameId, seasonId) =>
                       void openGameAnalytics(gameId, seasonId)
@@ -8821,6 +9017,7 @@ export function App({
                         route: "national-tournament"
                       })
                     }
+                    onSelectProgram={openSchool}
                     programs={dynastyRuntime.programs}
                     recapProgramId={activeProgram?.id}
                   />
@@ -8878,11 +9075,13 @@ export function App({
                   state.route === "statistics" ? (
                     <StatisticsWorkspace
                       activeProgramId="demo-prg-01"
+                      onSelectProgram={openSchool}
                       variant="statistics"
                     />
                   ) : (
                     <TeamStatisticsView
                       activeProgramId="demo-prg-01"
+                      onSelectProgram={openSchool}
                       variant="leaderboards"
                     />
                   )
@@ -8896,6 +9095,7 @@ export function App({
                     onSelectPlayerSeason={(season, scope) =>
                       void loadPlayerStatisticsSeason(season, scope)
                     }
+                    onSelectProgram={openSchool}
                     playerStatistics={dynastyRuntime.playerStatistics}
                     programs={dynastyRuntime.programs}
                     variant={state.route}
@@ -8921,6 +9121,9 @@ export function App({
                           programId,
                           returnRoute: "national-tournament"
                         })
+                      }
+                      onOpenGame={(gameId, seasonId) =>
+                        void openGameAnalytics(gameId, seasonId)
                       }
                       dashboard={dynastyRuntime.dashboard}
                       league={dynastyRuntime.league}
@@ -8951,6 +9154,7 @@ export function App({
                       onOpenGame={(gameId, seasonId) =>
                         void openGameAnalytics(gameId, seasonId)
                       }
+                      onSelectProgram={openSchool}
                       onSelectSeason={(seasonId) =>
                         void selectArchivedSeason(seasonId)
                       }
@@ -9011,6 +9215,17 @@ export function App({
                       onSelectProgram={openSchool}
                       league={dynastyRuntime.league}
                       onRoster={(id) => openSchool(id, "Players")}
+                      prestigeByProgramId={
+                        dynastyRuntime.programOperations?.controlledProgram
+                          ? {
+                              [dynastyRuntime.programOperations
+                                .controlledProgram.id]:
+                                dynastyRuntime.programOperations
+                                  .controlledProgram.reputation
+                                  .historical_prestige
+                            }
+                          : undefined
+                      }
                       programs={dynastyRuntime.programs}
                     />
                   ) : (

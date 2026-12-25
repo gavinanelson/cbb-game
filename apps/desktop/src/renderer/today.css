@@ -353,3 +353,72 @@
   background: transparent;
   border: 0;
 }
+.today-standings__school {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.today-standings__school:hover {
+  color: var(--dynasty-info);
+  text-decoration: underline;
+}
+.today-awards {
+  display: grid;
+  gap: 8px;
+}
+.today-awards__list {
+  display: grid;
+}
+.today-awards__rank {
+  display: inline-block;
+  min-width: 28px;
+  color: var(--dynasty-info);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.today-prestige {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--dynasty-chalk-muted);
+}
+.ia-shell .today .next-game-panel__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 10px 14px;
+}
+.ia-shell .today .next-game-panel__actions .button {
+  width: auto;
+  flex: 0 0 auto;
+}
+.ia-shell .today .next-game-panel__actions .today-sim-action {
+  min-height: 40px;
+  padding: 8px 12px;
+  border: none;
+  color: var(--dynasty-info);
+}
+@media (max-width: 760px) {
+  .ia-shell .today .next-game-panel__actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .ia-shell .today .next-game-panel__actions .button--primary {
+    grid-column: 1 / -1;
+    width: 100%;
+    justify-content: center;
+  }
+  .ia-shell .today .next-game-panel__actions .today-sim-action {
+    width: 100%;
+    min-height: 44px;
+    justify-content: center;
+  }
+}

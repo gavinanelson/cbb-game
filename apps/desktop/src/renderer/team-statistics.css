@@ -310,6 +310,46 @@
   min-width: 185px;
 }
 
+.team-statistics__program--link {
+  width: 100%;
+  min-height: 40px;
+  padding: 2px 4px;
+  margin: -2px -4px;
+  color: inherit;
+  background: transparent;
+  border: 0;
+  border-radius: var(--dynasty-radius-control);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.team-statistics__program--link:hover strong,
+.team-statistics__program--link:focus-visible strong,
+.team-statistics__leader-link:hover,
+.team-statistics__leader-link:focus-visible {
+  color: var(--interactive);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.team-statistics__program--link:focus-visible,
+.team-statistics__leader-link:focus-visible {
+  outline: 2px solid var(--interactive);
+  outline-offset: 2px;
+}
+
+.team-statistics__leader-link {
+  justify-self: start;
+  padding: 0;
+  color: var(--text-primary);
+  background: transparent;
+  border: 0;
+  font: 700 0.82rem/1.2 var(--font-interface);
+  text-align: left;
+  cursor: pointer;
+}
+
 .team-statistics__program .team-mark {
   width: 28px;
   height: 28px;
@@ -527,5 +567,34 @@
   .ia-shell .team-statistics__metrics {
     justify-items: end;
     justify-content: flex-end;
+  }
+}
+
+@media (max-width: 760px) {
+  .team-statistics__table-card .table-scroll {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .team-statistics__table tbody th[scope="row"] {
+    position: sticky;
+    left: 0;
+    z-index: 2;
+    background: var(--surface-main);
+  }
+
+  .team-statistics__table tbody tr.is-active-program th[scope="row"] {
+    background: color-mix(
+      in srgb,
+      var(--interactive) 14%,
+      var(--surface-main)
+    );
+  }
+
+  .team-statistics__table thead th:nth-child(2) {
+    position: sticky;
+    left: 0;
+    z-index: 3;
+    background: var(--surface-secondary);
   }
 }

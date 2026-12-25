@@ -2,6 +2,21 @@
 // validation and React change handlers still belong to the native field.
 const holdMs = 250;
 const slop = 8;
+export const wheelHitCushionX = 20;
+
+export function inWheelArea(
+  point: { clientX: number; clientY: number },
+  bounds: { left: number; right: number; top: number; bottom: number },
+  cushionX = wheelHitCushionX
+): boolean {
+  if (bounds.right <= bounds.left || bounds.bottom <= bounds.top) return false;
+  return (
+    point.clientX >= bounds.left - cushionX &&
+    point.clientX <= bounds.right + cushionX &&
+    point.clientY >= bounds.top &&
+    point.clientY <= bounds.bottom
+  );
+}
 
 function field(target: EventTarget | null): target is HTMLSelectElement {
   return (
@@ -250,6 +265,7 @@ function openWheel(select: HTMLSelectElement, keyboard = false) {
     "wheel",
     (e) => {
       e.preventDefault();
+      if (!inWheelArea(e, list.getBoundingClientRect())) return;
       if (
         e.timeStamp - lastWheel > 180 ||
         Math.sign(accumulated) !== Math.sign(e.deltaY)
@@ -329,25 +345,72 @@ function openWheel(select: HTMLSelectElement, keyboard = false) {
     paint(position);
   }
 
-  // Only an actual tap inside the open wheel may choose a row. Android
-  // can send the opening tap's synthetic click to the newly visible row.
+  // Only an actual tap on the open dialog may commit a choice. Android
+  // can send the opening tap's synthetic click to the newly visible dialog.
   let canTap = false;
+  let outsidePointer: AbortController | undefined;
+  signal.addEventListener("abort", () => outsidePointer?.abort());
   function settle() {
     canTap = false;
     track.classList.remove("dragging");
     paint(index);
   }
-  // Let a thumb swipe beside the text. A stationary outside tap still
-  // cancels, and dragging across an option cannot turn into a click.
+  // Only start dragging when the pointer begins over the wheel column (plus
+  // a small horizontal hit cushion). Tapping outside commits the centered
+  // option, while dragging outside leaves the wheel untouched.
   dialog.addEventListener("pointerdown", (event) => {
     if (!event.isPrimary || event.button !== 0) return;
+    outsidePointer?.abort();
+    outsidePointer = undefined;
     canTap = true;
-    follow(event, select, wheel);
+    if (inWheelArea(event, list.getBoundingClientRect())) {
+      follow(event, select, wheel);
+      return;
+    }
+    const trackOutside = new AbortController();
+    outsidePointer = trackOutside;
+    const stopOutside = () => {
+      trackOutside.abort();
+      if (outsidePointer === trackOutside) outsidePointer = undefined;
+    };
+    window.addEventListener(
+      "pointermove",
+      (move) => {
+        if (move.pointerId !== event.pointerId) return;
+        if (
+          Math.hypot(
+            move.clientX - event.clientX,
+            move.clientY - event.clientY
+          ) >= slop
+        ) {
+          canTap = false;
+          stopOutside();
+        }
+      },
+      { signal: trackOutside.signal }
+    );
+    window.addEventListener(
+      "pointerup",
+      (up) => {
+        if (up.pointerId === event.pointerId) stopOutside();
+      },
+      { signal: trackOutside.signal }
+    );
+    window.addEventListener(
+      "pointercancel",
+      (cancelled) => {
+        if (cancelled.pointerId !== event.pointerId) return;
+        canTap = false;
+        stopOutside();
+      },
+      { signal: trackOutside.signal }
+    );
   });
   dialog.addEventListener("click", (event) => {
     if (!canTap && event.detail > 0) return;
+    canTap = false;
     const choice = rows.indexOf(event.target as HTMLDivElement);
-    if (choice < 0) cancel();
+    if (choice < 0) close(true);
     else if (enabled[choice]) {
       index = choice;
       close(true);
@@ -358,7 +421,7 @@ function openWheel(select: HTMLSelectElement, keyboard = false) {
 }
 
 // A quick swipe over a closed field belongs to the page. Only claim the
-// touch after a deliberate hold, or anywhere after the wheel opens.
+// touch after a deliberate hold, or inside the wheel hit area once open.
 function follow(
   start: PointerEvent,
   select: HTMLSelectElement,

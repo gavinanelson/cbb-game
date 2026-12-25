@@ -85,13 +85,12 @@ impl RecruitingState {
         let Some(context) = self.production_context.as_ref() else {
             return default;
         };
-        // Use only full weeks before the tournament boundary. A cycle
-        // opened too late has zero weeks and starts closed for that pool.
-        let full_weeks = 287u16.saturating_sub(context.anchor_day) / 7;
         if !matches!(
             self.simulation_version.as_str(),
             SEASON_RECRUITING | CLASS_VERSION
         ) {
+            // Use only full weeks before the tournament boundary for legacy v1 saves.
+            let full_weeks = 287u16.saturating_sub(context.anchor_day) / 7;
             return if self
                 .legacy_resume_week()
                 .is_some_and(|week| week >= default)
@@ -101,17 +100,21 @@ impl RecruitingState {
                 default
             };
         }
-        match pool {
-            RecruitingPool::HighSchool => full_weeks,
-            RecruitingPool::TransferPortal => default.min(
-                context
-                    .offseason_end_day
-                    .unwrap_or_default()
-                    .saturating_sub(context.anchor_day)
-                    / 7,
-            ),
-            _ => default.min(full_weeks),
-        }
+        // All production recruiting pools resolve inside the Offseason window
+        // before preseason and regular-season games tip off, keeping recruiting
+        // focused in a crisp 6-week offseason sprint.
+        let offseason_weeks = context
+            .offseason_end_day
+            .unwrap_or(119)
+            .saturating_sub(context.anchor_day)
+            / 7;
+        let pool_weeks = match pool {
+            RecruitingPool::TransferPortal => 4,
+            RecruitingPool::JuniorCollege => 5,
+            RecruitingPool::International => 5,
+            RecruitingPool::HighSchool => 6,
+        };
+        pool_weeks.min(offseason_weeks)
     }
 }
 
@@ -422,9 +425,9 @@ fn initialize_production_recruiting_with_vacancies(
                 schema_version: RECRUITING_SCHEMA_VERSION,
                 program_id: program_id.to_string(),
                 weekly_attention_budget: if program_id == user_program_id {
-                    100
+                    150
                 } else {
-                    80
+                    115
                 },
                 visits_remaining: if program_id == user_program_id { 8 } else { 6 },
                 entries: BTreeMap::new(),

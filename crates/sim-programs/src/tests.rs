@@ -485,3 +485,107 @@ fn representative_carousel_seeds_cover_acceptance_and_decline() {
         "expected a representative decline seed"
     );
 }
+
+#[test]
+fn season_evaluation_moves_prestige_meaningfully_for_title_runs_and_slumps() {
+    let mut champion_state = as22_program_mode_fixture().expect("program mode fixture");
+    let prestige_before = champion_state.programs["anchor"]
+        .reputation
+        .historical_prestige;
+    let champion_outcome = SeasonOutcome {
+        season: 2026,
+        wins: 29,
+        losses: 6,
+        postseason_round: 6,
+        rivalry_wins: 2,
+        rivalry_losses: 0,
+        recruiting_score: 720,
+        retention_score: 700,
+        development_score: 680,
+        conduct_score: 800,
+        financial_efficiency: 700,
+    };
+    let result = champion_state
+        .apply_action(ProgramsAction::EvaluateSeason {
+            action_id: "evaluate-title-run".to_owned(),
+            program_id: "anchor".to_owned(),
+            outcome: champion_outcome,
+            base_plan_quality: 700,
+            user_override: false,
+        })
+        .expect("championship evaluation");
+    let ProgramsActionResult::Season { security, .. } = result else {
+        panic!("expected season result");
+    };
+    let prestige_gain = i32::from(security.prestige_after) - i32::from(prestige_before);
+    assert!(
+        (35..=45).contains(&prestige_gain),
+        "national title run should lift prestige by 35..=45, got {prestige_gain}"
+    );
+    assert_eq!(
+        champion_state.programs["anchor"]
+            .reputation
+            .historical_prestige,
+        security.prestige_after
+    );
+    assert!(
+        champion_state.programs["anchor"]
+            .history
+            .last()
+            .expect("history entry")
+            .explanations
+            .iter()
+            .any(|line| {
+                line == &format!(
+                    "Program prestige moved from {prestige_before} to {} ({prestige_gain:+}).",
+                    security.prestige_after
+                )
+            })
+    );
+    champion_state
+        .validate()
+        .expect("championship evaluation state validates");
+
+    let mut slump_state = as22_program_mode_fixture().expect("program mode fixture");
+    let slump_before = slump_state.programs["anchor"]
+        .reputation
+        .historical_prestige;
+    let slump_result = slump_state
+        .apply_action(ProgramsAction::EvaluateSeason {
+            action_id: "evaluate-slump".to_owned(),
+            program_id: "anchor".to_owned(),
+            outcome: underperformance(),
+            base_plan_quality: 500,
+            user_override: false,
+        })
+        .expect("slump evaluation");
+    let ProgramsActionResult::Season {
+        security: slump_security,
+        ..
+    } = slump_result
+    else {
+        panic!("expected season result");
+    };
+    let prestige_drop = i32::from(slump_security.prestige_after) - i32::from(slump_before);
+    assert!(
+        (-35..=-15).contains(&prestige_drop),
+        "bad underperformance should drop prestige by -15..-35, got {prestige_drop}"
+    );
+    assert!(
+        slump_state.programs["anchor"]
+            .history
+            .last()
+            .expect("history entry")
+            .explanations
+            .iter()
+            .any(|line| {
+                line == &format!(
+                    "Program prestige moved from {slump_before} to {} ({prestige_drop:+}).",
+                    slump_security.prestige_after
+                )
+            })
+    );
+    slump_state
+        .validate()
+        .expect("slump evaluation state validates");
+}

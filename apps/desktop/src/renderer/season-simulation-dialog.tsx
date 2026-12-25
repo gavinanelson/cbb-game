@@ -16,6 +16,7 @@ export interface SeasonRun {
 export function SeasonSimulationDialog({
   run,
   games,
+  defaultProtectRecruiting = false,
   onGame,
   onRecruiting,
   onResult,
@@ -25,6 +26,7 @@ export function SeasonSimulationDialog({
 }: {
   run: SeasonRun;
   games: WeekDashboard["upcomingGames"];
+  defaultProtectRecruiting?: boolean;
   onGame: (id: string) => void;
   onResult: (id: string) => void;
   onRecruiting: () => void;
@@ -35,7 +37,9 @@ export function SeasonSimulationDialog({
   const [until, setUntil] = useState<SimulationPlan["until"]>(
     run.gameId ? { gameId: run.gameId } : "review"
   );
-  const [protectRecruiting, setProtectRecruiting] = useState(true);
+  const [protectRecruiting, setProtectRecruiting] = useState(
+    defaultProtectRecruiting
+  );
   const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const modal = dialog.current!;

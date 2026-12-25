@@ -2517,6 +2517,8 @@ fn build_analytics_view_from_parts(
         .iter()
         .map(|player| (&player.player_id, player))
         .collect::<BTreeMap<_, _>>();
+    let steals_by_player = crate::statistics::credited_steals(&record.result);
+    let blocks_by_player = crate::statistics::credited_blocks(&record.result);
     let team_view = |team: &sim_models::DetailedTeamBoxScore,
                      metrics: &sim_models::TeamAdvancedMetrics|
      -> Result<Value, BoundaryError> {
@@ -2542,6 +2544,14 @@ fn build_analytics_view_from_parts(
                     "offensiveRebounds": box_score.offensive_rebounds,
                     "defensiveRebounds": box_score.defensive_rebounds,
                     "assists": box_score.assists,
+                    "steals": steals_by_player
+                        .get(box_score.player_id.as_str())
+                        .copied()
+                        .unwrap_or(0),
+                    "blocks": blocks_by_player
+                        .get(box_score.player_id.as_str())
+                        .copied()
+                        .unwrap_or(0),
                     "turnovers": box_score.turnovers,
                     "personalFouls": box_score.personal_fouls,
                     "finalFatigue": box_score.final_fatigue,

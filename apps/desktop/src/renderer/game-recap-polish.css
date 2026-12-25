@@ -1,0 +1,574 @@
+/* Game recap, Real Sports box score, interactive differential & shot chart polish.
+   Follows DESIGN.md: black canvas, straight 1px neutral hairlines, no card shadows,
+   no decorative gradients, uniform outlines on rounded controls, 44px phone targets. */
+
+/* === Interactive Differential Chart === */
+.recap-diff-readout {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 28px;
+  margin-bottom: 6px;
+  font-size: 13px;
+  line-height: 1.25;
+  font-variant-numeric: tabular-nums;
+}
+
+.recap-diff-readout__main {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+}
+
+.recap-diff-lead {
+  color: #ffffff;
+  font-weight: 700;
+  font-size: 14px;
+}
+
+.recap-diff-lead[data-leader="tied"] {
+  color: #d4d6dc;
+}
+
+.recap-diff-score {
+  color: #e4e4e6;
+  font-weight: 600;
+}
+
+.recap-diff-time {
+  color: var(--recap-label, #a4a6ac);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.recap-diff-hint {
+  color: var(--recap-label, #a4a6ac);
+  font-size: 12px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.recap-diff-final {
+  color: var(--recap-label, #a4a6ac);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.recap-diff-final strong {
+  color: #e4e4e6;
+  font-weight: 650;
+}
+
+.recap-graph-stage {
+  position: relative;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: crosshair;
+  outline-offset: 2px;
+}
+
+.recap-graph-stage:focus-visible {
+  outline: 2px solid var(--phone-action, #ff8b28);
+}
+
+.recap-graph .recap-mark {
+  pointer-events: none;
+}
+
+.recap-graph-dot {
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #ffffff;
+  border: 2px solid #050506;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  box-sizing: border-box;
+  z-index: 2;
+}
+
+.recap-graph-dot[data-leader="away"] {
+  background: var(--away-ink, #ffffff);
+  border-color: #ffffff;
+}
+
+.recap-graph-dot[data-leader="home"] {
+  background: var(--home-ink, #ffffff);
+  border-color: #ffffff;
+}
+
+/* === Paired Courts Outcome Legend (Game Overview) === */
+.recap-outcome-filters {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0 16px;
+}
+
+.recap-outcome-filters button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.shot-glyph-make {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #22c55e;
+  border: 1.5px solid #0b2214;
+  box-sizing: border-box;
+  flex: none;
+}
+
+.shot-glyph-miss {
+  display: inline-block;
+  color: #ef4444;
+  font-weight: 800;
+  font-size: 15px;
+  line-height: 1;
+  flex: none;
+}
+
+/* === Real Sports Style Horizontally Scrollable Box Score === */
+.rs-box-section {
+  font-variant-numeric: tabular-nums;
+}
+
+.rs-box-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-block: 4px;
+  border-bottom: 1px solid var(--recap-rule, #27272a);
+}
+
+.rs-box-jumps {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.rs-box-hint {
+  color: var(--recap-label, #a4a6ac);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.rs-box-scroll {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-x: contain;
+  margin-inline: calc(-1 * var(--inset, 0px));
+  padding-inline: var(--inset, 0px);
+  scroll-padding-left: clamp(128px, 37vw, 168px);
+}
+
+.rs-box-table {
+  width: max-content;
+  min-width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.rs-box-table tbody tr.rs-box-row--clickable {
+  cursor: pointer;
+}
+
+.rs-box-table tbody tr.rs-box-row--dnp {
+  opacity: 0.52;
+}
+
+.rs-box-table td.is-points {
+  font-weight: 700;
+  color: #ffffff;
+}
+
+.rs-box-table .rs-box-player-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  display: block;
+  min-width: 0;
+}
+
+/* === Crystal-Clear Shot Chart Controls === */
+.shot-team-switch {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  border-bottom: 1px solid var(--recap-rule, #27272a);
+  margin-inline: calc(-1 * var(--inset, 0px));
+  padding-inline: var(--inset, 0px);
+}
+
+.shot-team-switch button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 46px;
+  min-width: 0;
+}
+
+.shot-team-switch__name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+
+.shot-team-switch__count {
+  color: var(--recap-label, #a4a6ac);
+  font-size: 12px;
+  font-weight: 500;
+  flex: none;
+}
+
+.shot-player-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 10px;
+}
+
+.shot-player-bar__label {
+  color: var(--recap-label, #a4a6ac);
+  font-size: 13px;
+  flex: none;
+}
+
+.shot-player-bar__select-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+  flex: 1;
+  min-width: 0;
+}
+
+.shot-player-bar__select-wrap::after {
+  content: "⌄";
+  position: absolute;
+  right: 12px;
+  color: var(--recap-label, #a4a6ac);
+  pointer-events: none;
+  font-size: 15px;
+  line-height: 1;
+}
+
+.shot-chip-groups {
+  display: grid;
+  gap: 0;
+  margin-top: 6px;
+  border-top: 1px solid var(--recap-rule, #27272a);
+  border-bottom: 1px solid var(--recap-rule, #27272a);
+}
+
+.shot-chip-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+
+.shot-chip-row::-webkit-scrollbar {
+  display: none;
+}
+
+.shot-chip-row + .shot-chip-row {
+  border-top: 1px solid var(--recap-rule, #27272a);
+}
+
+.shot-chip-row__group {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex: none;
+}
+
+.shot-chip-row__divider {
+  width: 1px;
+  height: 18px;
+  background: var(--recap-rule, #27272a);
+  flex: none;
+}
+
+.shot-legend {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 13px;
+  color: var(--recap-label, #a4a6ac);
+}
+
+.shot-legend__item {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.shot-zone-strip {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  border-top: 1px solid var(--recap-rule, #27272a);
+  border-bottom: 1px solid var(--recap-rule, #27272a);
+  margin-top: 8px;
+}
+
+.shot-zone-strip button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-height: 52px;
+  text-align: center;
+  min-width: 0;
+}
+
+.shot-zone-strip button + button {
+  border-left: 1px solid var(--recap-rule, #27272a);
+}
+
+.shot-zone-strip__label {
+  font-size: 12px;
+  color: var(--recap-label, #a4a6ac);
+}
+
+.shot-zone-strip__stat {
+  font-size: 13px;
+  font-weight: 600;
+  color: #e4e4e6;
+  white-space: nowrap;
+}
+
+/* === Desktop Box Score Table Enhancement === */
+.live-game-team-box table {
+  min-width: 980px;
+}
+
+.live-game-team-box th:first-child,
+.live-game-team-box td:first-child {
+  border-right: 1px solid var(--dynasty-rule-soft);
+}
+
+/* === Phone Layer Overrides (beat generic !important rules in phone.css / phone-recap.css) === */
+@layer phone {
+  .ia-shell .phone-stats .recap-outcome-filters button::before {
+    display: none !important;
+    content: none !important;
+  }
+
+  .ia-shell .phone-stats .recap-outcome-filters button {
+    font-weight: 600 !important;
+    font-size: 13px !important;
+    min-width: 44px;
+    color: var(--recap-label, #a4a6ac) !important;
+  }
+
+  .ia-shell .phone-stats .recap-outcome-filters button[aria-pressed="true"] {
+    color: var(--phone-action, #ff8b28) !important;
+    font-weight: 700 !important;
+  }
+
+  .ia-shell .phone-stats .rs-box-jumps button {
+    font-size: 13px !important;
+    font-weight: 600 !important;
+    color: var(--recap-label, #a4a6ac) !important;
+    min-height: 44px;
+    padding: 0 2px !important;
+  }
+
+  .ia-shell .phone-stats .rs-box-jumps button[aria-pressed="true"] {
+    color: var(--phone-action, #ff8b28) !important;
+    font-weight: 700 !important;
+  }
+
+  .ia-shell .phone-stats .rs-box-scroll {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-x: contain;
+  }
+
+  .ia-shell .phone-stats .rs-box-scroll .rs-box-table {
+    table-layout: auto !important;
+    width: max-content !important;
+    min-width: 100% !important;
+    border-collapse: separate !important;
+    border-spacing: 0 !important;
+    font-size: 13px !important;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .ia-shell .phone-stats .rs-box-scroll .rs-box-table :is(th, td) {
+    background: var(--phone-ink, #050506) !important;
+    border: 0 !important;
+    border-bottom: 1px solid var(--recap-rule, #27272a) !important;
+    box-shadow: none !important;
+    color: #e4e4e6 !important;
+    font-size: 13px !important;
+    font-weight: 450 !important;
+    text-align: right !important;
+    white-space: nowrap !important;
+    padding: 0 8px !important;
+    height: 46px !important;
+    min-width: 44px !important;
+    vertical-align: middle !important;
+  }
+
+  .ia-shell .phone-stats .rs-box-scroll .rs-box-table thead th {
+    height: 40px !important;
+    color: var(--recap-label, #a4a6ac) !important;
+    font-size: 12px !important;
+    font-weight: 600 !important;
+    background: var(--phone-ink, #050506) !important;
+  }
+
+  .ia-shell .phone-stats .rs-box-scroll .rs-box-table thead th button {
+    display: inline-flex !important;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 2px;
+    width: 100%;
+    min-height: 40px;
+    min-width: 36px;
+    font-size: 12px !important;
+    font-weight: 600 !important;
+    color: var(--recap-label, #a4a6ac) !important;
+    white-space: nowrap !important;
+    padding: 0 !important;
+  }
+
+  .ia-shell .phone-stats .rs-box-scroll .rs-box-table thead th:first-child button {
+    justify-content: flex-start;
+  }
+
+  .ia-shell .phone-stats .rs-box-scroll .rs-box-table thead th[aria-sort] button {
+    color: var(--phone-action, #ff8b28) !important;
+    font-weight: 700 !important;
+  }
+
+  .ia-shell .phone-stats .rs-box-scroll .rs-box-table th:first-child {
+    position: sticky !important;
+    left: 0 !important;
+    z-index: 2;
+    min-width: clamp(128px, 37vw, 168px) !important;
+    width: clamp(128px, 37vw, 168px) !important;
+    max-width: clamp(128px, 37vw, 168px) !important;
+    text-align: left !important;
+    padding: 0 8px 0 0 !important;
+    background: var(--phone-ink, #050506) !important;
+    border-right: 1px solid var(--recap-rule, #27272a) !important;
+  }
+
+  .ia-shell .phone-stats .rs-box-scroll .rs-box-table thead th:first-child {
+    z-index: 4;
+  }
+
+  .ia-shell .phone-stats .rs-box-scroll .rs-box-table tbody th button {
+    display: flex !important;
+    align-items: center;
+    gap: 7px;
+    width: 100%;
+    min-height: 46px;
+    text-align: left !important;
+    color: #ffffff !important;
+    font-size: 13px !important;
+    font-weight: 500 !important;
+    padding: 4px 0 !important;
+  }
+
+  .ia-shell .phone-stats .rs-box-scroll .rs-box-table tbody tr.rs-box-row--clickable:hover :is(th, td),
+  .ia-shell .phone-stats .rs-box-scroll .rs-box-table tbody tr.rs-box-row--clickable:active :is(th, td) {
+    background: #131418 !important;
+  }
+
+  .ia-shell .phone-stats .rs-box-scroll .rs-box-table td.is-points {
+    color: #ffffff !important;
+    font-weight: 700 !important;
+  }
+
+  .ia-shell .phone-stats .rs-box-scroll .rs-box-table tfoot :is(th, td) {
+    height: 46px !important;
+    font-weight: 700 !important;
+    color: #ffffff !important;
+    border-top: 1px solid #3c3d42 !important;
+    border-bottom: 0 !important;
+    background: var(--phone-ink, #050506) !important;
+  }
+
+  /* PlayerGameDetail 6-column headline scaling */
+  .ia-shell .player-performance .player-line.is-headline dd {
+    font-size: clamp(17px, 5vw, 23px) !important;
+  }
+
+  /* Shot chart team switcher, player selector & chip rows */
+  .ia-shell .phone-stats .shot-team-switch button {
+    font-size: 14px !important;
+    font-weight: 600 !important;
+    color: var(--recap-label, #a4a6ac) !important;
+    padding: 0 6px !important;
+  }
+
+  .ia-shell .phone-stats .shot-team-switch button[aria-pressed="true"] {
+    color: var(--phone-action, #ff8b28) !important;
+    font-weight: 750 !important;
+  }
+
+  .ia-shell .phone-stats .shot-team-switch button[aria-pressed="true"] .shot-team-switch__count {
+    color: #e4e4e6;
+  }
+
+  .ia-shell .phone-stats .shot-player-bar select {
+    appearance: none;
+    width: 100% !important;
+    min-width: 0 !important;
+    min-height: 44px;
+    padding: 0 32px 0 12px !important;
+    border: 1px solid var(--recap-rule, #27272a) !important;
+    border-radius: var(--dynasty-radius-control) !important;
+    background: #0d0e11 !important;
+    color: #ffffff !important;
+    font-size: 14px !important;
+    font-weight: 500 !important;
+    text-overflow: ellipsis;
+  }
+
+  .ia-shell .phone-stats .shot-chip-row button {
+    font-size: 13px !important;
+    font-weight: 550 !important;
+    color: var(--recap-label, #a4a6ac) !important;
+    min-height: 44px;
+    padding: 0 8px !important;
+    white-space: nowrap !important;
+  }
+
+  .ia-shell .phone-stats .shot-chip-row button[aria-pressed="true"] {
+    color: var(--phone-action, #ff8b28) !important;
+    font-weight: 750 !important;
+  }
+
+  .ia-shell .phone-stats .shot-zone-strip button {
+    padding: 6px 4px !important;
+    border-left: 1px solid var(--recap-rule, #27272a) !important;
+  }
+
+  .ia-shell .phone-stats .shot-zone-strip button:first-child {
+    border-left: 0 !important;
+  }
+
+  .ia-shell .phone-stats .shot-zone-strip button[aria-pressed="true"] .shot-zone-strip__label,
+  .ia-shell .phone-stats .shot-zone-strip button[aria-pressed="true"] .shot-zone-strip__stat {
+    color: var(--phone-action, #ff8b28) !important;
+  }
+}

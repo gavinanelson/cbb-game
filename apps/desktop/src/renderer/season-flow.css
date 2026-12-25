@@ -1446,3 +1446,26 @@
       "mark action action action";
   }
 }
+
+.season-program-line--button {
+  width: 100%;
+  min-height: 44px;
+  padding: 2px 0;
+  color: inherit;
+  background: transparent;
+  border: 0;
+  border-radius: var(--dynasty-radius-control);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.season-program-line--button:hover strong {
+  color: var(--dynasty-info);
+  text-decoration: underline;
+}
+
+.season-program-line--button:focus-visible {
+  outline: 2px solid var(--dynasty-info);
+  outline-offset: 2px;
+}

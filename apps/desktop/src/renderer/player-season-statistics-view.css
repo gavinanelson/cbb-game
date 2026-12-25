@@ -454,6 +454,48 @@
   min-width: 0;
 }
 
+.player-statistics__program--link {
+  width: 100%;
+  min-height: 36px;
+  padding: 2px 4px;
+  color: inherit;
+  background: transparent;
+  border: 0;
+  border-radius: var(--dynasty-radius-control);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.player-statistics__program--link:hover strong,
+.player-statistics__program--link:focus-visible strong {
+  color: var(--interactive);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.player-statistics__program--link:focus-visible,
+.player-statistics__dossier-program-link:focus-visible {
+  outline: 2px solid var(--interactive);
+  outline-offset: 2px;
+}
+
+.player-statistics__dossier-program-link {
+  padding: 0;
+  color: var(--text-primary);
+  background: transparent;
+  border: 0;
+  font: 700 0.82rem/1.2 var(--font-interface);
+  text-align: left;
+  cursor: pointer;
+}
+
+.player-statistics__dossier-program-link:hover {
+  color: var(--interactive);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
 .player-statistics__program .team-mark {
   width: 26px;
   height: 26px;
@@ -599,25 +641,84 @@
 
 @media (max-width: 1180px) {
   .player-statistics__table-shell {
-    overflow-x: hidden;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
   }
 
   .player-statistics__table {
+    width: max-content;
     min-width: 100%;
+    table-layout: auto;
   }
 
   .player-statistics__table thead th:nth-child(2),
   .player-statistics__table tbody th {
-    width: 390px;
-    min-width: 390px;
+    width: 280px;
+    min-width: 260px;
+    max-width: 280px;
+  }
+}
+
+@media (max-width: 760px) {
+  .player-statistics__table thead th:first-child,
+  .player-statistics__table tbody td:first-child {
+    position: static;
+    width: 34px;
+    min-width: 34px;
+    padding-inline: 4px;
   }
 
-  .player-statistics__table :is(th, td):nth-child(4),
-  .player-statistics__table :is(th, td):nth-child(8),
-  .player-statistics__table :is(th, td):nth-child(9),
-  .player-statistics__table :is(th, td):nth-child(10),
-  .player-statistics__table :is(th, td):nth-child(12),
-  .player-statistics__table :is(th, td):nth-child(13) {
+  .player-statistics__table thead th:nth-child(2),
+  .player-statistics__table tbody th {
+    position: sticky;
+    left: 0;
+    z-index: 3;
+    width: 176px;
+    min-width: 176px;
+    max-width: 176px;
+    background: var(--surface-main);
+    border-right: 1px solid var(--border-subtle);
+  }
+
+  .player-statistics__table thead th:nth-child(2) {
+    z-index: 4;
+    background: var(--surface-secondary);
+  }
+
+  .player-statistics__table tbody tr.is-user-affiliated th {
+    background: color-mix(
+      in srgb,
+      var(--interactive) 14%,
+      var(--surface-main)
+    );
+  }
+
+  .player-statistics__table tbody tr.is-selected th {
+    background: color-mix(
+      in srgb,
+      var(--interactive) 10%,
+      var(--surface-main)
+    );
+  }
+
+  .player-statistics__player {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2px;
+  }
+
+  .player-statistics__program {
+    grid-template-columns: 18px minmax(0, 1fr);
+    gap: 5px;
+    min-height: 28px;
+    padding: 1px 0;
+  }
+
+  .player-statistics__program .team-mark {
+    width: 18px;
+    height: 18px;
+  }
+
+  .player-statistics__program small {
     display: none;
   }
 }
@@ -869,5 +970,251 @@
   .ia-shell .player-statistics__leaders > header {
     border-right: 1px solid var(--arena-border);
     border-bottom: 0;
+  }
+}
+
+/* Award Races & League Stat Leaders (flat, black-canvas, 1px hairlines) */
+.award-races {
+  display: grid;
+  gap: 20px;
+  min-width: 0;
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+.award-races__primary {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px;
+  min-width: 0;
+}
+
+.award-races__section {
+  display: grid;
+  align-content: start;
+  gap: 6px;
+  min-width: 0;
+}
+
+.award-races__section-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.award-races__section-head h3 {
+  margin: 0;
+  color: var(--text-primary);
+  font: 700 1rem/1.2 var(--font-interface);
+}
+
+.award-races__section-head span {
+  color: var(--text-tertiary);
+  font: 600 0.72rem/1 var(--font-interface);
+}
+
+.award-races__list {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.award-races__row {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  min-height: 52px;
+  padding: 8px 6px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.award-races__row.is-user-affiliated {
+  background: var(--your-team-surface);
+}
+
+.award-races__rank {
+  color: var(--text-tertiary);
+  font: 700 0.85rem/1 var(--font-data);
+  text-align: center;
+}
+
+.award-races__row[data-leader="true"] .award-races__rank {
+  color: var(--interactive);
+}
+
+.award-races__identity {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+
+.award-races__player-btn {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  justify-self: start;
+  max-width: 100%;
+  min-height: 24px;
+  padding: 0;
+  color: var(--text-primary);
+  background: transparent;
+  border: 0;
+  font: 700 0.86rem/1.2 var(--font-interface);
+  text-align: left;
+  cursor: pointer;
+}
+
+.award-races__player-btn strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.award-races__player-btn small {
+  flex: 0 0 auto;
+  color: var(--text-tertiary);
+  font: 600 0.72rem/1 var(--font-data);
+}
+
+.award-races__player-btn:hover strong,
+.award-races__player-btn:focus-visible strong {
+  color: var(--interactive);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.award-races__team-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  color: var(--text-secondary);
+  font: 500 0.74rem/1.2 var(--font-interface);
+}
+
+.award-races__team-btn,
+.award-races__team-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  padding: 0;
+  color: var(--text-secondary);
+  background: transparent;
+  border: 0;
+  font: inherit;
+  text-align: left;
+}
+
+.award-races__team-btn {
+  cursor: pointer;
+}
+
+.award-races__team-btn:hover,
+.award-races__team-btn:focus-visible {
+  color: var(--interactive);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.award-races__team-btn .team-mark,
+.award-races__team-label .team-mark {
+  width: 18px;
+  height: 18px;
+  flex: 0 0 auto;
+}
+
+.award-races__player-btn:focus-visible,
+.award-races__team-btn:focus-visible {
+  outline: 2px solid var(--interactive);
+  outline-offset: 2px;
+  border-radius: var(--dynasty-radius-control);
+}
+
+.award-races__your-team {
+  color: var(--interactive);
+  font-weight: 600;
+}
+
+.award-races__team-meta {
+  color: var(--text-tertiary);
+  font-family: var(--font-data);
+}
+
+.award-races__statline {
+  color: var(--text-primary);
+  font: 600 0.78rem/1.25 var(--font-data);
+  text-align: right;
+  white-space: nowrap;
+}
+
+.award-races__leaders-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 20px 24px;
+  min-width: 0;
+}
+
+.award-races__leader-card {
+  display: grid;
+  align-content: start;
+  gap: 4px;
+  min-width: 0;
+}
+
+.award-races__leader-row {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  min-height: 46px;
+  padding: 6px 4px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.award-races__leader-row.is-user-affiliated {
+  background: var(--your-team-surface);
+}
+
+.award-races__leader-value {
+  color: var(--text-primary);
+  font: 700 0.92rem/1 var(--font-data);
+  text-align: right;
+}
+
+@media (max-width: 960px) {
+  .award-races__primary {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 640px) {
+  .award-races__row {
+    grid-template-columns: 24px minmax(0, 1fr);
+    gap: 4px 8px;
+    padding: 10px 4px;
+  }
+
+  .award-races__statline {
+    grid-column: 2;
+    justify-self: start;
+    color: var(--text-secondary);
+    font-size: 0.76rem;
+    text-align: left;
+  }
+
+  .award-races__player-btn {
+    min-height: 32px;
+    font-size: 0.92rem;
+  }
+
+  .award-races__team-btn {
+    min-height: 28px;
   }
 }

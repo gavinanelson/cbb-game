@@ -746,6 +746,7 @@ export function LeagueView({
                                 entry.programId
                               )}
                               onSelectProgram={onSelectProgram}
+                              phoneName={program?.shortName}
                               programId={entry.programId}
                             />
                           </th>

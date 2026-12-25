@@ -555,8 +555,8 @@ describe("M1/M2 renderer surfaces", () => {
     ]) {
       expect(markup).toContain(`>${label}</button>`);
     }
-    expect(markup).toContain("National poll board");
-    expect(markup).toContain("Conference race");
+    expect(markup).toContain("Atlantic Union");
+    expect(markup).toContain("Top 25");
     expect(markup).not.toContain("Workspace paused");
     expect(markup).not.toContain("Saved data unavailable");
   });

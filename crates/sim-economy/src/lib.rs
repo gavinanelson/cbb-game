@@ -20,7 +20,8 @@ pub use fixtures::{
 };
 pub use models::*;
 pub use production::{
-    ProgramFinancialTier, initialize_production_economy, rollover_production_economy,
+    ProgramFinancialTier, conference_financial_tier, financial_tier, initialize_production_economy,
+    rollover_production_economy,
 };
 
 pub const ECONOMY_SCHEMA_VERSION: u16 = 1;

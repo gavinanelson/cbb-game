@@ -20,6 +20,7 @@ import {
   developmentCommandSchema,
   developmentCommandResultSchema,
   developmentViewSchema,
+  gameAnalyticsViewSchema,
   getGameAnalyticsRequestSchema,
   isBoundaryPayloadWithinLimit,
   leagueSnapshotViewSchema,
@@ -1216,5 +1217,106 @@ describe("v1 simulation contracts", () => {
         }).success
       ).toBe(false);
     }
+  });
+
+  it("parses explicit steals and blocks in game analytics box scores and defaults omitted fields to zero", () => {
+    const makePlayer = (idx: number, includeDefensiveStats: boolean) => ({
+      playerId: `ply_0000000${idx}`,
+      displayName: `Player ${idx}`,
+      minutesSeconds: 1200,
+      points: 10,
+      fieldGoalsMade: 4,
+      fieldGoalsAttempted: 8,
+      threePointersMade: 1,
+      threePointersAttempted: 3,
+      freeThrowsMade: 1,
+      freeThrowsAttempted: 2,
+      offensiveRebounds: 1,
+      defensiveRebounds: 3,
+      assists: 2,
+      ...(includeDefensiveStats ? { steals: 3, blocks: 2 } : {}),
+      turnovers: 1,
+      personalFouls: 2,
+      finalFatigue: 25,
+      effectiveFieldGoalPermille: 562,
+      trueShootingPermille: 563,
+      assistTurnoverRatioMilli: 2000,
+      plusMinus: 4
+    });
+    const makeTeam = (programId: string, includeDefensiveStats: boolean) => ({
+      programId,
+      points: 70,
+      possessions: 68,
+      teamFouls: [7, 8],
+      offensiveRatingMilli: 102941,
+      defensiveRatingMilli: 98529,
+      netRatingMilli: 4412,
+      effectiveFieldGoalPermille: 520,
+      trueShootingPermille: 550,
+      turnoverRatePermille: 140,
+      offensiveReboundRatePermille: 280,
+      freeThrowRatePermille: 240,
+      assistRatePermille: 580,
+      players: Array.from({ length: 7 }, (_, i) =>
+        makePlayer(i + 1, includeDefensiveStats)
+      )
+    });
+    const makeProgram = (id: string, name: string, shortName: string) => ({
+      id,
+      locationName: shortName,
+      displayName: name,
+      shortName,
+      conferenceId: "cnf_00000001",
+      conferenceName: "SEC",
+      arenaId: "arn_00000001",
+      arenaName: "Neville Arena",
+      arenaLocation: "Auburn, AL",
+      arenaCapacity: 9121,
+      primaryColor: "#002B5C",
+      secondaryColor: "#F26522",
+      rosterCount: 15
+    });
+    const baseAnalytics = (includeDefensiveStats: boolean) => ({
+      game: {
+        gameId: "gam_00000001",
+        seasonId: "ssn_00002026",
+        seasonYear: 2026,
+        day: 160,
+        arenaName: "Neville Arena",
+        home: makeProgram("prg_00000001", "Home Tigers", "Home"),
+        away: makeProgram("prg_00000002", "Away Bears", "Away")
+      },
+      gameDigest: "a".repeat(64),
+      packageDigest: "b".repeat(64),
+      overtimePeriods: 0,
+      home: makeTeam("prg_00000001", includeDefensiveStats),
+      away: makeTeam("prg_00000002", includeDefensiveStats),
+      shotChart: [],
+      lineupStatistics: [],
+      playByPlay: [],
+      playByPlayOffset: 0,
+      playByPlayTotal: 0,
+      recap: {
+        winnerId: "prg_00000001",
+        homeScore: 70,
+        awayScore: 67,
+        overtimePeriods: 0,
+        leadChanges: 6,
+        largestHomeLead: 11,
+        largestAwayLead: 4,
+        topScorerId: "ply_00000001",
+        topScorerName: "Player 1",
+        topScorerPoints: 18
+      },
+      persistedSeasonRevision: 2
+    });
+
+    const explicit = gameAnalyticsViewSchema.parse(baseAnalytics(true));
+    expect(explicit.home.players[0]?.steals).toBe(3);
+    expect(explicit.home.players[0]?.blocks).toBe(2);
+
+    const legacyOmitted = gameAnalyticsViewSchema.parse(baseAnalytics(false));
+    expect(legacyOmitted.home.players[0]?.steals).toBe(0);
+    expect(legacyOmitted.home.players[0]?.blocks).toBe(0);
   });
 });

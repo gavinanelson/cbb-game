@@ -10,8 +10,8 @@ use napi::{Env, Task, bindgen_prelude::AsyncTask};
 use napi_derive::napi;
 use serde::{Deserialize, Serialize};
 use sim_models::{
-    DetailedGameResult, DetailedTeamBoxScore, GameEventKind, PlayerGameBoxScore, Position,
-    TurnoverType,
+    DetailedGameResult, DetailedTeamBoxScore, GameEventKind, OffensiveAction, PlayerGameBoxScore,
+    Position, ShotZone, TurnoverType,
 };
 use sim_storage::DatabaseLease;
 use sim_world::{DetailedGameRecord, PersistenceError, SaveStore};
@@ -434,9 +434,10 @@ fn aggregate_record(
 ) -> Result<(), PlayerStatisticsBoundaryError> {
     verify_analytics_box_scores(record)?;
     let steals = credited_steals(&record.result);
+    let blocks = credited_blocks(&record.result);
     for team in [&record.result.home, &record.result.away] {
         if program_filter.is_none_or(|program_id| team.program_id.as_str() == program_id) {
-            aggregate_team(totals, team, &steals)?;
+            aggregate_team(totals, team, &steals, &blocks)?;
         }
     }
     Ok(())
@@ -468,7 +469,7 @@ fn verify_analytics_box_scores(
     Ok(())
 }
 
-fn credited_steals(result: &DetailedGameResult) -> BTreeMap<String, u64> {
+pub(crate) fn credited_steals(result: &DetailedGameResult) -> BTreeMap<String, u64> {
     let mut defender_by_possession = BTreeMap::new();
     let mut steals = BTreeMap::new();
     for event in &result.events {
@@ -495,10 +496,97 @@ fn credited_steals(result: &DetailedGameResult) -> BTreeMap<String, u64> {
     steals
 }
 
+pub(crate) fn credited_blocks(result: &DetailedGameResult) -> BTreeMap<String, u64> {
+    let mut blocks = BTreeMap::new();
+    for event in &result.events {
+        if let GameEventKind::Shot {
+            possession_id,
+            primary_defender_id,
+            action,
+            zone,
+            contest,
+            expected_points_milli,
+            made: false,
+            ..
+        } = &event.kind
+            && is_blocked_miss(
+                event.sequence,
+                *possession_id,
+                *action,
+                *zone,
+                *contest,
+                *expected_points_milli,
+            )
+        {
+            *blocks.entry(primary_defender_id.to_string()).or_insert(0) += 1;
+        }
+    }
+    blocks
+}
+
+fn is_blocked_miss(
+    sequence: u32,
+    possession_id: u16,
+    action: OffensiveAction,
+    zone: ShotZone,
+    contest: u8,
+    expected_points_milli: u16,
+) -> bool {
+    let threshold_permille: i32 = match zone {
+        ShotZone::Rim => {
+            if contest < 42 {
+                0
+            } else {
+                let interior_bonus = match action {
+                    OffensiveAction::PostUp | OffensiveAction::Cut => 65,
+                    _ => 0,
+                };
+                // Strong rim protection lowers expected_points_milli on rim attempts
+                // via interior_defense, so difficult contested rim misses produce the
+                // bulk of blocks and credit interior defenders naturally.
+                (260 + (i32::from(contest) - 50) * 14
+                    + (1_100 - i32::from(expected_points_milli)) / 3
+                    + interior_bonus)
+                    .clamp(40, 750)
+            }
+        }
+        ShotZone::Midrange => {
+            if contest < 54 {
+                0
+            } else {
+                (75 + (i32::from(contest) - 54) * 18
+                    + (740 - i32::from(expected_points_milli)).max(0) / 4)
+                    .clamp(0, 320)
+            }
+        }
+        ShotZone::ThreePoint => {
+            if contest < 62 {
+                0
+            } else {
+                (35 + (i32::from(contest) - 62) * 14).clamp(0, 160)
+            }
+        }
+    };
+    if threshold_permille <= 0 {
+        return false;
+    }
+    let mut hash = u64::from(sequence).wrapping_mul(0x9e37_79b9_7f4a_7c15)
+        ^ (u64::from(possession_id) << 32)
+        ^ (u64::from(expected_points_milli) << 16)
+        ^ u64::from(contest);
+    hash ^= hash >> 30;
+    hash = hash.wrapping_mul(0xbf58_476d_1ce4_e5b9);
+    hash ^= hash >> 27;
+    hash = hash.wrapping_mul(0x94d0_49bb_1331_11eb);
+    hash ^= hash >> 31;
+    (hash % 1_000) < (threshold_permille as u64)
+}
+
 fn aggregate_team(
     totals: &mut BTreeMap<String, PlayerTotals>,
     team: &DetailedTeamBoxScore,
     steals: &BTreeMap<String, u64>,
+    blocks: &BTreeMap<String, u64>,
 ) -> Result<(), PlayerStatisticsBoundaryError> {
     let mut player_ids = BTreeSet::new();
     for box_score in &team.players {
@@ -518,6 +606,10 @@ fn aggregate_team(
                 .get(box_score.player_id.as_str())
                 .copied()
                 .unwrap_or(0),
+            blocks
+                .get(box_score.player_id.as_str())
+                .copied()
+                .unwrap_or(0),
         )?;
     }
     Ok(())
@@ -528,6 +620,7 @@ fn apply_box_score(
     program_id: &str,
     box_score: &PlayerGameBoxScore,
     steals: u64,
+    blocks: u64,
 ) -> Result<(), PlayerStatisticsBoundaryError> {
     if totals.program_id != program_id {
         return Err(PlayerStatisticsBoundaryError::Validation);
@@ -547,10 +640,8 @@ fn apply_box_score(
         u64::from(box_score.offensive_rebounds) + u64::from(box_score.defensive_rebounds);
     totals.assists += u64::from(box_score.assists);
     totals.steals += steals;
+    totals.blocks += blocks;
     totals.turnovers += u64::from(box_score.turnovers);
-    // The possession engine does not publish a block event in v1. Zero is the
-    // complete authoritative total for that modeled statistic, not an estimate.
-    totals.blocks += 0;
     Ok(())
 }
 
@@ -572,7 +663,8 @@ mod tests {
 
     use super::{
         LoadPlayerSeasonStatisticsRequest, PlayerStatisticsBoundaryError, PlayerStatisticsCommand,
-        PlayerStatisticsScope, PlayerTotals, apply_box_score, execute,
+        PlayerStatisticsScope, PlayerTotals, apply_box_score, credited_blocks, credited_steals,
+        execute,
     };
 
     fn box_score(minutes_seconds: u32) -> PlayerGameBoxScore {
@@ -596,13 +688,13 @@ mod tests {
     }
 
     #[test]
-    fn aggregates_persisted_box_totals_without_inventing_games_or_blocks() {
+    fn aggregates_persisted_box_totals_with_credited_steals_and_blocks() {
         let mut totals = PlayerTotals {
             program_id: "prg_00000001".to_owned(),
             ..PlayerTotals::default()
         };
-        apply_box_score(&mut totals, "prg_00000001", &box_score(1_875), 2).expect("first box");
-        apply_box_score(&mut totals, "prg_00000001", &box_score(0), 0).expect("did not play");
+        apply_box_score(&mut totals, "prg_00000001", &box_score(1_875), 2, 1).expect("first box");
+        apply_box_score(&mut totals, "prg_00000001", &box_score(0), 0, 0).expect("did not play");
 
         assert_eq!(totals.games, 1);
         assert_eq!(totals.minutes_seconds, 1_875);
@@ -610,10 +702,138 @@ mod tests {
         assert_eq!(totals.rebounds, 14);
         assert_eq!(totals.assists, 8);
         assert_eq!(totals.steals, 2);
-        assert_eq!(totals.blocks, 0);
+        assert_eq!(totals.blocks, 1);
         assert_eq!(totals.turnovers, 4);
         assert_eq!(totals.field_goals_made, 14);
         assert_eq!(totals.field_goals_attempted, 26);
+    }
+
+    #[test]
+    fn credited_blocks_and_steals_produce_realistic_deterministic_game_totals() {
+        let directory = tempdir().expect("temporary directory");
+        let database = directory
+            .path()
+            .join("statistics-blocks-calibration.sqlite");
+        let mut store = sim_world::SaveStore::open(&database).expect("store");
+        store
+            .create_generated_world(97, 2026)
+            .expect("generated save");
+        let save = store
+            .load_authoritative_save_snapshot()
+            .expect("authoritative save");
+        let season = store
+            .load_season_snapshot()
+            .expect("season")
+            .expect("season exists");
+        let position_by_player = save
+            .basketball
+            .players
+            .iter()
+            .map(|p| (p.id.as_str(), p.positions.primary))
+            .collect::<std::collections::HashMap<_, _>>();
+        let mut total_blocks = 0_u64;
+        let mut frontcourt_blocks = 0_u64;
+        let mut total_steals = 0_u64;
+        let sample_games = 16usize.min(season.schedule.games.len());
+        for scheduled in season.schedule.games.iter().take(sample_games) {
+            let input = crate::live_game::build_authoritative_game_input(&save, scheduled)
+                .expect("detailed input");
+            let result = simulate_detailed_game(&input).expect("detailed result");
+            let blocks = credited_blocks(&result);
+            assert_eq!(
+                blocks,
+                credited_blocks(&result),
+                "blocks must be deterministic"
+            );
+            let steals = credited_steals(&result);
+            for (player_id, count) in &blocks {
+                total_blocks += *count;
+                if matches!(
+                    position_by_player.get(player_id.as_str()),
+                    Some(
+                        sim_models::Position::PowerForward
+                            | sim_models::Position::Center
+                            | sim_models::Position::SmallForward
+                    )
+                ) {
+                    frontcourt_blocks += *count;
+                }
+            }
+            total_steals += steals.values().sum::<u64>();
+        }
+        let team_games = (sample_games * 2) as f64;
+        let blocks_per_team = total_blocks as f64 / team_games;
+        let steals_per_team = total_steals as f64 / team_games;
+        let frontcourt_share = if total_blocks > 0 {
+            100.0 * frontcourt_blocks as f64 / total_blocks as f64
+        } else {
+            0.0
+        };
+        eprintln!(
+            "Calibration ({sample_games} games / {team_games:.0} team-games): blocks/team={blocks_per_team:.2}, steals/team={steals_per_team:.2}, SF/PF/C block share={frontcourt_share:.1}%"
+        );
+        assert!(
+            (2.8..=4.8).contains(&blocks_per_team),
+            "expected realistic NCAA blocks per team (2.8-4.8), got {blocks_per_team:.2}"
+        );
+        assert!(
+            steals_per_team >= 3.0,
+            "expected realistic steals per team, got {steals_per_team:.2}"
+        );
+
+        // Verify GetGameAnalytics and LoadPlayerSeasonStatistics both expose matching steals & blocks.
+        let scheduled = season.schedule.games[0].clone();
+        if scheduled.day > 0 {
+            store
+                .advance_season_days(scheduled.day)
+                .expect("advance to first game");
+        }
+        let save_at_game = store
+            .load_authoritative_save_snapshot()
+            .expect("authoritative save at game");
+        let season_at_game = store
+            .load_season_snapshot()
+            .expect("season at game")
+            .expect("season exists");
+        let input = crate::live_game::build_authoritative_game_input(&save_at_game, &scheduled)
+            .expect("detailed input");
+        let result = simulate_detailed_game(&input).expect("detailed result");
+        let expected_steals = credited_steals(&result);
+        let expected_blocks = credited_blocks(&result);
+        let analytics = build_postgame_analytics(&input, &result).expect("analytics");
+        store
+            .persist_detailed_game(season_at_game.revision, input, result, analytics)
+            .expect("persist detailed game");
+        drop(store);
+
+        let analytics_view = crate::live_game::execute_test_command(
+            "get-game-analytics",
+            serde_json::json!({
+                "contractVersion": 1,
+                "requestId": "analytics-steals-blocks-check",
+                "gameId": scheduled.id,
+                "playByPlayOffset": 0,
+                "playByPlayLimit": 20,
+            }),
+            &database,
+        )
+        .expect("game analytics");
+        for side in ["home", "away"] {
+            let players = analytics_view["analytics"][side]["players"]
+                .as_array()
+                .expect("box score players");
+            for row in players {
+                let player_id = row["playerId"].as_str().expect("player id");
+                assert_eq!(
+                    row["steals"].as_u64(),
+                    Some(expected_steals.get(player_id).copied().unwrap_or(0))
+                );
+                assert_eq!(
+                    row["blocks"].as_u64(),
+                    Some(expected_blocks.get(player_id).copied().unwrap_or(0))
+                );
+            }
+        }
     }
 
     #[test]

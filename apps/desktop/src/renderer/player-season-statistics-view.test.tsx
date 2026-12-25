@@ -207,6 +207,21 @@ describe("PlayerSeasonStatistics", () => {
     expect(markup).toContain('id="player-statistics-keyboard-help"');
   });
 
+  it("renders clickable program links when onSelectProgram is supplied", () => {
+    const markup = renderToStaticMarkup(
+      <PlayerSeasonStatistics
+        activeProgramId={programs.bay.programId}
+        onSelectProgram={vi.fn()}
+        status="ready"
+        view={fixedPlayerSeasonStatisticsView}
+      />
+    );
+
+    expect(markup).toContain('aria-label="Open Bay State program"');
+    expect(markup).toContain('aria-label="Open Lake Erie Tech program"');
+    expect(markup).toContain('aria-label="Open Metro Atlantic program"');
+  });
+
   it("uses the shared player dossier shell for season production", () => {
     const row = fixedPlayerSeasonStatisticsView.players[0]!;
     const markup = renderToStaticMarkup(

@@ -13,13 +13,23 @@ import {
 } from "react";
 
 import {
+  type AwardCandidate,
+  computeAwardRaces,
+  type StatLeaderboard
+} from "./award-races.js";
+import {
   CapitalPlanningLoop,
   type CapitalPlanningSummary
 } from "./capital-planning-loop.js";
+import { RouteState } from "./command-state.js";
 import {
   PlayerSeasonStatistics,
+  PlayerStatisticsDossier,
+  type PlayerSeasonStatisticsRow,
   type PlayerSeasonStatisticsView
 } from "./player-season-statistics-view.js";
+import { ProgramMark } from "./program-mark.js";
+import { SeasonContext } from "./season-context.js";
 import {
   TeamStatisticsView,
   type TeamStatisticsVariant
@@ -167,18 +177,301 @@ export interface StatisticsWorkspaceProps {
   league?: LeagueSnapshotView | undefined;
   onSelectPlayerSeason?:
     ((season: number, scope: "archived" | "current") => void) | undefined;
+  onSelectProgram?: ((programId: string) => void) | undefined;
   playerStatistics?: PlayerSeasonStatisticsView | undefined;
   programs?: ProgramView[] | undefined;
   variant: TeamStatisticsVariant;
 }
 
-type StatisticsSection = "players" | "teams";
+type StatisticsSection = "players" | "awards" | "teams";
+
+function AwardCandidateList({
+  activeProgramId,
+  candidates,
+  onOpenPlayer,
+  onSelectProgram,
+  subtitle,
+  title
+}: {
+  activeProgramId?: string | undefined;
+  candidates: readonly AwardCandidate[];
+  onOpenPlayer: (
+    player: PlayerSeasonStatisticsRow,
+    trigger: HTMLButtonElement
+  ) => void;
+  onSelectProgram?: ((programId: string) => void) | undefined;
+  subtitle: string;
+  title: string;
+}): React.JSX.Element {
+  return (
+    <section className="award-races__section" aria-label={title}>
+      <header className="award-races__section-head">
+        <h3>{title}</h3>
+        <span>{subtitle}</span>
+      </header>
+      <ol className="award-races__list">
+        {candidates.slice(0, 5).map((candidate) => {
+          const { player } = candidate;
+          const isUser = player.program.programId === activeProgramId;
+          return (
+            <li
+              className={`award-races__row${isUser ? " is-user-affiliated" : ""}`}
+              data-leader={candidate.rank === 1 ? "true" : undefined}
+              data-user-affiliation={isUser ? "true" : undefined}
+              key={player.playerId}
+            >
+              <span className="award-races__rank">{candidate.rank}</span>
+              <div className="award-races__identity">
+                <button
+                  aria-label={`Open ${player.playerName} player dossier`}
+                  className="award-races__player-btn"
+                  onClick={(event) => onOpenPlayer(player, event.currentTarget)}
+                  type="button"
+                >
+                  <strong>{player.playerName}</strong>
+                  <small>{player.position}</small>
+                </button>
+                <div className="award-races__team-row">
+                  {onSelectProgram !== undefined ? (
+                    <button
+                      aria-label={`Open ${player.program.displayName} program`}
+                      className="award-races__team-btn"
+                      onClick={() => onSelectProgram(player.program.programId)}
+                      type="button"
+                    >
+                      <ProgramMark
+                        decorative
+                        displayName={player.program.displayName}
+                        programId={player.program.programId}
+                      />
+                      <span>{player.program.displayName}</span>
+                    </button>
+                  ) : (
+                    <span className="award-races__team-label">
+                      <ProgramMark
+                        decorative
+                        displayName={player.program.displayName}
+                        programId={player.program.programId}
+                      />
+                      <span>{player.program.displayName}</span>
+                    </span>
+                  )}
+                  {isUser && (
+                    <span className="award-races__your-team">Your team</span>
+                  )}
+                  {candidate.teamContext !== undefined && (
+                    <span className="award-races__team-meta">
+                      {candidate.teamContext}
+                    </span>
+                  )}
+                </div>
+              </div>
+              <span className="award-races__statline">
+                {candidate.statLine}
+              </span>
+            </li>
+          );
+        })}
+      </ol>
+    </section>
+  );
+}
+
+function StatLeaderCategoryCard({
+  activeProgramId,
+  board,
+  onOpenPlayer,
+  onSelectProgram
+}: {
+  activeProgramId?: string | undefined;
+  board: StatLeaderboard;
+  onOpenPlayer: (
+    player: PlayerSeasonStatisticsRow,
+    trigger: HTMLButtonElement
+  ) => void;
+  onSelectProgram?: ((programId: string) => void) | undefined;
+}): React.JSX.Element {
+  return (
+    <section
+      className="award-races__leader-card"
+      aria-label={`${board.label} leaders`}
+    >
+      <header className="award-races__section-head">
+        <h3>{board.label}</h3>
+        <span>{board.shortLabel}</span>
+      </header>
+      <ol className="award-races__list">
+        {board.leaders.slice(0, 3).map((entry) => {
+          const { player } = entry;
+          const isUser = player.program.programId === activeProgramId;
+          return (
+            <li
+              className={`award-races__leader-row${isUser ? " is-user-affiliated" : ""}`}
+              data-user-affiliation={isUser ? "true" : undefined}
+              key={player.playerId}
+            >
+              <span className="award-races__rank">{entry.rank}</span>
+              <div className="award-races__identity">
+                <button
+                  aria-label={`Open ${player.playerName} player dossier`}
+                  className="award-races__player-btn"
+                  onClick={(event) => onOpenPlayer(player, event.currentTarget)}
+                  type="button"
+                >
+                  <strong>{player.playerName}</strong>
+                  <small>{player.position}</small>
+                </button>
+                <div className="award-races__team-row">
+                  {onSelectProgram !== undefined ? (
+                    <button
+                      aria-label={`Open ${player.program.displayName} program`}
+                      className="award-races__team-btn"
+                      onClick={() => onSelectProgram(player.program.programId)}
+                      type="button"
+                    >
+                      <ProgramMark
+                        decorative
+                        displayName={player.program.displayName}
+                        programId={player.program.programId}
+                      />
+                      <span>{player.program.shortName}</span>
+                    </button>
+                  ) : (
+                    <span className="award-races__team-label">
+                      <ProgramMark
+                        decorative
+                        displayName={player.program.displayName}
+                        programId={player.program.programId}
+                      />
+                      <span>{player.program.shortName}</span>
+                    </span>
+                  )}
+                  {isUser && (
+                    <span className="award-races__your-team">Your team</span>
+                  )}
+                </div>
+              </div>
+              <strong className="award-races__leader-value">
+                {entry.displayValue}
+              </strong>
+            </li>
+          );
+        })}
+      </ol>
+    </section>
+  );
+}
+
+function AwardRacesPanel({
+  activeProgramId,
+  league,
+  onSelectProgram,
+  playerStatistics
+}: {
+  activeProgramId?: string | undefined;
+  league?: LeagueSnapshotView | undefined;
+  onSelectProgram?: ((programId: string) => void) | undefined;
+  playerStatistics: PlayerSeasonStatisticsView;
+}): React.JSX.Element {
+  const [dossierPlayer, setDossierPlayer] =
+    useState<PlayerSeasonStatisticsRow>();
+  const lastTriggerRef = useRef<HTMLButtonElement | null>(null);
+  const races = computeAwardRaces(playerStatistics, league);
+
+  function openPlayer(
+    player: PlayerSeasonStatisticsRow,
+    trigger: HTMLButtonElement
+  ): void {
+    lastTriggerRef.current = trigger;
+    setDossierPlayer(player);
+  }
+
+  return (
+    <section
+      aria-label="Award races and league leaders"
+      className="award-races"
+      data-award-races
+    >
+      <SeasonContext label="Award races status">
+        <span>
+          {races.season} ·{" "}
+          {playerStatistics.scope === "current" ? "Live races" : "Archive"}
+        </span>
+        <span>{races.qualifiedCount} qualified players</span>
+        <span>Min {races.minimumGames} GP</span>
+      </SeasonContext>
+
+      {races.qualifiedCount === 0 ? (
+        <RouteState
+          kicker="Award races"
+          message={`Award candidates and league leaders open once players reach the ${races.minimumGames}-game qualifier.`}
+          state="empty"
+          title="No qualified award candidates yet"
+        />
+      ) : (
+        <>
+          <div className="award-races__primary">
+            <AwardCandidateList
+              activeProgramId={activeProgramId}
+              candidates={races.poy}
+              onOpenPlayer={openPlayer}
+              onSelectProgram={onSelectProgram}
+              subtitle="Top 5 · Production, efficiency & team success"
+              title="National Player of the Year"
+            />
+            <AwardCandidateList
+              activeProgramId={activeProgramId}
+              candidates={races.dpoy}
+              onOpenPlayer={openPlayer}
+              onSelectProgram={onSelectProgram}
+              subtitle="Top 5 · Steals, blocks, boards & team defense"
+              title="Defensive Player of the Year"
+            />
+          </div>
+
+          <section
+            aria-label="League stat leaders"
+            className="award-races__section"
+          >
+            <header className="award-races__section-head">
+              <h3>League Stat Leaders</h3>
+              <span>Top 3 qualified per category</span>
+            </header>
+            <div className="award-races__leaders-grid">
+              {races.statLeaderList.map((board) => (
+                <StatLeaderCategoryCard
+                  activeProgramId={activeProgramId}
+                  board={board}
+                  key={board.id}
+                  onOpenPlayer={openPlayer}
+                  onSelectProgram={onSelectProgram}
+                />
+              ))}
+            </div>
+          </section>
+        </>
+      )}
+
+      {dossierPlayer !== undefined ? (
+        <PlayerStatisticsDossier
+          activeProgramId={activeProgramId}
+          onClose={() => setDossierPlayer(undefined)}
+          onSelectProgram={onSelectProgram}
+          player={dossierPlayer}
+          returnFocusTo={lastTriggerRef.current}
+          season={playerStatistics.season}
+        />
+      ) : null}
+    </section>
+  );
+}
 
 export function StatisticsWorkspace({
   activeProgramId,
   availablePlayerSeasons = [],
   league,
   onSelectPlayerSeason,
+  onSelectProgram,
   playerStatistics,
   programs,
   variant
@@ -188,7 +481,8 @@ export function StatisticsWorkspace({
   >({ leaderboards: "teams", statistics: "players" });
   const selectedSection = selectedSections[variant];
   const activeSection =
-    selectedSection === "players" && playerStatistics === undefined
+    (selectedSection === "players" || selectedSection === "awards") &&
+    playerStatistics === undefined
       ? "teams"
       : selectedSection;
 
@@ -197,6 +491,7 @@ export function StatisticsWorkspace({
       <TeamStatisticsView
         activeProgramId={activeProgramId}
         league={league}
+        onSelectProgram={onSelectProgram}
         programs={programs}
         variant={variant}
       />
@@ -245,6 +540,7 @@ export function StatisticsWorkspace({
             )}
           <PlayerSeasonStatistics
             activeProgramId={activeProgramId}
+            onSelectProgram={onSelectProgram}
             status="ready"
             view={playerStatistics}
           />
@@ -256,9 +552,23 @@ export function StatisticsWorkspace({
     },
     {
       content: (
+        <AwardRacesPanel
+          activeProgramId={activeProgramId}
+          league={league}
+          onSelectProgram={onSelectProgram}
+          playerStatistics={playerStatistics}
+        />
+      ),
+      description: "POY, DPOY & stat leaders",
+      id: "awards",
+      label: "Awards"
+    },
+    {
+      content: (
         <TeamStatisticsView
           activeProgramId={activeProgramId}
           league={league}
+          onSelectProgram={onSelectProgram}
           programs={programs}
           variant={variant}
         />
