@@ -4,11 +4,12 @@ import { ROTATION_POSITION_ORDER as positions } from "./rotation-projection.js";
 import {
   available,
   editPositionShares,
+  isNaturalPosition,
+  positionDistance,
   splitOptions,
   type Plan,
   type Position,
   type RotationRoster,
-  canPlay,
   playerName,
   positionLabel,
   type Player
@@ -43,7 +44,7 @@ export function PositionMinutes({
   release: () => void;
   onPending: (pending: boolean) => void;
 }) {
-  const eligible = positions.filter((position) => canPlay(player, position));
+  const eligible = [...positions];
   const original = eligible.map((position) =>
     String(initial.find((m) => m.position === position)?.minutes ?? 0)
   );
@@ -64,10 +65,17 @@ export function PositionMinutes({
     minutes: Number(values[i])
   }));
   const candidate = pending && !invalid ? preview(split) : undefined;
-  const options = splitOptions(
-    initial.reduce((n, m) => n + m.minutes, 0),
-    eligible.length
-  );
+  const natural = positions.filter((pos) => isNaturalPosition(player, pos));
+  const naturalTotal = initial.reduce((n, m) => n + m.minutes, 0);
+  const options =
+    natural.length >= 2
+      ? splitOptions(naturalTotal, natural.length).map((pair) =>
+          eligible.map((pos) => {
+            const idx = natural.indexOf(pos);
+            return idx >= 0 ? pair[idx]! : 0;
+          })
+        )
+      : [];
   return (
     <form
       className="rp-position-edit"
@@ -211,7 +219,7 @@ function PositionSheet({
   const label = positionLabel[position];
   const index = positions.indexOf(position);
   const rows = roster.players
-    .filter((p) => available(p) && canPlay(p, position))
+    .filter((p) => available(p))
     .map((player) => {
       const split =
         assignments.find((a) => a.playerId === player.id)?.positionMinutes ??
@@ -232,6 +240,8 @@ function PositionSheet({
     .sort(
       (a, b) =>
         b.original - a.original ||
+        positionDistance(a.player, position) -
+          positionDistance(b.player, position) ||
         (b.rating ?? b.player.overall) - (a.rating ?? a.player.overall)
     );
   const changed = rows.filter((r) => Number(r.value) !== r.original);
@@ -305,6 +315,11 @@ function PositionSheet({
                       label={rating === undefined ? "OVR" : label}
                       value={rating ?? player.overall}
                     />
+                    {!isNaturalPosition(player, position) && (
+                      <span>
+                        Natural {positionLabel[player.primaryPosition]}
+                      </span>
+                    )}
                     {starter >= 0 && (
                       <span>Starts {positionLabel[positions[starter]!]}</span>
                     )}

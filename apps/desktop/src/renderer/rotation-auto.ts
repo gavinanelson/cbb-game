@@ -6,6 +6,8 @@ import {
   defaultStarters,
   exchangeRotation,
   groupMatches,
+  isNaturalPosition,
+  positionDistance,
   type Plan,
   type Player,
   type RotationRoster
@@ -69,7 +71,10 @@ export function autoRotation(
   const position = (id: string, slot: Player["primaryPosition"]) => {
     const p = byId.get(id)!;
     const fit = p.positionOveralls?.[positions.indexOf(slot)] ?? p.overall;
-    return (100 - fit) * 10 + Number(slot !== p.primaryPosition) * 8;
+    const dist = positionDistance(p, slot);
+    const outPenalty =
+      dist === 0 ? 0 : dist === 1 ? 8 : dist === 2 ? 120 : 320 + dist * 60;
+    return (100 - fit) * 10 + outPenalty;
   };
   const assigned = optimizePositionFlow(
     players,
@@ -150,7 +155,7 @@ export function autoRotation(
   const nextGroups = [...groups];
   if (!groups.length) {
     const handlers = active
-      .filter((p) => canPlay(p, "pointGuard"))
+      .filter((p) => isNaturalPosition(p, "pointGuard"))
       .sort(
         (a, b) =>
           minutes[b.id]! - minutes[a.id]! ||
@@ -241,37 +246,56 @@ export function balanceDraftRotation(
   const groupMemberSet = new Set(
     plan.coaching.groups.flatMap((g) => g.playerIds)
   );
-  const assigned = optimizePositionFlow(
-    players,
-    limit,
-    {
-      position: (id, slot) => {
-        const p = byId.get(id)!;
-        const fit = p.positionOveralls?.[positions.indexOf(slot)] ?? p.overall;
-        return (100 - fit) * 2 + (slot === p.primaryPosition ? 0 : 8);
-      },
-      minute: (id, n) => {
-        const want = Math.min(plan.minutes[id] ?? 0, limit(byId.get(id)!));
-        const required = startersSet.has(id) || groupMemberSet.has(id);
-        let cost = 0;
-        if (required && n === 1) cost -= 2000;
-        if (want > 0) {
-          if (n <= want) {
-            // Keep requested minutes; if trimming is required, trim from the top.
-            cost -= 500 + (want - n) * 4;
-          } else {
-            // Adding minutes above target prefers spreading additions gently.
-            cost += 40 + (n - want) * 22;
-          }
-        } else {
-          // Only pull a 0-minute reserve in if needed for position coverage.
-          cost += 450 + n * 28;
-        }
-        return cost;
+  const positionCost = (id: string, slot: Player["primaryPosition"]) => {
+    const p = byId.get(id)!;
+    const fit = p.positionOveralls?.[positions.indexOf(slot)] ?? p.overall;
+    const dist = positionDistance(p, slot);
+    const outPenalty =
+      dist === 0 ? 0 : dist === 1 ? 8 : dist === 2 ? 32 : 120 + dist * 40;
+    return (100 - fit) * 2 + outPenalty;
+  };
+  const minuteCost = (id: string, n: number) => {
+    const want = Math.min(plan.minutes[id] ?? 0, limit(byId.get(id)!));
+    const required = startersSet.has(id) || groupMemberSet.has(id);
+    let cost = 0;
+    if (required && n === 1) cost -= 2000;
+    if (want > 0) {
+      if (n <= want) {
+        // Keep requested minutes; if trimming is required, trim from the top.
+        cost -= 500 + (want - n) * 4;
+      } else {
+        // Adding minutes above target prefers spreading additions gently.
+        cost += 40 + (n - want) * 22;
       }
-    },
-    40
-  );
+    } else {
+      // Only pull a 0-minute reserve in if needed for position coverage.
+      cost += 450 + n * 28;
+    }
+    return cost;
+  };
+  // Preserve explicit coach position locks (like playing a PF at SF) whenever
+  // feasible; fall back to unconstrained position balancing only if the locks
+  // themselves conflict (e.g. >40 locked minutes at one spot).
+  const hasLocks =
+    plan.splits !== undefined && Object.keys(plan.splits).length > 0;
+  const lockedAssigned = hasLocks
+    ? optimizePositionFlow(
+        players,
+        (p) => (plan.splits?.[p.id] ? (plan.minutes[p.id] ?? 0) : limit(p)),
+        { position: positionCost, minute: minuteCost },
+        40,
+        plan.splits
+      )
+    : undefined;
+  const keptLocks = lockedAssigned?.ok === true;
+  const assigned = keptLocks
+    ? lockedAssigned
+    : optimizePositionFlow(
+        players,
+        limit,
+        { position: positionCost, minute: minuteCost },
+        40
+      );
   if (!assigned.ok) {
     return {
       message:
@@ -293,7 +317,9 @@ export function balanceDraftRotation(
     new Set(plan.coaching.starters).size === 5 &&
     plan.coaching.starters.every((id, i) => {
       const p = byId.get(id);
-      return p !== undefined && minutes[id]! > 0 && canPlay(p, positions[i]!);
+      return (
+        p !== undefined && minutes[id]! > 0 && canPlay(p, positions[i]!, plan)
+      );
     });
   let starters = plan.coaching.starters;
   if (!currentStartersValid) {
@@ -308,7 +334,7 @@ export function balanceDraftRotation(
             ? -200
             : startersSet.has(id)
               ? -40
-              : 0;
+              : positionCost(id, slot);
         },
         minute: (id) => -minutes[id]! * 4
       },
@@ -325,6 +351,7 @@ export function balanceDraftRotation(
   const nextPlan: Plan = {
     minutes,
     coaching: { starters, groups: nextGroups },
+    ...(keptLocks && plan.splits ? { splits: plan.splits } : {}),
     assignments: assigned.assignments.map((a) => ({
       ...a,
       totalMinutes: minutes[a.playerId]!

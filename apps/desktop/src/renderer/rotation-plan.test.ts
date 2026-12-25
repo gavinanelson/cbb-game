@@ -14,6 +14,7 @@ import {
   editPositionShares,
   projectPlan,
   splitOptions,
+  assignPlayerPosition,
   changeStarter,
   promoteStarter,
   coachingIssue,
@@ -299,7 +300,10 @@ describe("position minutes", () => {
     expect(move({ p0: 29 }).issue).toContain("1");
     expect(move({ p0: 0, p5: 40 }).issue).toContain("starter");
     expect(move({ p5: 9.5, reserve: 0.5 }).plan).toBeUndefined();
-    expect(move({ p5: 5, p4: 5 }).plan).toBeUndefined();
+    // Out-of-position assignments by the coach are now allowed on available players.
+    const crossPos = move({ p5: 5, p4: 5 });
+    expect(crossPos.plan).toBeDefined();
+    expect(crossPos.plan!.minutes.p4).toBe(31);
     plan.coaching.groups = [{ ...pair, playerIds: ["p5", "p4"] }];
     expect(move({ p5: 0, p0: 40 }).issue).toContain("Inside out");
     team.players.at(-1)!.availability = "out";
@@ -595,5 +599,59 @@ describe("Auto-set rotation", () => {
     expect(promoted).toBeDefined();
     expect(promoted!.coaching.starters[0]).toBe("p5");
     expect(promoted!.minutes.p5).toBeGreaterThan(0);
+  });
+  it("lets a coach play and start a PF with no secondary positions at SF and preserves it through Balance", () => {
+    const team = roster();
+    const pfReserve = team.players[8]!; // primaryPosition: powerForward, secondaryPositions: []
+    expect(pfReserve.primaryPosition).toBe("powerForward");
+    expect(pfReserve.secondaryPositions).toEqual([]);
+    const draft = savedPlan(team);
+    draft.minutes[pfReserve.id] = 0;
+
+    // 1. One-tap assign PF reserve to SF
+    const atSf = assignPlayerPosition(
+      draft,
+      pfReserve,
+      "smallForward",
+      unlimited
+    );
+    expect(atSf.minutes[pfReserve.id]).toBe(20);
+    expect(atSf.splits?.[pfReserve.id]).toEqual([
+      { position: "smallForward", minutes: 20 }
+    ]);
+
+    // 2. Promote him to starting SF
+    const startingSf = promoteStarter(
+      atSf,
+      team.players,
+      2,
+      pfReserve.id,
+      unlimited
+    );
+    expect(startingSf).toBeDefined();
+    expect(startingSf!.coaching.starters[2]).toBe(pfReserve.id);
+
+    // 3. Balance to 200 preserves his SF minutes and passes all projection/coaching checks
+    const balanced = balanceDraftRotation(team, startingSf!, unlimited);
+    expect(balanced.plan).toBeDefined();
+    expect(balanced.plan!.coaching.starters[2]).toBe(pfReserve.id);
+    expect(
+      balanced
+        .plan!.assignments?.find((a) => a.playerId === pfReserve.id)
+        ?.positionMinutes.find((m) => m.position === "smallForward")?.minutes
+    ).toBe(20);
+    expect(projectPlan(team, balanced.plan!).ok).toBe(true);
+    expect(coachingIssue(balanced.plan!, team.players)).toBeUndefined();
+
+    // 4. Reloading from saved roster preserves the out-of-position SF split and passes coachingIssue
+    const reloaded = savedPlan({
+      ...team,
+      assignments: balanced.plan!.assignments!,
+      coaching: balanced.plan!.coaching
+    });
+    expect(reloaded.splits?.[pfReserve.id]).toEqual([
+      { position: "smallForward", minutes: 20 }
+    ]);
+    expect(coachingIssue(reloaded, team.players)).toBeUndefined();
   });
 });

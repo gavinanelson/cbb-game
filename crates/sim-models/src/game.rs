@@ -109,11 +109,7 @@ fn validate_team(team: &GameTeamInput, seconds: u32) -> Result<(), DetailedGameM
         .collect::<BTreeSet<_>>();
     let starters = team.starters.iter().collect::<BTreeSet<_>>();
     if let Some(plan) = &team.rotation {
-        let can_play = |id: &PlayerId, position| {
-            team.players
-                .iter()
-                .any(|p| p.id == *id && p.positions.can_play(position))
-        };
+        let can_play = |id: &PlayerId, _position| team.players.iter().any(|p| p.id == *id);
         let mut assigned = BTreeSet::new();
         let mut coverage = [0_u32; 5];
         let invalid = plan.assignments.iter().any(|a| {

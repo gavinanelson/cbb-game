@@ -112,7 +112,7 @@ fn allocate(
             continue;
         };
         for slot in &assignment.position_minutes {
-            if player.can_play(slot.position) {
+            if player.can_compete() {
                 *used_minutes.entry(player.id.clone()).or_default() += slot.minutes;
                 assignments
                     .entry(player.id.clone())

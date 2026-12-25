@@ -2,7 +2,7 @@
 //! individual events, so replay and Live Coach share the same game history.
 use sim_models::{
     GameEvent, GameEventKind, GamePlayerInput, GameTeamInput, PlayerId, Position, RotationGroup,
-    RotationGroupKind, RotationPriority,
+    RotationGroupKind, RotationPlan, RotationPriority,
 };
 
 use super::{DetailedSimulationError, TeamRuntime, push_event};
@@ -23,13 +23,32 @@ fn membership(players: &[GamePlayerInput], ids: &[PlayerId]) -> Lineup {
 
 // Expand one legal position at a time. Deduplicate interchangeable assignments
 // after each step. Even a multi-position player can fill only one slot.
-fn legal_fives(players: &[GamePlayerInput], available: Lineup) -> Vec<Lineup> {
+// Players can cover their natural positions plus any position explicitly
+// assigned by the coach in the rotation plan.
+fn legal_fives(players: &[GamePlayerInput], plan: &RotationPlan, available: Lineup) -> Vec<Lineup> {
     let mut partial = vec![0];
-    for position in Position::ALL {
+    for (slot_index, position) in Position::ALL.iter().copied().enumerate() {
         let mut next = Vec::new();
         for (index, player) in players.iter().enumerate() {
             let bit = 1 << index;
-            if available & bit != 0 && player.positions.can_play(position) {
+            if available & bit == 0 {
+                continue;
+            }
+            let assigned = plan
+                .assignments
+                .iter()
+                .find(|a| a.player_id == player.id)
+                .is_some_and(|a| {
+                    a.position_minutes
+                        .iter()
+                        .any(|m| m.position == position && m.minutes > 0)
+                })
+                || plan
+                    .coaching
+                    .as_ref()
+                    .and_then(|c| c.starters.get(slot_index))
+                    .is_some_and(|id| id == &player.id);
+            if player.positions.can_play(position) || assigned {
                 next.extend(
                     partial
                         .iter()
@@ -135,7 +154,7 @@ impl Rotation {
         Some(Self {
             targets,
             starters: membership(&team.players, &team.starters),
-            candidates: legal_fives(&team.players, selected),
+            candidates: legal_fives(&team.players, plan, selected),
             groups,
             elapsed: 0,
             next_review: 90,
@@ -241,7 +260,7 @@ pub(super) fn substitute(
     if !state.candidates.iter().any(|five| five & eligible == *five) {
         // The rotation no longer covers all positions. Expand to unused
         // reserves only when no legal five remains among the assigned players.
-        state.candidates = legal_fives(players, eligible);
+        state.candidates = legal_fives(players, plan, eligible);
     }
     let rules = plan.coaching.iter().flat_map(|c| &c.groups);
     let chosen = state
