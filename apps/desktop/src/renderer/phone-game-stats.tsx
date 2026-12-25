@@ -185,7 +185,7 @@ function teamLine(team: Team, margin: number): BoxPlayer {
     team.players.reduce((n, p) => n + get(p as BoxPlayer), 0);
   return {
     playerId: "total",
-    displayName: "Team Totals",
+    displayName: "Team",
     points: team.points,
     plusMinus: margin,
     minutesSeconds: sum((p) => p.minutesSeconds),
@@ -209,11 +209,164 @@ function teamLine(team: Team, margin: number): BoxPlayer {
   };
 }
 
-const boxGroups = [
-  { id: "box", label: "Box", column: "MIN" },
-  { id: "shooting", label: "Shooting", column: "FG" },
-  { id: "adv", label: "Adv", column: "FG%" }
-] as const;
+function CompactLine({
+  player,
+  team,
+  program,
+  onPlayer
+}: {
+  player: BoxPlayer;
+  program: Game["away"];
+  team?: boolean;
+  onPlayer: (id: string) => void;
+}) {
+  const p = player;
+  const dnp = !team && p.minutesSeconds === 0;
+  const clickable = !team && !dnp;
+  const twoMade = p.fieldGoalsMade - p.threePointersMade;
+  const twoAttempted = p.fieldGoalsAttempted - p.threePointersAttempted;
+  const stats: [string, ReactNode, string?][] = team
+    ? [
+        [
+          "FG",
+          p.fieldGoalsMade + "/" + p.fieldGoalsAttempted,
+          pct(percent(p.fieldGoalsMade, p.fieldGoalsAttempted))
+        ],
+        [
+          "3FG",
+          p.threePointersMade + "/" + p.threePointersAttempted,
+          pct(percent(p.threePointersMade, p.threePointersAttempted))
+        ],
+        [
+          "FT",
+          p.freeThrowsMade + "/" + p.freeThrowsAttempted,
+          pct(percent(p.freeThrowsMade, p.freeThrowsAttempted))
+        ],
+        ["REB", p.offensiveRebounds + p.defensiveRebounds],
+        ["AST", p.assists],
+        ["STL", playerSteals(p)],
+        ["BLK", playerBlocks(p)],
+        ["TO", p.turnovers],
+        ["PF", p.personalFouls],
+        ["OREB", p.offensiveRebounds],
+        ["DREB", p.defensiveRebounds],
+        [
+          "2FG",
+          twoMade + "/" + twoAttempted,
+          pct(percent(twoMade, twoAttempted))
+        ],
+        [
+          "eFG%",
+          pct(p.fieldGoalsAttempted ? p.effectiveFieldGoalPermille / 10 : null)
+        ],
+        [
+          "TS%",
+          pct(
+            p.fieldGoalsAttempted + p.freeThrowsAttempted
+              ? p.trueShootingPermille / 10
+              : null
+          )
+        ]
+      ]
+    : [
+        [
+          "MIN",
+          p.minutesSeconds < 60 ? "<1" : Math.round(p.minutesSeconds / 60)
+        ],
+        ["PTS", p.points],
+        ["REB", p.offensiveRebounds + p.defensiveRebounds],
+        ["AST", p.assists],
+        ["STL", playerSteals(p)],
+        ["BLK", playerBlocks(p)],
+        ["+/−", <PlusMinus value={p.plusMinus} />],
+        ["FG", p.fieldGoalsMade + "/" + p.fieldGoalsAttempted],
+        ["3FG", p.threePointersMade + "/" + p.threePointersAttempted],
+        ["FT", p.freeThrowsMade + "/" + p.freeThrowsAttempted],
+        ["TO", p.turnovers],
+        ["PF", p.personalFouls],
+        ["OREB", p.offensiveRebounds],
+        ["DREB", p.defensiveRebounds],
+        ["FG%", pct(percent(p.fieldGoalsMade, p.fieldGoalsAttempted))],
+        ["3P%", pct(percent(p.threePointersMade, p.threePointersAttempted))],
+        ["FT%", pct(percent(p.freeThrowsMade, p.freeThrowsAttempted))],
+        [
+          "eFG%",
+          pct(p.fieldGoalsAttempted ? p.effectiveFieldGoalPermille / 10 : null)
+        ],
+        [
+          "TS%",
+          pct(
+            p.fieldGoalsAttempted + p.freeThrowsAttempted
+              ? p.trueShootingPermille / 10
+              : null
+          )
+        ]
+      ];
+
+  return (
+    <div
+      className="recap-player"
+      data-team={team ? "true" : undefined}
+      data-dnp={dnp ? "true" : undefined}
+      data-clickable={clickable ? "true" : undefined}
+      onClick={clickable ? () => onPlayer(p.playerId) : undefined}
+    >
+      <div className="recap-player__lead">
+        {team ? (
+          <Mark team={program} />
+        ) : clickable ? (
+          <button
+            type="button"
+            className="recap-player__avatar-btn"
+            aria-label={`See ${p.displayName} shots, ${p.points} points, ${clock(p.minutesSeconds)} minutes`}
+            onClick={(event) => {
+              event.stopPropagation();
+              onPlayer(p.playerId);
+            }}
+          >
+            <CharacterAvatar
+              name={p.displayName}
+              size="micro"
+              colors={{
+                primary: program.primaryColor,
+                secondary: program.secondaryColor
+              }}
+              identityKey={p.playerId}
+            />
+          </button>
+        ) : (
+          <CharacterAvatar
+            name={p.displayName}
+            size="micro"
+            colors={{
+              primary: program.primaryColor,
+              secondary: program.secondaryColor
+            }}
+            identityKey={p.playerId}
+          />
+        )}
+      </div>
+      <div className="recap-player__main">
+        <span className="recap-name">
+          {team ? "Team totals" : p.displayName}
+        </span>
+        {team || p.minutesSeconds > 0 ? (
+          <span className="recap-line">
+            {stats.map(([label, value, split]) => (
+              <span key={label} data-stat={label}>
+                <strong>{value}</strong>
+                <small>{label}</small>
+                {split && <small className="recap-split">{split}</small>}
+              </span>
+            ))}
+          </span>
+        ) : (
+          <small className="recap-dnp">Did not play</small>
+        )}
+      </div>
+    </div>
+  );
+}
 
 function Box({
   team,
@@ -229,8 +382,6 @@ function Box({
   hidden: boolean;
 }) {
   const [sort, setSort] = useState<Sort>({ title: "MIN", ascending: false });
-  const [activeGroup, setActiveGroup] =
-    useState<(typeof boxGroups)[number]["id"]>("box");
   const scroll = useRef<HTMLDivElement>(null);
   const name = program.shortName;
   const total = teamLine(team, margin);
@@ -266,33 +417,16 @@ function Box({
   }
 
   function row(p: BoxPlayer, isTotal = false) {
-    const dnp = !isTotal && p.minutesSeconds === 0;
-    const clickable = !isTotal && !dnp;
     return (
-      <tr
-        key={p.playerId}
-        className={
-          clickable
-            ? "rs-box-row--clickable"
-            : dnp
-              ? "rs-box-row--dnp"
-              : undefined
-        }
-        onClick={clickable ? () => onPlayer(p.playerId) : undefined}
-      >
+      <tr key={p.playerId}>
         <th scope="row">
           {isTotal ? (
-            <span>{p.displayName}</span>
-          ) : dnp ? (
-            <span className="rs-box-player-name">{p.displayName}</span>
+            p.displayName
           ) : (
             <button
               type="button"
               aria-label={`See ${p.displayName} shots`}
-              onClick={(event) => {
-                event.stopPropagation();
-                onPlayer(p.playerId);
-              }}
+              onClick={() => onPlayer(p.playerId)}
             >
               <CharacterAvatar
                 size="micro"
@@ -303,13 +437,13 @@ function Box({
                 }}
                 identityKey={p.playerId}
               />
-              <span className="rs-box-player-name">{p.displayName}</span>
+              <span>{p.displayName}</span>
             </button>
           )}
         </th>
         {columns.map((c) => (
-          <td key={c.title} className={c.cellClass}>
-            {dnp
+          <td key={c.title}>
+            {!isTotal && p.minutesSeconds === 0
               ? c.title === "MIN"
                 ? "DNP"
                 : "—"
@@ -320,76 +454,92 @@ function Box({
     );
   }
 
-  function jump(group: (typeof boxGroups)[number]) {
-    setActiveGroup(group.id);
+  function jump(title: string) {
     const el = scroll.current;
-    if (!el) return;
-    const behavior: ScrollBehavior = window.matchMedia(
-      "(prefers-reduced-motion: reduce)"
-    ).matches
-      ? "instant"
-      : "smooth";
-    if (group.column === "MIN") {
-      el.scrollTo({ left: 0, behavior });
-      return;
-    }
-    const cells = el.querySelectorAll("thead th");
-    const target =
-      cells[columns.findIndex((c) => c.title === group.column) + 1];
-    if (target && cells[0]) {
+    const cells = el?.querySelectorAll("thead th");
+    const target = cells?.[columns.findIndex((c) => c.title === title) + 1];
+    if (el && target && cells?.[0]) {
       el.scrollTo({
         left:
           target.getBoundingClientRect().left -
           cells[0].getBoundingClientRect().right +
           el.scrollLeft,
-        behavior
+        behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches
+          ? "instant"
+          : "smooth"
       });
     }
   }
 
   return (
-    <section
-      hidden={hidden}
-      aria-label={name + " box score"}
-      className="rs-box-section"
-    >
-      <div className="rs-box-toolbar">
-        <div
-          className="rs-box-jumps"
-          role="group"
-          aria-label="Jump to stat group"
-        >
-          {boxGroups.map((group) => (
-            <button
-              key={group.id}
-              type="button"
-              aria-pressed={activeGroup === group.id}
-              onClick={() => jump(group)}
-            >
-              {group.label}
-            </button>
-          ))}
-        </div>
-        <span className="rs-box-hint">Tap player for shots</span>
-      </div>
+    <section hidden={hidden} aria-label={name + " box score"}>
       <div
-        className="stat-strip rs-box-scroll"
-        ref={scroll}
+        className="recap-box-scroll recap-box-scroll--team"
         tabIndex={0}
         role="region"
-        aria-label="Scroll horizontally for more stats"
+        aria-label={name + " team totals, swipe for more stats"}
       >
-        <table className="rs-box-table" aria-label={name + " player stats"}>
-          <thead>
-            <tr>
-              {heading("Player", "name")}
-              {columns.map((c) => heading(c.title, c.name))}
-            </tr>
-          </thead>
-          <tbody>{players.map((p) => row(p))}</tbody>
-          <tfoot>{row(total, true)}</tfoot>
-        </table>
+        <div className="recap-box-inner">
+          <CompactLine
+            player={total}
+            team
+            program={program}
+            onPlayer={onPlayer}
+          />
+        </div>
       </div>
+      <div
+        className="recap-box-scroll recap-box-scroll--roster"
+        tabIndex={0}
+        role="region"
+        aria-label={name + " player box score, swipe for more stats"}
+      >
+        <div className="recap-box-inner">
+          {players.map((player) => (
+            <CompactLine
+              key={player.playerId}
+              program={program}
+              player={player}
+              onPlayer={onPlayer}
+            />
+          ))}
+        </div>
+      </div>
+      <details className="recap-table">
+        <summary>Full box score · Sort and compare</summary>
+        <div className="stat-jumps">
+          <button type="button" onClick={() => jump("PTS")}>
+            Scoring
+          </button>
+          <button type="button" onClick={() => jump("FG")}>
+            Shooting
+          </button>
+          <button type="button" onClick={() => jump("FT")}>
+            Free throws
+          </button>
+          <button type="button" onClick={() => jump("OREB")}>
+            More
+          </button>
+        </div>
+        <div
+          className="stat-strip"
+          ref={scroll}
+          tabIndex={0}
+          role="region"
+          aria-label="Swipe for more stats"
+        >
+          <table aria-label={name + " player stats"}>
+            <thead>
+              <tr>
+                {heading("Player", "name")}
+                {columns.map((c) => heading(c.title, c.name))}
+              </tr>
+            </thead>
+            <tbody>{players.map((p) => row(p))}</tbody>
+            <tfoot>{row(total, true)}</tfoot>
+          </table>
+        </div>
+      </details>
       <div className="stat-rates">
         {(
           [
